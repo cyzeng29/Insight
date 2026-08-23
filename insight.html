@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>Insight</title>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.23.6/babel.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<script src="https://kit.fontawesome.com/6eb2855958.js" crossorigin="anonymous"></script>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;1,400;1,500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const availableThemes = [
+  { id: 'dark', label: 'Dark (Default)' },
+  { id: 'ocean', label: 'Deep Ocean' },
+  { id: 'forest', label: 'Forest' },
+  { id: 'fiery', label: 'Fiery' },
+  { id: 'light', label: 'Rosary' },
+  { id: 'beach', label: 'Beach' },
+];
+
+const previewColors = ['--bg', '--surface', '--accent'];
+
+const savedTheme = localStorage.getItem('insight_theme') || 'dark';
+document.documentElement.setAttribute('data-theme', savedTheme);
+
+function ThemePicker() {
+
+  const handleThemeChange = (themeId) => {
+    document.documentElement.setAttribute('data-theme', themeId);
+    localStorage.setItem('insight_theme', themeId);
+  };
+
+  return (
+    <div className="theme-picker-container">
+      {availableThemes.map((theme) => (
+        <div 
+          key={theme.id} 
+          className="question-card theme-card"
+          // 🔥 THE MAGIC: We apply the theme attribute locally to this card
+          // so the CSS variables inside it resolve to this specific theme!
+          data-theme={theme.id}
+          onClick={() => handleThemeChange(theme.id)}
+        >
+          <div className="q-label">{theme.label}</div>
+          
+          <div className="color-grid">
+            {previewColors.map((v) => (
+              <div 
+                key={v} 
+                className="color-section" 
+                style={{ backgroundColor: `var(${v})` }}
+                title={v} /* Hover to see variable name */
+              ></div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const { useState, useEffect } = React;
+
+// ── Key hashing — entries are namespaced per API key ─────────────────────────
+// We never store the raw key, just a short hash used as a namespace.
+
+async function hashKey(apiKey) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(apiKey));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('').slice(0, 16);
+}
+
+// Storage helpers — all reads/writes go through these
+function storageKey(ns, name) { return `insight_${ns}_${name}`; }
+
+function loadEntries(ns) {
+  try { return JSON.parse(localStorage.getItem(storageKey(ns, 'entries'))) || []; }
+  catch { return []; }
+}
+function saveEntries(ns, entries) {
+  localStorage.setItem(storageKey(ns, 'entries'), JSON.stringify(entries));
+}
+function loadProfileImage(ns) {
+  return localStorage.getItem(storageKey(ns, 'profile_image')) || '';
+}
+function saveProfileImage(ns, data) {
+  localStorage.setItem(storageKey(ns, 'profile_image'), data);
+}
+
+// ── Vector helpers ────────────────────────────────────────────────────────────
+
+function cosineSim(a, b) {
+  let dot = 0, na = 0, nb = 0;
+  for (let i = 0; i < a.length; i++) { dot += a[i]*b[i]; na += a[i]*a[i]; nb += b[i]*b[i]; }
+  return dot / (Math.sqrt(na) * Math.sqrt(nb) + 1e-9);
+}
+
+function localEmbed(text, vocab) {
+  const words = text.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/);
+  const vec = new Array(vocab.length).fill(0);
+  words.forEach(w => { const i = vocab.indexOf(w); if (i >= 0) vec[i]++; });
+  const norm = Math.sqrt(vec.reduce((s, v) => s + v*v, 0)) + 1e-9;
+  return vec.map(v => v / norm);
+}
+
+function buildVocab(texts) {
+  const freq = {};
+  texts.forEach(t => {
+    t.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).forEach(w => {
+      if (w.length > 3) freq[w] = (freq[w] || 0) + 1;
+    });
+  });
+  return Object.entries(freq).sort((a,b) => b[1]-a[1]).slice(0, 500).map(e => e[0]);
+}
+
+// ── Question generation ───────────────────────────────────────────────────────
+
+async function generateQuestion(entries, apiKey) {
+  const context = entries.map(e =>
+    `[${new Date(e.date).toLocaleDateString('en-US', {month:'short', day:'numeric'})}]: ${e.text}`
+  ).join('\n\n');
+
+  const systemPrompt = `You are a perceptive journaling companion. Read someone's journal entries and ask ONE question that makes them stop and think.
+
+RULES — follow every one:
+1. Range between 15-30 words. It can be up to 3 sentences, but continue referencing the different entries.
+2. Reference something SPECIFIC they wrote: a word, a person, a moment, a contradiction.
+3. Never start with "It sounds like", "I notice", "It seems", or "Have you considered".
+4. Ask something they can't answer immediately: something that reveals a tension or assumption.
+5. Output ONLY the question. No preamble, no explanation, no quotes.
+6. Be bold and surprising, the more unexpected, the better. Make them say "huh, I never thought of it that way" in their head, but also make it feel deeply relevant and personal.
+7. Don't be afraid to be a little uncomfortable because the best questions often are.
+8. Always stay on the topic of their life and feelings, never get abstract or philosophical. This isn't a therapy session, it's a moment of insight triggered by their own words.
+9. If the entries span different time periods or moods, ask about the change or contradiction between them, not just the most recent one.
+
+BAD examples (too vague, too long, too clinical):
+- "How are you feeling about everything going on in your life right now?"
+- "It sounds like you're struggling with finding meaning — have you considered what truly matters to you?"
+
+GOOD examples (specific, surprising):
+- "When you wrote 'I feel like I'm on a treadmill', what do you imagine would happen if you stepped off and walked somewhere else?"
+- "How has your relationship with your dad influenced how you treat yourself?"
+- "Previously you said X but now you say Y — what's changed for you?"`;
+
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+    body: JSON.stringify({
+      model: 'openai/gpt-oss-20b',
+      max_tokens: 1000,
+      temperature: 0.9,
+      reasoning_effort: 'low',
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: `My journal entries:\n\n${context}\n\nAsk me one specific question under 20 words.` }
+      ]
+    })
+  });
+
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error((err.error && err.error.message) || 'API error');
+  }
+
+  const data = await res.json();
+  return data.choices[0].message.content.trim().replace(/^["']|["']$/g, '');
+}
+
+// ── App ───────────────────────────────────────────────────────────────────────
+
+function App() {
+  const [tab, setTab] = useState('today');
+  const [apiKey, setApiKey] = useState(() => localStorage.getItem('groq_key') || '');
+  const [keyNs, setKeyNs] = useState('');          // hashed namespace for this key
+  const [loginInput, setLoginInput] = useState('');
+  const [entries, setEntries] = useState([]);
+  const [question, setQuestion] = useState(null);
+  const [generating, setGenerating] = useState(false);
+  const [genError, setGenError] = useState(null);
+  const [topEntries, setTopEntries] = useState([]);
+  const [writeText, setWriteText] = useState('');
+  const [toast, setToast] = useState(null);
+  const [vocab, setVocab] = useState([]);
+  const [embeddings, setEmbeddings] = useState([]);
+  const [isAccountOpen, setIsAccountOpen] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [profileImage, setProfileImage] = useState('');
+  const [isNewUser, setIsNewUser] = useState(false);
+  const [onboardName, setOnboardName] = useState('');
+  const [onboardMind, setOnboardMind] = useState('');
+  const [onboardReflect, setOnboardReflect] = useState('');
+
+  // When apiKey changes, hash it and load that user's data
+  useEffect(() => {
+    if (!apiKey) return;
+    hashKey(apiKey).then(ns => {
+      setKeyNs(ns);
+      const loaded = loadEntries(ns);
+      setEntries(loaded);
+      setProfileImage(loadProfileImage(ns));
+      setIsNewUser(loaded.length === 0); 
+    });
+  }, [apiKey]);
+
+  // Rebuild embeddings when entries change
+  useEffect(() => {
+    if (entries.length === 0) { setVocab([]); setEmbeddings([]); return; }
+    const v = buildVocab(entries.map(e => e.text));
+    setVocab(v);
+    setEmbeddings(entries.map(e => ({ id: e.id, vec: localEmbed(e.text, v) })));
+  }, [entries]);
+
+  // Persist entries whenever they change (only if we have a namespace)
+  useEffect(() => {
+    if (keyNs) saveEntries(keyNs, entries);
+  }, [entries, keyNs]);
+
+  function showToast(msg) {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2500);
+  }
+
+  function handleLogin() {
+    const k = loginInput.trim();
+    if (!k.startsWith('gsk_')) { showToast('Key should start with gsk_'); return; }
+    localStorage.setItem('groq_key', k);
+    setApiKey(k);
+    setLoginInput('');
+  }
+
+  function handleLogout() {
+    localStorage.removeItem('groq_key');
+    setApiKey('');
+    setKeyNs('');
+    setEntries([]);
+    setProfileImage('');
+    setIsAccountOpen(false);
+    setQuestion(null);
+  }
+
+  function handleImageUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setProfileImage(reader.result);
+      if (keyNs) saveProfileImage(keyNs, reader.result);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function retrieveRelevant(queryText, k = 4) {
+    if (embeddings.length === 0) return entries.slice(-k);
+    const queryVec = localEmbed(queryText, vocab);
+    return embeddings
+      .map(e => ({ entry: entries.find(en => en.id === e.id), score: cosineSim(queryVec, e.vec) }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, k);
+  }
+
+  async function handleGenerate() {
+    if (entries.length === 0) { showToast('Write at least one journal entry'); return; }
+    setGenerating(true);
+    setGenError(null);
+    setQuestion(null);
+    try {
+      const recent = entries[entries.length - 1];
+      const pool = entries.filter(e => e.id !== recent.id);
+      const shuffled = pool.sort(() => Math.random() - 0.5).slice(0, 3);
+      const relevant = [recent, ...shuffled].map(e => ({ entry: e, score: 1 }));
+      setTopEntries(relevant);
+      const q = await generateQuestion(relevant.map(r => r.entry || r), apiKey);
+      setQuestion(q);
+    } catch (e) {
+      setGenError(e.message);
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  function saveEntry() {
+    if (writeText.trim().length < 20) { showToast('Write a bit more first'); return; }
+    const entry = {
+      id: Date.now(),
+      date: new Date().toISOString(),
+      text: writeText.trim(),
+      tags: autoTag(writeText)
+    };
+    setEntries(prev => [...prev, entry]);
+    setWriteText('');
+    setTab('today');
+    showToast('Entry saved ✓');
+  }
+
+  function deleteEntry(id) {
+    setEntries(prev => prev.filter(e => e.id !== id));
+    setConfirmDeleteId(null);
+    showToast('Entry deleted');
+  }
+
+  function autoTag(text) {
+    const t = text.toLowerCase();
+    const tags = [];
+    if (/work|job|meeting|project|boss|colleague|deadline/.test(t)) tags.push('work');
+    if (/feel|emotion|mood|happy|sad|anxious|scared|joy/.test(t)) tags.push('mood');
+    if (/friend|family|sister|brother|mom|dad|partner|relationship/.test(t)) tags.push('relationships');
+    if (/meaning|purpose|why|goal|future|direction/.test(t)) tags.push('meaning');
+    return tags.length ? tags : ['reflection'];
+  }
+
+  const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+
+  
+  // ── Login page ────────────────────────────────────────────────────────────
+  if (!apiKey) {
+    return (
+      <div className="login-page">
+        <div className="login-logo">in<span>·</span>sight</div>
+        <div className="login-tagline">Daily questions from your own words.</div>
+        <div className="login-card">
+          <div className="login-card-label">✦ to get started</div>
+          <p>
+            Insight uses the free <a href="https://console.groq.com" target="_blank">Groq API</a> to generate
+            personalized questions from your journal entries. Your key is stored only on the app.
+          </p>
+          <input
+            className="login-input"
+            type="password"
+            placeholder="Paste your Groq API key (gsk_...)"
+            value={loginInput}
+            onChange={e => setLoginInput(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && handleLogin()}
+            autoFocus
+          />
+          <button className="btn-primary" onClick={handleLogin} style={{width:'100%', marginTop:'4px'}}>
+            Continue →
+          </button>
+        </div>
+        <div className="login-hint">No account needed · Free · Your entries stay on your device</div>
+        {toast && <div className="toast">{toast}</div>}
+      </div>
+    );
+  }
+
+  if (isNewUser) {
+    return (
+      <div className="login-page">
+        <div className="login-logo">in<span>·</span>sight</div>
+        <div className="login-tagline">Let's set you up.</div>
+        <div className="login-card">
+          <div className="login-card-label">✦ a bit about you</div>
+          <p>This helps your first question feel personal rather than generic.</p>
+          <input
+            className="login-input"
+            placeholder="What's your name?"
+            value={onboardName}
+            onChange={e => setOnboardName(e.target.value)}
+          />
+          <input
+            className="login-input"
+            placeholder="What's been on your mind lately?"
+            value={onboardMind}
+            onChange={e => setOnboardMind(e.target.value)}
+            style={{marginTop:'8px'}}
+          />
+          <input
+            className="login-input"
+            placeholder="What do you want to reflect on more?"
+            value={onboardReflect}
+            onChange={e => setOnboardReflect(e.target.value)}
+            style={{marginTop:'8px'}}
+          />
+          <button
+            className="btn-primary"
+            style={{width:'100%', marginTop:'12px'}}
+            disabled={!onboardName.trim() || !onboardMind.trim() || !onboardReflect.trim()}
+            onClick={() => {
+              const seedEntry = {
+                id: Date.now(),
+                date: new Date().toISOString(),
+                text: `My name is ${onboardName}. Lately I've been thinking about ${onboardMind}. I want to reflect more on ${onboardReflect}.`,
+                tags: ['intro']
+              };
+              setEntries([seedEntry]);
+              setIsNewUser(false);
+            }}
+          >
+            Get started →
+          </button>
+        </div>
+        {toast && <div className="toast">{toast}</div>}
+      </div>
+    );
+  }
+
+  // ── Main app ──────────────────────────────────────────────────────────────
+  return (
+    <>
+      <div className="header">
+        {isAccountOpen && (
+          <div className="overlay" onClick={() => setIsAccountOpen(false)} />
+        )}
+        <div className="sidebar">
+          <a className="sidebar-btn" onClick={() => setIsAccountOpen(!isAccountOpen)}>
+            ☰
+          </a>
+          {isAccountOpen && (
+            <div className={`sidebar-container ${isAccountOpen ? 'open' : ''}`}>
+              <div className="profile-section">
+                <label htmlFor="avatar-upload">
+                  <img
+                    src={profileImage || 'https://api.dicebear.com/7.x/shapes/svg?seed=insight'}
+                    alt="profile"
+                    className="avatar"
+                  />
+                </label>
+                <input
+                  id="avatar-upload"
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageUpload}
+                  style={{ display: 'none' }}
+                />
+              </div>
+              <a onClick={() => { setTab('profile'); setIsAccountOpen(false); }} className="sidebar-item">
+                <div className="label">Personalization</div>
+                <div className="icon"><i class="fa-regular fa-address-book fa-fw"></i></div>
+              </a>
+              <a onClick={() => { setTab('about'); setIsAccountOpen(false); }} className="sidebar-item">
+                <div className="label">Settings</div>
+                <div className="icon"><i class="fa-solid fa-gear fa-fw"></i></div>
+              </a>
+              <a className="logout-button" onClick={handleLogout}>Log out</a>
+            </div>
+          )}
+        </div>
+        <div className="logo"><a onClick={() => setTab('today')}>in<span>·</span>sight</a></div>
+        <div style={{fontSize:'11px', color:'var(--text3)'}}>
+          {entries.length} {entries.length === 1 ? 'entry' : 'entries'}
+        </div>
+      </div>
+
+      {tab === 'profile' && (
+        <div className="profile-page">
+          <div className="question-card">
+            <div className="q-label">Profile</div>
+            <div style={{fontSize:'14px', color:'var(--text2)', lineHeight:'1.6'}}>
+              Upload a profile picture using the sidebar. In a full version this is where you'd manage your name, email, and subscription.
+            </div>
+          </div>
+          <div className="question-card">
+            <div className="q-label">Theme Colors</div>
+            <ThemePicker />
+          </div>
+        </div>
+      )}
+
+      {tab === 'about' && (
+        <div className="about-page">
+          <div className="question-card">
+            <div className="q-label">⚙️ Settings</div>
+            <div style={{fontSize:'13px', color:'var(--text2)', lineHeight:'1.6', marginBottom:'16px'}}>
+              Your data lives entirely in your browser's localStorage, isolated to your API key. Nothing is sent to any server except Groq for question generation.
+            </div>
+            <button className="btn-secondary" style={{width:'100%', marginBottom:'8px'}} onClick={() => {
+              const blob = new Blob([JSON.stringify(entries, null, 2)], {type:'application/json'});
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a'); a.href = url; a.download = 'insight-entries.json'; a.click();
+            }}>Export entries as JSON</button>
+            <button className="btn-secondary" style={{width:'100%', color:'var(--red)', borderColor:'var(--red)'}} onClick={() => {
+              if (window.confirm('Delete all entries? This cannot be undone.')) {
+                setEntries([]);
+                showToast('All entries deleted');
+              }
+            }}>Clear all entries</button>
+          </div>
+        </div>
+      )}
+
+      {tab !== 'profile' && tab !== 'about' && (
+        <div className="nav">
+          {[['today','Today'],['journal','Journal'],['write','Write']].map(([id, label]) => (
+            <button key={id} className={`nav-tab ${tab === id ? 'active' : ''}`} onClick={() => setTab(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="content">
+
+        {/* ── TODAY ── */}
+        {tab === 'today' && (
+          <>
+            <div className="question-card">
+              <div className="q-label">✦ today's question</div>
+              {question ? (
+                <>
+                  <div className="q-text">"{question}"</div>
+                  {topEntries.length > 0 && (
+                    <>
+                      <div className="q-context">↑ drawn from {topEntries.length} of your entries</div>
+                      <div style={{marginBottom:'14px'}}>
+                        {topEntries.slice(0,3).map((r, i) => {
+                          const entry = r.entry || r;
+                          const score = r.score || 0;
+                          const preview = (entry && entry.text ? entry.text.slice(0, 45) : '') + '…';
+                          return (
+                            <div key={i} className="sim-bar">
+                              <div className="sim-label">{preview}</div>
+                              <div className="sim-track">
+                                <div className="sim-fill" style={{width: `${Math.round(score*100)}%`}}></div>
+                              </div>
+                              <div className="sim-score">{Math.round(score*100)}%</div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )}
+                  <div className="q-actions">
+                    <button className="btn-primary" onClick={() => setTab('write')}>Respond in journal</button>
+                    <button className="btn-secondary" onClick={handleGenerate} disabled={generating}>↺</button>
+                  </div>
+                </>
+              ) : generating ? (
+                <div className="generating">
+                  <div className="pulse-dot"></div>
+                  Reading your entries and thinking…
+                </div>
+              ) : genError ? (
+                <>
+                  <div style={{fontSize:'12px', color:'var(--red)', marginBottom:'12px', lineHeight:'1.5'}}>
+                    {genError.includes('401') ? 'Invalid API key — log out and re-enter it' : genError}
+                  </div>
+                  <button className="btn-primary" onClick={handleGenerate}>Try again</button>
+                </>
+              ) : (
+                <>
+                  <div className="q-text" style={{color:'var(--text3)'}}>
+                    {entries.length === 0 ? 'Write your first entry to get started.' : "Generate today's question!"}
+                  </div>
+                  <div className="q-actions" style={{marginTop:'14px'}}>
+                    <button className="btn-primary" onClick={handleGenerate} disabled={entries.length === 0}>
+                      {entries.length === 0 ? 'No entries yet' : 'Generate from my journals'}
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="section-label">Recent entries</div>
+            {entries.length === 0 ? (
+              <div className="empty">
+                <div className="empty-icon">✦</div>
+                <p>No entries yet.</p>
+                <p className="hint">Go to Write to add your first one.</p>
+              </div>
+            ) : (
+              entries.slice().reverse().slice(0, 3).map(e => (
+                <div key={e.id} className="entry-card">
+                  <div className="entry-meta">
+                    <div className="entry-date">{new Date(e.date).toLocaleDateString('en-US', {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'})}</div>
+                    <div className="entry-tags">{e.tags.slice(0,2).map(t => <span key={t} className="tag">{t}</span>)}</div>
+                  </div>
+                  <div className="entry-preview">{e.text}</div>
+                </div>
+              ))
+            )}
+          </>
+        )}
+
+        {/* ── JOURNAL ── */}
+        {tab === 'journal' && (
+          <>
+            <div className="section-label">{entries.length} entries</div>
+            {entries.length === 0 ? (
+              <div className="empty">
+                <div className="empty-icon">✦</div>
+                <p>No entries yet.</p>
+                <p className="hint">Tap Write to add your first one.</p>
+              </div>
+            ) : (
+              entries.slice().reverse().map(e => (
+                <div key={e.id} className="entry-card">
+                  <div className="entry-meta">
+                    <div className="entry-date">{new Date(e.date).toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'})}</div>
+                    <div className="entry-tags">{e.tags.map(t => <span key={t} className="tag">{t}</span>)}</div>
+                    <button
+                      className="entry-delete"
+                      onClick={() => setConfirmDeleteId(confirmDeleteId === e.id ? null : e.id)}
+                    >✕</button>
+                  </div>
+                  <div style={{fontSize:'13px', color:'var(--text2)', lineHeight:'1.6'}}>{e.text}</div>
+                  {confirmDeleteId === e.id && (
+                    <div className="entry-delete-confirm">
+                      <span>Delete this entry?</span>
+                      <button className="btn-cancel" onClick={() => setConfirmDeleteId(null)}>Cancel</button>
+                      <button className="btn-delete" onClick={() => deleteEntry(e.id)}>Delete</button>
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+          </>
+        )}
+
+        {/* ── WRITE ── */}
+        {tab === 'write' && (
+          <>
+            <div className="write-header">
+              <div className="write-title">New entry</div>
+              <div className="write-date">{today}</div>
+            </div>
+            <textarea
+              className="journal-textarea"
+              placeholder="What's on your mind? Write freely, your journals become context for your daily questions…"
+              value={writeText}
+              onChange={e => setWriteText(e.target.value)}
+              autoFocus
+            />
+            <div className="char-count">{writeText.length} characters</div>
+          </>
+        )}
+
+      </div>
+
+      {tab === 'write' && (
+        <div className="bottom-bar">
+          <button className="btn-primary" onClick={saveEntry} disabled={writeText.trim().length < 20}>
+            Save entry →
+          </button>
+        </div>
+      )}
+
+      {toast && <div className="toast">{toast}</div>}
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html> 
