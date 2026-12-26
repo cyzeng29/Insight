@@ -204,23 +204,23 @@ The proposal keeps the daily question at the center and adds the smallest useful
 
 | Order | Slice | Includes |
 | --- | --- | --- |
-| 1 | A journal you can trust | Fix T-1 to T-8; one saved question a day; answers linked to questions; edit entries; settings |
-| 2 | Tell it, then see it | Typed or keyboard-dictated input; confirm and correct; Today dial; Week; edit blocks by hand |
+| 1 | A journal you can trust | Built-in AI with no key; fix T-1 to T-8; one saved question a day; answers linked to questions; edit entries; settings |
+| 2 | Tell it, then see it | Typed or keyboard-dictated input; confirm and correct; Today dial; Week; edit blocks by hand; show events from the iPhone's calendar |
 | 3 | Room for life | Bucket list; resolutions; one gap suggestion at a time |
 | 4 | Question on the phone's home or lock screen | A simple widget showing today's question, which opens the app |
 
 **Design base:** the five main v2 screens, plus the missing states and v1's writing screen.
 
-**Later:** idea rows A and B, calendar sync, live voice, reminders, planned and lived days, extra themes beyond those already built.
+**Later:** idea rows A and B, writing events back to other calendars, direct Google sign-in, AI for older iPhones, live voice, reminders, planned and lived days, extra themes beyond those already built.
 
 **Excluded for now:** Android, accounts and cloud sync, real class booking, nearby suggestions, payments, and the marketing site.
 
 ## 8. Dependencies and risks
 
 - **Order matters.** Gap suggestions need both the calendar and Life. The widget needs saved daily questions.
-- **Privacy.** Journal text goes to Groq. For the App Store, Apple requires clear disclosure and explicit permission before sharing personal data with third-party AI ([guideline 5.1.2(i)](https://developer.apple.com/app-store/review/guidelines/)). The key screen names Groq but does not ask for that permission.
+- **Privacy.** Today, journal text goes to Groq. For the App Store, Apple requires clear disclosure and explicit permission before sharing personal data with third-party AI ([guideline 5.1.2(i)](https://developer.apple.com/app-store/review/guidelines/)). The key screen names Groq but does not ask for that permission. AI that runs on the phone avoids this.
 - **App review.** The same guidelines say apps should be self-contained, which makes T-2 a review risk as well.
-- **AI cost and keys.** Asking each user for a key keeps AI free for Colin but limits who can use the app. A shared key needs a small server and could cost money.
+- **On-device AI is untested for this.** Apple's model is smaller than some hosted ones. Its questions and its reading of dates must be compared with Groq's before the choice is final.
 - **Scheduling mistakes.** A wrong date is worse than a dull question. Confirmation and easy correction are essential.
 - **Safety.** Journals can include serious distress. The app has no plan for that yet, and its prompt asks for "uncomfortable" questions.
 - **iPhone testing.** Building the app and widget needs a Mac with Xcode. The cloud workspace used here cannot do that.
@@ -232,15 +232,39 @@ The proposal keeps the daily question at the center and adds the smallest useful
 | # | Question | Recommended answer |
 | --- | --- | --- |
 | Q-1 | Who is the first release for? | Colin and a few testers, then the App Store |
-| Q-2 | How should AI access work? | Each tester uses their own free Groq key; revisit before a public release |
-| Q-3 | Should the calendar connect to Apple or Google? | Not in the MVP; events live inside Insight+ |
+| Q-2 | How should AI access work? | Built in, with no key: Apple's on-device AI (options below) |
+| Q-3 | Should the calendar connect to Apple or Google? | Yes, by showing events from the iPhone's calendar. Insight+ does not change them in the MVP (options below) |
 | Q-4 | Is the lock-screen question still core? | Yes, as the last MVP slice |
 | Q-5 | Which v2 designs are the base? | The five main screens; idea rows come later |
+
+### Options for built-in AI (Q-2)
+
+Colin asked on December 26 whether people could just download the app, with no key.
+
+| Option | Cost to run | Works on | Main catch |
+| --- | --- | --- | --- |
+| **Apple's on-device AI (recommended)** | Free, no server, works offline | [iPhone 15 Pro and newer, on iOS 26 or later](https://developer.apple.com/documentation/FoundationModels/detecting-available-apple-foundation-models.md) | Older iPhones get no AI; quality needs testing |
+| Groq through a small Insight+ server | Free up to [100 requests a day across all users](https://console.groq.com/docs/rate-limits?tab=free), then paid | Any supported iPhone | A server to run and protect from misuse; journal text leaves the phone |
+| Each user's own Groq key (today) | Free for Colin | Any supported iPhone | Every user must create a key |
+
+A Groq key must never be placed inside the app itself, because anyone could extract and use it.
+
+Without a key there is no login, so entries would belong to the phone. This replaces Colin's June 17 request to separate entries by key.
+
+### Options for calendars (Q-3)
+
+| Option | Effort | Notes |
+| --- | --- | --- |
+| **Show events from the iPhone's calendar (recommended)** | Moderate | Capacitor has an [official calendar plugin](https://capacitorjs.com/docs/apis/calendar). It should cover Google too, for people who added their Google account to the iPhone's Calendar; to be confirmed on a real phone |
+| Also write Insight+ events to that calendar | Higher | Needs rules for repeats, edits made in both places, and deletions |
+| Sign in to Google directly | Highest | Needs a Google sign-in, a public home page, a privacy policy, a demo video and [a review of up to 10 days](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification) |
+
+Apple offers [no read-only calendar permission](https://developer.apple.com/documentation/eventkit/accessing-the-event-store.md). The app must request full access even if it only reads, and must work if the user declines.
 
 ### These can wait until the plan
 
 - Is the product name "Insight" or "Insight+"? The code says "insight".
-- Should entries stay tied to the AI key? Recommended: no. Tie them to the phone, and protect them with Face ID or a passcode if wanted.
+- Should the journal be locked with Face ID or a passcode?
 - What counts as work, and what counts as life?
 - Is 30% life a fixed goal or the user's choice?
 - When should the daily question appear? v2 says tonight, while v1 and the original idea leave it open.
@@ -250,7 +274,7 @@ The proposal keeps the daily question at the center and adds the smallest useful
 
 - The planner and bucket list are wanted, because Colin named v2 as what the app would look like.
 - English only, one user per phone.
-- Entries stay on the device except for the text sent to the AI.
+- Entries and AI processing stay on the device.
 
 ## 10. Gate A
 
