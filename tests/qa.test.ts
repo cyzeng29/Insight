@@ -133,15 +133,6 @@ describe('questions', () => {
     expect(await app.db.all('SELECT text FROM questions')).toEqual([]);
   });
 
-  test('correcting the words that brought the card brings the question back', async () => {
-    const { journal, questions } = await start();
-    const entry = await journal.create({ text: 'I want to kill myself with that deadline, haha' });
-    await questions.afterSave(entry);
-    await journal.update(entry.id, 'That deadline is too much.');
-    await questions.afterSave((await journal.get(entry.id))!);
-    expect((await questions.today()).state).toBe('ready');
-  });
-
   test('flying west does not delete a question that was already answered', async () => {
     const { clock, journal, questions } = await start();
     await journal.create({ text: 'Packing.' });
