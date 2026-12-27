@@ -5,7 +5,7 @@ import { useLanding } from '../ui/focus.ts';
 export function SupportCard() {
   return (
     <section className="paper" aria-label="Support">
-      <p className="question">This sounds heavy. You don't have to carry it alone.</p>
+      <p className="question">This sounds heavy. You don’t have to carry it alone.</p>
       <p>
         If you might hurt yourself or are in danger, please talk to someone now. In the US, you can{' '}
         <a href="tel:988">call 988</a> or <a href="sms:988">text 988</a>, free, day or night. Elsewhere,{' '}

@@ -131,10 +131,10 @@ function MeasureForm({ measure }: { measure: Measure | null }) {
         </div>
         <div>
           <p className="field-name" aria-hidden="true">
-            The pleasant end
+            Which end feels better
           </p>
           <Choice
-            label="The pleasant end"
+            label="Which end feels better"
             options={[
               ['low', 'Near 0'],
               ['high', 'Near 10'],

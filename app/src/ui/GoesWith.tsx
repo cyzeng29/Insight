@@ -25,7 +25,7 @@ export function GoesWith({ links }: { links: Link[] }) {
           </ul>
           <p className="pair-key" aria-hidden="true">
             <span>
-              <i className="on" /> days you wrote about it
+              <i className="on" /> days it came up
             </span>
             <span>
               <i /> other days
@@ -41,7 +41,7 @@ export function GoesWith({ links }: { links: Link[] }) {
 function Sentence({ link: { theme, measure, withTheme, without, days } }: { link: Link }) {
   return (
     <p className="question">
-      On days you wrote about <u>{theme.label}</u>, {inSentence(measure.name)} was {oneDecimal(withTheme)}. On other days,{' '}
+      On days “{theme.label}” came up, your average for {inSentence(measure.name)} was {oneDecimal(withTheme)}. On other days,{' '}
       {oneDecimal(without)}.{' '}
       <small>
         ({days} {days === 1 ? 'day' : 'days'})

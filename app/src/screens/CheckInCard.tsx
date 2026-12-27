@@ -38,7 +38,7 @@ export function CheckInCard() {
             ))}
           </ul>
         ) : (
-          <p className="muted small">Open a petal for each thing.</p>
+          <p className="muted small">Rate any of these, 0 to 10.</p>
         )}
       </div>
     </section>

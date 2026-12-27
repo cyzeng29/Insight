@@ -23,14 +23,16 @@ export function PatternsPage() {
   const nav = useNav();
   const [data] = useLoad(async () => {
     const measures = await ratings.measures();
+    const all = await journal.list();
     const shown = new Set(measures.map(({ id }) => id));
     // Heavy pages stay out of every picture.
-    const entries = (await journal.list()).filter(({ aiCheck }) => aiCheck !== 'flagged');
+    const entries = all.filter(({ aiCheck }) => aiCheck !== 'flagged');
     await readAhead(entries);
     return {
       measures,
       ratings: (await ratings.between()).filter(({ measureId }) => shown.has(measureId)),
       entries,
+      written: new Set(all.map(({ date }) => date)),
     };
   }, [nav.changes]);
 
@@ -63,9 +65,11 @@ interface PatternsProps {
   measures: Measure[];
   ratings: Rating[];
   entries: Entry[];
+  /** Every day with an entry, also one that is kept out of the pictures. */
+  written: Set<string>;
 }
 
-function Patterns({ measures, ratings, entries }: PatternsProps) {
+function Patterns({ measures, ratings, entries, written }: PatternsProps) {
   const nav = useNav();
   const today = useDate();
   const [range, setRange] = useState<Range>('month');
@@ -114,6 +118,7 @@ function Patterns({ measures, ratings, entries }: PatternsProps) {
             <DaySlip
               day={chosen}
               entries={entries.filter(({ date }) => date === chosen)}
+              empty={!written.has(chosen)}
               rated={inRange.some(({ date }) => date === chosen)}
               first={dates[0]!}
               today={today}
@@ -145,6 +150,7 @@ function Patterns({ measures, ratings, entries }: PatternsProps) {
 interface DaySlipProps {
   day: string;
   entries: Entry[];
+  empty: boolean;
   rated: boolean;
   first: string;
   today: string;
@@ -152,7 +158,7 @@ interface DaySlipProps {
 }
 
 /** What was written on the day under the finger. */
-function DaySlip({ day, entries, rated, first, today, onDay }: DaySlipProps) {
+function DaySlip({ day, entries, empty, rated, first, today, onDay }: DaySlipProps) {
   const nav = useNav();
   return (
     <section className="paper day-slip" aria-label={longDay(day)}>
@@ -173,6 +179,7 @@ function DaySlip({ day, entries, rated, first, today, onDay }: DaySlipProps) {
           {entry.text}
         </button>
       ))}
+      {empty && <p className="muted small">Nothing written on this day.</p>}
       <button className="soft-link" onClick={() => nav.open({ name: 'check-in', date: day })}>
         {rated ? 'Change the numbers' : 'Rate this day'}
       </button>

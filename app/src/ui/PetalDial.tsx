@@ -167,7 +167,7 @@ function Dial({ label, measures, values, onRate, active, pull, shown, onChoose, 
         })}
       </svg>
       <p className="petals-center" aria-hidden="true">
-        {shown ?? (values.size === 0 ? <em>Pull a petal</em> : '–')}
+        {shown ?? (values.size === 0 ? <em>Pull a dot</em> : '–')}
       </p>
       {measures.map((measure) => (
         <Knob
