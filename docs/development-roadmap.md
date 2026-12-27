@@ -10,19 +10,19 @@ Four slices, each usable on its own and each ending with a pull request, screens
 
 | ID | Task | Requirement | Needs | Done when | Status |
 | --- | --- | --- | --- | --- | --- |
-| T-01 | Move to Capacitor 9; set up the bundled build, type checks, tests and automated checks | Discovery T-2, T-9 | Gate B | The current app runs offline from bundled files, and opens on an iPhone | planned |
-| T-02 | Database, old data transfer, import and export | R-01, R-16 | T-01 | Old entries arrive once, and an export can be imported again | planned |
-| T-03 | Server: installs, limits, questions, support flag | R-02, R-18 | T-01 | Contract tests pass with a fake Groq | planned |
-| T-04 | Journal, writing page, drafts | R-01, R-03 | T-02 | R-01 and R-03 criteria pass | planned |
-| T-05 | First launch, AI permission, settings, themes | R-14, R-15 | T-02 | Every setting is reachable at 375 px | planned |
-| T-06 | Daily question and sources | R-02, R-04 | T-03, T-04 | One saved question a day, with all error states | planned |
-| T-07 | AI question and care checks with the real model | R-02, R-18 | T-03, Groq key | Results reviewed by Colin | planned |
+| T-01 | Move to Capacitor 9; set up the bundled build, type checks, tests and automated checks | Discovery T-2, T-9 | Gate B | The current app runs offline from bundled files, and opens on an iPhone | built; iPhone check open |
+| T-02 | Database, old data transfer, import and export | R-01, R-16 | T-01 | Old entries arrive once, and an export can be imported again | built; iPhone check open |
+| T-03 | Server: installs, limits, questions, support flag | R-02, R-18 | T-01 | Contract tests pass with a fake Groq | built; iPhone check open |
+| T-04 | Journal, writing page, drafts | R-01, R-03 | T-02 | R-01 and R-03 criteria pass | built; iPhone check open |
+| T-05 | First launch, AI permission, settings, themes | R-14, R-15 | T-02 | Every setting is reachable at 375 px | built; iPhone check open |
+| T-06 | Daily question and sources | R-02, R-04 | T-03, T-04 | One saved question a day, with all error states | built; tested with a pretend server |
+| T-07 | AI question and care checks with the real model | R-02, R-18 | T-03, Groq key | Results reviewed by Colin | waiting for a Groq key |
 
 ## Slice 2: tell it, then see it
 
 | ID | Task | Requirement | Needs | Done when | Status |
 | --- | --- | --- | --- | --- | --- |
-| T-08 | Events, repeats and editing by hand | R-19 | T-02 | One date or all dates can be changed | planned |
+| T-08 | Events, repeats and editing by hand | R-19 | T-02 | One date or all dates can be changed | built; iPhone check open |
 | T-09 | Plan from a sentence | R-06, R-07 | T-03, T-08 | 27 of 30 sample plans are fully right | planned |
 | T-10 | Today dial and list | R-08 | T-08 | Dial and list always agree | planned |
 | T-11 | Week and totals | R-09 | T-08 | Totals match hand-worked examples | planned |
@@ -39,7 +39,7 @@ Four slices, each usable on its own and each ending with a pull request, screens
 
 | ID | Task | Requirement | Needs | Done when | Status |
 | --- | --- | --- | --- | --- | --- |
-| T-15 | Home and lock screen widget | R-05 | T-06 | Changes at midnight on a real iPhone | planned |
+| T-15 | Home and lock screen widget | R-05 | T-06 | Changes at midnight on a real iPhone | built; tested with a pretend server |
 | T-16 | Release candidate for Gate C | All | T-01 to T-15 | Release checklist is complete | planned |
 
 ## What Colin needs to provide

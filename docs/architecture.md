@@ -27,14 +27,14 @@ flowchart LR
 | Server (`server`) | Limits, prompts, Groq calls, checking replies | Store or log user text |
 | Widget (`ios/App/InsightWidget`) | Show the question | Call the network |
 
-`www/` becomes build output. The current `index.html` and `styles.css` move into `app/` as the starting point.
+`www/` is build output and is not kept in Git.
 
 ## 2. Data on the phone
 
 | Table | Main fields |
 | --- | --- |
 | `entries` | id, text, created_at, updated_at, question_id (optional), tags |
-| `drafts` | id, text, question_id (optional), updated_at |
+| `drafts` | id (which page it belongs to), text, updated_at |
 | `questions` | id, for_date, text, state (`active`, `replaced`), created_at |
 | `question_sources` | question_id, entry_id |
 | `events` | id, title, kind (`work`, `life`), date, start_time, end_time, time_zone, all_day, repeat_days, repeat_until, life_item_id (optional), source_text |
@@ -53,7 +53,7 @@ flowchart LR
 
 **Moving old data:** on first launch, the app reads each old `insight_*_entries` list from web storage, copies it into SQLite and checks the count. The old copy is deleted only in a later release. If the saved Groq key is found, it is removed.
 
-**Protection and recovery:** the database should use iOS complete file protection, so it is encrypted while the phone is locked, and be included in the user's normal iPhone backup. Both must be confirmed with the chosen plugin in task T-02. The widget gets its own copy of the question text only. Export gives a second copy, which is readable text, and the app says so.
+**Protection and recovery:** the app sets iOS complete file protection on the database folder, because the database plugin does not, so it is encrypted while the phone is locked. The folder is part of the user's normal iPhone backup. Both still need a check on a real iPhone. The widget gets its own copy of the question text only. Export gives a second copy, which is readable text, and the app says so.
 
 ## 3. Server contract
 

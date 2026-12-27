@@ -1,0 +1,46 @@
+import { expect, type Page, type Route } from '@playwright/test';
+
+export const SERVER = 'http://localhost:8787';
+
+/** A pretend Insight+ server. No real AI is involved in these tests. */
+export async function fakeServer(page: Page) {
+  const state = {
+    asked: [] as { entries: { date: string; text: string }[]; avoid: string[] }[],
+    forgotten: 0,
+    question: (n: number): { status: number; body: unknown } => ({ status: 200, body: { kind: 'question', text: `Question number ${n}?` } }),
+  };
+  const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
+  await page.route(`${SERVER}/**`, async (route: Route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    const send = (status: number, body?: unknown) =>
+      route.fulfill({ status, headers: cors, contentType: 'application/json', body: body === undefined ? '' : JSON.stringify(body) });
+    if (request.method() === 'OPTIONS') return send(204);
+    if (path === '/v1/installs') return send(201, { token: 'test' });
+    if (path === '/v1/installs/current') {
+      state.forgotten++;
+      return send(204);
+    }
+    if (path === '/v1/question') {
+      state.asked.push(request.postDataJSON());
+      const reply = state.question(state.asked.length);
+      return send(reply.status, reply.body);
+    }
+    return send(404, { error: { code: 'not_found' } });
+  });
+  return state;
+}
+
+export async function setUp(page: Page, { mind = 'whether to change majors', ai = true } = {}) {
+  await page.goto('/');
+  await page.getByLabel('What should I call you?').fill('Colin');
+  await page.getByLabel('What has been on your mind?').fill(mind);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: ai ? 'Yes, write my questions' : 'No, keep AI off' }).click();
+  await expect(page.getByRole('heading', { name: /Colin/ })).toBeVisible();
+}
+
+export async function write(page: Page, text: string) {
+  await page.getByLabel('Your entry').fill(text);
+  await page.getByRole('button', { name: 'Save' }).click();
+}
