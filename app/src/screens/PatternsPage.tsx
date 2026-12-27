@@ -1,10 +1,179 @@
+import { useMemo, useState } from 'react';
+import { useApp, useDate, useLoad, useNav } from '../app.ts';
+import { addDays } from '../core/dates.ts';
+import type { Entry } from '../core/journal.ts';
+import { links } from '../core/patterns.ts';
+import type { Measure, Rating } from '../core/ratings.ts';
+import { Choice } from '../ui/EventFields.tsx';
+import { Flower } from '../ui/Flower.tsx';
+import { GoesWith } from '../ui/GoesWith.tsx';
+import { BackIcon, CloseIcon } from '../ui/icons.tsx';
+import { Landscape } from '../ui/Landscape.tsx';
+import { Headline } from '../ui/Notebook.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
+import { RatingTable } from '../ui/RatingTable.tsx';
+import { byMeasure, datesBetween, startOf, type Range } from '../ui/series.ts';
+import { longDay, Strands } from '../ui/Strands.tsx';
 
+type View = 'lines' | 'landscape' | 'table';
+
+/** Ratings over time, and what they go with in the journal. */
 export function PatternsPage() {
+  const { journal, ratings } = useApp();
+  const nav = useNav();
+  const [data] = useLoad(async () => {
+    const measures = await ratings.measures();
+    const shown = new Set(measures.map(({ id }) => id));
+    return {
+      measures,
+      ratings: (await ratings.between()).filter(({ measureId }) => shown.has(measureId)),
+      // Heavy pages stay out of every picture.
+      entries: (await journal.list()).filter(({ aiCheck }) => aiCheck !== 'flagged'),
+    };
+  }, [nav.changes]);
+
   return (
-    <main className="screen plain">
+    <main className="screen plain patterns">
       <PageBar label="Patterns" />
-      <h1>Patterns</h1>
+      {data && data.ratings.length === 0 ? <Nothing measures={data.measures} /> : <Headline lead="Your days," accent="side by side." tone="work" />}
+      {data && data.ratings.length > 0 && <Patterns {...data} />}
     </main>
+  );
+}
+
+function Nothing({ measures }: { measures: Measure[] }) {
+  const nav = useNav();
+  return (
+    <>
+      <Headline lead="Nothing to compare" accent="just yet." tone="work" />
+      <div className="nothing">
+        <Flower measures={measures} values={new Map()} />
+      </div>
+      <p className="center muted">Rate a few days, and lines will start to grow here. Skipped days are fine.</p>
+      <button className="button" onClick={() => nav.open({ name: 'check-in' })}>
+        Rate today
+      </button>
+    </>
+  );
+}
+
+interface PatternsProps {
+  measures: Measure[];
+  ratings: Rating[];
+  entries: Entry[];
+}
+
+function Patterns({ measures, ratings, entries }: PatternsProps) {
+  const nav = useNav();
+  const today = useDate();
+  const [range, setRange] = useState<Range>('month');
+  const [view, setView] = useState<View>('lines');
+  const [day, setDay] = useState<string | null>(null);
+
+  const from = startOf(range, ratings[0]?.date, today);
+  const dates = useMemo(() => datesBetween(from, today), [from, today]);
+  const numbers = useMemo(() => byMeasure(ratings), [ratings]);
+  const inRange = useMemo(() => ratings.filter(({ date }) => date >= from && date <= today), [ratings, from, today]);
+  const together = useMemo(() => links(entries, measures, ratings), [entries, measures, ratings]);
+  const rated = new Set(ratings.map(({ date }) => date)).size;
+  const chosen = day && day >= from && day <= today ? day : null;
+
+  return (
+    <>
+      <div className="patterns-choices">
+        <Choice
+          label="View"
+          options={[
+            ['lines', 'Lines'],
+            ['landscape', 'Landscape'],
+            ['table', 'Table'],
+          ]}
+          value={view}
+          onChange={setView}
+        />
+        <div className="time-choice">
+          <Choice
+            label="Time"
+            options={[
+              ['fortnight', '2 weeks'],
+              ['month', '1 month'],
+              ['quarter', '3 months'],
+              ['all', 'All'],
+            ]}
+            value={range}
+            onChange={setRange}
+          />
+        </div>
+      </div>
+      {view === 'lines' && (
+        <div className="lines">
+          <Strands measures={measures} dates={dates} numbers={numbers} day={chosen} onDay={setDay} />
+          {chosen ? (
+            <DaySlip
+              day={chosen}
+              entries={entries.filter(({ date }) => date === chosen)}
+              rated={inRange.some(({ date }) => date === chosen)}
+              first={dates[0]!}
+              today={today}
+              onDay={setDay}
+            />
+          ) : (
+            <p className="lines-hint muted small">
+              {rated < 3 ? 'A line needs a few more days. ' : ''}All from 0 to 10. Slide across to read a day.
+            </p>
+          )}
+        </div>
+      )}
+      {view === 'landscape' && (
+        <Landscape
+          measures={measures}
+          ratings={inRange}
+          from={from}
+          to={today}
+          entries={entries.filter(({ date }) => date >= from && date <= today)}
+          onEntry={(entryId) => nav.open({ name: 'entry', entryId })}
+        />
+      )}
+      {view === 'table' && <RatingTable measures={measures} dates={dates} numbers={numbers} />}
+      <GoesWith links={together} />
+    </>
+  );
+}
+
+interface DaySlipProps {
+  day: string;
+  entries: Entry[];
+  rated: boolean;
+  first: string;
+  today: string;
+  onDay: (day: string | null) => void;
+}
+
+/** What was written on the day under the finger. */
+function DaySlip({ day, entries, rated, first, today, onDay }: DaySlipProps) {
+  const nav = useNav();
+  return (
+    <section className="paper day-slip" aria-label={longDay(day)}>
+      <div className="day-slip-top">
+        <h2 className="eyebrow">{longDay(day)}</h2>
+        <button className="icon-button" aria-label="Day before" disabled={day <= first} onClick={() => onDay(addDays(day, -1))}>
+          <BackIcon />
+        </button>
+        <button className="icon-button flip" aria-label="Day after" disabled={day >= today} onClick={() => onDay(addDays(day, 1))}>
+          <BackIcon />
+        </button>
+        <button className="icon-button" aria-label="Close this day" onClick={() => onDay(null)}>
+          <CloseIcon />
+        </button>
+      </div>
+      {entries.map((entry) => (
+        <button key={entry.id} className="day-slip-entry" onClick={() => nav.open({ name: 'entry', entryId: entry.id })}>
+          {entry.text}
+        </button>
+      ))}
+      <button className="soft-link" onClick={() => nav.open({ name: 'check-in', date: day })}>
+        {rated ? 'Change the numbers' : 'Rate this day'}
+      </button>
+    </section>
   );
 }

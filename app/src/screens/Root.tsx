@@ -11,6 +11,7 @@ import { EntriesPage, JournalScreen } from './JournalScreen.tsx';
 import { LicencesPage } from './LicencesPage.tsx';
 import { LifeItemPage } from './LifeItemPage.tsx';
 import { LifeScreen } from './LifeScreen.tsx';
+import { MeasurePage, MeasuresPage } from './MeasuresPage.tsx';
 import { PatternsPage } from './PatternsPage.tsx';
 import { PlanPage } from './PlanPage.tsx';
 import { SettingsPage } from './SettingsPage.tsx';
@@ -45,7 +46,7 @@ function Launch() {
 }
 
 /** What is typed on these pages is not kept anywhere else. */
-const UNSAVED = new Set<Page['name']>(['plan', 'new-event', 'event', 'life-item']);
+const UNSAVED = new Set<Page['name']>(['plan', 'new-event', 'event', 'life-item', 'measure']);
 
 function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: boolean }) {
   const { clock, questions, settings, widget } = useApp();
@@ -222,6 +223,10 @@ function PageView({ page }: { page: Page }) {
       return <SupportPage />;
     case 'check-in':
       return <CheckInPage date={page.date} />;
+    case 'measures':
+      return <MeasuresPage />;
+    case 'measure':
+      return <MeasurePage measureId={page.measureId} />;
     case 'patterns':
       return <PatternsPage />;
     case 'sky':

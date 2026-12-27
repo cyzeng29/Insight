@@ -34,3 +34,10 @@ test.each(THEMES)('%s text is readable on every background', (theme) => {
   const weak = PAIRS.map(([a, b]) => ({ pair: `${a} on ${b}`, ratio: contrast(palette[a]!, palette[b]!) })).filter((p) => !(p.ratio >= 4.5));
   expect(weak).toEqual([]);
 });
+
+test.each(THEMES)('%s colors of measures stand out on every background', (theme) => {
+  const palette = colors(theme);
+  const measures = [1, 2, 3, 4, 5, 6].map((slot) => palette[`m${slot}`]!);
+  expect(measures.flatMap((one) => [contrast(one, palette.bg!), contrast(one, palette.card!)]).filter((ratio) => !(ratio >= 3))).toEqual([]);
+  expect(new Set(measures).size).toBe(6);
+});
