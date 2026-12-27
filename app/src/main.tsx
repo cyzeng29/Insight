@@ -8,6 +8,7 @@ import './ui/themes.css';
 import './ui/base.css';
 import './ui/lab/wheel.css';
 import './ui/lab/check-in.css';
+import './ui/lab/record.css';
 import './ui/lab/patterns.css';
 import './ui/lab/sky.css';
 import { StrictMode } from 'react';

@@ -68,3 +68,9 @@ export function dialLabel(plan: DayPlan, now: number): string {
     .filter(Boolean)
     .join(' ');
 }
+
+/** What, and when: "Call Grandma" and "in 3 h 43 min". The two parts are never broken inside. */
+export function splitLine(text: string): [what: string, when: string] {
+  const found = /^(.+) ((?:in|until) \d.*)$/.exec(text);
+  return found ? [found[1]!, found[2]!] : [text, ''];
+}

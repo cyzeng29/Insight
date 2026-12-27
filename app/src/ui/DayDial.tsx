@@ -1,5 +1,5 @@
 import { DAY, nextBlock, type DayPlan, type Occurrence, type Span } from '../core/schedule.ts';
-import { clockTime, dialLabel, formatSpan, freeTime, shortSpan } from '../core/words.ts';
+import { clockTime, dialLabel, formatSpan, freeTime, shortSpan, splitLine } from '../core/words.ts';
 
 export const COLORS: Record<Occurrence['kind'], string> = { work: 'var(--work)', life: 'var(--life)', phone: 'var(--muted)' };
 
@@ -104,6 +104,7 @@ export function freeLine(plan: DayPlan, now: number): Span | null {
 
 export function DayDial({ plan, now }: { plan: DayPlan; now: number }) {
   const next = nextLine(plan, now);
+  const [what, when] = splitLine(next.text);
   const free = freeLine(plan, now);
   const middle = ({ start, end }: { start: number; end: number }) => (start + end) / 2;
   const names = labels([
@@ -140,7 +141,9 @@ export function DayDial({ plan, now }: { plan: DayPlan; now: number }) {
       </svg>
       <div className="dial-center">
         <p className="dial-now">{clockTime(now)}</p>
-        <p className={`dial-next ${next.kind ?? ''}`}>{next.text}</p>
+        <p className={`dial-next ${next.kind ?? ''}`}>
+          <span>{what}</span> {when && <span>{when}</span>}
+        </p>
       </div>
     </div>
   );
