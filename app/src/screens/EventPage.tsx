@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { useApp, useLoad, useNav } from '../app.ts';
+import { useAction, useApp, useLoad, useNav } from '../app.ts';
 import { formatDate, localDate } from '../core/dates.ts';
 import { problemWith, type EventProblem } from '../core/events.ts';
 import type { LifeItem } from '../core/life.ts';
@@ -49,6 +49,7 @@ export function EventPage({ eventId, date }: { eventId: string; date: string }) 
   const { events } = useApp();
   const nav = useNav();
   const confirm = useConfirm();
+  const { run } = useAction();
   const [scope, setScope] = useState<'one' | 'all'>('one');
   const [edits, setEdits] = useState<Partial<Record<'one' | 'all', Draft['input']>>>({});
   const [event] = useLoad(() => events.get(eventId), [eventId]);
@@ -93,7 +94,7 @@ export function EventPage({ eventId, date }: { eventId: string; date: string }) 
       <button className="button danger" onClick={confirm.open}>
         {one ? `Delete ${day} only` : repeats ? 'Delete all dates' : 'Delete'}
       </button>
-      <Confirm control={confirm} title={`Delete “${saved.title}”?`} action="Delete" onConfirm={remove}>
+      <Confirm control={confirm} title={`Delete “${saved.title}”?`} action="Delete" onConfirm={() => run(remove, 'This could not be deleted. Please try again.')}>
         {one ? `Only ${day} is removed. The other dates stay.` : repeats ? 'Every date of it is removed.' : 'This cannot be undone.'}
       </Confirm>
     </Form>
@@ -109,11 +110,12 @@ interface FormProps {
 
 function Form({ title, input, onSave, children }: FormProps) {
   const nav = useNav();
-  async function save() {
+  const { run } = useAction();
+  function save() {
     const event: EventInput = { ...input, date: input.date ?? '' };
     const problem = problemWith(event);
     if (problem) nav.say(PROBLEMS[problem]);
-    else await onSave(event);
+    else void run(() => onSave(event));
   }
   return (
     <main className="screen plain">

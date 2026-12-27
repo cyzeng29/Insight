@@ -1,6 +1,6 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Agenda } from './core/agenda.ts';
-import type { Clock } from './core/dates.ts';
+import { localDate, type Clock } from './core/dates.ts';
 import { Events } from './core/events.ts';
 import { Journal } from './core/journal.ts';
 import { Life, type LifeItem } from './core/life.ts';
@@ -39,15 +39,17 @@ export async function startApp(): Promise<App> {
   const events = new Events(db);
   const life = new Life(db, events, clock);
   const agenda = new Agenda(events, phoneCalendar, settings);
-  if (!(await settings.get('onboarded'))) {
-    // After "Delete everything" or a reinstall, a record of the earlier use may be left on the server.
+  if (!(await settings.get('aiConsent'))) {
+    // Without AI the server needs no record. One may be left from before a reinstall, or from a
+    // "Delete everything" that had no connection.
     void api.forget().catch(() => {});
   }
-  showTheme((await settings.get('theme')) ?? 'dark');
+  await showSavedTheme(settings);
   return { db, api, clock, journal, questions, settings, events, agenda, life, calendar: phoneCalendar };
 }
 
 export const showTheme = (theme: Theme) => document.documentElement.setAttribute('data-theme', theme);
+export const showSavedTheme = async (settings: Settings) => showTheme((await settings.get('theme')) ?? 'dark');
 
 export type Tab = 'today' | 'week' | 'journal' | 'life';
 export type Page =
@@ -71,8 +73,9 @@ export interface Nav {
   back(): void;
   /** Shows a short message, with a way back if there is one. */
   say(message: string, undo?: () => Promise<void>): void;
-  /** Goes up when something is undone, so that screens load again. */
+  /** Goes up when something is undone or imported, so that screens load again. */
   changes: number;
+  refresh(): void;
   /** Goes back to the first launch. */
   restart(): void;
 }
@@ -83,15 +86,23 @@ export const NavContext = createContext<Nav | null>(null);
 export const useApp = (): App => useContext(AppContext)!;
 export const useNav = (): Nav => useContext(NavContext)!;
 
-/** Loads something, and again on `reload` or when `deps` change. Errors go to the error screen. */
-export function useLoad<T>(load: () => Promise<T>, deps: unknown[] = []): [T | undefined, () => void] {
+/**
+ * Loads something, and again on `reload` or when `deps` change. Errors go to the error screen.
+ * It also loads again when a page that was covered comes back. `reload` ends when the new value is there.
+ */
+export function useLoad<T>(load: () => Promise<T>, deps: unknown[] = []): [T | undefined, () => Promise<void>] {
   const [value, setValue] = useState<T>();
   const [error, setError] = useState<unknown>();
   const [turn, setTurn] = useState(0);
+  const waiting = useRef<(() => void)[]>([]);
   useEffect(() => {
     let current = true;
     load().then(
-      (next) => current && setValue(() => next),
+      (next) => {
+        if (!current) return;
+        setValue(() => next);
+        for (const done of waiting.current.splice(0)) done();
+      },
       (problem) => current && setError(problem ?? new Error('Could not load')),
     );
     return () => {
@@ -99,20 +110,86 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[] = []): [T | u
     };
   }, [turn, ...deps]);
   if (error) throw error;
-  return [value, () => setTurn((n) => n + 1)];
+  const reload = () =>
+    new Promise<void>((done) => {
+      waiting.current.push(done);
+      setTurn((n) => n + 1);
+    });
+  return [value, reload];
+}
+
+/**
+ * The guard for anything that should happen once per tap. While one action runs, `run` ignores
+ * other taps. If it fails, the user is told and can try again.
+ */
+export function useAction() {
+  const nav = useContext(NavContext);
+  const state = useRef<'free' | 'running' | 'done'>('free');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string>();
+  const [finished, setFinished] = useState(0);
+  // Taps count again only once the result is on the screen, which often no longer has the button.
+  useLayoutEffect(() => {
+    if (state.current === 'done') state.current = 'free';
+  }, [finished]);
+
+  async function run(action: () => Promise<unknown>, failure = 'This could not be saved. Please try again.'): Promise<void> {
+    if (state.current !== 'free') return;
+    state.current = 'running';
+    setBusy(true);
+    setProblem(undefined);
+    try {
+      await action();
+    } catch (error) {
+      console.error('An action failed', error);
+      setProblem(failure);
+      nav?.say(failure);
+    }
+    state.current = 'done';
+    setBusy(false);
+    setFinished((n) => n + 1);
+  }
+  return { run, busy, problem };
 }
 
 export function useSetting<K extends keyof SettingValues>(key: K) {
   const { settings } = useApp();
-  const [saved] = useLoad(() => settings.get(key), [key]);
-  const [changed, setChanged] = useState<{ to: SettingValues[K] }>();
+  const nav = useNav();
+  const [saved, reload] = useLoad(() => settings.get(key), [key, nav.changes]);
+  const [changed, setChanged] = useState<{ to: SettingValues[K]; at: number }>();
+  /** Every change counts here, also a quick second one: the last position of a switch or slider is what the user wants. */
   const save = async (next: SettingValues[K]) => {
     // Shown at once, so that a switch moves under the finger.
-    setChanged({ to: next });
-    await settings.set(key, next);
+    const change = { to: next, at: nav.changes };
+    setChanged(change);
+    try {
+      await settings.set(key, next);
+    } catch (error) {
+      console.error('A setting was not saved', error);
+      nav.say('This could not be saved. Please try again.');
+      await reload();
+      setChanged((now) => (now === change ? undefined : now));
+    }
   };
-  return [changed ? changed.to : saved, save] as const;
+  // An import replaces what was changed before it.
+  return [changed?.at === nav.changes ? changed.to : saved, save] as const;
 }
+
+/** The current time, moving with the clock. */
+export function useNow(): Date {
+  const { clock } = useApp();
+  const [now, setNow] = useState(clock);
+  useEffect(() => {
+    setNow(clock());
+    const timer = setInterval(() => setNow(clock()), 20_000);
+    return () => clearInterval(timer);
+  }, [clock]);
+  useOnReturn(() => setNow(clock()));
+  return now;
+}
+
+/** Today's date. Changes at midnight, also while a screen is open. */
+export const useDate = (): string => localDate(useNow());
 
 /** Runs when the user comes back to the app, which can be on another day. */
 export function useOnReturn(action: () => void): void {

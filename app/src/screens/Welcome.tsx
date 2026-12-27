@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useApp, useLoad } from '../app.ts';
+import { useAction, useApp, useLoad } from '../app.ts';
 import { introEntry } from '../core/intro.ts';
 
 /** First launch: a few optional questions, then the choice about AI. */
@@ -8,12 +8,12 @@ export function Welcome({ onDone }: { onDone: () => void }) {
   const [hasEntries] = useLoad(async () => (await journal.list()).length > 0);
   const [answers, setAnswers] = useState({ name: '', mind: '', reflect: '' });
   const [step, setStep] = useState<'about' | 'ai'>('about');
-  const [saving, setSaving] = useState(false);
+  const { run, busy, problem } = useAction();
 
   async function finish(aiConsent: boolean) {
-    setSaving(true);
     const text = introEntry(answers);
-    if (text) await journal.create({ text, tags: ['intro'] });
+    // Trying again after a failure must not write the entry twice.
+    if (text && (await journal.list()).length === 0) await journal.create({ text, tags: ['intro'] });
     if (answers.name.trim()) await settings.set('name', answers.name.trim());
     await settings.set('aiConsent', aiConsent);
     await settings.set('onboarded', true);
@@ -71,12 +71,17 @@ export function Welcome({ onDone }: { onDone: () => void }) {
         </p>
         <p>If you say no, your words stay on this iPhone. You can still journal, and plan by hand. You can change this in Settings.</p>
       </div>
-      <button className="button" disabled={saving} onClick={() => finish(true)}>
+      <button className="button" disabled={busy} onClick={() => run(() => finish(true))}>
         Yes, use AI
       </button>
-      <button className="button quiet" disabled={saving} onClick={() => finish(false)}>
+      <button className="button quiet" disabled={busy} onClick={() => run(() => finish(false))}>
         No, keep AI off
       </button>
+      {problem && (
+        <p role="alert" className="alert">
+          {problem}
+        </p>
+      )}
     </main>
   );
 }

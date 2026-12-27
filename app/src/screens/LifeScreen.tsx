@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useApp, useLoad, useNav, useOnReturn } from '../app.ts';
+import { useAction, useApp, useLoad, useNav, useOnReturn } from '../app.ts';
 import { formatDate, localDate } from '../core/dates.ts';
 import { goalName, type LifeItem, type Period, type Target } from '../core/life.ts';
 import type { Suggestion } from '../core/suggest.ts';
@@ -12,6 +12,7 @@ const PERIOD_NAMES: Record<Period, string> = { week: 'this week', month: 'this m
 export function LifeScreen() {
   const { life } = useApp();
   const nav = useNav();
+  const { run } = useAction();
   const [items, reload] = useLoad(() => life.list(), [nav.changes]);
   useOnReturn(reload);
   const { waiting, idea, answer, add } = useNudge(reload, 'bucket');
@@ -26,8 +27,8 @@ export function LifeScreen() {
 
   async function record(item: LifeItem) {
     const undo = await life.record(item.id);
-    reload();
     nav.say(`${item.title}: counted`, undo);
+    await reload();
   }
 
   return (
@@ -68,7 +69,7 @@ export function LifeScreen() {
                   </span>
                 </button>
                 <Progress item={item} target={item.target!} />
-                <button className="icon-button" aria-label={`Count ${item.title} once`} onClick={() => record(item)}>
+                <button className="icon-button" aria-label={`Count ${item.title} once`} onClick={() => run(() => record(item))}>
                   <PlusIcon />
                 </button>
               </li>

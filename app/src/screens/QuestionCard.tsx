@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
-import { useApp, useLoad, useNav, useOnReturn } from '../app.ts';
+import { useAction, useApp, useDate, useLoad, useNav, useOnReturn } from '../app.ts';
+import { needsSupport } from '../core/care.ts';
 import { formatDate } from '../core/dates.ts';
-import type { Today } from '../core/questions.ts';
 import { ApiError, type ApiErrorCode } from '../platform/api.ts';
 import { MicIcon } from '../ui/icons.tsx';
 import { Notebook } from '../ui/Notebook.tsx';
@@ -20,34 +19,38 @@ const PROBLEMS: Record<ApiErrorCode, string> = {
 };
 
 function useQuestion() {
-  const { questions } = useApp();
+  const { journal, questions } = useApp();
   const nav = useNav();
-  const [today, setToday] = useState<Today>();
-  const [loaded, load] = useLoad(() => questions.today());
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    setToday(loaded);
-    setBusy(false);
-  }, [loaded]);
-  useOnReturn(load);
+  const date = useDate();
+  const { run, busy } = useAction();
+  const [data, reload] = useLoad(async () => {
+    const today = await questions.today();
+    // Another question needs an entry to grow from.
+    const canAsk =
+      today.state === 'ready' &&
+      today.replacementsLeft > 0 &&
+      (await journal.list()).some((entry) => !needsSupport(entry.text));
+    return { date, today, canAsk };
+  }, [date]);
+  useOnReturn(reload);
 
   async function replace() {
-    setBusy(true);
     try {
-      setToday(await questions.replace());
+      await questions.replace();
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
-      nav.say(PROBLEMS[error.code]);
-    } finally {
-      setBusy(false);
+      return nav.say(PROBLEMS[error.code]);
     }
+    await reload();
   }
-  function retry() {
-    setBusy(true);
-    load();
-  }
-  return { today, busy, replace, retry };
+  return {
+    // Yesterday's question does not stay under today's date.
+    today: data?.date === date ? data.today : undefined,
+    canAsk: data?.canAsk,
+    busy,
+    replace: () => run(replace, 'That did not work. Please try again.'),
+    retry: () => run(reload),
+  };
 }
 
 /** The question on Today: a note, taped below the dial. */
@@ -98,7 +101,7 @@ export function QuestionCard() {
 /** The question in the journal: a page, ready to be written on. */
 export function QuestionPage() {
   const nav = useNav();
-  const { today, busy, replace } = useQuestion();
+  const { today, canAsk, busy, replace } = useQuestion();
   if (!today) {
     return (
       <Notebook label="Tonight's page" heading="A question for tonight">
@@ -143,7 +146,7 @@ export function QuestionPage() {
       </Notebook>
       {ready && (
         <div className="under">
-          {ready.replacementsLeft > 0 && (
+          {canAsk && (
             <button className="soft-link" disabled={busy} onClick={replace}>
               {busy ? 'Thinking…' : `Ask me something else (${ready.replacementsLeft} left)`}
             </button>

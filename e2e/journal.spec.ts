@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from '@playwright/test';
-import { fakeServer, openWriting, SERVER, setUp, stored, write } from './helpers.ts';
+import { expect, test, type Page } from '@playwright/test';
+import { fakeServer, openWriting, SERVER, setUp, shown, stored, write } from './helpers.ts';
 
 test('from first launch to an answered question that survives a restart', async ({ page }) => {
   const server = await fakeServer(page);
@@ -9,7 +9,7 @@ test('from first launch to an answered question that survives a restart', async 
   expect(server.asked[0]!.entries[0]!.text).toContain('whether to change majors');
 
   await page.getByLabel('Question of the day').getByRole('button', { name: 'Question number 1?' }).click();
-  await expect(page.getByText('Question number 1?')).toBeVisible();
+  await expect(shown(page, 'Question number 1?')).toBeVisible();
   await write(page, 'Because I am scared of picking wrong.');
   await expect(page.getByText('Entry saved')).toBeVisible();
 
@@ -18,7 +18,7 @@ test('from first launch to an answered question that survives a restart', async 
   await expect(page.getByText('Question number 1?')).toBeVisible();
   await page.getByRole('button', { name: 'Journal', exact: true }).click();
   await page.getByText('Because I am scared').click();
-  await expect(page.getByText('Question number 1?')).toBeVisible();
+  await expect(shown(page, 'Question number 1?')).toBeVisible();
 });
 
 test('a draft survives closing the app', async ({ page }) => {
@@ -30,6 +30,83 @@ test('a draft survives closing the app', async ({ page }) => {
   await page.reload();
   await openWriting(page);
   await expect(page.getByLabel('Your entry')).toHaveValue('half a thought');
+});
+
+test('taking back an edit or clearing a new page leaves nothing unfinished', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page, { mind: 'the lighthouse' });
+  await page.getByRole('button', { name: 'Journal', exact: true }).click();
+  await page.getByText('the lighthouse').click();
+  await page.getByRole('button', { name: 'Edit' }).click();
+  const field = page.getByLabel('Your entry');
+  const original = await field.inputValue();
+  await field.fill('A sentence I regret');
+  await field.fill(original);
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await expect(field).toHaveValue(original);
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Back' }).click();
+
+  await openWriting(page);
+  await field.fill('Never mind');
+  await field.fill('');
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page.getByRole('heading', { name: 'Tonight’s page' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Unfinished' })).toHaveCount(0);
+});
+
+test('an unfinished answer can be found, finished or discarded on a later day', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await page.getByRole('button', { name: 'Question number 1?' }).click();
+  await page.getByLabel('Your entry').fill('Half an answer about the lighthouse');
+  await stored(page);
+  await page.clock.setSystemTime(new Date('2026-12-28T08:00:00-05:00'));
+  await page.reload();
+  await expect(page.getByText('Question number 2?')).toBeVisible();
+  await page.getByRole('button', { name: 'Journal', exact: true }).click();
+
+  const unfinished = page.getByRole('region', { name: 'Unfinished' });
+  await unfinished.getByRole('button', { name: 'Discard' }).click();
+  await expect(unfinished).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await unfinished.getByRole('button', { name: /^Answer.*Half an answer/ }).click();
+  await expect(shown(page, 'Question number 1?')).toBeVisible();
+  await expect(page.getByLabel('Your entry')).toHaveValue('Half an answer about the lighthouse');
+  await write(page, 'A whole answer');
+  await expect(page.getByText('A whole answer')).toBeVisible();
+  await expect(unfinished).toHaveCount(0);
+});
+
+test('the question changes at midnight with the date, on Today and in Journal', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await expect(page.getByText('Question number 1?')).toBeVisible();
+  await page.clock.setSystemTime(new Date('2026-12-28T00:01:00-05:00'));
+  await page.clock.runFor(25_000);
+  await expect(page.getByText('Monday · Dec 28')).toBeVisible();
+  await expect(page.getByText('Question number 2?')).toBeVisible();
+  await page.getByRole('button', { name: 'Journal', exact: true }).click();
+  await expect(page.getByText('Question number 2?')).toBeVisible();
+  await page.clock.setSystemTime(new Date('2026-12-29T00:01:00-05:00'));
+  await page.clock.runFor(25_000);
+  await expect(page.getByText('Question number 3?')).toBeVisible();
+});
+
+test('going back returns to the same place in the list', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 400 });
+  await fakeServer(page);
+  await setUp(page);
+  await page.getByRole('button', { name: 'Journal', exact: true }).click();
+  await page.getByRole('button', { name: 'See all' }).scrollIntoViewIfNeeded();
+  const place = await page.evaluate(() => window.scrollY);
+  expect(place).toBeGreaterThan(0);
+  await page.getByText('whether to change majors').click();
+  await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(place);
 });
 
 test('an entry can be edited and deleted', async ({ page }) => {
@@ -53,7 +130,7 @@ test('source dates open their entry', async ({ page }) => {
   await setUp(page);
   await page.getByRole('button', { name: 'Journal', exact: true }).click();
   await page.getByRole('button', { name: 'Dec 27', exact: true }).click();
-  await expect(page.getByText('whether to change majors')).toBeVisible();
+  await expect(shown(page, 'whether to change majors')).toBeVisible();
 });
 
 test('the journal shows the streak and lists all entries', async ({ page }) => {
@@ -66,7 +143,7 @@ test('the journal shows the streak and lists all entries', async ({ page }) => {
   await expect(page.getByPlaceholder('Tap the microphone on your keyboard, and talk…')).toBeFocused();
   await page.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: 'See all' }).click();
-  await page.getByText('whether to change majors').click();
+  await shown(page, 'whether to change majors').click();
   await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible();
 });
 
@@ -81,8 +158,10 @@ for (const width of [375, 440]) {
         expect(await page.evaluate(() => document.documentElement.scrollWidth), `${name} at ${size}`).toBeLessThanOrEqual(width);
       }
     };
-    await page.getByRole('button', { name: 'Journal', exact: true }).click();
-    await expect(page.getByText('Start writing…')).toBeVisible();
+    await openWriting(page);
+    await page.getByLabel('Your entry').fill('An unfinished page with a first line that is longer than the screen is wide');
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(page.getByRole('region', { name: 'Unfinished' })).toBeVisible();
     await fits('Journal');
     await page.getByRole('button', { name: 'Write', exact: true }).click();
     await fits('Write');
@@ -97,6 +176,18 @@ test('a question can be swapped twice', async ({ page }) => {
   await expect(page.getByText('Question number 2?')).toBeVisible();
   await page.getByRole('button', { name: /1 left/ }).click();
   await expect(page.getByText('Question number 3?')).toBeVisible();
+  await expect(page.getByRole('button', { name: /something else/ })).toHaveCount(0);
+});
+
+test('another question is only offered while one can be asked', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await expect(page.getByText('Question number 1?')).toBeVisible();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('switch', { name: 'Let AI' }).click();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Journal', exact: true }).click();
+  await expect(page.getByText('Question number 1?')).toBeVisible();
   await expect(page.getByRole('button', { name: /something else/ })).toHaveCount(0);
 });
 
@@ -154,8 +245,8 @@ test('export, delete everything and import', async ({ page }) => {
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('button', { name: 'Delete everything for good' }).click();
   await expect(page.getByLabel('What should I call you?')).toBeVisible();
-  expect(server.forgotten).toBe(1);
-  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+  await expect.poll(() => server.forgotten).toBe(1);
+  await expect.poll(() => page.evaluate(() => localStorage.length)).toBe(0);
 
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('button', { name: 'No, keep AI off' }).click();
@@ -164,6 +255,75 @@ test('export, delete everything and import', async ({ page }) => {
   await expect(page.getByText('not an Insight+ export')).toBeVisible();
   await page.getByLabel('Import a file').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(file) });
   await expect(page.getByText('1 entry added')).toBeVisible();
+});
+
+const backup = {
+  app: 'insight', format: 1,
+  tables: {
+    questions: [], entries: [], question_sources: [],
+    settings: [{ key: 'name', value: '"Mara"' }, { key: 'theme', value: '"ocean"' }],
+  },
+};
+
+test('an imported name and theme show at once, and are not overwritten', async ({ page }) => {
+  await fakeServer(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'No, keep AI off' }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('radio', { name: 'Forest' }).check();
+  await page.getByLabel('Your name').fill('Someone');
+  await page.getByLabel('Your name').blur();
+  await stored(page);
+  // The file wins over what this phone has only if this phone has nothing.
+  await erase(page);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'No, keep AI off' }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByLabel('Import a file').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+  await expect(page.getByText('0 entries added')).toBeVisible();
+  await expect(page.getByLabel('Your name')).toHaveValue('Mara');
+  await expect(page.getByRole('radio', { name: 'Ocean' })).toBeChecked();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'ocean');
+  await page.getByLabel('Your name').focus();
+  await page.getByLabel('Your name').blur();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page.getByRole('heading', { name: /Mara/ })).toBeVisible();
+});
+
+async function erase(page: Page) {
+  await page.getByRole('button', { name: 'Delete everything' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Delete everything for good' }).click();
+  await expect(page.getByLabel('What should I call you?')).toBeVisible();
+}
+
+test("deleting everything without a connection deletes the server's record later", async ({ page }) => {
+  const server = await fakeServer(page);
+  await setUp(page);
+  await expect(page.getByText('Question number 1?')).toBeVisible();
+  await page.route(`${SERVER}/v1/installs/current`, (route) => route.abort());
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await erase(page);
+  await page.getByLabel('What should I call you?').fill('Mara');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'No, keep AI off' }).click();
+  await expect(page.getByRole('heading', { name: /Mara/ })).toBeVisible();
+  await stored(page);
+  // The connection is back.
+  await page.unroute(`${SERVER}/v1/installs/current`);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: /Mara/ })).toBeVisible();
+  await expect.poll(() => server.forgotten).toBe(1);
+});
+
+test('deleting everything does not wait for a slow server', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await expect(page.getByText('Question number 1?')).toBeVisible();
+  await page.route(`${SERVER}/v1/installs/current`, () => {});
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await erase(page);
 });
 
 test('entries from the first version arrive on launch', async ({ page }) => {

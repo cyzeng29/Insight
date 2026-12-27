@@ -1,5 +1,5 @@
-import { useEffect, useState, type ChangeEvent } from 'react';
-import { showTheme, useApp, useLoad, useNav, useOnReturn, useSetting } from '../app.ts';
+import { useState, type ChangeEvent } from 'react';
+import { showSavedTheme, showTheme, useAction, useApp, useLoad, useNav, useOnReturn, useSetting } from '../app.ts';
 import { deleteEverything, exportData, importData } from '../core/backup.ts';
 import { localDate } from '../core/dates.ts';
 import { deleteOldData } from '../core/oldData.ts';
@@ -39,12 +39,16 @@ export function SettingsPage() {
 
 function NameSetting() {
   const [saved, save] = useSetting('name');
-  const [name, setName] = useState('');
-  useEffect(() => setName(saved ?? ''), [saved]);
+  /** Only while it is being typed. */
+  const [typed, setTyped] = useState<string>();
+  function leave() {
+    if (typed !== undefined) void save(typed.trim());
+    setTyped(undefined);
+  }
   return (
     <label className="field">
       <span>Your name</span>
-      <input maxLength={40} value={name} onChange={(event) => setName(event.target.value)} onBlur={() => save(name.trim())} />
+      <input maxLength={40} value={typed ?? saved ?? ''} onChange={(event) => setTyped(event.target.value)} onBlur={leave} />
     </label>
   );
 }
@@ -114,6 +118,7 @@ function CalendarSetting() {
   const { calendar } = useApp();
   const [chosen, save] = useSetting('phoneCalendars');
   const [refused, setRefused] = useState(false);
+  const { run } = useAction();
   const [found, reload] = useLoad(
     async () => (chosen && (await calendar.allowed()) ? calendar.calendars() : null),
     [chosen !== null && chosen !== undefined],
@@ -132,7 +137,11 @@ function CalendarSetting() {
       <h2>iPhone calendar</h2>
       <label className="row">
         <span>Show events from my iPhone's calendar</span>
-        <input type="checkbox" role="switch" className="switch" checked={!!chosen} onChange={(event) => toggle(event.target.checked)} />
+        <input type="checkbox" role="switch" className="switch" checked={!!chosen} onChange={(event) => {
+            const on = event.target.checked;
+            void run(() => toggle(on), 'The calendar could not be opened. Please try again.');
+          }}
+         />
       </label>
       <p className="muted small">
         Insight+ only reads them, to show your day and find free time. They never leave this iPhone, and AI never sees them.
@@ -158,29 +167,39 @@ function CalendarSetting() {
 }
 
 function DataSettings() {
-  const { api, clock, db } = useApp();
+  const { api, clock, db, settings } = useApp();
   const nav = useNav();
+  const { run } = useAction();
   const first = useConfirm();
   const second = useConfirm();
 
-  async function restore(event: ChangeEvent<HTMLInputElement>) {
+  function choose(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (!file) return;
+    if (file) void run(() => restore(file));
+  }
+
+  async function restore(file: File) {
     try {
       const { added } = await importData(db, await file.text());
       nav.say(added === 1 ? '1 entry added' : `${added} entries added`);
     } catch (error) {
-      nav.say(error instanceof Error ? error.message : 'This file could not be read');
+      return nav.say(error instanceof Error ? error.message : 'This file could not be read');
     }
+    await showSavedTheme(settings);
+    nav.refresh();
+  }
+
+  async function share() {
+    await shareFile(`insight-${localDate(clock())}.json`, await exportData(db, clock));
   }
 
   async function erase() {
     await deleteEverything(db);
     deleteOldData(localStorage);
-    showTheme('dark');
-    // If this fails, the next launch tries again.
-    await api.forget().catch(() => {});
+    await showSavedTheme(settings);
+    // This can take a while without a good connection. If it fails, a later launch tries again.
+    void api.forget().catch(() => {});
     nav.restart();
   }
 
@@ -188,12 +207,12 @@ function DataSettings() {
     <section className="group">
       <h2>Your data</h2>
       <p className="muted small">An export is a readable file with everything you wrote. Keep it somewhere private.</p>
-      <button className="button quiet" onClick={async () => shareFile(`insight-${localDate(clock())}.json`, await exportData(db, clock))}>
+      <button className="button quiet" onClick={() => run(share, 'The export could not be made. Please try again.')}>
         Export everything
       </button>
       <label className="button quiet" style={{ textAlign: 'center' }}>
         Import a file
-        <input type="file" accept=".json,application/json" onChange={restore} className="hidden-input" />
+        <input type="file" accept=".json,application/json" onChange={choose} className="hidden-input" />
       </label>
       <button className="button danger" onClick={first.open}>
         Delete everything
@@ -201,7 +220,7 @@ function DataSettings() {
       <Confirm control={first} title="Delete everything?" action="Continue" onConfirm={second.open}>
         This removes every entry, question, plan and setting from this iPhone, and the server's record of it.
       </Confirm>
-      <Confirm control={second} title="Are you sure?" action="Delete everything for good" onConfirm={erase}>
+      <Confirm control={second} title="Are you sure?" action="Delete everything for good" onConfirm={() => run(erase, 'Not everything could be deleted. Please try again.')}>
         This cannot be undone. Without an export, nothing can bring your journal back.
       </Confirm>
     </section>

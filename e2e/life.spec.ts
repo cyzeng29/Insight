@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fakeServer, planItem, setUp, stored } from './helpers.ts';
+import { doubleTap, fakeServer, planItem, setUp, stored } from './helpers.ts';
 
 async function addToLife(page: Page, title: string, change: () => Promise<void> = async () => {}) {
   await page.getByRole('button', { name: 'Life', exact: true }).click();
@@ -36,7 +36,7 @@ test('Today offers an idea. "Not this week" hides it, and Undo brings it back', 
   await idea.getByRole('button', { name: 'Not this week' }).click();
   await expect(idea).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo' }).click();
-  await idea.getByRole('button', { name: 'Add it' }).click();
+  await doubleTap(idea.getByRole('button', { name: 'Add it' }));
   await expect(page.getByRole('heading', { name: 'one for you.' })).toBeVisible();
 });
 
@@ -45,10 +45,42 @@ test('progress on a resolution can be added and undone', async ({ page }) => {
   await setUp(page);
   await addToLife(page, 'Run', () => page.getByRole('radio', { name: 'Keep doing it' }).check());
   await expect(page.getByText('0 of 2 this week')).toBeVisible();
-  await page.getByRole('button', { name: 'Count Run once' }).click();
+  await doubleTap(page.getByRole('button', { name: 'Count Run once' }));
   await expect(page.getByText('1 of 2 this week')).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByText('0 of 2 this week')).toBeVisible();
+});
+
+test('an answer to "Did it happen?" can be undone', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await addToLife(page, 'Run', () => page.getByRole('radio', { name: 'Keep doing it' }).check());
+  await page.getByRole('button', { name: /^Run/ }).click();
+  await page.getByRole('button', { name: 'Pick a time for it' }).click();
+  await page.getByLabel('From').fill('07:00');
+  await page.getByLabel('To (optional)').fill('08:00');
+  await page.getByRole('button', { name: 'Save' }).click();
+  const asked = page.getByRole('region', { name: 'Did it happen?' });
+  await asked.getByRole('button', { name: 'Yes' }).click();
+  await expect(page.getByText('1 of 2 this week')).toBeVisible();
+  // The way back must be for the answer, not for the event that was added before it.
+  await expect(page.getByText('Run: counted')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('0 of 2 this week')).toBeVisible();
+  await expect(asked).toBeVisible();
+});
+
+test('"Pick a time for it" keeps a change to the item', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await addToLife(page, 'Musem');
+  await page.getByRole('button', { name: /Musem Added/ }).click();
+  await page.getByLabel('What').fill('Museum');
+  await page.getByRole('button', { name: 'Pick a time for it' }).click();
+  await expect(page.getByRole('heading', { name: 'Add something' })).toBeVisible();
+  await expect(page.getByLabel('What')).toHaveValue('Museum');
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(ticket(page, 'Museum')).toBeVisible();
 });
 
 test('an item can be changed, planned by hand and deleted', async ({ page }) => {
@@ -79,8 +111,16 @@ test('"start running again" becomes a resolution, shown before it is saved', asy
   await page.getByLabel('Your plans').fill('I want to start running again');
   await page.getByRole('button', { name: 'Read my plans' }).click();
   await expect(page.getByText('+ added to Life: Run twice a week')).toBeVisible();
+  await page.getByRole('button', { name: 'Change something' }).click();
+  await page.getByLabel('Resolution', { exact: true }).fill('');
   await page.getByRole('button', { name: 'Place it in Life' }).click();
-  await expect(page.getByText('0 of 2 this week')).toBeVisible();
+  await expect(page.getByText('Say what it is first.')).toBeVisible();
+  await page.getByLabel('Resolution', { exact: true }).fill('Jog');
+  await page.getByLabel('How many times').fill('3');
+  await page.getByLabel('Every').selectOption('month');
+  await expect(page.getByText('+ added to Life: Jog three times a month')).toBeVisible();
+  await page.getByRole('button', { name: 'Place it in Life' }).click();
+  await expect(page.getByText('0 of 3 this month')).toBeVisible();
 });
 
 for (const width of [375, 440]) {

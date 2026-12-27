@@ -1,16 +1,18 @@
-import { useEffect, useState } from 'react';
-import { useApp, useLoad, useNav, useSetting } from '../app.ts';
+import { useState } from 'react';
+import { useAction, useApp, useLoad, useNav, useSetting } from '../app.ts';
 import { addDays, formatDate, localDate } from '../core/dates.ts';
 import { firstDate, problemWith } from '../core/events.ts';
-import { goalName } from '../core/life.ts';
+import { goalName, lifeProblem } from '../core/life.ts';
 import { place as placeDrafts } from '../core/place.ts';
 import { checkPlan, markWords, openQuestions, type Draft } from '../core/plan.ts';
-import { minutesOf, overlapping, type Occurrence } from '../core/schedule.ts';
+import { minutesOf, occurrences, overlapping, type Occurrence } from '../core/schedule.ts';
 import { formatTime, shortDays } from '../core/words.ts';
 import { ApiError, type ApiErrorCode } from '../platform/api.ts';
 import { EventFields } from '../ui/EventFields.tsx';
 import { ArrowIcon, CloseIcon } from '../ui/icons.tsx';
+import { TargetFields } from '../ui/TargetFields.tsx';
 import { PROBLEMS } from './EventPage.tsx';
+import { LIFE_PROBLEMS } from './LifeItemPage.tsx';
 
 const DRAFT = 'plan';
 
@@ -26,19 +28,17 @@ export function PlanPage() {
   const nav = useNav();
   const [allowed] = useSetting('aiConsent');
   const [saved] = useLoad(() => journal.draft(DRAFT));
-  const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [typed, setTyped] = useState<string>();
   const [drafts, setDrafts] = useState<Draft[]>();
-
-  useEffect(() => setText(saved ?? ''), [saved]);
+  const { run, busy } = useAction();
+  const text = typed ?? saved ?? '';
 
   function type(next: string) {
-    setText(next);
+    setTyped(next);
     void journal.saveDraft(DRAFT, next);
   }
 
   async function read() {
-    setBusy(true);
     try {
       const today = localDate(clock());
       const { items } = await api.plan({ text, today, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
@@ -47,8 +47,6 @@ export function PlanPage() {
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
       nav.say(AI_PROBLEMS[error.code] ?? 'That did not work. Try again, or add it by hand.');
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -66,11 +64,13 @@ export function PlanPage() {
             autoFocus
             maxLength={1000}
             placeholder="CS midterm Thursday at 2, standup every weekday at 9, and I want to start running again."
+            // Words added now would not be part of what is being read.
+            readOnly={busy}
             value={text}
             onChange={(event) => type(event.target.value)}
           />
           <p className="muted small">To talk, tap the microphone on your keyboard.</p>
-          <button className="button" disabled={!text.trim() || busy} onClick={read}>
+          <button className="button" disabled={!text.trim() || busy} onClick={() => run(read, 'That did not work. Try again, or add it by hand.')}>
             {busy ? 'Reading…' : 'Read my plans'}
           </button>
         </>
@@ -115,14 +115,27 @@ function Heard({ text, drafts, onChange }: HeardProps) {
     return agenda.between(today, addDays(today, 120));
   });
   const [changing, setChanging] = useState(false);
+  const { run } = useAction();
   const open = drafts.reduce((count, draft) => count + openQuestions(draft).length, 0);
 
-  async function place() {
-    const events = drafts.filter((draft) => draft.placed).map(({ input }) => ({ ...input, date: input.date ?? '' }));
+  const events = drafts.filter((draft) => draft.placed).map(({ input }) => ({ ...input, date: input.date ?? '' }));
+
+  function confirm() {
     const problem = events.map(problemWith).find(Boolean);
     if (problem) return nav.say(PROBLEMS[problem]);
-    const undo = await placeDrafts(db, clock, drafts);
-    await journal.saveDraft(DRAFT, '');
+    const goalProblem = drafts.map(problemWithGoal).find(Boolean);
+    if (goalProblem) return nav.say(LIFE_PROBLEMS[goalProblem]);
+    void run(place);
+  }
+
+  async function place() {
+    const takeOut = await placeDrafts(db, clock, drafts);
+    await journal.removeDraft(DRAFT);
+    const undo = async () => {
+      await takeOut();
+      // The sentence comes back too, unless a new one was started.
+      if (!(await journal.draft(DRAFT))) await journal.saveDraft(DRAFT, text);
+    };
     if (events.length > 0) nav.tab('week', events.map(firstDate).sort()[0]);
     else nav.tab('life');
     nav.say(drafts.length === 1 ? 'Added' : `${drafts.length} added`, undo);
@@ -150,7 +163,7 @@ function Heard({ text, drafts, onChange }: HeardProps) {
             <Card
               key={draft.key}
               draft={draft}
-              planned={planned ?? []}
+              planned={[...(planned ?? []), ...datesOf(drafts.filter((one) => one !== draft))]}
               changing={changing}
               onChange={(change) => onChange(drafts.map((one) => (one.key === draft.key ? { ...one, ...change } : one)))}
               onRemove={() => {
@@ -162,7 +175,7 @@ function Heard({ text, drafts, onChange }: HeardProps) {
         </div>
       </section>
       {open > 0 && <p className="muted small center">{open === 1 ? 'One answer is' : `${open} answers are`} still missing above.</p>}
-      <button className="button place" disabled={open > 0} onClick={place}>
+      <button className="button place" disabled={open > 0} onClick={confirm}>
         {drafts.length === 1 ? `Place it ${week}` : `Place all ${drafts.length} ${week}`}
       </button>
       <button className="soft-link center" onClick={() => setChanging(!changing)}>
@@ -171,6 +184,24 @@ function Heard({ text, drafts, onChange }: HeardProps) {
     </main>
   );
 }
+
+/** When the other plans in the same message happen, as far as that is known. */
+const datesOf = (drafts: Draft[]): Occurrence[] =>
+  drafts
+    .filter((draft) => draft.placed && openQuestions(draft).length === 0)
+    .flatMap(({ key, input }) => {
+      const event = { ...input, date: input.date!, id: key, skips: [] };
+      return occurrences([event], event.date, addDays(event.date, 120));
+    });
+
+const problemWithGoal = ({ resolution }: Draft) =>
+  resolution &&
+  lifeProblem({
+    type: 'resolution',
+    title: resolution.title,
+    estimateMinutes: null,
+    target: { count: resolution.targetCount, period: resolution.targetPeriod },
+  });
 
 interface CardProps {
   draft: Draft;
@@ -184,7 +215,7 @@ function Card({ draft, planned, changing, onChange, onRemove }: CardProps) {
   const { input, resolution, placed } = draft;
   const setInput = (next: Draft['input']) => onChange({ input: next });
   // Answered questions stay in view, so the answer can still be changed.
-  const [asked] = useState(() => openQuestions({ ...draft, placed: true }));
+  const [asked] = useState<string[]>(() => openQuestions({ ...draft, placed: true }));
   const complete = placed && openQuestions(draft).length === 0;
   const clashes = complete ? overlapping({ ...input, date: input.date!, id: '', skips: [] }, planned) : [];
   const names = [...new Set(clashes.map((clash) => clash.title))];
@@ -218,7 +249,42 @@ function Card({ draft, planned, changing, onChange, onRemove }: CardProps) {
           <input type="time" value={input.startTime ?? ''} onChange={(event) => setInput({ ...input, startTime: event.target.value || null })} />
         </label>
       )}
+      {placed && !changing && asked.includes('repeatUntil') && (
+        <div>
+          <label className="field ask">
+            <span>Until when?</span>
+            <input type="date" value={input.repeatUntil ?? ''} onChange={(event) => setInput({ ...input, repeatUntil: event.target.value || null })} />
+          </label>
+          <label className="row">
+            <span>No end</span>
+            <input
+              type="checkbox"
+              role="switch"
+              className="switch"
+              checked={!draft.untilUnclear && !input.repeatUntil}
+              onChange={(event) => onChange({ untilUnclear: !event.target.checked, input: { ...input, repeatUntil: null } })}
+            />
+          </label>
+        </div>
+      )}
       {changing && placed && <EventFields value={input} onChange={setInput} />}
+      {changing && resolution && (
+        <fieldset className="plain-set stack">
+          <legend className="hidden">The resolution</legend>
+          <label className="field">
+            <span>Resolution</span>
+            <input
+              maxLength={120}
+              value={resolution.title}
+              onChange={(event) => onChange({ resolution: { ...resolution, title: event.target.value } })}
+            />
+          </label>
+          <TargetFields
+            value={{ count: resolution.targetCount, period: resolution.targetPeriod }}
+            onChange={({ count, period }) => onChange({ resolution: { ...resolution, targetCount: count, targetPeriod: period } })}
+          />
+        </fieldset>
+      )}
       {changing && (
         <div className="card-actions">
           {!placed && (

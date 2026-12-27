@@ -1,7 +1,7 @@
-import { useApp, useLoad, useNav } from '../app.ts';
-import { formatDate, localDate } from '../core/dates.ts';
-import { entryDate } from '../core/journal.ts';
-import { BackIcon } from '../ui/icons.tsx';
+import { useAction, useApp, useDate, useLoad, useNav } from '../app.ts';
+import { formatDate } from '../core/dates.ts';
+import { entryDate, type Unfinished } from '../core/journal.ts';
+import { BackIcon, CloseIcon } from '../ui/icons.tsx';
 import { QuestionPage } from './QuestionCard.tsx';
 
 const RECENT = 10;
@@ -9,7 +9,10 @@ const RECENT = 10;
 export function JournalScreen() {
   const { journal } = useApp();
   const nav = useNav();
-  const [data] = useLoad(async () => ({ entries: await journal.list(), streak: await journal.streak() }));
+  const [data, reload] = useLoad(
+    async () => ({ entries: await journal.list(), streak: await journal.streak(), unfinished: await journal.unfinished() }),
+    [useDate(), nav.changes],
+  );
   return (
     <main className="screen">
       <header className="top">
@@ -27,6 +30,7 @@ export function JournalScreen() {
       </header>
       <h1>Tonight’s page</h1>
       <QuestionPage />
+      {!!data?.unfinished.length && <UnfinishedPages pages={data.unfinished} onChange={reload} />}
       <section aria-labelledby="earlier">
         <div className="top">
           <h2 id="earlier" className="eyebrow">
@@ -52,14 +56,54 @@ export function JournalScreen() {
   );
 }
 
+/** Pages that were started and never saved, such as an answer to yesterday's question. */
+function UnfinishedPages({ pages, onChange }: { pages: Unfinished[]; onChange: () => Promise<void> }) {
+  const { journal } = useApp();
+  const nav = useNav();
+  const { run } = useAction();
+
+  const open = ({ questionId, entryId }: Unfinished) =>
+    nav.open(entryId ? { name: 'edit', entryId } : { name: 'write', questionId: questionId ?? undefined });
+
+  async function discard({ key, text }: Unfinished) {
+    await journal.removeDraft(key);
+    nav.say('Discarded', () => journal.saveDraft(key, text));
+    await onChange();
+  }
+
+  return (
+    <section className="fits" aria-labelledby="unfinished">
+      <h2 id="unfinished" className="eyebrow">
+        Unfinished
+      </h2>
+      <ul className="unfinished">
+        {pages.map((page) => (
+          <li key={page.key}>
+            <button onClick={() => open(page)}>
+              <span className="muted">{page.entryId ? 'Edit' : page.questionId ? 'Answer' : 'Page'}</span> <q>{page.text.trim()}</q>
+            </button>
+            <button
+              className="icon-button"
+              aria-label={`Discard “${page.text.trim().slice(0, 40)}”`}
+              onClick={() => run(() => discard(page), 'This could not be discarded. Please try again.')}
+            >
+              <CloseIcon />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 const slipDate = (date: string) =>
   `${formatDate(date, { weekday: 'short' })} · ${formatDate(date, { month: 'short', day: 'numeric' })}`;
 
 export function EntriesPage() {
-  const { clock, journal } = useApp();
+  const { journal } = useApp();
   const nav = useNav();
   const [entries] = useLoad(() => journal.list());
-  const thisYear = localDate(clock()).slice(0, 4);
+  const thisYear = useDate().slice(0, 4);
   return (
     <main className="screen plain">
       <header className="bar">

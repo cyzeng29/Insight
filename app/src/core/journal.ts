@@ -45,6 +45,14 @@ export const entryDate = (entry: Entry): string => localDate(new Date(entry.crea
 /** Where the unsaved edit of an entry is kept. */
 export const editDraftKey = (entryId: string) => `entry:${entryId}`;
 
+/** A draft, with the question it answers or the entry it changes. */
+export interface Unfinished {
+  key: string;
+  text: string;
+  questionId: string | null;
+  entryId: string | null;
+}
+
 export class Journal {
   private readonly db: Db;
   private readonly clock: Clock;
@@ -120,6 +128,23 @@ export class Journal {
        ON CONFLICT (id) DO UPDATE SET text = excluded.text, updated_at = excluded.updated_at`,
       [key, text, this.clock().toISOString()],
     );
+  }
+
+  async removeDraft(key: string): Promise<void> {
+    await this.db.run('DELETE FROM drafts WHERE id = ?', [key]);
+  }
+
+  /** Journal pages that were started but not saved, newest first. */
+  async unfinished(): Promise<Unfinished[]> {
+    const rows = await this.db.all<{ id: string; text: string }>(
+      "SELECT id, text FROM drafts WHERE id = 'new' OR id LIKE 'question:%' OR id LIKE 'entry:%' ORDER BY updated_at DESC, id",
+    );
+    return rows
+      .filter(({ text }) => text.trim())
+      .map(({ id: key, text }) => {
+        const [type, id] = key.split(':');
+        return { key, text, questionId: type === 'question' ? id! : null, entryId: type === 'entry' ? id! : null };
+      });
   }
 
   /** Days in a row with an entry, ending today or yesterday. */

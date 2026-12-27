@@ -1,4 +1,4 @@
-import { DAY, nextBlock, type DayPlan, type Occurrence } from '../core/schedule.ts';
+import { DAY, nextBlock, type DayPlan, type Occurrence, type Span } from '../core/schedule.ts';
 import { clockTime, dialLabel, formatSpan, freeTime, shortSpan } from '../core/words.ts';
 
 const COLORS: Record<Occurrence['kind'], string> = { work: 'var(--work)', life: 'var(--life)', phone: 'var(--muted)' };
@@ -71,11 +71,24 @@ function labels(names: { text: string; color: string; at: number; keep?: boolean
   return placed;
 }
 
-export function DayDial({ plan, now }: { plan: DayPlan; now: number }) {
-  const current = plan.blocks.find((block) => block.start <= now && now < block.end);
+/** What is next, or what is going on. */
+export function nextLine(plan: DayPlan, now: number): { text: string; kind?: Occurrence['kind'] } {
   const next = nextBlock(plan.blocks, now);
+  if (next) return { text: `${next.title} in ${formatSpan(next.start - now)}`, kind: next.kind };
+  const current = plan.blocks.find((block) => block.start <= now && now < block.end);
+  if (current) return { text: current.openEnded ? current.title : `${current.title} until ${clockTime(current.end)}`, kind: current.kind };
+  return { text: plan.blocks.length ? 'Nothing else today' : 'Nothing planned' };
+}
+
+/** The longest free time worth pointing out. On an empty day all of it is free, which needs no words. */
+export function freeLine(plan: DayPlan, now: number): Span | null {
   const longest = plan.blocks.length > 0 ? freeTime(plan, now) : null;
-  const free = longest && longest.end - longest.start >= 60 ? longest : null;
+  return longest && longest.end - longest.start >= 60 ? longest : null;
+}
+
+export function DayDial({ plan, now }: { plan: DayPlan; now: number }) {
+  const next = nextLine(plan, now);
+  const free = freeLine(plan, now);
   const middle = ({ start, end }: { start: number; end: number }) => (start + end) / 2;
   const names = labels([
     ...plan.blocks.map((block) => ({ text: block.title, color: COLORS[block.kind], at: middle(block) })),
@@ -111,13 +124,7 @@ export function DayDial({ plan, now }: { plan: DayPlan; now: number }) {
       </svg>
       <div className="dial-center">
         <p className="dial-now">{clockTime(now)}</p>
-        <p className={`dial-next ${(next ?? current)?.kind ?? ''}`}>
-          {next
-            ? `${next.title} in ${formatSpan(next.start - now)}`
-            : current
-              ? current.openEnded ? current.title : `${current.title} until ${clockTime(current.end)}`
-              : plan.blocks.length ? 'Nothing else today' : 'Nothing planned'}
-        </p>
+        <p className={`dial-next ${next.kind ?? ''}`}>{next.text}</p>
       </div>
     </div>
   );

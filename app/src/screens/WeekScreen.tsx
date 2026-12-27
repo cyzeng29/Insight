@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
-import { useApp, useLoad, useNav, useOnReturn } from '../app.ts';
-import { addDays, formatDate, localDate } from '../core/dates.ts';
+import { useApp, useDate, useLoad, useNav, useOnReturn } from '../app.ts';
+import { addDays, formatDate } from '../core/dates.ts';
 import { weekLine } from '../core/headlines.ts';
 import { dayPlan, longest, freeGaps, weekDates, weekStart, weekTotals, type DayPlan, type Occurrence, type Totals } from '../core/schedule.ts';
 import { DEFAULT_LIFE_GOAL } from '../core/settings.ts';
@@ -19,9 +19,9 @@ interface Props {
 }
 
 export function WeekScreen({ date: chosen, onDate }: Props) {
-  const { agenda, clock, events, settings } = useApp();
+  const { agenda, events, settings } = useApp();
   const nav = useNav();
-  const today = localDate(clock());
+  const today = useDate();
   const selected = chosen ?? today;
   const monday = weekStart(selected);
   const dates = weekDates(monday);

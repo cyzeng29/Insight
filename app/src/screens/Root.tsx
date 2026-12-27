@@ -1,5 +1,5 @@
-import { Component, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { AppContext, NavContext, useApp, useLoad, useNav, type App, type Nav, type Page, type Tab } from '../app.ts';
+import { Activity, Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppContext, NavContext, useAction, useApp, useLoad, useNav, type App, type Nav, type Page, type Tab } from '../app.ts';
 import { JournalIcon, LifeIcon, MicIcon, TodayIcon, WeekIcon } from '../ui/icons.tsx';
 import { EntryPage } from './EntryPage.tsx';
 import { EventPage, NewEventPage } from './EventPage.tsx';
@@ -36,13 +36,16 @@ function Main({ restart }: { restart: () => void }) {
   const [pages, setPages] = useState<Page[]>([]);
   const [weekDate, setWeekDate] = useState<string>();
   const [changes, setChanges] = useState(0);
-  const [message, setMessage] = useState<{ text: string; undo?: () => Promise<void> }>();
-  const page = pages.at(-1);
+  const [message, setMessage] = useState<Message>();
+  /** How far each covered page was scrolled. */
+  const scrolls = useRef<number[]>([]);
 
   const nav = useMemo<Nav>(
     () => ({
       changes,
+      refresh: () => setChanges((n) => n + 1),
       tab: (next, date) => {
+        scrolls.current = [];
         setMessage(undefined);
         setPages([]);
         setWeekDate(date);
@@ -51,6 +54,7 @@ function Main({ restart }: { restart: () => void }) {
       open: (next) => {
         // A message must not cover what the user came to the next page for.
         setMessage(undefined);
+        scrolls.current.push(window.scrollY);
         setPages((all) => [...all, next]);
       },
       swap: (next) => setPages((all) => [...all.slice(0, -1), next]),
@@ -61,9 +65,10 @@ function Main({ restart }: { restart: () => void }) {
     [restart, changes],
   );
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [tab, page]);
+  useLayoutEffect(() => {
+    window.scrollTo(0, scrolls.current[pages.length] ?? 0);
+    scrolls.current.length = Math.min(scrolls.current.length, pages.length);
+  }, [tab, pages]);
   useEffect(() => {
     if (!message) return;
     const timer = setTimeout(() => setMessage(undefined), message.undo ? 8000 : 4000);
@@ -72,28 +77,48 @@ function Main({ restart }: { restart: () => void }) {
 
   return (
     <NavContext value={nav}>
-      {page ? <PageView page={page} /> : <TabView tab={tab} weekDate={weekDate} onWeekDate={setWeekDate} />}
-      {!page && <Dock tab={tab} />}
-      <div role="status">
-        {message && (
-          <p className="toast">
-            {message.text}
-            {message.undo && (
-              <button
-                className="link"
-                onClick={async () => {
-                  setMessage(undefined);
-                  await message.undo!();
-                  setChanges((n) => n + 1);
-                }}
-              >
-                Undo
-              </button>
-            )}
-          </p>
-        )}
-      </div>
+      {/* Covered screens keep what was typed and where they were. They load again when they come back. */}
+      <Activity mode={pages.length > 0 ? 'hidden' : 'visible'}>
+        <TabView tab={tab} weekDate={weekDate} onWeekDate={setWeekDate} />
+      </Activity>
+      {pages.map((page, i) => (
+        <Activity key={`${i} ${JSON.stringify(page)}`} mode={i < pages.length - 1 ? 'hidden' : 'visible'}>
+          <PageView page={page} />
+        </Activity>
+      ))}
+      {pages.length === 0 && <Dock tab={tab} />}
+      <div role="status">{message && <Toast {...message} />}</div>
     </NavContext>
+  );
+}
+
+interface Message {
+  text: string;
+  undo?: () => Promise<void>;
+}
+
+function Toast({ text, undo }: Message) {
+  const nav = useNav();
+  const { run } = useAction();
+  async function takeBack() {
+    try {
+      await undo!();
+      nav.say('Undone');
+      nav.refresh();
+    } catch (error) {
+      console.error('Undo failed', error);
+      nav.say('This could not be undone. Please try again.', undo);
+    }
+  }
+  return (
+    <p className="toast">
+      {text}
+      {undo && (
+        <button className="link" onClick={() => run(takeBack)}>
+          Undo
+        </button>
+      )}
+    </p>
   );
 }
 

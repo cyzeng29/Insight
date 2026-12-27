@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useApp, useLoad, useNav, type Nav } from '../app.ts';
+import { useState } from 'react';
+import { useAction, useApp, useLoad, useNav, type Nav } from '../app.ts';
 import { editDraftKey, type Entry } from '../core/journal.ts';
 import type { Questions } from '../core/questions.ts';
 import { CloseIcon } from '../ui/icons.tsx';
@@ -36,7 +36,7 @@ export function WritePage({ questionId, talk }: { questionId?: string; talk?: bo
       question={data.question?.text}
       placeholder={talk ? 'Tap the microphone on your keyboard, and talk…' : undefined}
       draftKey={draftKey}
-      initial={data.draft}
+      draft={data.draft}
       onSave={save}
     />
   ) : null;
@@ -46,7 +46,10 @@ export function EditPage({ entryId }: { entryId: string }) {
   const { journal, questions } = useApp();
   const nav = useNav();
   const draftKey = editDraftKey(entryId);
-  const [initial] = useLoad(async () => (await journal.draft(draftKey)) || (await journal.get(entryId))?.text || '');
+  const [data] = useLoad(async () => ({
+    draft: await journal.draft(draftKey),
+    saved: (await journal.get(entryId))?.text ?? '',
+  }));
 
   async function save(text: string) {
     await journal.update(entryId, text, draftKey);
@@ -55,7 +58,9 @@ export function EditPage({ entryId }: { entryId: string }) {
     const entry = await journal.get(entryId);
     if (entry) checkIn(questions, nav, entry);
   }
-  return initial === undefined ? null : <Editor title="Edit entry" heading="What you wrote" draftKey={draftKey} initial={initial} onSave={save} />;
+  return data ? (
+    <Editor title="Edit entry" heading="What you wrote" draftKey={draftKey} draft={data.draft} saved={data.saved} onSave={save} />
+  ) : null;
 }
 
 interface EditorProps {
@@ -64,20 +69,23 @@ interface EditorProps {
   placeholder?: string;
   question?: string;
   draftKey: string;
-  initial: string;
+  draft: string;
+  /** The text of the entry that is being changed. */
+  saved?: string;
   onSave: (text: string) => Promise<void>;
 }
 
-function Editor({ title, heading, placeholder = 'Start writing…', question, draftKey, initial, onSave }: EditorProps) {
+function Editor({ title, heading, placeholder = 'Start writing…', question, draftKey, draft, saved = '', onSave }: EditorProps) {
   const { journal } = useApp();
   const nav = useNav();
-  const [text, setText] = useState(initial);
-  const [saving, setSaving] = useState(false);
+  const { run, busy } = useAction();
+  const [text, setText] = useState(draft || saved);
 
-  useEffect(() => {
-    if (text === initial || saving) return;
-    void journal.saveDraft(draftKey, text);
-  }, [text]);
+  function type(next: string) {
+    setText(next);
+    // Nothing is unfinished once the page is empty or back to what was saved.
+    void (next.trim() && next !== saved ? journal.saveDraft(draftKey, next) : journal.removeDraft(draftKey));
+  }
 
   return (
     <main className="screen plain writing">
@@ -86,26 +94,13 @@ function Editor({ title, heading, placeholder = 'Start writing…', question, dr
           <CloseIcon />
         </button>
         <p className="eyebrow">Journal</p>
-        <button
-          className="button"
-          disabled={!text.trim() || saving}
-          onClick={async () => {
-            setSaving(true);
-            try {
-              await onSave(text);
-            } catch (error) {
-              console.error('Save failed', error);
-              setSaving(false);
-              nav.say('This could not be saved. Please try again.');
-            }
-          }}
-        >
+        <button className="button" disabled={!text.trim() || busy} onClick={() => run(() => onSave(text))}>
           Save
         </button>
       </header>
       <h1>{title}</h1>
       <Notebook label={title} heading={heading} question={question}>
-        <textarea aria-label="Your entry" autoFocus placeholder={placeholder} value={text} onChange={(event) => setText(event.target.value)} />
+        <textarea aria-label="Your entry" autoFocus placeholder={placeholder} value={text} onChange={(event) => type(event.target.value)} />
       </Notebook>
     </main>
   );

@@ -588,7 +588,43 @@ button.placeholder {
   overflow-wrap: anywhere;
 }
 
-/* Lists */
+.unfinished {
+  padding: 0;
+  list-style: none;
+}
+.unfinished li {
+  display: flex;
+  align-items: center;
+}
+.unfinished li + li {
+  border-top: 1px solid var(--line);
+}
+.unfinished li > button:first-child {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  font-size: 0.875rem;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.unfinished q {
+  font-family: var(--serif);
+  font-style: italic;
+}
+.unfinished .icon-button {
+  margin-right: -0.875rem;
+  color: var(--muted);
+}
+.unfinished .icon-button svg {
+  width: 1rem;
+}
+
 /* Lists */
 
 .entry-row {
@@ -1008,7 +1044,8 @@ textarea.say::placeholder {
 .chip .eyebrow {
   color: color-mix(in srgb, var(--kind) 85%, var(--text));
 }
-.heard .field input {
+.heard .field input,
+.heard .field select {
   background: var(--bg);
 }
 .ask span {
@@ -1435,6 +1472,19 @@ button.slot {
   container-type: inline-size;
 }
 @container (max-width: 16rem) {
+  .unfinished li > button:first-child {
+    padding: 0.5rem 0;
+    white-space: normal;
+  }
+  .unfinished button > span {
+    display: block;
+  }
+  .unfinished q {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
   .ticket {
     flex-direction: column;
   }

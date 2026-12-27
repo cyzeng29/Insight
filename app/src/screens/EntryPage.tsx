@@ -1,4 +1,4 @@
-import { useApp, useLoad, useNav } from '../app.ts';
+import { useAction, useApp, useLoad, useNav } from '../app.ts';
 import { formatDate } from '../core/dates.ts';
 import { entryDate } from '../core/journal.ts';
 import { Confirm, useConfirm } from '../ui/Confirm.tsx';
@@ -9,6 +9,7 @@ export function EntryPage({ entryId }: { entryId: string }) {
   const { journal, questions } = useApp();
   const nav = useNav();
   const confirm = useConfirm();
+  const { run } = useAction();
   const [data] = useLoad(async () => {
     const entry = await journal.get(entryId);
     return entry && { entry, question: entry.questionId ? await questions.get(entry.questionId) : null };
@@ -42,7 +43,7 @@ export function EntryPage({ entryId }: { entryId: string }) {
       <button className="button danger" onClick={confirm.open}>
         Delete entry
       </button>
-      <Confirm control={confirm} title="Delete this entry?" action="Delete" onConfirm={remove}>
+      <Confirm control={confirm} title="Delete this entry?" action="Delete" onConfirm={() => run(remove, 'This could not be deleted. Please try again.')}>
         This cannot be undone.
       </Confirm>
     </main>

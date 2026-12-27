@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { useApp, useLoad, useNav, useOnReturn, useSetting } from '../app.ts';
+import { useApp, useLoad, useNav, useNow, useOnReturn, useSetting } from '../app.ts';
 import { formatDate, greeting, localDate } from '../core/dates.ts';
 import { todayLine } from '../core/headlines.ts';
 import { dayPlan } from '../core/schedule.ts';
@@ -15,6 +14,7 @@ export function TodayScreen() {
   const nav = useNav();
   const now = useNow();
   const date = localDate(now);
+  const minutes = now.getHours() * 60 + now.getMinutes();
   const [view, setView] = useSetting('dayView');
   const [data, reload] = useLoad(
     async () => ({
@@ -44,10 +44,10 @@ export function TodayScreen() {
       {data && view !== undefined && (
         <section aria-label="Your day">
           {list ? (
-            <DayList plan={data.plan} />
+            <DayList plan={data.plan} now={minutes} />
           ) : (
             <>
-              <DayDial plan={data.plan} now={now.getHours() * 60 + now.getMinutes()} />
+              <DayDial plan={data.plan} now={minutes} />
               {data.plan.allDay.length > 0 && (
                 <p className="center muted small">All day: {data.plan.allDay.map((one) => one.title).join(', ')}</p>
               )}
@@ -67,16 +67,4 @@ export function TodayScreen() {
       </div>
     </main>
   );
-}
-
-/** The current time, moving with the clock. */
-function useNow(): Date {
-  const { clock } = useApp();
-  const [now, setNow] = useState(clock);
-  useEffect(() => {
-    const timer = setInterval(() => setNow(clock()), 20_000);
-    return () => clearInterval(timer);
-  }, [clock]);
-  useOnReturn(() => setNow(clock()));
-  return now;
 }

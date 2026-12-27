@@ -1,4 +1,4 @@
-import { useApp, useLoad, useNav, useOnReturn } from '../app.ts';
+import { useAction, useApp, useDate, useLoad, useNav, useOnReturn } from '../app.ts';
 import { addDays, formatDate, localDate } from '../core/dates.ts';
 import type { LifeItem, Waiting } from '../core/life.ts';
 import { suggest, type Suggestion } from '../core/suggest.ts';
@@ -8,9 +8,11 @@ import { formatTime } from '../core/words.ts';
  * The next thing to ask about Life: whether a planned thing happened, or an idea for free time.
  * Ideas can be kept to one type of item.
  */
-export function useNudge(onChange: () => void, type?: LifeItem['type']) {
+export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type']) {
   const { agenda, clock, events, life } = useApp();
   const nav = useNav();
+  const { run } = useAction();
+  const date = useDate();
   const [data, reload] = useLoad(async () => {
     const now = clock();
     const today = localDate(now);
@@ -20,17 +22,15 @@ export function useNudge(onChange: () => void, type?: LifeItem['type']) {
       waiting: (await life.waiting())[0],
       idea: suggest(items, planned, today, now.getHours() * 60 + now.getMinutes()),
     };
-  }, [nav.changes]);
+  }, [date, nav.changes]);
   useOnReturn(reload);
 
-  const changed = () => {
-    reload();
-    onChange();
-  };
+  const changed = () => Promise.all([reload(), onChange()]);
 
   async function answer(waiting: Waiting, happened: boolean) {
-    await life.answer(waiting, happened);
-    changed();
+    const undo = await life.answer(waiting, happened);
+    nav.say(happened ? `${waiting.title}: counted` : 'Noted', undo);
+    await changed();
   }
 
   async function add({ item, date, start, end }: Suggestion) {
@@ -49,21 +49,26 @@ export function useNudge(onChange: () => void, type?: LifeItem['type']) {
         lifeItemId: item.id,
       },
     ]);
-    changed();
     nav.say('Added to your week', () => events.remove(ids));
+    await changed();
   }
 
   async function skip({ item }: Suggestion) {
     const undo = await life.hide(item.id);
-    changed();
     nav.say(`${item.title} will rest for a week`, undo);
+    await changed();
   }
-  return { ...data, answer, add, skip };
+  return {
+    ...data,
+    answer: (waiting: Waiting, happened: boolean) => run(() => answer(waiting, happened)),
+    add: (idea: Suggestion) => run(() => add(idea)),
+    skip: (idea: Suggestion) => run(() => skip(idea)),
+  };
 }
 
 export type Nudge = ReturnType<typeof useNudge>;
 
-export function LifeNudge({ onChange }: { onChange: () => void }) {
+export function LifeNudge({ onChange }: { onChange: () => Promise<void> }) {
   const { clock } = useApp();
   const nudge = useNudge(onChange);
   if (nudge.waiting) return <DidItHappen waiting={nudge.waiting} answer={nudge.answer} />;
