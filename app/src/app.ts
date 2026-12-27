@@ -87,7 +87,11 @@ export type Page =
   /** The journal as particles that grow, drift and gather. */
   | { name: 'sky' }
   /** Every time a theme was written about, on one thread. With a measure, it hangs by that day's rating. */
-  | { name: 'word'; theme: string; measureId?: string };
+  | { name: 'word'; theme: string; measureId?: string }
+  /** The nights of a month, lit by how much was written. */
+  | { name: 'moons' }
+  /** A week told back in a minute. */
+  | { name: 'story'; monday: string };
 
 export interface Nav {
   /** Shows a tab. Week can open on a chosen date, and point out events that were just planned. */

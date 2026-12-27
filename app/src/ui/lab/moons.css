@@ -1,0 +1,215 @@
+/* Lab: a month of moons */
+
+:root {
+  --moonlight: var(--paper);
+  --moondark: color-mix(in srgb, var(--text) 10%, var(--bg));
+}
+/* On a light page, moons are drawn in ink. */
+[data-theme='light'],
+[data-theme='beach'] {
+  --moonlight: var(--ink);
+}
+
+.moons {
+  isolation: isolate;
+  gap: 0.875rem;
+  overflow-x: clip;
+}
+.moons .headline {
+  /* The page stays where it is when another month needs fewer words. */
+  min-height: 2.36em;
+  max-width: 19rem;
+}
+.moons .headline em {
+  display: block;
+}
+.moons .arrows {
+  grid-column: 3;
+  justify-self: end;
+  margin-right: -0.625rem;
+}
+.moons .arrows :disabled {
+  opacity: 0.3;
+}
+.moons-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-bottom: 0.25rem;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  text-align: center;
+}
+.moons-grid {
+  position: relative;
+  display: grid;
+  aspect-ratio: 353 / 268;
+  /* A finger that moves up or down here scrolls the page. */
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.moons-grid > svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.moons-grid > div {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.moons-grid button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 1rem;
+  background: none;
+  cursor: pointer;
+}
+.moons-grid button:focus-visible {
+  outline-offset: -1px;
+}
+.moon circle:first-child {
+  fill: var(--moondark);
+}
+.moon.is-tonight circle:first-child {
+  fill: var(--bg);
+}
+.moon.is-dot circle:first-child {
+  fill: color-mix(in srgb, var(--muted) 60%, var(--bg));
+}
+.moon path {
+  fill: var(--moonlight);
+}
+.moon circle:nth-child(n + 3) {
+  fill: none;
+  stroke: var(--color, transparent);
+  stroke-width: 2.1;
+}
+.moon circle:nth-child(3) {
+  stroke-width: 1;
+}
+.moon circle:nth-child(4) {
+  stroke-linecap: round;
+}
+.moons-tonight circle {
+  fill: none;
+  stroke: var(--work);
+}
+.moons-tonight circle:first-child {
+  stroke-width: 5;
+  opacity: 0.16;
+}
+.moons-tonight circle:nth-child(2) {
+  stroke-width: 3;
+}
+.moons-tonight text {
+  fill: var(--work);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+.moons-chosen {
+  fill: none;
+  stroke: var(--life);
+  stroke-width: 1.5;
+  transition:
+    transform 0.45s cubic-bezier(0.3, 0.9, 0.3, 1),
+    r 0.4s,
+    opacity 0.25s;
+}
+.is-passing .moons-chosen,
+.is-passing .moons-tonight {
+  opacity: 0;
+  transition: none;
+}
+.moons-tonight {
+  transition: opacity 0.4s;
+}
+
+.moons-with p {
+  margin-top: 0.125rem;
+}
+.moons .spot {
+  margin: 0;
+}
+
+/* The night below */
+
+.moon-slip {
+  gap: 0.5rem;
+  min-height: 8.75rem;
+  animation: laid-down 0.32s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.paper.moon-slip::before {
+  left: 18%;
+  transform: rotate(-3deg);
+}
+.moon-slip .question {
+  width: 100%;
+}
+.moon-slip .question span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.moon-slip .question:not(.whole) span {
+  -webkit-line-clamp: 2;
+}
+.moon-slip .question:not(.whole) {
+  min-height: 2.75rem;
+}
+.moon-slip.is-dark {
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem;
+  border: 1px dashed var(--line);
+  border-radius: 0.25rem;
+}
+.moon-slip.is-dark .question {
+  color: var(--muted);
+}
+.moon-slip ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.875rem;
+  padding: 0;
+  list-style: none;
+}
+.moon-slip li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.paper.moon-slip li {
+  color: var(--ink-muted);
+}
+.moon-slip b {
+  color: var(--text);
+  font-weight: 600;
+}
+.paper.moon-slip b {
+  color: var(--ink);
+}
+@keyframes laid-down {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem) rotate(0.6deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moon-slip {
+    animation: none;
+  }
+  .moons-chosen,
+  .moons-tonight {
+    transition: none;
+  }
+}

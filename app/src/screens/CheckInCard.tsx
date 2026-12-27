@@ -1,21 +1,24 @@
-import { useApp, useDate, useLoad, useNav, useNow } from '../app.ts';
+import { useApp, useDate, useLoad, useNav, useNow, type App } from '../app.ts';
 import { needsSupport } from '../core/care.ts';
 import { color, Flower } from '../ui/Flower.tsx';
 
 /** From when on the day is looked back on. */
 export const EVENING = 17;
 
+/** Whether the support card is there today, or will be once an entry is checked. */
+export const showsSupport = async ({ journal, settings }: App, date: string): Promise<boolean> =>
+  (await settings.get('supportDate')) === date ||
+  (await journal.list()).some((entry) => entry.aiCheck === 'waiting' && needsSupport(entry.text));
+
 /** Lab: today's check-in on the Today screen. It makes room when the support card is there. */
 export function CheckInCard() {
-  const { journal, ratings, settings } = useApp();
+  const app = useApp();
+  const { ratings } = app;
   const nav = useNav();
   const date = useDate();
   const evening = useNow().getHours() >= EVENING;
   const [data] = useLoad(async () => {
-    const support =
-      (await settings.get('supportDate')) === date ||
-      (await journal.list()).some((entry) => entry.aiCheck === 'waiting' && needsSupport(entry.text));
-    return { support, measures: await ratings.measures(), values: await ratings.on(date) };
+    return { support: await showsSupport(app, date), measures: await ratings.measures(), values: await ratings.on(date) };
   }, [date, nav.changes]);
   if (!data || data.support) return null;
   const { measures, values } = data;

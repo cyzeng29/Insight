@@ -12,6 +12,7 @@ import { CheckInCard } from './CheckInCard.tsx';
 import { DaySlip, SeasonKey, useMemory } from './DaySlip.tsx';
 import { LifeNudge } from './LifeNudge.tsx';
 import { QuestionCard } from './QuestionCard.tsx';
+import { StoryCard } from './StoryCard.tsx';
 
 export function TodayScreen() {
   const { agenda, settings } = useApp();
@@ -74,6 +75,7 @@ export function TodayScreen() {
         <div className="days-today" inert={away} data-away={away || undefined}>
           <QuestionCard />
           <CheckInCard />
+          <StoryCard />
           <LifeNudge onChange={reload} />
           <div className="under">
             <button className="soft-link" onClick={() => setView(list ? 'dial' : 'list')}>

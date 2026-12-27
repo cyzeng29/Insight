@@ -4,6 +4,7 @@ import { addDays, formatDate } from '../core/dates.ts';
 import { weekLine } from '../core/headlines.ts';
 import { dayPlan, longest, freeGaps, weekDates, weekStart, weekTotals, type DayPlan, type Occurrence, type Totals } from '../core/schedule.ts';
 import { DEFAULT_LIFE_GOAL } from '../core/settings.ts';
+import { hasStory } from '../core/story.ts';
 import type { Suggestion } from '../core/suggest.ts';
 import { aboutSpan, clockTime, formatBlock, formatSpan, formatTime, shortSpan, WAKING } from '../core/words.ts';
 import { MiniDial } from '../ui/DayDial.tsx';
@@ -11,6 +12,7 @@ import { EventRow, KIND_NAMES } from '../ui/DayList.tsx';
 import { BackIcon } from '../ui/icons.tsx';
 import { useLanding } from '../ui/focus.ts';
 import { Headline } from '../ui/Notebook.tsx';
+import { showsSupport } from './CheckInCard.tsx';
 import { useNudge } from './LifeNudge.tsx';
 
 interface Props {
@@ -22,7 +24,8 @@ interface Props {
 }
 
 export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
-  const { agenda, events, settings } = useApp();
+  const app = useApp();
+  const { agenda, events, journal, ratings, settings } = app;
   const nav = useNav();
   const today = useDate();
   const selected = chosen ?? today;
@@ -35,8 +38,9 @@ export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
       all: await agenda.between(monday, dates[6]!),
       totals: weekTotals(await events.list(), monday),
       goal: (await settings.get('lifeGoal')) ?? DEFAULT_LIFE_GOAL,
+      story: hasStory(await journal.list(), await ratings.between(monday, dates[6]), monday, today) && !(await showsSupport(app, today)),
     }),
-    [monday, nav.changes],
+    [monday, today, nav.changes],
   );
   useOnReturn(reload);
   const nudge = useNudge(reload);
@@ -88,6 +92,11 @@ export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
       </div>
 
       <Balance totals={data.totals} goal={data.goal} />
+      {data.story && data.monday === monday && (
+        <button className="soft-link story-link" onClick={() => nav.open({ name: 'story', monday })}>
+          Your week, in a minute
+        </button>
+      )}
 
       <section className="fits">
         <h2 className="hidden">{formatDate(selected, { weekday: 'long', month: 'long', day: 'numeric' })}</h2>

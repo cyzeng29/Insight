@@ -40,6 +40,8 @@ The app already has one strong picture: time is a wheel, and writing is paper. T
 | --- | --- | --- |
 | The thread | From an underlined word in Patterns or in an entry, or from the Sky | Everything written about one theme, pinned up on one red thread. With a measure, each pin sits at that day's number |
 | Echoes | Below an entry | Up to two earlier entries most like it, on the same thread. Nothing on a day with the support card |
+| A month of moons | From the Journal | Each night is a moon, lit by how much was written. A rating can be a ring around it. Swipe for other months |
+| The story of your week | Today on Sunday and Monday, and Week for past weeks | Up to five moving pictures in under a minute: the wheel, the flower, a word, a sentence, and an open question. Only what is true is shown, and a hard week is told more quietly |
 
 ## Shared pieces
 
