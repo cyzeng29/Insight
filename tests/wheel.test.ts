@@ -1,9 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import type { Occurrence } from '../app/src/core/schedule.ts';
 import {
-  angleAt, blocksOf, dayOf, ease, glideAt, letGo, momentAt, onRing, periodAt, PERIOD_ZOOM, pinchZoom, placeNames, pointAt, pointerAngle, polar,
-  restingZoom, ringAt, speedOf, timeAt, windowStart, wrap, type View,
+  angleAt, blocksOf, dayOf, ease, glideAt, leapOf, letGo, letGoDays, momentAt, onRing, periodAt, PERIOD_ZOOM, pinchZoom, placeNames, pointAt, pointerAngle, polar,
+  restingZoom, ringAt, speedOf, timeAt, turnAt, windowStart, wrap, type View,
 } from '../app/src/core/wheel.ts';
+import {
+  aroundRing, cellUnder, gapAt, grooveAt, grooveUnder, levelOf, memoryOf, mondayOf, placeInWeek, RECORD, recordTotals, SEASON, seasonAngle, seasonEdges,
+  seasonOf, spokeOf, weekOf,
+} from '../app/src/core/record.ts';
+import { splitLine } from '../app/src/core/words.ts';
 
 const NOW = 9 * 60 + 41;
 const rest: View = { time: NOW, zoom: 0, home: NOW };
@@ -190,4 +195,133 @@ test('names never touch each other or the edge, at any turn', () => {
       }
     }
   }
+});
+
+describe('the week as a record', () => {
+  // December 27, 2026 is a Sunday.
+  const weekday = 6;
+  test('days have their week and their place in it', () => {
+    expect([0, -6, -7, 1].map((one) => weekOf(one, weekday))).toEqual([0, 0, -1, 1]);
+    expect([0, -6, -7, 1].map((one) => placeInWeek(one, weekday))).toEqual([6, 0, 6, 0]);
+    expect(mondayOf(-1, weekday)).toBe(-13);
+  });
+  test('all rings come out from under the ring of the day', () => {
+    const { radius, width } = grooveAt(3, 0, true);
+    expect([radius, width]).toEqual([118, 26]);
+    for (let place = 0; place < 7; place++) {
+      const lane = grooveAt(place, 0, false);
+      expect(lane.radius - lane.width / 2).toBeGreaterThanOrEqual(105 - 1e-9);
+      expect(lane.radius + lane.width / 2).toBeLessThanOrEqual(131 + 1e-9);
+    }
+  });
+  test('open, they do not touch, and a finger finds each of them', () => {
+    for (let place = 0; place < 7; place++) {
+      const { radius, width } = grooveAt(place, 1, place === 2);
+      expect(grooveUnder(radius)).toBe(place);
+      if (place > 0) expect(radius - width / 2).toBeGreaterThan(grooveAt(place - 1, 1, false).radius + width / 2 + 1);
+    }
+    expect([grooveUnder(0), grooveUnder(400)]).toEqual([0, 6]);
+    expect(gapAt(RECORD.inner, 1)).toBeGreaterThan(gapAt(RECORD.outer, 1));
+  });
+  test('says what lines up on three days or more', () => {
+    const week = ['21', '22', '23', '24'].map((one) => event('Standup', `2026-12-${one}`, 600, 620));
+    expect(spokeOf(blocksOf([...week, event('Run', '2026-12-22', 420, 465)], day), -6)).toMatchObject({ title: 'Standup', at: 600 });
+    expect(spokeOf(blocksOf(week.slice(2), day), -6)).toBeUndefined();
+  });
+  test('counts work and life like Week does', () => {
+    const planned = [
+      event('Study', '2026-12-27', 900, 1050),
+      event('Party', '2026-12-26', 1380, 1500, { kind: 'life' }),
+      event('Call', '2026-12-26', 600, 660, { openEnded: true }),
+      event('Haircut', '2026-12-26', 600, 660, { kind: 'phone' }),
+    ];
+    expect(recordTotals(planned, ['2026-12-26', '2026-12-27'])).toEqual({ work: 150, life: 120 });
+  });
+  test('a pinch goes one step out, and rests on it', () => {
+    expect(pinchZoom(0, 0.4, -1)).toBeLessThan(-0.7);
+    expect(pinchZoom(-1, 0.1, -2, 0)).toBe(-2);
+    expect([-0.6, -1, -1.7].map(restingZoom)).toEqual([-1, -1, -2]);
+    expect([1, 0.6, 0, -1, -2].map(levelOf)).toEqual(['hours', 'hours', 'day', 'week', 'season']);
+  });
+});
+
+describe('the season', () => {
+  const rate = (date: string, value: number, measureId = 'sleep') => ({ date, value, measureId });
+  const weeks = seasonOf([rate('2026-12-15', 9), rate('2026-12-20', 0), rate('2026-12-27', 5), rate('2026-12-16', 3, 'stress')], 'sleep', day, 6);
+  test('has a ring for every week since the first rating, and says which days are missing', () => {
+    expect(weeks.map(({ week }) => week)).toEqual([-1, 0]);
+    expect(weeks[0]!.values).toEqual([undefined, 9, undefined, undefined, undefined, undefined, 0]);
+    expect(weeks.at(-1)!.values[6]).toBe(5);
+    expect(seasonOf([], 'sleep', day, 6)).toEqual([]);
+  });
+  test('never has more rings than fit', () => {
+    const long = Array.from({ length: 200 }, (_, i) => ({ measureId: 'sleep', value: 10, date: String(-i) }));
+    const all = seasonOf(long, 'sleep', Number, 6);
+    expect(all).toHaveLength(SEASON.most);
+    expect(Math.max(...seasonEdges(all, 84).flat())).toBeLessThanOrEqual(SEASON.outer + 1e-9);
+  });
+  test('rings grow outwards everywhere, thicker where the number was high', () => {
+    const edges = seasonEdges(weeks, 84);
+    const thick = (place: number) => edges[1]![place * 12 + 6]! - edges[0]![place * 12 + 6]!;
+    expect(thick(1)).toBeGreaterThan(thick(6));
+    expect(thick(6)).toBeGreaterThan(thick(3));
+    for (let ring = 1; ring < edges.length; ring++) {
+      edges[ring]!.forEach((edge, i) => expect(edge).toBeGreaterThan(edges[ring - 1]![i]!));
+      expect(edges[ring]![84]).toBeCloseTo(edges[ring]![0]!);
+    }
+  });
+  test('a value is exact in the middle of its day', () => {
+    expect(aroundRing(weeks[0]!.values, 1.5 / 7)).toEqual({ value: 9, there: 1 });
+    expect(aroundRing(weeks[0]!.values, 3.5 / 7).there).toBe(0);
+  });
+  test('a finger finds the ring and the day', () => {
+    const edges = seasonEdges(weeks, 84);
+    const angle = seasonAngle(-5 * 1440, 6);
+    expect(cellUnder(edges, angle + 0.1, 14)).toEqual({ ring: 0, place: 1 });
+    expect(cellUnder(edges, angle + 0.1 - 2 * Math.PI, 500)).toEqual({ ring: edges.length - 2, place: 1 });
+  });
+  test('comes to rest on a day, between the first one and today', () => {
+    expect(letGoDays(NOW - 1000, 0, NOW, NOW - 14400).to).toBe(NOW - 1440);
+    expect(letGoDays(NOW, 100, NOW, NOW - 14400).to).toBe(NOW);
+    expect(letGoDays(NOW, -1000, NOW, NOW - 14400).to).toBe(NOW - 14400);
+  });
+});
+
+test('a long way leaves out whole days, and still ends where it should', () => {
+  for (const [from, to, round, most] of [[0, -60 * 1440 + 300, 1440, 2880], [500, 900, 1440, 2880], [0, 30 * 1440, 10080, 0], [-100, 9000, 10080, 0]] as const) {
+    const leap = leapOf(from, to, round, most);
+    expect(Math.abs(leap % round)).toBe(0);
+    expect(Math.abs(to - from - leap)).toBeLessThanOrEqual(Math.max(most, round / 2));
+    expect(turnAt(from, to, leap, 0, 0.5)).toBe(from);
+    expect(turnAt(from, to, leap, 1, 0.5)).toBeCloseTo(to);
+  }
+});
+
+test('the wheel stops on what was written', () => {
+  expect(letGo(1351, 0, 0, NOW, [1354]).to).toBe(1354);
+});
+
+test('what a day left behind: pages at their hour, without those flagged for care', () => {
+  const entry = (id: string, at: Date, date: string, aiCheck: 'settled' | 'flagged' = 'settled') => ({
+    id, text: id, date, createdAt: at.toISOString(), updatedAt: at.toISOString(), questionId: null, tags: [], aiCheck,
+  });
+  const days = memoryOf(
+    [
+      entry('late', new Date(2026, 11, 26, 22, 34), '2026-12-26'),
+      entry('early', new Date(2026, 11, 26, 7, 5), '2026-12-26'),
+      entry('dark', new Date(2026, 11, 26, 23, 0), '2026-12-26', 'flagged'),
+      // Written far away, where it was still another day.
+      entry('away', new Date(2026, 11, 25, 3, 0), '2026-12-24'),
+    ],
+    [{ measureId: 'sleep', date: '2026-12-25', value: 4 }],
+  );
+  expect(days.get('2026-12-26')!.pages.map(({ id, at }) => [id, at])).toEqual([['early', 425], ['late', 1354]]);
+  expect(days.get('2026-12-24')!.pages[0]!.at).toBeUndefined();
+  expect(days.get('2026-12-25')!.values.get('sleep')).toBe(4);
+});
+
+test('a line in the middle breaks between what and when', () => {
+  expect(splitLine('Call Grandma in 3 h 43 min')).toEqual(['Call Grandma', 'in 3 h 43 min']);
+  expect(splitLine('Dinner in town until 8:30')).toEqual(['Dinner in town', 'until 8:30']);
+  expect(splitLine('Nothing planned')).toEqual(['Nothing planned', '']);
 });

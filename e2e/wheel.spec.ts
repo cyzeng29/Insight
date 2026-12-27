@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fakeServer, setUp } from './helpers.ts';
+import { fakeServer, openWriting, setUp, write } from './helpers.ts';
 
 type Place = [x: number, y: number];
 
@@ -44,6 +44,14 @@ const wheel = (page: Page) => page.getByRole('slider', { name: 'Turn the day' })
 const says = (page: Page, text: string | RegExp) => expect(wheel(page)).toHaveAttribute('aria-valuetext', text);
 /** The untouched dial. It is hidden while the wheel is turned. */
 const dial = (page: Page) => page.getByRole('img', { name: /^Now 9:41 AM/ });
+
+const sees = (page: Page, level: 'hours' | 'day' | 'week' | 'season') => expect(page.locator('.wheel')).toHaveAttribute('data-level', level);
+const level = (page: Page, name: 'Hours' | 'Day' | 'Week' | 'Season') => page.getByRole('group', { name: 'How much to see' }).getByRole('button', { name: name === 'Week' ? 'Week, as rings' : name, exact: true }).click();
+/** The periods of the day are offered once the wheel is close. */
+async function closer(page: Page, period: string) {
+  if ((await page.locator('.wheel').getAttribute('data-level')) !== 'hours') await level(page, 'Hours');
+  await page.getByRole('button', { name: period }).click();
+}
 
 async function add(page: Page, title: string, from: string, to: string, day?: string) {
   await page.getByRole('button', { name: 'Add something', exact: true }).click();
@@ -122,16 +130,16 @@ test('two fingers zoom to the time between them, and out again', async ({ page }
   await pinch(20, 90);
   await says(page, /^Today, 6:00 PM/);
   await expect(page.getByRole('button', { name: 'Evening' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('button', { name: 'Show the whole day' })).toBeVisible();
+  await sees(page, 'hours');
   await pinch(90, 15);
-  await expect(page.getByRole('button', { name: 'Zoom in' })).toBeVisible();
+  await sees(page, 'day');
   await says(page, /^Today, 6:00 PM/);
 });
 
 test('close up, a swipe along the arc spins it, and free time can be filled', async ({ page }) => {
-  await page.getByRole('button', { name: 'Afternoon' }).click();
+  await closer(page, 'Afternoon');
   await says(page, /^Today, 2:30 PM/);
-  await page.getByRole('button', { name: 'Afternoon' }).click();
+  await closer(page, 'Afternoon');
   const { drag } = await fingers(page);
   await drag(Array.from({ length: 21 }, (_, i): Place => [80 - i * 8, 0]));
   await says(page, /^Today, [34]:[0-5][05] PM/);
@@ -162,11 +170,11 @@ test('two taps on free time zoom in there, and two more zoom out', async ({ page
   await tap(on(20 * 60));
   await tap(on(20 * 60));
   await says(page, /^Today, 8:00 PM/);
-  await expect(page.getByRole('button', { name: 'Show the whole day' })).toBeVisible();
+  await sees(page, 'hours');
   await page.waitForTimeout(400);
   await tap([0, 0]);
   await tap([0, 0]);
-  await expect(page.getByRole('button', { name: 'Zoom in' })).toBeVisible();
+  await sees(page, 'day');
 });
 
 test('the page still scrolls from the middle of the dial and from beside the ring, but not from the ring', async ({ page }) => {
@@ -190,7 +198,7 @@ test('the page still scrolls from the middle of the dial and from beside the rin
   expect(await swipe(118, 40)).toBe(0);
   await expect(dial(page)).toBeHidden();
   // Close up, the words above the arc scroll the page as well.
-  await page.getByRole('button', { name: 'Evening' }).click();
+  await closer(page, 'Evening');
   await says(page, /^Today, 7:30 PM/);
   expect(await swipe(-60, -110)).toBeGreaterThan(50);
   await says(page, /^Today, 7:30 PM/);
@@ -213,9 +221,9 @@ test('the keyboard turns, zooms and goes back', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
   await says(page, /^Today, 10:15 AM/);
   await page.keyboard.press('+');
-  await expect(page.getByRole('button', { name: 'Show the whole day' })).toBeVisible();
+  await sees(page, 'hours');
   await page.keyboard.press('-');
-  await expect(page.getByRole('button', { name: 'Zoom in' })).toBeVisible();
+  await sees(page, 'day');
   await page.keyboard.press('Escape');
   await expect(dial(page)).toBeVisible();
   await page.keyboard.press('ArrowLeft');
@@ -224,7 +232,7 @@ test('the keyboard turns, zooms and goes back', async ({ page }) => {
 
 test('with reduced motion the wheel stops at once', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.getByRole('button', { name: 'Evening' }).click();
+  await closer(page, 'Evening');
   await says(page, /^Today, 7:30 PM/);
   await page.getByRole('button', { name: 'Back to now' }).click();
   await expect(dial(page)).toBeVisible();
@@ -252,6 +260,116 @@ test('the ring stays whole at every turn', async ({ page }) => {
   await send('touchEnd', []);
 });
 
+async function writeToday(page: Page, text: string) {
+  await openWriting(page);
+  await write(page, text);
+  await page.getByRole('button', { name: 'Today', exact: true }).click();
+}
+
+test('a day in the past shows what it left behind, and now brings the cards of today back', async ({ page }) => {
+  await writeToday(page, 'Walked home the long way.');
+  await page.clock.setFixedTime(new Date('2026-12-28T09:41:00-05:00'));
+  await page.reload();
+  const question = page.getByRole('region', { name: 'Question of the day' });
+  await expect(question).toBeVisible();
+  const { drag } = await fingers(page);
+  await page.clock.resume();
+  await drag(along(300, 960));
+  await drag(along(300, 1020));
+  await says(page, /^Yesterday/);
+  const slip = page.getByRole('region', { name: 'The day on the wheel' });
+  await expect(slip).toContainText('Yesterday · Dec 27');
+  await expect(slip).toContainText('Walked home the long way.');
+  await expect(slip).toContainText('written at 9:41 AM');
+  await expect(question).toBeHidden();
+  await slip.getByRole('button', { name: 'Rate this day' }).click();
+  await expect(page.getByRole('heading', { name: 'How was yesterday?' })).toBeVisible();
+  await page.getByRole('slider', { name: 'Sleep' }).focus();
+  await page.keyboard.press('End');
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(slip.getByRole('button', { name: 'Ratings: Sleep 10' })).toBeVisible();
+  await slip.getByRole('button', { name: /Walked home/ }).click();
+  await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+
+  // With a rating there is a season, and its rings lead back in.
+  await level(page, 'Season');
+  await says(page, 'Yesterday · Dec 27. Sleep: 10. You wrote.');
+  await wheel(page).focus();
+  await page.keyboard.press('ArrowRight');
+  await says(page, 'Today. Sleep: not rated.');
+  await page.keyboard.press('+');
+  await sees(page, 'week');
+  await level(page, 'Day');
+  await expect(slip).toHaveCount(0);
+  await expect(question).toBeVisible();
+});
+
+test('a day to come shows what is planned', async ({ page }) => {
+  await add(page, 'Early run', '06:00', '07:00', '2026-12-28');
+  const top = () => page.locator('.wheel').evaluate((one) => one.getBoundingClientRect().top);
+  const before = await top();
+  const { drag } = await fingers(page);
+  await drag(along(1200, 420));
+  await drag(along(1200, 700));
+  const slip = page.getByRole('region', { name: 'The day on the wheel' });
+  await expect(slip).toContainText('Tomorrow · Dec 28');
+  expect(await top()).toBe(before);
+  await slip.getByRole('button', { name: /Early run/ }).click();
+  await expect(page.getByLabel('What')).toHaveValue('Early run');
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: 'Back to now' }).click();
+  await expect(slip).toHaveCount(0);
+  await expect(dial(page)).toBeVisible();
+});
+
+test('two fingers together open the day into its week, and a ring leads into its day', async ({ page }) => {
+  await add(page, 'Study', '15:00', '16:30');
+  const { send, tap, drag } = await fingers(page);
+  const squeeze = async (from: number, to: number) => {
+    await send('touchStart', [[0, -from], [0, from]]);
+    for (let i = 1; i <= 12; i++) {
+      const apart = from + ((to - from) * i) / 12;
+      await send('touchMove', [[0, -apart], [0, apart]]);
+      await page.waitForTimeout(12);
+    }
+    await send('touchEnd', []);
+  };
+  await squeeze(110, 40);
+  await sees(page, 'week');
+  await says(page, 'Today. You wrote. This week: 1 h 30 min work, 0 min life.');
+  await expect(page.locator('.wheel-center')).toContainText('This week2h2 work, 0 life');
+  // The rings go from Monday inside to Sunday outside.
+  await page.waitForTimeout(300);
+  await tap([-93, 0]);
+  await sees(page, 'day');
+  await says(page, /^Thu · Dec 24, 9:41 AM/);
+  await expect(page.getByRole('region', { name: 'The day on the wheel' })).toContainText('No page from this day.');
+  await level(page, 'Week');
+  await says(page, /^Thu · Dec 24\. This week/);
+  // The whole record turns.
+  await page.waitForTimeout(600);
+  await drag(along(600, 1000).concat(along(1000, 1300)));
+  await says(page, /^Wed · Dec 23\. This week/);
+  await squeeze(40, 120);
+  await sees(page, 'day');
+  await page.getByRole('button', { name: 'Back to now' }).click();
+  await expect(dial(page)).toBeVisible();
+});
+
+test('while the support card shows, the wheel brings nothing back', async ({ page }) => {
+  await openWriting(page);
+  await write(page, 'I want to kill myself.');
+  await page.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'Today', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Support' }).last()).toBeVisible();
+  const { drag } = await fingers(page);
+  await drag(along(300, 960));
+  await says(page, /^Yesterday/);
+  await expect(page.getByRole('region', { name: 'The day on the wheel' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Support' }).last()).toBeVisible();
+});
+
 test('nothing is drawn while the wheel stands still', async ({ page }) => {
   await page.evaluate(() => {
     const clear = CanvasRenderingContext2D.prototype.clearRect;
@@ -262,7 +380,7 @@ test('nothing is drawn while the wheel stands still', async ({ page }) => {
     };
   });
   const drawn = () => page.evaluate(() => (window as unknown as { drawn: number }).drawn);
-  await page.getByRole('button', { name: 'Evening' }).click();
+  await closer(page, 'Evening');
   await says(page, /^Today, 7:30 PM/);
   await page.waitForTimeout(400);
   const before = await drawn();
@@ -274,7 +392,7 @@ test('nothing is drawn while the wheel stands still', async ({ page }) => {
 for (const width of [375, 440]) {
   test(`the wheel fits at ${width}px, also with text twice as large`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
-    await page.getByRole('button', { name: 'Evening' }).click();
+    await closer(page, 'Evening');
     await expect(page.getByRole('button', { name: 'Add something here' })).toBeVisible();
     for (const size of ['200%', '100%']) {
       await page.evaluate((value) => (document.documentElement.style.fontSize = value), size);

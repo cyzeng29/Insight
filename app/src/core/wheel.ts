@@ -50,8 +50,10 @@ export interface Ring {
 
 /** The ring grows and its middle slides down, until only a wide arc of it is left. */
 export function ringAt(zoom: number): Ring {
-  const radius = RADIUS.day * (RADIUS.hours / RADIUS.day) ** zoom;
-  const width = mix(WIDTH.day, WIDTH.hours, zoom);
+  // Below 0 the day itself stays, and record.ts draws the rings around it.
+  const close = Math.max(0, zoom);
+  const radius = RADIUS.day * (RADIUS.hours / RADIUS.day) ** close;
+  const width = mix(WIDTH.day, WIDTH.hours, close);
   const y = mix(TOP.day, TOP.hours, smooth(zoom, 0, PERIOD_ZOOM)) + width / 2 + radius;
   return { radius, width, inner: radius - width / 2, outer: radius + width / 2, y };
 }
@@ -100,12 +102,13 @@ export function timeAt(view: View, now: number, angle: number): number {
   return time < start ? time + DAY : time >= start + DAY ? time - DAY : time;
 }
 
-/** Fingers twice as far apart zoom about halfway in. */
-export const pinchZoom = (zoom: number, spread: number) =>
-  clamp(zoom + (1.25 * Math.log(spread)) / Math.log(RADIUS.hours / RADIUS.day), 0, 1);
+/** Fingers twice as far apart zoom about halfway in. One pinch goes no farther than its ends. */
+export const pinchZoom = (zoom: number, spread: number, lowest = 0, highest = 1) =>
+  clamp(zoom + (1.25 * Math.log(spread)) / Math.log(RADIUS.hours / RADIUS.day), lowest, highest);
 
-/** Where a zoom comes to rest: the whole day, or close enough for the time to stand above the arc. */
-export const restingZoom = (zoom: number) => (zoom < 0.3 ? 0 : zoom > 0.9 ? 1 : Math.max(PERIOD_ZOOM, zoom));
+/** Where a zoom comes to rest: on a whole step below 0, the whole day, or close enough for the time to stand above the arc. */
+export const restingZoom = (zoom: number) =>
+  zoom < 0 ? Math.round(zoom) + 0 : zoom < 0.3 ? 0 : zoom > 0.9 ? 1 : Math.max(PERIOD_ZOOM, zoom);
 
 /* Motion */
 
@@ -123,14 +126,21 @@ export interface Glide {
   tau: number;
 }
 
-/** What happens after the finger lets go. `speed` is in minutes per millisecond. */
-export function letGo(time: number, speed: number, zoom: number, now: number): Glide {
+/** What happens after the finger lets go. `speed` is in minutes per millisecond. `stops` are times worth stopping at. */
+export function letGo(time: number, speed: number, zoom: number, now: number, stops: number[] = []): Glide {
   const step = stepAt(zoom);
   const coasts = Math.abs(speed) * COAST > step / 2;
   const end = time + (coasts ? clamp(speed * COAST, -FARTHEST, FARTHEST) : 0);
   // The present is a place to stop too.
-  const to = Math.abs(end - now) <= step / 2 ? now : Math.round(end / step) * step;
+  const to = [now, ...stops].find((stop) => Math.abs(end - stop) <= step / 2) ?? Math.round(end / step) * step;
   return { from: time, to, tau: coasts ? COAST : SETTLE };
+}
+
+/** The same for whole days, on the rings of a season. It keeps the time of the day, and stays between two times. */
+export function letGoDays(time: number, speed: number, now: number, first: number): Glide {
+  const coasts = Math.abs(speed) * COAST > DAY / 2;
+  const end = clamp(time + (coasts ? speed * COAST : 0), first, now);
+  return { from: time, to: now + Math.round((end - now) / DAY) * DAY, tau: coasts ? COAST : SETTLE * 1.5 };
 }
 
 /** Where a glide is after so many milliseconds. It slows down all the way, and ends exactly on its step. */
@@ -149,6 +159,21 @@ export function speedOf(samples: { at: number; time: number }[], now: number): n
 /** Longer turns take longer, but never long. */
 export const turnTime = (minutes: number, zoom: number) => clamp(320 + Math.abs(minutes) * 0.45 + Math.abs(zoom) * 420, 320, 1050);
 export const ease = (part: number) => (part < 0.5 ? 4 * part ** 3 : 1 - (2 - 2 * part) ** 3 / 2);
+
+/**
+ * A long way is not turned day by day: whole days, or whole weeks on a season, are left out. The wheel looks the
+ * same without them. They go all at once, at `leapAt`, from 0 to 1 along the way.
+ */
+export function leapOf(from: number, to: number, round: number, most: number): number {
+  const far = to - from;
+  const whole = far - (far % round);
+  const kept = Math.min(Math.abs(whole), Math.max(0, Math.floor((most - Math.abs(far % round)) / round)) * round);
+  // The shorter way round, where only the rest is turned.
+  const leap = whole - Math.sign(far) * kept || 0;
+  return most === 0 && Math.abs(far - leap) > round / 2 ? leap + Math.sign(far) * round : leap;
+}
+export const turnAt = (from: number, to: number, leap: number, eased: number, leapAt: number) =>
+  from + (to - from - leap) * eased + (eased >= leapAt ? leap : 0);
 
 /* What is on the wheel */
 

@@ -29,12 +29,19 @@ The app already has one strong picture: time is a wheel, and writing is paper. T
 | Landscape | In Patterns | The same ratings as a 3D landscape that can be turned, with entries standing on it |
 | Sky | From the Journal | Every entry is a cluster of particles. They gather by time, by theme or by a rating, and grow as the journal does |
 
+## Round 2
+
+| Experiment | Where | What it does |
+| --- | --- | --- |
+| The wheel remembers | Today | A day in the past shows its pages on the ring and its ratings as petals, and lies as a slip below the wheel. Hours, Day, Week and Season zoom from three hours to seven rings of one week, and to a tree with a ring for each of the last twelve weeks |
+
 ## Shared pieces
 
 | Piece | File |
 | --- | --- |
 | Ratings and measures | `app/src/core/ratings.ts` |
 | Themes in the words, and what goes with what | `app/src/core/patterns.ts` |
+| Rings of the week and the season, and what a day left behind | `app/src/core/record.ts` |
 | Colors of measures, `--m1` to `--m6` | `app/src/ui/themes.css` |
 | Ten made-up weeks | `app/src/lab/sample.ts` |
 
