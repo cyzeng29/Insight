@@ -540,7 +540,7 @@ button.placeholder {
 .sources button::before {
   content: '';
   position: absolute;
-  inset: -0.5rem 0;
+  inset: -0.5rem -0.125rem;
 }
 .sources button + button::after {
   content: '·';
@@ -1480,7 +1480,7 @@ button.slot {
   padding: 0.0625rem 0.625rem;
   border: 2px solid currentColor;
   border-radius: 0.25rem;
-  color: color-mix(in srgb, var(--life) 45%, var(--ink));
+  color: color-mix(in srgb, var(--life) 38%, var(--ink));
   font-size: 0.9375rem;
   font-weight: 600;
   letter-spacing: 0.14em;

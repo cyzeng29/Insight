@@ -325,11 +325,12 @@ function Chip({ input: { date, startTime, allDay, repeatDays }, placed }: { inpu
 }
 
 /** What the chip leaves out. */
-function details({ kind, endTime, allDay, repeatDays, repeatUntil }: Draft['input']): string {
+function details({ kind, startTime, endTime, allDay, repeatDays, repeatUntil }: Draft['input']): string {
   return [
     kind === 'work' ? 'Work' : 'Life',
     repeatDays.length > 0 && `weekly${repeatUntil ? ` until ${formatDate(repeatUntil, { month: 'short', day: 'numeric' })}` : ''}`,
-    !allDay && endTime && `to ${formatTime(minutesOf(endTime))}`,
+    // Said out loud, so that a missing end is never a silent guess.
+    !allDay && startTime && (endTime ? `to ${formatTime(minutesOf(endTime))}` : 'no end time'),
   ]
     .filter(Boolean)
     .join(' · ');

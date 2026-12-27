@@ -32,7 +32,7 @@ test('a sentence becomes a week, after the missing answers are given', async ({ 
   await readPlans(page);
   expect(server.planned[0]).toMatchObject({ text: message, today: '2026-12-27' });
 
-  await expect(page.getByRole('region', { name: 'CS midterm' })).toContainText(/Work.*Thu.*2:00 PM/);
+  await expect(page.getByRole('region', { name: 'CS midterm' })).toContainText(/Work · no end time.*Thu.*2:00 PM/);
   await expect(page.getByRole('region', { name: 'Standup' })).toContainText(/Work · weekly · to 9:15 AM.*M–F.*9:00 AM/);
   const place = page.getByRole('button', { name: 'Place all 3 on my week' });
   await expect(place).toBeDisabled();
@@ -205,6 +205,7 @@ test('today shows the same events as a dial and as a list', async ({ page }) => 
   await page.getByRole('button', { name: 'Show the day as a list' }).click();
   await expect(page.getByRole('button', { name: 'Study 11:00 AM to 12:30 PM · Work' })).toBeVisible();
   await expect(page.getByText('Study in 1 h 19 min')).toBeVisible();
+  await expect(page.getByText('Now 9:41 AM.')).toBeVisible();
   await expect(page.getByText('Longest free time: 12:30 PM to 10:00 PM')).toBeVisible();
   await stored(page);
   await page.reload();

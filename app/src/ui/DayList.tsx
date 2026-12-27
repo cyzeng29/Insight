@@ -8,26 +8,29 @@ export const KIND_NAMES: Record<Occurrence['kind'], string> = { work: 'Work', li
 /** A day as plain rows. Says the same as the dial. */
 export function DayList({ plan, now }: { plan: DayPlan; now: number }) {
   const all = [...plan.allDay, ...plan.blocks];
-  if (all.length === 0) return <p className="muted">Nothing planned.</p>;
   const next = nextLine(plan, now);
   const free = freeLine(plan, now);
   return (
     <div className="stack">
       <div className="small">
-        <p>{next.text}</p>
+        <p>
+          Now {formatTime(now)}. {next.text}
+        </p>
         {free && (
           <p className="life">
             Longest free time: {formatTime(free.start)} to {formatTime(free.end)}
           </p>
         )}
       </div>
-      <ul className="list">
-        {all.map((one) => (
-          <li key={`${one.eventId}-${one.date}-${one.start}`}>
-            <EventRow one={one} />
-          </li>
-        ))}
-      </ul>
+      {all.length > 0 && (
+        <ul className="list">
+          {all.map((one) => (
+            <li key={`${one.eventId}-${one.date}-${one.start}`}>
+              <EventRow one={one} />
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
