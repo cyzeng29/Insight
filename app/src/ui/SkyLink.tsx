@@ -1,11 +1,14 @@
+import { useSyncExternalStore } from 'react';
 import type { Entry } from '../core/journal.ts';
 import { countWords, fullness, radii } from '../core/sky.ts';
+import { dustState, watchDust } from './dust.ts';
 
 const MOST = 11;
 const VIEW = { width: 236, height: 44 };
 
 /** The way to the sky: the last entries as small moons on a thread, as full as they are long. */
 export function SkyLink({ entries, onOpen }: { entries: Entry[]; onOpen: () => void }) {
+  const { coming, landed } = useSyncExternalStore(watchDust, dustState);
   const last = entries.filter(({ aiCheck }) => aiCheck !== 'flagged').slice(0, MOST).reverse();
   if (last.length === 0) return null;
   const specks = last.map(({ id, text }, day) => ({ id, day, words: countWords(text) }));
@@ -21,7 +24,14 @@ export function SkyLink({ entries, onOpen }: { entries: Entry[]; onOpen: () => v
       <svg viewBox={`0 0 ${VIEW.width} ${VIEW.height}`} aria-hidden="true">
         <path className="thread" d={`M ${thread.map((at) => `${at.toFixed(1)} ${y(at).toFixed(1)}`).join(' L ')}`} />
         {last.map(({ id }, i) => (
-          <g key={id} transform={`translate(${x(i)} ${y(x(i))})`}>
+          <g
+            key={id}
+            className={id === coming ? 'is-coming' : id === landed ? 'has-landed' : undefined}
+            data-moon={id}
+            data-radius={sizes[i]}
+            data-full={full[i]}
+            transform={`translate(${x(i)} ${y(x(i))})`}
+          >
             <circle r={sizes[i]} />
             <path className="lit" d={lit(sizes[i]!, full[i]!)} />
           </g>

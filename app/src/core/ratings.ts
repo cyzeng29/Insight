@@ -138,6 +138,13 @@ export class Ratings {
   }
 }
 
+/** What was rated on each date, by measure. */
+export function byDay(ratings: Rating[]): Map<string, Map<string, number>> {
+  const days = new Map<string, Map<string, number>>();
+  for (const { measureId, date, value } of ratings) days.set(date, (days.get(date) ?? new Map()).set(measureId, value));
+  return days;
+}
+
 function clean(measure: NewMeasure): NewMeasure {
   const name = measure.name.trim();
   if (!name) throw new Error('It needs a name');

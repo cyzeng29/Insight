@@ -34,14 +34,13 @@ The app already has one strong picture: time is a wheel, and writing is paper. T
 | Experiment | Where | What it does |
 | --- | --- | --- |
 | The wheel remembers | Today | A day in the past shows its pages on the ring and its ratings as petals, and lies as a slip below the wheel. Hours, Day, Week and Season zoom from three hours to seven rings of one week, and to a tree with a ring for each of the last twelve weeks |
-## Follow a word
-
-| Experiment | Where | What it does |
-| --- | --- | --- |
 | The thread | From an underlined word in Patterns or in an entry, or from the Sky | Everything written about one theme, pinned up on one red thread. With a measure, each pin sits at that day's number |
 | Echoes | Below an entry | Up to two earlier entries most like it, on the same thread. Nothing on a day with the support card |
 | A month of moons | From the Journal | Each night is a moon, lit by how much was written. A rating can be a ring around it. Swipe for other months |
 | The story of your week | Today on Sunday and Monday, and Week for past weeks | Up to five moving pictures in under a minute: the wheel, the flower, a word, a sentence, and an open question. Only what is true is shown, and a hard week is told more quietly |
+| The page turns to dust | After saving a new entry | The page crumbles from its real words, and the grains become tonight's moon on the strand. From Today they go to the Journal in the dock. A tap ends it. Never on a hard day |
+| How was the day? | Below the strand | One line after writing, only until the day is rated |
+| The pressed flower | An entry, and the slips under Earlier | The day's ratings as the flower of the check-in, dried in the page. A tap says what it means |
 
 ## Shared pieces
 

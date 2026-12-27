@@ -1,18 +1,22 @@
-import { useAction, useApp, useDate, useLoad, useNav } from '../app.ts';
+import { useAction, useApp, useDate, useLoad, useNav, useNow } from '../app.ts';
 import { formatDate } from '../core/dates.ts';
 import { entryDate, type Unfinished } from '../core/journal.ts';
+import { byDay } from '../core/ratings.ts';
 import { useLanding } from '../ui/focus.ts';
 import { CloseIcon } from '../ui/icons.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
+import { PressedFlower } from '../ui/PressedFlower.tsx';
 import { SkyLink } from '../ui/SkyLink.tsx';
+import { EVENING } from './CheckInCard.tsx';
 import { QuestionPage } from './QuestionCard.tsx';
 
 const RECENT = 10;
 
 export function JournalScreen() {
-  const { journal, settings } = useApp();
+  const { journal, ratings, settings } = useApp();
   const nav = useNav();
   const today = useDate();
+  const evening = useNow().getHours() >= EVENING;
   useLanding();
   const [data, reload] = useLoad(
     async () => ({
@@ -20,9 +24,12 @@ export function JournalScreen() {
       streak: await journal.streak(),
       unfinished: await journal.unfinished(),
       support: (await settings.get('supportDate')) === today,
+      measures: await ratings.measures(),
+      days: byDay(await ratings.between()),
     }),
     [today, nav.changes],
   );
+  const wroteToday = data?.entries.some((entry) => entryDate(entry) === today);
   return (
     <main className="screen">
       <header className="top">
@@ -68,10 +75,18 @@ export function JournalScreen() {
             <button key={entry.id} className="slip" onClick={() => nav.open({ name: 'entry', entryId: entry.id })}>
               <span className="eyebrow">{slipDate(entryDate(entry))}</span>
               <span className="slip-text">{entry.text}</span>
+              {!data.support && entry.aiCheck !== 'flagged' && (
+                <PressedFlower measures={data.measures} values={data.days.get(entryDate(entry))} date={entryDate(entry)} />
+              )}
             </button>
           ))}
         </div>
         {data && !data.support && <SkyLink entries={data.entries} onOpen={() => nav.open({ name: 'sky' })} />}
+        {data && !data.support && wroteToday && data.measures.length > 0 && !data.days.has(today) && (
+          <button className="soft-link rate-day" onClick={() => nav.open({ name: 'check-in' })}>
+            {evening ? 'How was the day?' : 'How is the day so far?'} <span>Rate it</span>
+          </button>
+        )}
       </section>
     </main>
   );
