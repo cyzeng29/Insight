@@ -1,9 +1,13 @@
 import { Activity, Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AppContext, NavContext, useAction, useApp, useLoad, useNav, type App, type Nav, type Page, type Tab } from '../app.ts';
+import { AppContext, NavContext, useAction, useApp, useLoad, useNav, useOnReturn, type App, type Nav, type Page, type Tab } from '../app.ts';
+import { localDate } from '../core/dates.ts';
+import { linkedQuestion } from '../core/widget.ts';
+import { onLink } from '../platform/device.ts';
 import { JournalIcon, LifeIcon, MicIcon, TodayIcon, WeekIcon } from '../ui/icons.tsx';
 import { EntryPage } from './EntryPage.tsx';
 import { EventPage, NewEventPage } from './EventPage.tsx';
 import { EntriesPage, JournalScreen } from './JournalScreen.tsx';
+import { LicencesPage } from './LicencesPage.tsx';
 import { LifeItemPage } from './LifeItemPage.tsx';
 import { LifeScreen } from './LifeScreen.tsx';
 import { PlanPage } from './PlanPage.tsx';
@@ -32,6 +36,7 @@ function Launch() {
 }
 
 function Main({ restart }: { restart: () => void }) {
+  const { clock, questions, settings, widget } = useApp();
   const [tab, setTab] = useState<Tab>('today');
   const [pages, setPages] = useState<Page[]>([]);
   const [weekDate, setWeekDate] = useState<string>();
@@ -65,6 +70,21 @@ function Main({ restart }: { restart: () => void }) {
     [restart, changes],
   );
 
+  useOnReturn(() => {
+    void widget.update();
+    void questions.catchUp().then(({ support }) => support && nav.open({ name: 'support' }));
+  });
+  useEffect(() => {
+    /** A tap on the widget. Anything but an existing question just opens Today. */
+    async function follow(url: string) {
+      const id = linkedQuestion(url);
+      const question = id && (await questions.get(id));
+      const support = (await settings.get('supportDate')) === localDate(clock());
+      nav.tab('today');
+      if (question && !support) nav.open({ name: 'write', questionId: question.id });
+    }
+    return onLink((url) => void follow(url).catch((error) => console.error('Link failed', error)));
+  }, []);
   useLayoutEffect(() => {
     window.scrollTo(0, scrolls.current[pages.length] ?? 0);
     scrolls.current.length = Math.min(scrolls.current.length, pages.length);
@@ -161,6 +181,8 @@ function PageView({ page }: { page: Page }) {
       return <EntryPage entryId={page.entryId} />;
     case 'settings':
       return <SettingsPage />;
+    case 'licences':
+      return <LicencesPage />;
     case 'support':
       return <SupportPage />;
   }

@@ -16,6 +16,8 @@ export interface SettingValues {
   lifeGoal: number;
   /** Ids of the iPhone calendars to show. Missing while this is off. */
   phoneCalendars: string[] | null;
+  /** Shows a neutral line on the widget instead of the question. */
+  hideWidgetText: boolean;
   /** The date on which the support card replaced the question. */
   supportDate: string;
 }
@@ -24,7 +26,7 @@ export const DEFAULT_LIFE_GOAL = 30;
 export type SettingKey = keyof SettingValues;
 
 /** What an export carries. The rest belongs to one phone only. */
-export const PORTABLE_SETTINGS: readonly SettingKey[] = ['name', 'theme', 'dayView', 'lifeGoal'];
+export const PORTABLE_SETTINGS: readonly SettingKey[] = ['name', 'theme', 'dayView', 'lifeGoal', 'hideWidgetText'];
 
 export const setSetting = <K extends SettingKey>(key: K, value: SettingValues[K]) => ({
   sql: 'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',

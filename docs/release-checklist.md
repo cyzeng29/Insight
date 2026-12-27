@@ -27,7 +27,7 @@ Do the parts in order. Part A works without B. TestFlight needs A and B.
 
    Xcode opens. The first time, wait for it to download the Swift packages.
 2. **Xcode > Settings > Accounts:** add your Apple account.
-3. 🟡 Click **App** in the left list, then target **App > Signing & Capabilities**. Choose your **Personal Team**.
+3. 🟡 Click **App** in the left list, then target **App > Signing & Capabilities**. Choose your **Personal Team**. Do the same for the target **InsightWidget**. The widget's own steps are in [0004](decisions/0004-widget.md).
    If Xcode says the bundle identifier is not available, pick one that is yours, such as `com.yourname.insight`. Choose it now and keep it. iOS treats a new identifier as a different app with an empty journal.
 4. If Xcode offers to "update to recommended settings", decline.
 5. Plug in the iPhone, unlock it and tap **Trust**.
@@ -135,14 +135,14 @@ The free AI limit supports about 30 people a day. Keep the test smaller than tha
 
 ### Before anyone else gets the app
 
-Every line is open today.
+Every line is open today, except the two marked as built.
 
 | Needed | Why |
 | --- | --- |
 | Privacy policy on a public page, **and a link to it inside the app** | [Rule 5.1.1(i)](https://developer.apple.com/app-store/review/guidelines/). The app has no link yet |
 | Support page with a real way to reach you | Rule 1.5 |
-| Privacy manifest in the Xcode project | Uploads that use certain Apple features without one [are refused](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api) |
-| Licence notices inside the app | React, Capacitor, SQLCipher, the fonts and others allow App Store use but require their notices to be included |
+| Privacy manifest in the Xcode project. Built: `ios/App/App/PrivacyInfo.xcprivacy`. Before the first upload, make Xcode's privacy report and compare it with the answers below | Uploads that use certain Apple features without one [are refused](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api) |
+| Licence notices inside the app. Built: **Settings > Licences** | React, Capacitor, SQLCipher, the fonts and others allow App Store use but require their notices to be included |
 | Colin approves the support card's wording | PRD, R-18 |
 | App Attest on the server, before the App Store | [Architecture, section 4](architecture.md) |
 | iPhone checklist passed on the exact build | Gate C |

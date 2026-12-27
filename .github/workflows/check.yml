@@ -51,4 +51,16 @@ jobs:
         run: git diff --exit-code
       - run: >
           xcodebuild build -project ios/App/App.xcodeproj -scheme App
-          -destination 'generic/platform=iOS Simulator' -quiet CODE_SIGNING_ALLOWED=NO
+          -destination 'generic/platform=iOS Simulator' -derivedDataPath build -quiet CODE_SIGNING_ALLOWED=NO
+      - name: The app contains the widget, its font and the privacy manifest
+        run: |
+          app=build/Build/Products/Debug-iphonesimulator/App.app
+          widget=$app/PlugIns/InsightWidget.appex
+          test -x "$widget/InsightWidget"
+          test -f "$widget/Lora-Italic.ttf"
+          test "$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$widget/Info.plist")" = com.apple.widgetkit-extension
+          test "$(plutil -extract CFBundleURLTypes.0.CFBundleURLSchemes.0 raw "$app/Info.plist")" = insightplus
+          for key in CFBundleShortVersionString CFBundleVersion; do
+            test "$(plutil -extract $key raw "$app/Info.plist")" = "$(plutil -extract $key raw "$widget/Info.plist")"
+          done
+          plutil -lint "$app/PrivacyInfo.xcprivacy"

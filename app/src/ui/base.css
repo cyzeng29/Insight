@@ -724,6 +724,15 @@ button.placeholder {
   background: linear-gradient(90deg, var(--paper) 0 34%, var(--work) 34% 67%, var(--life) 67%);
 }
 
+.licence summary {
+  padding: 0.75rem 0;
+  cursor: pointer;
+}
+.licence p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 /* Messages */
 
 .toast {

@@ -32,7 +32,11 @@ export function SettingsPage() {
       <AiSetting />
       <GoalSetting />
       <CalendarSetting />
+      <WidgetSetting />
       <DataSettings />
+      <button className="soft-link" onClick={() => nav.open({ name: 'licences' })}>
+        Licences
+      </button>
     </main>
   );
 }
@@ -166,8 +170,30 @@ function CalendarSetting() {
   );
 }
 
+function WidgetSetting() {
+  const { widget } = useApp();
+  const nav = useNav();
+  const [hidden, save] = useSetting('hideWidgetText');
+
+  async function toggle(on: boolean) {
+    await save(on);
+    if (!(await widget.update())) nav.say('The widget could not be changed. Please try again.');
+  }
+
+  return (
+    <section className="group">
+      <h2>Widget</h2>
+      <label className="row">
+        <span>Hide my question on widgets</span>
+        <input type="checkbox" role="switch" className="switch" checked={hidden ?? false} onChange={(event) => toggle(event.target.checked)} />
+      </label>
+      <p className="muted small">Shows a neutral line instead. Other people can see your lock screen.</p>
+    </section>
+  );
+}
+
 function DataSettings() {
-  const { api, clock, db, settings } = useApp();
+  const { api, clock, db, settings, widget } = useApp();
   const nav = useNav();
   const { run } = useAction();
   const first = useConfirm();
@@ -182,6 +208,7 @@ function DataSettings() {
   async function restore(file: File) {
     try {
       const { added } = await importData(db, await file.text());
+      void widget.update();
       nav.say(added === 1 ? '1 entry added' : `${added} entries added`);
     } catch (error) {
       return nav.say(error instanceof Error ? error.message : 'This file could not be read');
@@ -196,6 +223,7 @@ function DataSettings() {
 
   async function erase() {
     await deleteEverything(db);
+    await widget.update();
     deleteOldData(localStorage);
     await showSavedTheme(settings);
     // This can take a while without a good connection. If it fails, a later launch tries again.
