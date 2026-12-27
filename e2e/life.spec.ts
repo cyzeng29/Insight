@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fakeServer, planItem, setUp } from './helpers.ts';
+import { fakeServer, planItem, setUp, stored } from './helpers.ts';
 
 async function addToLife(page: Page, title: string, change: () => Promise<void> = async () => {}) {
   await page.getByRole('button', { name: 'Life', exact: true }).click();
@@ -22,6 +22,7 @@ test('a wish gets a time, then is asked about, then is done', async ({ page }) =
   await expect(idea(page)).toHaveCount(0);
 
   await page.clock.setFixedTime(new Date('2026-12-27T11:05:00-05:00'));
+  await stored(page);
   await page.reload();
   await page.getByRole('region', { name: 'Did it happen?' }).getByRole('button', { name: 'Yes' }).click();
   await page.getByRole('button', { name: 'Life', exact: true }).click();

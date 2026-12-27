@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { fakeServer, openWriting, setUp, SERVER, write } from './helpers.ts';
+import { fakeServer, openWriting, SERVER, setUp, stored, write } from './helpers.ts';
 
 test('from first launch to an answered question that survives a restart', async ({ page }) => {
   const server = await fakeServer(page);
@@ -13,6 +13,7 @@ test('from first launch to an answered question that survives a restart', async 
   await write(page, 'Because I am scared of picking wrong.');
   await expect(page.getByText('Entry saved')).toBeVisible();
 
+  await stored(page);
   await page.reload();
   await expect(page.getByText('Question number 1?')).toBeVisible();
   await page.getByRole('button', { name: 'Journal' }).click();
@@ -25,7 +26,7 @@ test('a draft survives closing the app', async ({ page }) => {
   await setUp(page);
   await openWriting(page);
   await page.getByLabel('Your entry').fill('half a thought');
-  await page.waitForTimeout(200);
+  await stored(page);
   await page.reload();
   await openWriting(page);
   await expect(page.getByLabel('Your entry')).toHaveValue('half a thought');

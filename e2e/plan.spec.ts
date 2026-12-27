@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fakeServer, NOW, planItem, setUp } from './helpers.ts';
+import { fakeServer, NOW, planItem, setUp, stored } from './helpers.ts';
 
 const message = 'CS midterm Thursday at 2, standup every weekday at 9, and dinner with Sam';
 const items = [
@@ -53,7 +53,7 @@ test('nothing is saved before confirming, and the message is kept', async ({ pag
   server.plan = { items };
   await setUp(page);
   await readPlans(page);
-  await page.waitForTimeout(100);
+  await stored(page);
   await page.reload();
   await page.getByRole('button', { name: 'Week' }).click();
   await expect(page.getByText('Nothing planned.')).toBeVisible();
@@ -86,6 +86,7 @@ test('today shows the same events as a dial and as a list', async ({ page }) => 
   await expect(page.getByText('Study in 1 h 19 min')).toBeVisible();
   await page.getByRole('radio', { name: 'List' }).check();
   await expect(page.getByRole('button', { name: 'Study 11:00 AM to 12:30 PM' })).toBeVisible();
+  await stored(page);
   await page.reload();
   await expect(page.getByRole('button', { name: 'Study 11:00 AM to 12:30 PM' })).toBeVisible();
 });
@@ -166,6 +167,7 @@ test('iPhone events are shown when allowed, chosen by calendar, and never sent',
 
   // Access is taken away in iOS Settings.
   await setCalendar(page, calendar({ allowed: false }));
+  await stored(page);
   await page.reload();
   await expect(page.getByRole('img', { name: /Nothing planned/ })).toBeVisible();
 });
