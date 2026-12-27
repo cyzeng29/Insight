@@ -183,9 +183,9 @@ Anyone determined could still copy the app's requests. Before the App Store rele
 | Today, Week, Life | Main v2 row | Built, with empty states |
 | Plan ("Talk") | Main v2 row, with a text box as in v1 | Built, with correcting, open questions and limits |
 | Journal | Main v2 row | Built, with entry view, edit and delete |
-| Writing page | v1 "New entry" (seen as text only so far) | Built. Not yet compared with the Figma picture |
+| Writing page | The page on the main v2 row's Journal screen | Built. Compared with the Figma picture |
 | First launch, AI permission, Settings, support card | None | Built without a Figma source. Support wording needs Colin's approval |
-| Widget | The paper card of the main v2 row | Built. Not yet tried on an iPhone |
+| Widget | The paper card of the main v2 row | Built and compiled. Not yet tried on an iPhone |
 
 Missing states are built in the v2 style and shown to Colin as screenshots at the end of each slice. The Figma file will not be changed without being asked.
 

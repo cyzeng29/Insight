@@ -1,6 +1,6 @@
 # Insight+ requirements
 
-**Status:** approved by Colin at Gate B on December 26, 2026. R-21 was added on December 27 after Colin asked for the app to mirror Figma.
+**Status:** approved by Colin at Gate B on December 26, 2026. R-21 was added on December 27 after Colin asked for the app to mirror Figma. The same day, R-02's daily limit and R-06's end times were written down as built, and section 9 was added. Colin has not reviewed those three.
 **Based on:** the [approved discovery report](product-discovery.md)
 
 The MVP asks one question a day from the user's own journal, plans a week from a typed sentence, and offers free time to things the user wants to do. People download it and start, with no key or account.
@@ -43,9 +43,10 @@ Requirement IDs match the feature IDs in the discovery report (R-02 covers F-02)
 *As a user, I want one question drawn from my own words, so that I notice something new.*
 
 - Each date has at most one active question, and reopening the app shows the same one.
-- The AI receives the newest entry plus up to three others chosen at random. This mix is what Colin asked for on June 18.
+- The AI receives the newest entry plus up to three others chosen at random. This mix is what Colin asked for on June 18. An entry the AI has not read yet goes before the random ones, so that R-18 covers every entry.
 - The question is 15 to 30 words and refers to something in those entries.
-- After an entry is saved, the next day's question is prepared if a connection is available.
+- Every saved or edited entry remakes tomorrow's question, if a connection is available. Today's question stays.
+- One phone can ask for 8 questions a day. This counts saved entries and "Ask me something else" together. After that, entries are still saved, and tomorrow's question is the last one made. If there is none, the app asks for it the next day.
 - "Ask me something else" replaces the question, up to twice a day.
 - With no entries, the app invites a first entry. With no connection or a used-up limit, it says so and offers a retry.
 
@@ -80,7 +81,7 @@ Requirement IDs match the feature IDs in the discovery report (R-02 covers F-02)
 
 - One message can hold several items. Each appears as a card with its title, day, time, repeat pattern and the words it came from.
 - Every field can be corrected before saving. Any card can be removed.
-- A missing or unclear time is shown as a question on the card, never as a silent guess.
+- A missing or unclear day, start time or last date is shown as a question on the card, never as a silent guess. A missing end time is allowed: the card says "no end time".
 - Overlaps are pointed out but allowed.
 - Nothing is saved until the user confirms. "Undo" is offered afterward.
 - An item such as "start running again" can also create a resolution. The user sees this before confirming.
@@ -146,53 +147,53 @@ Requirement IDs match the feature IDs in the discovery report (R-02 covers F-02)
 
 *As Colin, I want the app to look like the Figma screens I approved, so that I get the product I designed.*
 
-The source is the top row of Prototype v2: Today, Talk, Week, Journal and Life. The two rows below it are ideas that nobody has chosen, so nothing from them is built. The check is a screenshot beside the Figma phone, at iPhone 15 size in the Dark theme. Other themes keep the layout and change the colors. Sample text in Figma is not copied: words and numbers come from the user's own data.
+The source is the top row of Prototype v2: Today, Talk, Week, Journal and Life. The two rows below it are ideas that nobody has chosen, so nothing from them is built. The check is a screenshot beside the Figma phone, at iPhone 15 size in the Dark theme. All items below were checked that way on December 27, 2026, in a browser with sample data, not on an iPhone. Other themes keep the layout and change the colors. Sample text in Figma is not copied: words and numbers come from the user's own data.
 
 **Every main tab**
 
-- [ ] A small line of spaced capitals sits above a large Lora heading.
-- [ ] The dock is a floating pill. The open tab shows its icon and name, and the others show only an icon.
-- [ ] The dock's middle button is a raised tan circle with a microphone.
-- [ ] Tan means work and green means life. Paper cards are cream.
+- [x] A small line of spaced capitals sits above a large Lora heading.
+- [x] The dock is a floating pill. The open tab shows its icon and name, and the others show only an icon.
+- [x] The dock's middle button is a raised tan circle with a microphone.
+- [x] Tan means work and green means life. Paper cards are cream.
 
 **Today**
 
-- [ ] The top line has the weekday and date, with "in·sight" on the right.
-- [ ] The heading greets and counts the day, such as "Morning. Three things for work, *one for you.*"
-- [ ] The dial has a thick ring, a white dot at the current time, and 12a, 6a, 12p and 6p inside.
-- [ ] Event names sit around the ring. The longest free gap is a dashed green block with its length.
-- [ ] The center shows the time and what is next.
-- [ ] The question is in italics on a cream card held by grey tape.
+- [x] The top line has the weekday and date, with "in·sight" on the right.
+- [x] The heading greets and counts the day, such as "Morning. Three things for work, *one for you.*"
+- [x] The dial has a thick ring, a white dot at the current time, and 12a, 6a, 12p and 6p inside.
+- [x] Event names sit around the ring. The longest free gap is a dashed green block with its length.
+- [x] The center shows the time and what is next.
+- [x] The question is in italics on a cream card held by grey tape.
 
 **Talk (the Plan page)**
 
-- [ ] A round close button is at the top left.
-- [ ] After reading, the user's sentence stays in large Lora. Work parts are underlined in tan and life parts in green.
-- [ ] Under "What I heard", each card shows the quoted words, the title, an arrow, and a day and time box. A resolution has its own green line.
-- [ ] The main button reads "Place all 3 on my week", with the real number. "Change something" is below it.
+- [x] A round close button is at the top left.
+- [x] After reading, the user's sentence stays in large Lora. Work parts are underlined in tan and life parts in green.
+- [x] Under "What I heard", each card shows the quoted words, the title, an arrow, and a day and time box. A resolution has its own green line.
+- [x] The main button reads "Place all 3 on my week", with the real number. "Change something" is below it.
 
 **Week**
 
-- [ ] The heading names the fullest day, such as "Thursday is the *heavy one.*"
-- [ ] There are seven small dials with a letter and date. The chosen day is in a light pill.
-- [ ] One line shows work and life hours and the goal, above a two-color bar.
-- [ ] Work is on the left, times run down the middle, and life is on the right.
-- [ ] Free time is a dashed green card with the one suggestion, if there is one. A newly planned event is outlined.
+- [x] The heading names the fullest day, such as "Thursday is the *heavy one.*"
+- [x] There are seven small dials with a letter and date. The chosen day is in a light pill.
+- [x] One line shows work and life hours and the goal, above a two-color bar.
+- [x] Work is on the left, times run down the middle, and life is on the right.
+- [x] Free time is a dashed green card with the one suggestion, if there is one. A newly planned event is outlined.
 
 **Journal and the writing page**
 
-- [ ] The top line has "Journal" on the left, and seven dots with the streak on the right.
-- [ ] The heading is "Tonight's page". Below it is a cream page with ruled lines and a red margin line.
-- [ ] The page holds a small label, the question in italics, its source dates, "Start writing…", and a dark "Write" button.
-- [ ] Earlier entries are small cream cards in a row that scrolls sideways. Each has a date and its first lines.
-- [ ] The writing page is the same page, opened for typing: same paper, lines, margin, label, question and dates.
+- [x] The top line has "Journal" on the left, and seven dots with the streak on the right.
+- [x] The heading is "Tonight's page". Below it is a cream page with ruled lines and a red margin line.
+- [x] The page holds a small label, the question in italics, its source dates, "Start writing…", and a dark "Write" button.
+- [x] Earlier entries are small cream cards in a row that scrolls sideways. Each has a date and its first lines.
+- [x] The writing page is the same page, opened for typing: same paper, lines, margin, label, question and dates.
 
 **Life**
 
-- [ ] The heading is "Things you said you'd do *someday.*"
-- [ ] Each bucket list item is a cream ticket with a number, title, note, notches and a tear line.
-- [ ] The stub shows a free time in green, "Someday", the planned date, or a "Done" stamp on a faded ticket.
-- [ ] Resolutions share one dark panel. A weekly one shows dots for the last eight weeks. A large target shows one bar for each step.
+- [x] The heading is "Things you said you'd do *someday.*"
+- [x] Each bucket list item is a cream ticket with a number, title, note, notches and a tear line.
+- [x] The stub shows a free time in green, "Someday", the planned date, or a "Done" stamp on a faded ticket.
+- [x] Resolutions share one dark panel. A weekly one shows dots for the last eight weeks. A large target shows one bar for each step.
 
 **Different on purpose**
 
@@ -205,9 +206,13 @@ The first five follow from approved requirements. Colin has not yet confirmed th
 | Faint small text, down to about 2:1 contrast | The same style, dark or light enough for 4.5:1 | Accessibility (section 7) |
 | "From your last 3 entries" | A label that is true | The question uses the newest entry and random others (R-02) |
 | No settings, list view, repeat question or week arrows | A small, quiet control for each | R-02, R-08 and R-15 need them, and other weeks must be reachable |
-| "Tap to book" | "Tap to add" | The app does not book (section 1) |
-| A Journal block at 10:30 PM | Nothing | No requirement sets a journal time |
+| A Journal block at 10:30 PM | Nothing on the dial. Week shows it last, as "tonight" | No requirement sets a journal time |
 | "In progress", linked to a resolution | Someday, planned or done | R-10 has only these states |
+| Plan cards with a quote and a title | One more line, such as "Work · weekly · to 9:15 AM" | Color is never the only signal, and a missing end is said (section 7, R-06) |
+| "Read 24 books", with wide bars | "Read 24 times a year", with thinner bars and a + button | The app counts times, not books. Progress is recorded by tapping (R-10) |
+| Nothing about writing beyond the Journal tab | The same page, larger, with a close and a Save button instead of the streak | Writing needs room and a way to finish |
+| No suggestion on Today | "You have room…" below the question, when there is one | R-12 |
+| A bright green "Done" stamp | A darker green | Accessibility (section 7) |
 | No missing or unusual states | Empty, busy, error and permission states in the same style | Figma has none of them |
 
 ## 7. Qualities
@@ -229,3 +234,24 @@ The first five follow from approved requirements. Colin has not yet confirmed th
 3. The life goal default of 30%.
 4. iOS 17 as the oldest supported version.
 5. "Ask me something else" limited to two a day, to protect the shared free AI limit.
+
+## 9. Where each requirement stands
+
+Checked against the code and tests on December 27, 2026. "Met" means met in the cloud: by unit tests or browser tests at iPhone size, with a pretend server. The iPhone app and its widget compile on GitHub's Mac. Nothing has run on an iPhone yet, so the last column is open everywhere. [The iPhone test](iphone-test.md) covers it.
+
+| Requirement | In the cloud | Still open |
+| --- | --- | --- |
+| R-14 Start | Met | iPhone |
+| R-01 Journal | Met | iPhone: a restart, and an update over the installed app |
+| R-02 Question | Met, except below | No real AI has been asked. The prompt asks for 15 to 30 words about something specific, but nothing checks the reply |
+| R-03, R-04 Answer and sources | Met | iPhone |
+| R-18 Care | Met for clear words of danger and for a pretend AI flag | Colin's approval of the wording. The real AI's judgment (T-07) |
+| R-15, R-16 Settings | Met | iPhone: the share sheet and choosing a file |
+| R-06, R-07 Plan | Met | How well the real AI reads 30 sentences (T-09). Dictation on an iPhone |
+| R-08 Today, R-09 Week, R-19 Events | Met | iPhone, with VoiceOver |
+| R-20 iPhone calendar | Met with a pretend calendar | The real calendar and permission |
+| R-10, R-11, R-12 Life | Met. Undo is offered for 8 seconds | iPhone |
+| R-05 Widget | The app's part is met | The widget itself: both sizes, midnight, a tap, hiding |
+| R-21 Figma | Met, with the differences listed above | Colin's view of those differences |
+| Accessibility | Contrast of the theme colors, and pages at 200% text, are tested | VoiceOver by hand |
+| Speed: 6 seconds | Not measured | Needs the server online |

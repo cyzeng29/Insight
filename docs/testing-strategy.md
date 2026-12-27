@@ -12,7 +12,7 @@ The most testing goes where a mistake costs the most: losing entries, sending pr
 | Main journeys | Browser tests at iPhone size: first launch, answer, plan, edit, suggest | Cloud |
 | Accessibility | Automated checks, then VoiceOver and large text by hand | Both |
 | AI quality | A fixed set of made-up entries and plan sentences sent to the real model | Needs a Groq key |
-| Calendar, widget, share sheet, backup, upgrade | A written checklist | Colin's iPhone 15 |
+| Calendar, widget, share sheet, backup, upgrade | [The iPhone test](iphone-test.md) | Colin's iPhone 15 |
 
 ## AI quality set
 

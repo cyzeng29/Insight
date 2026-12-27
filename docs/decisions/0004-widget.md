@@ -1,6 +1,6 @@
 # 0004: The question widget
 
-**Status:** accepted and built on December 27, 2026. The web part is tested. The Swift part has not been compiled or tried on an iPhone yet.
+**Status:** accepted and built on December 27, 2026. The web part is tested. The Swift part compiles on GitHub's Mac. It has not been tried on an iPhone yet.
 **Covers:** R-05, T-15
 **Changes:** the Widget row of [0002](0002-technical-choices.md), which named `capacitor-widget-bridge`
 
@@ -207,7 +207,7 @@ If Apple says an id is taken, pick a new one. Change it in both targets, both en
 
 **Not verified:**
 
-- Nothing here has been compiled. The Swift was only checked for syntax, and every id in the project file resolves. The rest needs the CI build.
+- Nothing here has run on an iPhone. CI compiles it, but does not sign it, so the app group is untested.
 - The data type and purpose names in the privacy manifest. Apple's page confirms the keys, but its text version leaves out the list of values.
 - Whether iOS reloads a widget by itself after a time zone change. Apple's page does not list it, so the 4-hour reload stands in.
 - How exact the change at midnight is on a real iPhone.
