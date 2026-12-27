@@ -201,7 +201,7 @@ function PageView({ page }: { page: Page }) {
     case 'plan':
       return <PlanPage />;
     case 'new-event':
-      return <NewEventPage date={page.date} item={page.item} />;
+      return <NewEventPage date={page.date} startTime={page.startTime} item={page.item} />;
     case 'life-item':
       return <LifeItemPage itemId={page.itemId} />;
     case 'event':

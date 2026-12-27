@@ -18,14 +18,14 @@ export const PROBLEMS: Record<EventProblem, string> = {
   until: 'The last date is before the first one.',
 };
 
-export function NewEventPage({ date, item }: { date?: string; item?: LifeItem }) {
+export function NewEventPage({ date, startTime, item }: { date?: string; startTime?: string; item?: LifeItem }) {
   const { clock, events } = useApp();
   const nav = useNav();
   const [input, setInput] = useState<Draft['input']>({
     title: item?.title ?? '',
     kind: item ? 'life' : 'work',
     date: date ?? localDate(clock()),
-    startTime: null,
+    startTime: startTime ?? null,
     endTime: null,
     allDay: false,
     repeatDays: [],
