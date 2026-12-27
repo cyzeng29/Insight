@@ -18,7 +18,7 @@ export function formatSpan(minutes: number): string {
 }
 
 export const formatBlock = (block: Occurrence): string =>
-  block.openEnded ? formatTime(block.start) : `${formatTime(block.start)} to ${formatTime(block.end)}`;
+  block.openEnded ? formatTime(block.start) : `${formatTime(block.start)} to ${formatTime(block.realEnd ?? block.end)}`;
 
 const DAY_NAMES: Record<Weekday, string> = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };
 export const dayName = (day: Weekday) => DAY_NAMES[day];

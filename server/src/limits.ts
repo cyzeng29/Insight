@@ -2,7 +2,8 @@ import type { D1Database } from '@cloudflare/workers-types';
 import { Failure } from './errors.ts';
 
 export const LIMITS = {
-  question: 4,
+  /** Every saved entry uses one. */
+  question: 8,
   plan: 10,
   /** Groq's free plan allows 100 a day for the whole account. */
   all: 95,

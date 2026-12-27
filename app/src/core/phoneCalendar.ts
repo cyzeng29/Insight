@@ -28,6 +28,7 @@ export function phoneOccurrences(events: PhoneEvent[]): Occurrence[] {
         allDay: event.isAllDay ?? false,
         start: date === first && !event.isAllDay ? minutesIn(start) : 0,
         end: date === last && localDate(end) === last && !event.isAllDay ? minutesIn(end) : DAY,
+        ...(date === first && last === addDays(first, 1) && !event.isAllDay && { realEnd: DAY + minutesIn(end) }),
         openEnded: false,
         repeats: false,
       });

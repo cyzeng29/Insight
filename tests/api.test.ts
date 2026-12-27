@@ -1,11 +1,12 @@
-import { beforeEach, expect, test } from 'vitest';
-import { createApi, type InsightApi } from '../app/src/platform/api.ts';
+import { beforeEach, describe, expect, test } from 'vitest';
+import { AiOff, createApi, type InsightApi } from '../app/src/platform/api.ts';
 
 type Reply = { status: number; body?: unknown } | Error;
 let replies: Reply[];
 let requests: { url: string; method: string; token: string | null }[];
 let token: string | null;
 let waits: number[];
+let allowed: boolean;
 let api: InsightApi;
 
 beforeEach(() => {
@@ -13,9 +14,11 @@ beforeEach(() => {
   requests = [];
   waits = [];
   token = 'saved';
+  allowed = true;
   api = createApi({
     baseUrl: 'https://server.test',
     tokens: { get: async () => token, set: async (next) => void (token = next) },
+    allowed: async () => allowed,
     wait: async (ms) => void waits.push(ms),
     fetch: async (url, init) => {
       const headers = new Headers(init?.headers);
@@ -81,4 +84,60 @@ test('forgets this phone', async () => {
   expect(token).toBeNull();
   await api.forget();
   expect(requests).toHaveLength(1);
+});
+
+describe('permission', () => {
+  const plan = () => api.plan({ text: 'dentist at 9', today: '2026-12-27', timeZone: 'America/Detroit' });
+
+  test('nothing is sent without it, not even a registration', async () => {
+    allowed = false;
+    await expect(ask()).rejects.toBeInstanceOf(AiOff);
+    await expect(plan()).rejects.toBeInstanceOf(AiOff);
+    token = null;
+    await expect(plan()).rejects.toBeInstanceOf(AiOff);
+    expect(requests).toEqual([]);
+  });
+
+  test('no request is repeated once it is withdrawn', async () => {
+    replies = [failure(401, 'unknown_install'), { status: 201, body: { token: 'fresh' } }];
+    const send = replies.shift.bind(replies);
+    replies.shift = () => {
+      // Withdrawn while the phone is registering again.
+      if (replies.length === 1) allowed = false;
+      return send();
+    };
+    await expect(ask()).rejects.toBeInstanceOf(AiOff);
+    expect(requests.map((r) => r.url.split('/v1/')[1])).toEqual(['question', 'installs']);
+  });
+});
+
+describe('forgetting', () => {
+  test('two first requests share one registration', async () => {
+    token = null;
+    replies = [{ status: 201, body: { token: 'fresh' } }, good, good];
+    await Promise.all([ask(), ask()]);
+    expect(requests.map((r) => r.token)).toEqual([null, 'Bearer fresh', 'Bearer fresh']);
+  });
+
+  test('without a connection, the old record is deleted later and never used again', async () => {
+    replies = [new TypeError('Failed to fetch')];
+    await expect(api.forget()).rejects.toMatchObject({ code: 'offline' });
+
+    replies = [{ status: 201, body: { token: 'fresh' } }, good];
+    await ask();
+    expect(requests.slice(1).map((r) => r.token)).toEqual([null, 'Bearer fresh']);
+
+    replies = [{ status: 204 }];
+    await api.finishForgetting();
+    expect(requests.at(-1)).toMatchObject({ method: 'DELETE', token: 'Bearer saved' });
+    expect(token).toBe('fresh');
+    await api.finishForgetting();
+    expect(requests).toHaveLength(4);
+  });
+
+  test('a record the server no longer has counts as deleted', async () => {
+    replies = [failure(401, 'unknown_install')];
+    await api.forget();
+    expect(token).toBeNull();
+  });
 });

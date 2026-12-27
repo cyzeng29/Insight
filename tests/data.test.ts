@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import { deleteEverything, exportData, importData } from '../app/src/core/backup.ts';
+import { localDate } from '../app/src/core/dates.ts';
 import { Journal } from '../app/src/core/journal.ts';
 import { moveOldData } from '../app/src/core/oldData.ts';
-import { Settings } from '../app/src/core/settings.ts';
+import { PORTABLE_SETTINGS, Settings, type SettingKey, type SettingValues } from '../app/src/core/settings.ts';
 import type { Db } from '../app/src/platform/db.ts';
-import { migrate } from '../app/src/platform/schema.ts';
+import { migrate, VERSIONS } from '../app/src/platform/schema.ts';
 import { clockAt, freshDb, memoryDb, memoryStorage } from './helpers.ts';
 
 const clock = clockAt('2026-12-27T09:00:00');
@@ -27,6 +28,15 @@ test('a failed upgrade leaves nothing half done', async () => {
   expect(await broken.all("SELECT name FROM sqlite_master WHERE name = 'a'")).toEqual([]);
 });
 
+test('entries from before dates were stored get the date they were written on', async () => {
+  const older = memoryDb();
+  await migrate(older, VERSIONS.slice(0, 3));
+  const at = new Date('2026-06-18T23:30:00');
+  await older.run("INSERT INTO entries (id, text, created_at, updated_at, tags) VALUES ('a', 'old', ?, ?, '[]')", [at.toISOString(), at.toISOString()]);
+  await migrate(older);
+  expect(await new Journal(older, clock).get('a')).toMatchObject({ text: 'old', date: '2026-06-18', createdAt: at.toISOString() });
+});
+
 describe('moving data from the first version of the app', () => {
   const storage = () =>
     memoryStorage({
@@ -41,7 +51,7 @@ describe('moving data from the first version of the app', () => {
     expect(await moveOldData(db, web)).toBe(3);
     const entries = await new Journal(db, clock).list();
     expect(entries.map((e) => e.text).sort()).toEqual(['one', 'other key', 'two']);
-    expect(entries[0]!.createdAt).toBe('2026-06-18T20:00:00.000Z');
+    expect(entries[0]).toMatchObject({ createdAt: '2026-06-18T20:00:00.000Z', date: localDate(new Date('2026-06-18T20:00:00.000Z')) });
     expect(web.getItem('groq_key')).toBeNull();
     expect(web.getItem('insight_0123456789abcdef_entries')).not.toBeNull();
     expect(await new Settings(db).get('theme')).toBe('ocean');
@@ -114,6 +124,37 @@ describe('export and import', () => {
       expect(await new Journal(db, clock).list()).toEqual([]);
     },
   );
+
+  test('an export from before dates were stored still imports', async () => {
+    const entry = await new Journal(db, clock).create({ text: 'hello' });
+    const file = JSON.parse(await exportData(db, clock));
+    delete file.tables.entries[0].date;
+    const other = await freshDb();
+    await importData(other, JSON.stringify(file));
+    expect(await new Journal(other, clock).get(entry.id)).toEqual(entry);
+  });
+
+  test.each([
+    ['a resolution without a goal', 'life_items', {
+      id: 'x', type: 'resolution', title: 'Read', estimate_minutes: null, target_count: null, target_period: null,
+      done_on: null, hidden_until: null, created_at: '2026-12-01T00:00:00.000Z',
+    }],
+    ['a name that is not text', 'settings', { key: 'name', value: '{"first":"Ana"}' }],
+    ['an unknown theme', 'settings', { key: 'theme', value: '"neon"' }],
+    ['a life goal in words', 'settings', { key: 'lifeGoal', value: '"30"' }],
+  ])('refuses %s', async (_name, table, row) => {
+    const file = JSON.parse(await exportData(db, clock));
+    file.tables[table].push(row);
+    await expect(importData(db, JSON.stringify(file))).rejects.toThrow('not an Insight');
+  });
+
+  test('carries every setting that belongs to the user', async () => {
+    const values: Partial<Record<SettingKey, unknown>> = { name: 'Ana', theme: 'beach', dayView: 'list', lifeGoal: 45, hideWidgetText: true } as object;
+    for (const key of PORTABLE_SETTINGS) await new Settings(db).set(key, values[key] as SettingValues[typeof key]);
+    const other = await freshDb();
+    await importData(other, await exportData(db, clock));
+    for (const key of PORTABLE_SETTINGS) expect(await new Settings(other).get(key), key).toEqual(values[key]);
+  });
 
   test('a bad row stops the whole import', async () => {
     const file = JSON.parse(await exportData(db, clock));

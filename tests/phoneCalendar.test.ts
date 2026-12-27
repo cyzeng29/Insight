@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { phoneOccurrences } from '../app/src/core/phoneCalendar.ts';
 import { dayPlan } from '../app/src/core/schedule.ts';
-import { dialLabel, formatSpan, formatTime } from '../app/src/core/words.ts';
+import { dialLabel, formatBlock, formatSpan, formatTime } from '../app/src/core/words.ts';
 
 const at = (iso: string) => new Date(iso).getTime();
 const event = (start: string, end: string, isAllDay = false) => ({ id: 'x', title: 'Dentist', startDate: at(start), endDate: at(end), isAllDay });
@@ -17,6 +17,12 @@ test('a long event covers each day it touches', () => {
   expect(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31'].map((d) => dayPlan(all, d).blocks.map((b) => [b.start, b.end]))).toEqual([
     [[1320, 1440]], [[0, 1440]], [[0, 60]], [],
   ]);
+});
+
+test('an event past midnight is described with its real end', () => {
+  const [first, second] = phoneOccurrences([event('2026-12-28T22:00:00', '2026-12-29T01:30:00')]);
+  expect(formatBlock(first!)).toBe('10:00 PM to 1:30 AM');
+  expect(formatBlock(second!)).toBe('12:00 AM to 1:30 AM');
 });
 
 test('an all-day event does not leak into the next day', () => {

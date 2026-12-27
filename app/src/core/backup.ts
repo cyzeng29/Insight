@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import type { Db, SqlValue, Statement } from '../platform/db.ts';
 import { Weekday } from '../../../shared/contracts.ts';
-import type { Clock } from './dates.ts';
+import { localDate, type Clock } from './dates.ts';
 import { isTime } from './events.ts';
 import { insertOldEntry, OldEntry } from './oldData.ts';
-import { PORTABLE_SETTINGS, type SettingKey } from './settings.ts';
+import { PORTABLE_SETTINGS, THEMES, type SettingKey } from './settings.ts';
 
 const FORMAT = 1;
 const text = z.string().min(1);
@@ -19,6 +19,15 @@ const jsonOf = <T>(schema: z.ZodType<T>) =>
     }
   });
 
+/** What each exported setting may hold. */
+const SETTINGS: Record<string, z.ZodType> = {
+  name: z.string(),
+  theme: z.enum(THEMES),
+  dayView: z.enum(['dial', 'list']),
+  lifeGoal: z.number().min(0).max(100),
+  hideWidgetText: z.boolean(),
+};
+
 /** Every exported table, with the shape of its rows. Tables come after the ones they refer to. */
 const TABLES = {
   questions: z.strictObject({
@@ -28,26 +37,32 @@ const TABLES = {
     state: z.enum(['active', 'replaced']),
     created_at: when,
   }),
-  entries: z.strictObject({
-    id: text,
-    text,
-    created_at: when,
-    updated_at: when,
-    question_id: text.nullable(),
-    tags: jsonOf(z.array(z.string())),
-  }),
+  entries: z
+    .strictObject({
+      id: text,
+      text,
+      date: z.iso.date().optional(),
+      created_at: when,
+      updated_at: when,
+      question_id: text.nullable(),
+      tags: jsonOf(z.array(z.string())),
+    })
+    // Older files do not have the date.
+    .transform(({ date, ...row }) => ({ ...row, date: date ?? localDate(new Date(row.created_at)) })),
   question_sources: z.strictObject({ question_id: text, entry_id: text }),
-  life_items: z.strictObject({
-    id: text,
-    type: z.enum(['bucket', 'resolution']),
-    title: text,
-    estimate_minutes: z.number().int().positive().nullable(),
-    target_count: z.number().int().positive().nullable(),
-    target_period: z.enum(['week', 'month', 'year']).nullable(),
-    done_on: z.iso.date().nullable(),
-    hidden_until: z.iso.date().nullable(),
-    created_at: when,
-  }),
+  life_items: z
+    .strictObject({
+      id: text,
+      type: z.enum(['bucket', 'resolution']),
+      title: text,
+      estimate_minutes: z.number().int().positive().nullable(),
+      target_count: z.number().int().positive().nullable(),
+      target_period: z.enum(['week', 'month', 'year']).nullable(),
+      done_on: z.iso.date().nullable(),
+      hidden_until: z.iso.date().nullable(),
+      created_at: when,
+    })
+    .refine((row) => row.type === 'bucket' || (row.target_count !== null && row.target_period !== null)),
   events: z.strictObject({
     id: text,
     title: text,
@@ -70,7 +85,9 @@ const TABLES = {
     amount: z.number().int(),
     event_id: text.nullable(),
   }),
-  settings: z.strictObject({ key: z.enum(PORTABLE_SETTINGS as [SettingKey, ...SettingKey[]]), value: jsonOf(z.unknown()) }),
+  settings: z
+    .strictObject({ key: z.enum(PORTABLE_SETTINGS as [SettingKey, ...SettingKey[]]), value: jsonOf(z.unknown()) })
+    .refine(({ key, value }) => SETTINGS[key] && jsonOf(SETTINGS[key]).safeParse(value).success),
 } satisfies Record<string, z.ZodType<Record<string, SqlValue>>>;
 
 const TABLE_NAMES = Object.keys(TABLES) as (keyof typeof TABLES)[];

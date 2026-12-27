@@ -134,11 +134,11 @@ describe('question', () => {
     expect(sent).toEqual([]);
   });
 
-  test('allows four a day per phone', async () => {
+  test('allows eight a day per phone', async () => {
     const token = await register();
-    for (let i = 0; i < 4; i++) expect((await call('/v1/question', { token, body })).status).toBe(200);
+    for (let i = 0; i < 8; i++) expect((await call('/v1/question', { token, body })).status).toBe(200);
     expect(await errorOf(await call('/v1/question', { token, body }))).toEqual({ status: 429, code: 'daily_limit', retryAfter: 43200 });
-    expect(sent).toHaveLength(4);
+    expect(sent).toHaveLength(8);
     now = new Date('2026-12-28T00:00:00Z');
     expect((await call('/v1/question', { token, body })).status).toBe(200);
   });
@@ -161,10 +161,10 @@ describe('question', () => {
   test('one phone cannot use up everyone’s allowance with text that breaks the AI’s reply', async () => {
     const token = await register();
     groq = { status: 400, content: '' };
-    for (let i = 0; i < 4; i++) expect((await call('/v1/question', { token, body })).status).toBe(502);
+    for (let i = 0; i < 8; i++) expect((await call('/v1/question', { token, body })).status).toBe(502);
     groq = { content: 'not JSON' };
     for (let i = 0; i < 95; i++) expect((await call('/v1/question', { token, body })).status).toBe(429);
-    expect(sent).toHaveLength(4);
+    expect(sent).toHaveLength(8);
   });
 
   test.each([

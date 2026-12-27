@@ -1,7 +1,7 @@
 import type { Db, SqlValue, Statement } from '../platform/db.ts';
 import { addDays, localDate, type Clock } from './dates.ts';
 import type { Events } from './events.ts';
-import { weekStart } from './schedule.ts';
+import { occurrences, weekStart } from './schedule.ts';
 
 export type Period = 'week' | 'month' | 'year';
 
@@ -29,7 +29,7 @@ export interface LifeItem extends LifeInput {
   progress: number;
   /** The same for the last eight weeks, oldest first. Only for goals by the week. */
   history: number[];
-  /** The next date it is planned for, and all of them in the coming weeks. */
+  /** The next date it is planned for, and those after it. Repeats are listed for some weeks ahead. */
   plannedFor: string | null;
   plannedDates: string[];
 }
@@ -59,6 +59,7 @@ const TIMES = ['', 'once', 'twice', 'three times', 'four times', 'five times'];
 export const goalName = (title: string, { count, period }: Target): string => `${title} ${TIMES[count] ?? `${count} times`} a ${period}`;
 
 const ASK_BACK_DAYS = 14;
+/** For repeats, counted from today or from their first date. */
 const LOOK_AHEAD_DAYS = 60;
 const HISTORY_WEEKS = 8;
 
@@ -91,16 +92,20 @@ export class Life {
     const now = this.clock();
     const today = localDate(now);
     const minute = now.getHours() * 60 + now.getMinutes();
-    const planned = (await this.events.between(today, addDays(today, LOOK_AHEAD_DAYS))).filter(
-      (one) => one.lifeItemId && (one.date > today || (one.date === today && one.end > minute)),
-    );
+    const planned = (await this.events.list())
+      .filter((event) => event.lifeItemId)
+      .flatMap((event) => {
+        const from = event.date > today ? event.date : today;
+        return occurrences([event], from, addDays(from, LOOK_AHEAD_DAYS));
+      })
+      .filter((one) => one.date > today || (one.date === today && one.end > minute));
     return rows.map((row) => {
       const target = row.target_count && row.target_period ? { count: row.target_count, period: row.target_period } : null;
       const from = target && periodStart(today, target.period);
       const mine = done.filter((one) => one.item_id === row.id);
       const total = (start: string, end: string) =>
         mine.filter((one) => one.date >= start && one.date <= end).reduce((sum, one) => sum + one.amount, 0);
-      const plannedDates = planned.filter((one) => one.lifeItemId === row.id).map((one) => one.date);
+      const plannedDates = planned.filter((one) => one.lifeItemId === row.id).map((one) => one.date).sort();
       return {
         id: row.id,
         type: row.type,
@@ -185,16 +190,24 @@ export class Life {
       .map((one) => ({ eventId: one.eventId, itemId: one.lifeItemId!, title: one.title, date: one.date }));
   }
 
-  async answer({ eventId, itemId, date }: Waiting, happened: boolean): Promise<void> {
+  /** Returns the way to take the answer back. */
+  async answer({ eventId, itemId, date }: Waiting, happened: boolean): Promise<() => Promise<void>> {
+    const progressId = crypto.randomUUID();
     const item = await this.get(itemId);
+    const finishes = happened && item?.type === 'bucket';
     await this.db.batch([
       {
         // One answer per event and date, however often it is given.
         sql: 'INSERT OR IGNORE INTO life_progress (id, item_id, date, amount, event_id) VALUES (?, ?, ?, ?, ?)',
-        params: [crypto.randomUUID(), itemId, date, happened ? 1 : 0, eventId],
+        params: [progressId, itemId, date, happened ? 1 : 0, eventId],
       },
-      ...(happened && item?.type === 'bucket' ? [setDoneOn(itemId, date)] : []),
+      ...(finishes ? [setDoneOn(itemId, date)] : []),
     ]);
+    return () =>
+      this.db.batch([
+        { sql: 'DELETE FROM life_progress WHERE id = ?', params: [progressId] },
+        ...(finishes ? [setDoneOn(itemId, item.doneOn)] : []),
+      ]);
   }
 }
 
