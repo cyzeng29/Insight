@@ -2,6 +2,7 @@ import { useAction, useApp, useLoad, useNav } from '../app.ts';
 import { formatDate } from '../core/dates.ts';
 import { entryDate } from '../core/journal.ts';
 import { Confirm, useConfirm } from '../ui/Confirm.tsx';
+import { Echoes, Followable } from '../ui/Echoes.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
 import { Notebook } from '../ui/Notebook.tsx';
 
@@ -37,8 +38,11 @@ export function EntryPage({ entryId }: { entryId: string }) {
         heading={formatDate(entryDate(entry), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
         question={question?.text}
       >
-        <p className="written">{entry.text}</p>
+        <p className="written">
+          <Followable entry={entry} />
+        </p>
       </Notebook>
+      <Echoes entry={entry} />
       <button className="button danger" onClick={confirm.open}>
         Delete entry
       </button>

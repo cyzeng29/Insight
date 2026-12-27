@@ -70,7 +70,8 @@ export type Page =
   | { name: 'life-item'; itemId?: string }
   | { name: 'event'; eventId: string; date: string }
   | { name: 'entries' }
-  | { name: 'write'; questionId?: string; talk?: boolean }
+  /** `about` is what the blank page is for, such as "running". */
+  | { name: 'write'; questionId?: string; talk?: boolean; about?: string }
   | { name: 'edit'; entryId: string }
   | { name: 'entry'; entryId: string }
   | { name: 'settings' }
@@ -84,7 +85,9 @@ export type Page =
   /** Ratings over time, and what they go with in the journal. */
   | { name: 'patterns' }
   /** The journal as particles that grow, drift and gather. */
-  | { name: 'sky' };
+  | { name: 'sky' }
+  /** Every time a theme was written about, on one thread. With a measure, it hangs by that day's rating. */
+  | { name: 'word'; theme: string; measureId?: string };
 
 export interface Nav {
   /** Shows a tab. Week can open on a chosen date, and point out events that were just planned. */

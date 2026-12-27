@@ -29,12 +29,21 @@ The app already has one strong picture: time is a wheel, and writing is paper. T
 | Landscape | In Patterns | The same ratings as a 3D landscape that can be turned, with entries standing on it |
 | Sky | From the Journal | Every entry is a cluster of particles. They gather by time, by theme or by a rating, and grow as the journal does |
 
+## Follow a word
+
+| Experiment | Where | What it does |
+| --- | --- | --- |
+| The thread | From an underlined word in Patterns or in an entry, or from the Sky | Everything written about one theme, pinned up on one red thread. With a measure, each pin sits at that day's number |
+| Echoes | Below an entry | Up to two earlier entries most like it, on the same thread. Nothing on a day with the support card |
+
 ## Shared pieces
 
 | Piece | File |
 | --- | --- |
 | Ratings and measures | `app/src/core/ratings.ts` |
 | Themes in the words, and what goes with what | `app/src/core/patterns.ts` |
+| How a theme reads in a sentence (`phrase`), and where it stands in a text | `app/src/core/patterns.ts` |
+| Slips on a thread, and how it hangs | `app/src/core/thread.ts`, `app/src/core/rope.ts`, `app/src/ui/Thread.tsx` |
 | Colors of measures, `--m1` to `--m6` | `app/src/ui/themes.css` |
 | Ten made-up weeks | `app/src/lab/sample.ts` |
 

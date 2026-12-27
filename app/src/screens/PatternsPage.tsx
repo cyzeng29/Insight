@@ -135,7 +135,7 @@ function Patterns({ measures, ratings, entries }: PatternsProps) {
         />
       )}
       {view === 'table' && <RatingTable measures={measures} dates={dates} numbers={numbers} />}
-      <GoesWith links={together} />
+      <GoesWith links={together} entries={entries} />
     </>
   );
 }

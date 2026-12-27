@@ -20,6 +20,7 @@ import { SupportPage } from './SupportCard.tsx';
 import { TodayScreen } from './TodayScreen.tsx';
 import { WeekScreen } from './WeekScreen.tsx';
 import { Welcome } from './Welcome.tsx';
+import { WordPage } from './WordPage.tsx';
 import { EditPage, WritePage } from './WritePage.tsx';
 
 export function Root({ app }: { app: App }) {
@@ -208,7 +209,7 @@ function PageView({ page }: { page: Page }) {
     case 'event':
       return <EventPage eventId={page.eventId} date={page.date} />;
     case 'write':
-      return <WritePage questionId={page.questionId} talk={page.talk} />;
+      return <WritePage questionId={page.questionId} talk={page.talk} about={page.about} />;
     case 'entries':
       return <EntriesPage />;
     case 'edit':
@@ -231,6 +232,8 @@ function PageView({ page }: { page: Page }) {
       return <PatternsPage />;
     case 'sky':
       return <SkyPage />;
+    case 'word':
+      return <WordPage theme={page.theme} measureId={page.measureId} />;
   }
 }
 

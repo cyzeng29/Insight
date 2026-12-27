@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Po
 import { useApp, useDate, useLoad, useNav } from '../app.ts';
 import { formatDate, toDate } from '../core/dates.ts';
 import type { Entry } from '../core/journal.ts';
-import { themes as findThemes } from '../core/patterns.ts';
+import { phrase, themes as findThemes } from '../core/patterns.ts';
 import type { Measure } from '../core/ratings.ts';
 import { alongScale, alongTime, aroundThemes, countWords, FEWEST_DAYS, type Arrangement, type Gathering, type Size, type Speck } from '../core/sky.ts';
 import { CloseIcon } from '../ui/icons.tsx';
@@ -16,11 +16,17 @@ const daysBetween = (from: string, to: string) => Math.round((toDate(to).getTime
 const shortDate = (date: string) => formatDate(date, { month: 'short', day: 'numeric' });
 const count = (n: number, one: string, many: string) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 
+/** A theme, and how it reads in a sentence. */
+interface Word extends Gathering {
+  id: string;
+  about: string;
+}
+
 interface Sky {
   /** Oldest first, without those flagged for care. */
   entries: Entry[];
   specks: Speck[];
-  themes: Gathering[];
+  themes: Word[];
   /** Only those that were rated at least once. */
   measures: Measure[];
   /** By measure, then by date. */
@@ -43,9 +49,11 @@ export function SkyPage() {
     return {
       entries,
       specks: entries.map(({ id, date, text }) => ({ id, day: daysBetween(entries[0]!.date, date), words: countWords(text) })),
-      themes: findThemes(entries, MOST_THEMES).map(({ label, entryIds }) => ({
-        label,
-        entries: entryIds.flatMap((id) => place.get(id) ?? []).sort((a, b) => a - b),
+      themes: findThemes(entries, MOST_THEMES).map((theme) => ({
+        id: theme.id,
+        label: theme.label,
+        about: phrase(theme, entries),
+        entries: theme.entryIds.flatMap((id) => place.get(id) ?? []).sort((a, b) => a - b),
       })).filter((theme) => theme.entries.length > 0),
       measures: (await ratings.measures()).filter(({ id }) => byMeasure.has(id)),
       ratings: byMeasure,
@@ -178,6 +186,7 @@ function Picture({ sky, today }: { sky: Sky; today: string }) {
     setBy(next);
   }
 
+  const lit = word === null ? undefined : themes[word];
   const until = day === null ? entries.length : specks.filter((speck) => speck.day <= day).length;
   const open = (entry: number) => nav.open({ name: 'entry', entryId: entries[entry]!.id });
   const chips = [{ id: 'time', name: 'Time' }, { id: 'themes', name: 'Themes' }, ...measures];
@@ -203,7 +212,14 @@ function Picture({ sky, today }: { sky: Sky; today: string }) {
         <List sky={sky} by={by} measure={measure} onOpen={open} />
       ) : (
         <>
-          <p className="muted small sky-says">{(word !== null && themes[word] && wordSays(sky, themes[word], measure, average)) || captionFor({ by, themes, measure, average, entries })}</p>
+          <p className="muted small sky-says">
+            {lit ? wordSays(sky, lit, measure, average) : captionFor({ by, themes, measure, average, entries })}{' '}
+            {lit && (
+              <button className="sky-follow" onClick={() => nav.open({ name: 'word', theme: lit.id, measureId: measure?.id })}>
+                Follow “{lit.label}”
+              </button>
+            )}
+          </p>
           <div ref={stage} className="sky-stage" role="img" aria-label={summary(sky, by, measure, average, today)}>
             <div ref={labels} className="sky-labels" aria-hidden="true">
               {arrangement?.labels.map(({ text, kind, size }, i) => (
@@ -273,13 +289,14 @@ function captionFor({ by, themes, measure, average, entries }: Told): string {
 }
 
 /** What is known about the theme that stands out. */
-function wordSays({ entries, ratings }: Sky, { label, entries: mine }: Gathering, measure: Measure | undefined, average: number | null): string {
-  if (!measure) return `“${label}” is in ${count(mine.length, 'entry', 'entries')}, first on ${shortDate(entries[mine[0]!]!.date)}.`;
+function wordSays({ entries, ratings }: Sky, { about, entries: mine }: Word, measure: Measure | undefined, average: number | null): string {
+  const name = about[0]!.toUpperCase() + about.slice(1);
+  if (!measure) return `${name}: ${count(mine.length, 'entry', 'entries')} since ${shortDate(entries[mine[0]!]!.date)}.`;
   const byDate = ratings.get(measure.id)!;
   const values = [...new Set(mine.map((i) => entries[i]!.date))].flatMap((date) => byDate.get(date) ?? []);
-  if (values.length < FEWEST_DAYS) return `“${label}” is on too few rated days to say more.`;
+  if (values.length < FEWEST_DAYS) return `${name} is on too few rated days to say more.`;
   const mean = values.reduce((a, b) => a + b, 0) / values.length;
-  return `“${label}”: ${mean.toFixed(1)} on ${values.length} days. All days: ${average!.toFixed(1)}.`;
+  return `${name}: ${mean.toFixed(1)} on ${values.length} days. All days: ${average!.toFixed(1)}.`;
 }
 
 /** What the picture shows, for VoiceOver. */
