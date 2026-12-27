@@ -334,9 +334,10 @@ describe('deleting while a question is on its way', () => {
     await later();
     await journal.remove(entry.id);
     await ai.next({ kind: 'question', text: 'What did Mara say?' });
-    await ai.next({ kind: 'question', text: 'What about the boat?' });
     expect(await today).toEqual({ state: 'no-entries' });
     await tomorrow;
+    // The request for tomorrow, which was still waiting, no longer sends it.
+    expect(calls).toHaveLength(1);
     expect(await db.all('SELECT text FROM questions')).toEqual([]);
   });
 
@@ -426,6 +427,42 @@ describe('coming back to the app', () => {
     expect(await questions.catchUp()).toEqual({ support: true });
     expect(await questions.today()).toEqual({ state: 'support' });
     expect(calls).toHaveLength(0);
+  });
+
+  test('the first question and the one for tomorrow are asked for one after the other, so they differ', async () => {
+    const held = holdAnswers();
+    const entry = await journal.create({ text: 'one' });
+    const saving = questions.afterSave(entry);
+    const today = questions.today();
+    await later();
+    expect(calls).toHaveLength(1);
+    await held.next({ kind: 'question', text: 'First?' });
+    await held.next({ kind: 'question', text: 'Second?' });
+    await Promise.all([saving, today]);
+    expect(calls[1]!.avoid).toEqual(['First?']);
+    expect(calls).toHaveLength(2);
+  });
+
+  test('a support reply to the first request is the answer to both', async () => {
+    answer = async () => ({ kind: 'support' });
+    const entry = await journal.create({ text: 'one' });
+    const [today, saved] = await Promise.all([questions.today(), questions.afterSave(entry)]);
+    expect([today, saved]).toEqual([{ state: 'support' }, { support: true }]);
+    expect(calls).toHaveLength(1);
+  });
+
+  test('coming back after the daily limit sends nothing until it is over', async () => {
+    const good = answer;
+    answer = async () => {
+      throw new ApiError('daily_limit', 3600);
+    };
+    await questions.afterSave(await journal.create({ text: 'one' }));
+    await questions.catchUp();
+    expect(calls).toHaveLength(1);
+    answer = good;
+    clock.set('2026-12-27T10:00:01');
+    await questions.catchUp();
+    expect(await tomorrows()).toEqual(['Question 1?']);
   });
 
   test('does nothing without an entry today, or without permission', async () => {

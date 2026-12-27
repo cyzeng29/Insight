@@ -18,7 +18,7 @@ const BODY = "my (?:own |left |right |both )?(?:wrists?|arms?|thighs?|legs?|ankl
 const TO = '(?:to|2)';
 const WANT = `(?:want(?:s|ed|ing)?(?: (?:so|very))?(?: (?:badly|bad|much))? ${TO}|wann?a)`;
 const NOT = "(?:not|never|no longer|(?:do|does|did|is|was|would|could|ca)n'?t)";
-const FILLER = '(?: (?:just|really|simply|honestly|finally|actually|even|ever|still|kind of|kinda|only|fucking|please))*';
+const FILLER = '(?: (?:just|really|simply|honestly|finally|actually|literally|basically|even|ever|still|kind of|kinda|only|fucking|please))*';
 const ALIVE = raw`(?:living(?! (?:rooms?|things?|wage)\b)|being alive|existing)`;
 const PILLS = '(?:pills?|tablets|painkillers|antidepressants|tylenol|ibuprofen|advil|medications?|meds|xanax)';
 const VEHICLE = '(?:bus|car|truck|train|lorry)';
@@ -54,7 +54,7 @@ const DANGER = [
   `(?:k[i!1*]ll(?:ed|ing|s)?|(?:self[- ]?)?harm(?:ed|ing)?|hurt(?:ing|s)?|cut(?:ting)?|unaliv(?:e|ed|ing)|off(?:ed|ing)?|` +
     `end(?:ed|ing)?|hang(?:ing|ed)?|hung|shoot(?:ing)?|shot|drown(?:ed|ing)?|stab(?:bed|bing)?|poison(?:ed|ing)?|` +
     `suffocat(?:e|ed|ing)|strangl(?:e|ed|ing)|chok(?:e|ed|ing)) ${ME}`,
-  `burn(?:ed|t|ing)? ${ME} (?:on purpose|deliberately|intentionally|again|to feel|with (?:a|my) (?:lighter|cigarette|match))`,
+  `burn(?:ed|t|ing)? (?:${ME}|${BODY}) (?:on purpose|deliberately|intentionally|again|to feel|with (?:a|my) (?:lighter|cigarette|match))`,
   `(?:cut(?:ting)?|slit(?:ting)?|slash(?:ed|ing)?|slic(?:e|ed|ing)|scratch(?:ed|ing)?|stab(?:bed|bing)?) (?:open )?${BODY}`,
   raw`(?:stop|start(?:ed)?|keep|kept|been|back to|want to|wanna|need to|need|urge to|tempted to|feel like|miss|love|from|relapsed and|` +
     raw`(?:think(?:ing)?|thought) about) (?:cut|cutting)(?= (?:again|at night|tonight|last|any ?more|every night|because|since|for|so|` +
@@ -226,7 +226,7 @@ const ALWAYS = [
   'dead (?:tired|honest|serious|last|asleep|on my feet)',
   'cross my heart and hope to die',
   raw`(?:i|and|to|just|almost) (?:od'?(?:d|ed)?|overdos(?:e|ed|ing)) on (?:\w+ )?(?:chocolate|candy|sugar|coffee|caffeine|cookies|pizza|` +
-    raw`cheese|tv|netflix|movies|music|memes|cuteness|homework)`,
+    raw`cheese|tv|netflix|movies|music|memes|cuteness|homework)(?! (?:pills?|tablets))`,
   `shoot(?:ing)? ${ME} in the foot|shot ${ME} in the foot`,
   raw`drown(?:ing|ed)? ${ME} in (?:\w+ )?(?:work|homework|coffee|chocolate|ice cream|music|books)`,
   raw`(?:\d[\d.,]*|one|two|three|four|five|six|eight|ten|twenty|few|many|more|extra|(?:couple|hundreds|lot|lots) of) kms`,
@@ -272,7 +272,7 @@ const USUALLY = [
     raw`touch|admit|sit through|listen to) (?:\w+ ){0,3}\w+|be late(?: \w+){0,2})${THEN}`,
   raw`was (?:going to|gonna)(?: \w+)? die when (?:he|she|they|we|${PEOPLE}) (?:said|asked|sang|wore|tripped|sneezed|waved|laughed|walked in|` +
     raw`showed up|read)(?: \w+){0,4}${THEN}`,
-  raw`(?:take|took) all (?:of )?my (?:\w+ )?${PILLS} (?:this morning|on time|on schedule|as prescribed|with (?:food|breakfast|lunch|dinner))`,
+  raw`(?:take|took) all (?:of )?my (?!sleeping)(?:\w+ )?${PILLS} (?:this morning|on time|on schedule|as prescribed|with (?:food|breakfast|lunch|dinner))`,
 ].map((text) => phrase(text, 'gi'));
 
 /** Ohio is a place to live, and Priya someone to live with. Hell is not. */
@@ -287,6 +287,7 @@ const DESPAIR = phrase(
     'at all', 'anywhere(?! (?:else|near|in))', 'any ?more', 'any longer', '(?:another|one more) (?:day|night|minute|second|hour|week|month|year)', 'again', 'ever', 'forever', 'on earth',
     'on purpose', 'purposely', 'deliberately', 'intentionally', 'not (?:an|by) accident',
     'to (?:feel|punish|cope|calm|numb|bleed)', 'hate (?:myself|who i am|my life)', 'deserve', 'every night', 'for (?:years|months)', "(?:can'?t|couldn'?t) stop",
+    'it helps', '(?:pain|it) (?:would|will|to) (?:stop|be over)', 'with (?:a|the|my) (?:blade|razor|knife)',
   ),
   'i',
 );

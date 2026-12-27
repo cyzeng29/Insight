@@ -45,6 +45,8 @@ export class Questions {
   private readonly random: () => number;
   /** One request at a time per date, so opening the app twice cannot ask twice. */
   private readonly pending = new Map<string, Promise<Outcome>>();
+  /** When the daily limit that the server spoke of is over. */
+  private limitedUntil = 0;
   /** The preparation that is running, and the one that follows it. */
   private running: Promise<boolean> | null = null;
   private next: Promise<boolean> | null = null;
@@ -126,6 +128,7 @@ export class Questions {
     const entries = (await this.journal.list()).filter(usable);
     const missing = entries.some((entry) => entry.date === today) && !(await this.saved(addDays(today, 1)));
     if (!missing && !entries.some(waiting)) return { support: false };
+    if (this.clock().getTime() < this.limitedUntil) return { support: false };
     return { support: await (this.running ?? this.prepareInTurn()) };
   }
 
@@ -174,6 +177,7 @@ export class Questions {
     } catch (error) {
       // Tomorrow's opening, or coming back to the app, will try again.
       if (!(error instanceof ApiError)) throw error;
+      if (error.code === 'daily_limit') this.limitedUntil = this.clock().getTime() + (error.retryAfter ?? 0) * 1000;
     }
     return false;
   }
@@ -215,9 +219,17 @@ export class Questions {
   private ask(date: string, replace = false): Promise<Outcome> {
     const running = this.pending.get(date);
     if (running) return running;
-    const request = this.request(date, replace).finally(() => this.pending.delete(date));
+    // One after the other, so that the second question can differ from the first.
+    const before = [...this.pending.values()];
+    const request = (before.length > 0 ? this.requestAfter(before, date, replace) : this.request(date, replace)).finally(() => this.pending.delete(date));
     this.pending.set(date, request);
     return request;
+  }
+
+  private async requestAfter(before: Promise<Outcome>[], date: string, replace: boolean): Promise<Outcome> {
+    const outcomes = await Promise.allSettled(before);
+    if (outcomes.some((one) => one.status === 'fulfilled' && one.value === 'support')) return 'support';
+    return this.request(date, replace);
   }
 
   private async request(date: string, replace: boolean): Promise<Outcome> {
