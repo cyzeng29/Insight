@@ -40,9 +40,14 @@ export function JournalScreen() {
             Earlier
           </h2>
           {!!data?.entries.length && (
-            <button className="soft-link" onClick={() => nav.open({ name: 'entries' })}>
-              See all
-            </button>
+            <span className="earlier-links">
+              <button className="soft-link" onClick={() => nav.open({ name: 'patterns' })}>
+                Patterns
+              </button>
+              <button className="soft-link" onClick={() => nav.open({ name: 'entries' })}>
+                See all
+              </button>
+            </span>
           )}
         </div>
         {data?.entries.length === 0 && <p className="muted">Nothing here yet. Your entries will be kept on this page.</p>}

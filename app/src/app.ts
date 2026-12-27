@@ -76,6 +76,9 @@ export type Page =
   | { name: 'support' }
   /** Rates how a day was. */
   | { name: 'check-in'; date?: string }
+  /** What is rated, and one of them. Without an id it is a new one. */
+  | { name: 'measures' }
+  | { name: 'measure'; measureId?: string }
   /** Ratings over time, and what they go with in the journal. */
   | { name: 'patterns' }
   /** The journal as particles that grow, drift and gather. */

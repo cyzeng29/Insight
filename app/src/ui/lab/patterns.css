@@ -1,1 +1,347 @@
 /* Lab: patterns */
+
+.earlier-links {
+  display: flex;
+  gap: 1.25rem;
+}
+
+.patterns {
+  gap: 1rem;
+}
+.patterns-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: -0.25rem;
+}
+.patterns-choices .choice {
+  font-size: 0.8125rem;
+}
+.patterns-choices .choice span {
+  padding: 0 0.875rem;
+}
+/* Quieter than the views above it. */
+.time-choice {
+  display: flex;
+  width: 100%;
+}
+.time-choice .choice {
+  gap: 0 1.375rem;
+  padding: 0.25rem 0;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+}
+.time-choice .choice span {
+  padding: 0;
+  border-radius: 0;
+}
+.time-choice .choice input {
+  inset: -0.25rem -0.6875rem;
+  width: calc(100% + 1.375rem);
+}
+.time-choice .choice :checked + span {
+  background: none;
+  box-shadow: inset 0 -1.5px var(--work);
+  color: var(--text);
+  font-weight: 600;
+}
+.nothing {
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+.nothing .flower {
+  width: min(14rem, 100%);
+}
+
+/* The lines */
+
+.strands {
+  --gutter: 2.5rem;
+  position: relative;
+  /* A finger that moves up or down scrolls the page. */
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: crosshair;
+}
+.strands:has(> :focus-visible) {
+  outline: 2px solid var(--work);
+  outline-offset: 0.375rem;
+  border-radius: 0.25rem;
+}
+.strand {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--gutter);
+  align-items: center;
+}
+.strand + .strand {
+  margin-top: 0.125rem;
+}
+.strand-top {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+  min-height: 1.75rem;
+  font-size: 0.75rem;
+}
+.strand-top button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+/* A larger area to tap. */
+.strand-top button::before {
+  content: '';
+  position: absolute;
+  inset: -0.75rem -1rem -0.75rem 0;
+}
+.strand-plot {
+  position: relative;
+}
+.strand-plot svg {
+  display: block;
+  overflow: visible;
+}
+.strand-edge {
+  stroke: var(--line);
+}
+.strand-mean {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 5 4;
+  opacity: 0.55;
+}
+.strand-dot {
+  fill: var(--color);
+  opacity: 0.45;
+}
+.strand-wash {
+  fill: var(--color);
+  opacity: 0.1;
+}
+.strand-line {
+  fill: none;
+  stroke: var(--color);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.strand-point {
+  fill: var(--color);
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+.strand-number {
+  font: 400 1.625rem/1 var(--serif);
+  text-align: right;
+}
+.strand-plot small {
+  position: absolute;
+  left: 0;
+  padding: 0.125rem 0.25rem;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  color: var(--muted);
+  font: italic 400 0.75rem/1.3 var(--serif);
+}
+.strand-high {
+  top: 0.375rem;
+}
+.strand-low {
+  bottom: 0.375rem;
+}
+.day-line {
+  position: absolute;
+  z-index: 1;
+  inset: 1.25rem var(--gutter) 1.25rem 0;
+  pointer-events: none;
+}
+.day-line i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--text);
+  opacity: 0.55;
+}
+.strand-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-right: var(--gutter);
+  padding-top: 0.25rem;
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+.lines-hint {
+  margin-top: 0.75rem;
+}
+.day-slip {
+  position: sticky;
+  z-index: 1;
+  bottom: calc(env(safe-area-inset-bottom) + 0.75rem);
+  gap: 0;
+  margin-top: 0.75rem;
+  padding: 0.25rem 0.375rem 0.125rem 1rem;
+}
+.day-slip-top {
+  display: flex;
+  align-items: center;
+}
+.day-slip-top .eyebrow {
+  flex: 1;
+}
+.day-slip-top svg {
+  width: 1rem;
+}
+.day-slip-top .icon-button {
+  width: 2.75rem;
+  color: var(--ink-muted);
+}
+.day-slip :disabled {
+  opacity: 0.3;
+}
+.day-slip-entry {
+  display: -webkit-box;
+  overflow: hidden;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.625rem 0 0;
+  border: 0;
+  background: none;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font: italic 400 1rem/1.375 var(--serif);
+  text-align: left;
+  cursor: pointer;
+}
+.day-slip .soft-link {
+  align-self: flex-start;
+  color: var(--ink-muted);
+  font-size: 0.8125rem;
+}
+
+/* What goes together */
+
+.paper.goes-with {
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.goes-with ul {
+  display: flex;
+  flex-direction: column;
+  gap: 1.125rem;
+  padding: 0;
+  list-style: none;
+}
+.goes-with .question {
+  font-size: 1.0625rem;
+}
+.goes-with u {
+  text-decoration-color: color-mix(in srgb, var(--ink) 40%, transparent);
+  text-underline-offset: 0.2em;
+}
+.goes-with small {
+  color: var(--ink-muted);
+  font: 400 0.75rem/1 'DM Sans', sans-serif;
+  white-space: nowrap;
+}
+.pair-mark {
+  display: block;
+  margin-top: 0.375rem;
+}
+.pair-line {
+  stroke: color-mix(in srgb, var(--ink) 30%, transparent);
+}
+.pair-between {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.pair-on {
+  fill: var(--ink);
+}
+.pair-off {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.pair-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+}
+.pair-key i {
+  display: inline-block;
+  width: 0.5625rem;
+  height: 0.5625rem;
+  margin-right: 0.25rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+}
+.pair-key .on {
+  background: var(--ink);
+}
+
+/* The table */
+
+.rating-table {
+  max-height: 28rem;
+  overflow: auto;
+}
+.rating-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.rating-table th,
+.rating-table td {
+  padding: 0.5rem 0.25rem;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+}
+.rating-table th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--bg);
+  color: var(--muted);
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+}
+.rating-table thead th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--bg);
+  font-weight: 600;
+  line-height: 1.25;
+  vertical-align: bottom;
+  overflow-wrap: anywhere;
+}
+.rating-table thead th:not(:first-child) {
+  min-width: 2.75rem;
+  max-width: 3.5rem;
+  font-size: 0.625rem;
+}
+.rating-table thead th:first-child {
+  z-index: 2;
+  font-size: 0.6875rem;
+}
+.rating-table .spot {
+  display: block;
+  margin: 0 auto 0.25rem;
+}
