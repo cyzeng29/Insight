@@ -114,7 +114,7 @@ test('"start running again" becomes a resolution, shown before it is saved', asy
   await page.getByRole('button', { name: 'Change something' }).click();
   await page.getByLabel('Resolution', { exact: true }).fill('');
   await page.getByRole('button', { name: 'Place it in Life' }).click();
-  await expect(page.getByText('Say what it is first.')).toBeVisible();
+  await expect(page.getByText('Give it a name first.')).toBeVisible();
   await page.getByLabel('Resolution', { exact: true }).fill('Jog');
   await page.getByLabel('How many times').fill('3');
   await page.getByLabel('Every').selectOption('month');

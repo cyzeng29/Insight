@@ -7,10 +7,10 @@ import type { Draft } from '../core/plan.ts';
 import type { EventInput } from '../core/schedule.ts';
 import { Confirm, useConfirm } from '../ui/Confirm.tsx';
 import { Choice, EventFields } from '../ui/EventFields.tsx';
-import { BackIcon } from '../ui/icons.tsx';
+import { PageBar } from '../ui/PageBar.tsx';
 
 export const PROBLEMS: Record<EventProblem, string> = {
-  title: 'Say what it is first.',
+  title: 'Give it a name first.',
   date: 'Pick a day first.',
   start: 'Pick a start time, or make it all day.',
   end: 'The end time is the same as the start.',
@@ -119,14 +119,11 @@ function Form({ title, input, onSave, children }: FormProps) {
   }
   return (
     <main className="screen plain">
-      <header className="bar">
-        <button className="icon-button" aria-label="Back" onClick={nav.back}>
-          <BackIcon />
-        </button>
+      <PageBar label="Work and life">
         <button className="button" onClick={save}>
           Save
         </button>
-      </header>
+      </PageBar>
       <h1>{title}</h1>
       {children}
     </main>

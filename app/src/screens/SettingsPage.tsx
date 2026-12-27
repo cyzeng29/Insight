@@ -6,7 +6,7 @@ import { deleteOldData } from '../core/oldData.ts';
 import { DEFAULT_LIFE_GOAL, THEMES, type Theme } from '../core/settings.ts';
 import { shareFile } from '../platform/device.ts';
 import { Confirm, useConfirm } from '../ui/Confirm.tsx';
-import { BackIcon } from '../ui/icons.tsx';
+import { PageBar } from '../ui/PageBar.tsx';
 
 const THEME_NAMES: Record<Theme, string> = {
   dark: 'Dark',
@@ -21,11 +21,7 @@ export function SettingsPage() {
   const nav = useNav();
   return (
     <main className="screen plain">
-      <header className="bar">
-        <button className="icon-button" aria-label="Back" onClick={nav.back}>
-          <BackIcon />
-        </button>
-      </header>
+      <PageBar label="Insight+" />
       <h1>Settings</h1>
       <NameSetting />
       <ThemeSetting />
@@ -35,7 +31,7 @@ export function SettingsPage() {
       <WidgetSetting />
       <DataSettings />
       <button className="soft-link" onClick={() => nav.open({ name: 'licences' })}>
-        Licences
+        Licenses
       </button>
     </main>
   );
@@ -140,7 +136,7 @@ function CalendarSetting() {
     <section className="group">
       <h2>iPhone calendar</h2>
       <label className="row">
-        <span>Show events from my iPhone's calendar</span>
+        <span>Show events from my iPhone’s calendar</span>
         <input type="checkbox" role="switch" className="switch" checked={!!chosen} onChange={(event) => {
             const on = event.target.checked;
             void run(() => toggle(on), 'The calendar could not be opened. Please try again.');
@@ -151,7 +147,7 @@ function CalendarSetting() {
         Insight+ only reads them, to show your day and find free time. They never leave this iPhone, and AI never sees them.
       </p>
       {(refused || (chosen && found === null)) && (
-        <p className="alert small">Access is off. Turn it on in the iPhone's Settings, under Apps, insight, Calendars.</p>
+        <p className="alert small">Access is off. Turn it on in the iPhone’s Settings, under Apps, insight, Calendars.</p>
       )}
       {chosen &&
         found?.map((one) => (
@@ -209,7 +205,7 @@ function DataSettings() {
     try {
       const { added } = await importData(db, await file.text());
       void widget.update();
-      nav.say(added === 1 ? '1 entry added' : `${added} entries added`);
+      nav.say(added === 0 ? 'Imported. No new entries.' : added === 1 ? '1 entry added' : `${added} entries added`);
     } catch (error) {
       return nav.say(error instanceof Error ? error.message : 'This file could not be read');
     }
@@ -246,7 +242,7 @@ function DataSettings() {
         Delete everything
       </button>
       <Confirm control={first} title="Delete everything?" action="Continue" onConfirm={second.open}>
-        This removes every entry, question, plan and setting from this iPhone, and the server's record of it.
+        This removes every entry, question, plan and setting from this iPhone, and the server’s record of it.
       </Confirm>
       <Confirm control={second} title="Are you sure?" action="Delete everything for good" onConfirm={() => run(erase, 'Not everything could be deleted. Please try again.')}>
         This cannot be undone. Without an export, nothing can bring your journal back.

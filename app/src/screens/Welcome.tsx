@@ -30,6 +30,7 @@ export function Welcome({ onDone }: { onDone: () => void }) {
     });
     return (
       <main className="screen plain">
+        <WelcomeBar label="Welcome" />
         <h1>One question a day, from your own words</h1>
         <p className="muted">These answers become your first journal entry. Skip any you like. You can edit or delete it later.</p>
         <form
@@ -59,11 +60,13 @@ export function Welcome({ onDone }: { onDone: () => void }) {
 
   return (
     <main className="screen plain">
+      <WelcomeBar label="Your privacy" />
       <h1>May AI read what you write here?</h1>
       <div className="stack">
         <p>
-          To write each question, Insight+ sends up to four journal entries to its own server, which passes them to an AI
-          service called Groq. When you plan by typing a sentence, that sentence goes the same way.
+          Each time you save an entry, Insight+ sends it, with up to three others, to its own server. The server passes
+          them to an AI service called Groq, which writes your next question. When you plan by typing a sentence, that
+          sentence goes the same way.
         </p>
         <p>
           The Insight+ server does not keep your words. Groq may keep some requests for up to 30 days to look into faults
@@ -83,5 +86,14 @@ export function Welcome({ onDone }: { onDone: () => void }) {
         </p>
       )}
     </main>
+  );
+}
+
+function WelcomeBar({ label }: { label: string }) {
+  return (
+    <header className="top">
+      <p className="eyebrow">{label}</p>
+      <span className="brand">in·sight</span>
+    </header>
   );
 }

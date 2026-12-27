@@ -5,10 +5,10 @@ import { DEFAULT_ESTIMATE } from '../core/suggest.ts';
 import { Confirm, useConfirm } from '../ui/Confirm.tsx';
 import { Choice } from '../ui/EventFields.tsx';
 import { TargetFields } from '../ui/TargetFields.tsx';
-import { BackIcon } from '../ui/icons.tsx';
+import { PageBar } from '../ui/PageBar.tsx';
 
 export const LIFE_PROBLEMS = {
-  title: 'Say what it is first.',
+  title: 'Give it a name first.',
   estimate: 'The time it takes should be between 1 minute and 12 hours.',
   target: 'The goal should be a whole number from 1 to 1000.',
 };
@@ -47,15 +47,12 @@ function LifeForm({ item }: { item: LifeItem | null }) {
 
   return (
     <main className="screen plain">
-      <header className="bar">
-        <button className="icon-button" aria-label="Back" onClick={nav.back}>
-          <BackIcon />
-        </button>
+      <PageBar label="Life">
         <button className="button" onClick={() => save(() => done(item ? 'Changed' : 'Added to Life'))}>
           Save
         </button>
-      </header>
-      <h1>{item ? 'Change' : 'Something for life'}</h1>
+      </PageBar>
+      <h1>{item ? 'Change it' : 'Something for life'}</h1>
       <div className="stack">
         {!item && (
           <Choice

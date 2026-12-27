@@ -9,7 +9,8 @@ import { minutesOf, occurrences, overlapping, type Occurrence } from '../core/sc
 import { formatTime, shortDays } from '../core/words.ts';
 import { ApiError, type ApiErrorCode } from '../platform/api.ts';
 import { EventFields } from '../ui/EventFields.tsx';
-import { ArrowIcon, CloseIcon } from '../ui/icons.tsx';
+import { ArrowIcon } from '../ui/icons.tsx';
+import { PageBar } from '../ui/PageBar.tsx';
 import { TargetFields } from '../ui/TargetFields.tsx';
 import { PROBLEMS } from './EventPage.tsx';
 import { LIFE_PROBLEMS } from './LifeItemPage.tsx';
@@ -18,7 +19,7 @@ const DRAFT = 'plan';
 
 const AI_PROBLEMS: Partial<Record<ApiErrorCode, string>> = {
   offline: 'There is no connection right now. You can add it by hand.',
-  daily_limit: "Today's AI requests are used up. You can add it by hand.",
+  daily_limit: "Today’s AI requests are used up. You can add it by hand.",
   busy: 'Many people are asking right now. Try again in a minute.',
 };
 
@@ -50,11 +51,12 @@ export function PlanPage() {
     }
   }
 
+  const byHand = () => nav.swap({ name: 'new-event' });
   if (drafts) return <Heard text={text} drafts={drafts} onChange={setDrafts} />;
   if (saved === undefined || allowed === undefined) return null;
   return (
     <main className="screen plain talk-page">
-      <Header title={allowed ? 'Type or talk' : 'Plan'} />
+      <PageBar label={allowed ? 'Type or talk' : 'Plan'} close live={allowed ?? false} />
       {allowed ? (
         <>
           <h1 className="hidden">What’s coming up?</h1>
@@ -73,31 +75,23 @@ export function PlanPage() {
           <button className="button" disabled={!text.trim() || busy} onClick={() => run(read, 'That did not work. Try again, or add it by hand.')}>
             {busy ? 'Reading…' : 'Read my plans'}
           </button>
+          <button className="soft-link center" onClick={byHand}>
+            Add by hand
+          </button>
         </>
       ) : (
-        <p>
-          Planning from a sentence needs AI, which is off.{' '}
-          <button className="link" onClick={() => nav.open({ name: 'settings' })}>
+        <>
+          <h1>What’s coming up?</h1>
+          <p className="muted">Planning from a sentence needs AI, which is off. You can add things by hand.</p>
+          <button className="button" onClick={byHand}>
+            Add by hand
+          </button>
+          <button className="button quiet" onClick={() => nav.open({ name: 'settings' })}>
             Open Settings
           </button>
-        </p>
+        </>
       )}
-      <button className="soft-link center" onClick={() => nav.swap({ name: 'new-event' })}>
-        Add by hand
-      </button>
     </main>
-  );
-}
-
-function Header({ title, onBack }: { title: string; onBack?: () => void }) {
-  const nav = useNav();
-  return (
-    <header className="bar centered">
-      <button className="icon-button round" aria-label="Back" onClick={onBack ?? nav.back}>
-        <CloseIcon />
-      </button>
-      <p className="eyebrow live">{title}</p>
-    </header>
   );
 }
 
@@ -146,7 +140,7 @@ function Heard({ text, drafts, onChange }: HeardProps) {
   const week = drafts.some((draft) => draft.placed) ? 'on my week' : 'in Life';
   return (
     <main className="screen plain talk-page">
-      <Header title="Check it" onBack={() => onChange(undefined)} />
+      <PageBar label="Check it" close live onBack={() => onChange(undefined)} />
       <p className="say">
         {markWords(text.trim(), drafts.map(({ input }) => input)).map(({ text: words, kind }, i) =>
           kind ? (

@@ -44,10 +44,15 @@ export function LifeScreen() {
       </h1>
       {waiting && <DidItHappen waiting={waiting} answer={answer} />}
       {items.length === 0 && (
-        <p className="muted">
-          Keep things you want to do here, such as a pottery class, or running twice a week. When your week has room, Insight+
-          will suggest a time.
-        </p>
+        <>
+          <p className="muted">
+            Keep things you want to do here, such as a pottery class, or running twice a week. When your week has room,
+            Insight+ will suggest a time.
+          </p>
+          <button className="button" onClick={() => nav.open({ name: 'life-item' })}>
+            Add the first one
+          </button>
+        </>
       )}
       {bucket.length > 0 && (
         <ul className="tickets fits">

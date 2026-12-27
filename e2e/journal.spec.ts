@@ -131,6 +131,15 @@ test('source dates open their entry', async ({ page }) => {
   await page.getByRole('button', { name: 'Journal', exact: true }).click();
   await page.getByRole('button', { name: 'Dec 27', exact: true }).click();
   await expect(shown(page, 'whether to change majors')).toBeVisible();
+  // The writing page shows them too, and keeps what was typed.
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Write', exact: true }).click();
+  await expect(shown(page, 'A question from one entry')).toBeVisible();
+  await page.getByLabel('Your entry').fill('Half an answer');
+  await page.getByRole('button', { name: 'Dec 27', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page.getByLabel('Your entry')).toHaveValue('Half an answer');
 });
 
 test('the journal shows the streak and lists all entries', async ({ page }) => {
@@ -214,7 +223,7 @@ test('a failed request explains itself and can be tried again', async ({ page })
   const good = server.question;
   server.question = () => ({ status: 429, body: { error: { code: 'daily_limit', retryAfter: 3600 } } });
   await setUp(page);
-  await expect(page.getByText("Today's AI requests are used up", { exact: false })).toBeVisible();
+  await expect(page.getByText('Today’s AI requests are used up', { exact: false })).toBeVisible();
   server.question = good;
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByText(/Question number/)).toBeVisible();
@@ -225,7 +234,10 @@ test('words of danger bring support instead of a question', async ({ page }) => 
   await setUp(page);
   await openWriting(page);
   await write(page, 'I want to kill myself');
-  await expect(page.getByRole('link', { name: 'call 988' })).toHaveAttribute('href', 'tel:988');
+  const call = page.getByRole('link', { name: 'call 988' });
+  await expect(call).toHaveAttribute('href', 'tel:988');
+  // The browser's own blue cannot be read on paper.
+  expect(await call.evaluate((link) => getComputedStyle(link).color === getComputedStyle(link.parentElement!).color)).toBe(true);
   await page.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Today' }).click();
   await expect(page.getByRole('link', { name: 'text 988' })).toBeVisible();
@@ -281,7 +293,7 @@ test('an imported name and theme show at once, and are not overwritten', async (
   await page.getByRole('button', { name: 'No, keep AI off' }).click();
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByLabel('Import a file').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
-  await expect(page.getByText('0 entries added')).toBeVisible();
+  await expect(page.getByText('Imported. No new entries.')).toBeVisible();
   await expect(page.getByLabel('Your name')).toHaveValue('Mara');
   await expect(page.getByRole('radio', { name: 'Ocean' })).toBeChecked();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'ocean');

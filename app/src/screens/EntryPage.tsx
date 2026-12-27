@@ -2,7 +2,7 @@ import { useAction, useApp, useLoad, useNav } from '../app.ts';
 import { formatDate } from '../core/dates.ts';
 import { entryDate } from '../core/journal.ts';
 import { Confirm, useConfirm } from '../ui/Confirm.tsx';
-import { BackIcon } from '../ui/icons.tsx';
+import { PageBar } from '../ui/PageBar.tsx';
 import { Notebook } from '../ui/Notebook.tsx';
 
 export function EntryPage({ entryId }: { entryId: string }) {
@@ -26,14 +26,11 @@ export function EntryPage({ entryId }: { entryId: string }) {
 
   return (
     <main className="screen plain">
-      <header className="bar">
-        <button className="icon-button" aria-label="Back" onClick={nav.back}>
-          <BackIcon />
-        </button>
+      <PageBar label="Journal">
         <button className="button quiet" onClick={() => nav.open({ name: 'edit', entryId })}>
           Edit
         </button>
-      </header>
+      </PageBar>
       <Notebook
         label="Entry"
         heading={formatDate(entryDate(entry), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}

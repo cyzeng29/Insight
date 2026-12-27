@@ -77,7 +77,13 @@ test('a card can be corrected or removed, and points out a clash', async ({ page
   await expect(midterm.getByText('At the same time')).toHaveCount(0);
   await page.getByRole('region', { name: 'Standup' }).getByRole('button', { name: 'Remove' }).click();
   await page.getByRole('button', { name: 'Place it on my week' }).click();
-  await expect(page.getByRole('button', { name: 'CS midterm, 3:00 PM, Work' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'CS midterm, 3:00 PM, Work, new' })).toContainText('new · from your message');
+  // It is only new until the user goes somewhere else.
+  await page.getByRole('button', { name: 'Today' }).click();
+  await page.getByRole('button', { name: 'Week', exact: true }).click();
+  await page.getByRole('button', { name: 'Next week' }).click();
+  await page.getByRole('button', { name: /^Thursday, December 31/ }).click();
+  await expect(page.getByRole('button', { name: 'CS midterm, 3:00 PM, Work', exact: true })).toBeVisible();
 });
 
 test('two plans in one message that overlap are pointed out', async ({ page }) => {
@@ -233,7 +239,7 @@ test('an event with something missing is not saved', async ({ page }) => {
   await setUp(page);
   await page.getByRole('button', { name: 'Add something' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Say what it is first.')).toBeVisible();
+  await expect(page.getByText('Give it a name first.')).toBeVisible();
   await page.getByLabel('What').fill('Trip');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Pick a start time')).toBeVisible();
@@ -270,7 +276,7 @@ test('iPhone events are shown when allowed, chosen by calendar, and never sent',
   await setUp(page);
   await setCalendar(page, calendar());
   await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('switch', { name: "Show events from my iPhone's calendar" }).click();
+  await page.getByRole('switch', { name: "Show events from my iPhone’s calendar" }).click();
   await page.getByRole('switch', { name: 'Birthdays' }).click();
   await page.getByRole('button', { name: 'Back' }).click();
   await expect(page.getByRole('img', { name: /Next: Dentist at 10:41 AM/ })).toBeVisible();
@@ -291,7 +297,7 @@ test('declining calendar access changes nothing else', async ({ page }) => {
   await setUp(page);
   await setCalendar(page, calendar({ answer: false }));
   await page.getByRole('button', { name: 'Settings' }).click();
-  const toggle = page.getByRole('switch', { name: "Show events from my iPhone's calendar" });
+  const toggle = page.getByRole('switch', { name: "Show events from my iPhone’s calendar" });
   await toggle.click();
   await expect(page.getByText('Access is off.')).toBeVisible();
   await expect(toggle).not.toBeChecked();
@@ -318,5 +324,12 @@ for (const width of [375, 440]) {
     await page.getByRole('button', { name: 'Back' }).click();
     await readPlans(page);
     await fits('Plan');
+    // A choice keeps its words whole, also inside a card.
+    await page.getByRole('button', { name: 'Change something' }).click();
+    await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+    for (const word of ['Work', 'Life']) {
+      const box = (await page.locator('.choice span', { hasText: word }).first().boundingBox())!;
+      expect(box.height, word).toBeLessThan(100);
+    }
   });
 }

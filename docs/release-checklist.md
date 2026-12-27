@@ -142,7 +142,7 @@ Every line is open today, except the two marked as built.
 | Privacy policy on a public page, **and a link to it inside the app** | [Rule 5.1.1(i)](https://developer.apple.com/app-store/review/guidelines/). The app has no link yet |
 | Support page with a real way to reach you | Rule 1.5 |
 | Privacy manifest in the Xcode project. Built: `ios/App/App/PrivacyInfo.xcprivacy`. Before the first upload, make Xcode's privacy report and compare it with the answers below | Uploads that use certain Apple features without one [are refused](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api) |
-| Licence notices inside the app. Built: **Settings > Licences** | React, Capacitor, SQLCipher, the fonts and others allow App Store use but require their notices to be included |
+| Licence notices inside the app. Built: **Settings > Licenses** | React, Capacitor, SQLCipher, the fonts and others allow App Store use but require their notices to be included |
 | Colin approves the support card's wording | PRD, R-18 |
 | App Attest on the server, before the App Store | [Architecture, section 4](architecture.md) |
 | iPhone checklist passed on the exact build | Gate C |

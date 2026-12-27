@@ -235,6 +235,9 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
 export function ErrorScreen() {
   return (
     <main className="screen plain">
+      <header className="top">
+        <p className="eyebrow">Insight+</p>
+      </header>
       <h1>Something went wrong</h1>
       <p>Insight+ could not open your journal. Nothing was deleted.</p>
       <button className="button" onClick={() => location.reload()}>

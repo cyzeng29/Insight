@@ -55,7 +55,7 @@ export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type'])
 
   async function skip({ item }: Suggestion) {
     const undo = await life.hide(item.id);
-    nav.say(`${item.title} will rest for a week`, undo);
+    nav.say(`No more “${item.title}” for a week`, undo);
     await changed();
   }
   return {

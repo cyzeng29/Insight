@@ -155,8 +155,8 @@ test('the licences can be read from Settings', async ({ page }) => {
   await fakeServer(page);
   await setUp(page);
   await openSettings(page);
-  await page.getByRole('button', { name: 'Licences' }).click();
-  await expect(page.getByRole('heading', { name: 'Licences' })).toBeVisible();
+  await page.getByRole('button', { name: 'Licenses' }).click();
+  await expect(page.getByRole('heading', { name: 'Licenses' })).toBeVisible();
   await page.getByText('SQLCipher', { exact: true }).click();
   await expect(page.getByText('ZETETIC LLC').first()).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).click();

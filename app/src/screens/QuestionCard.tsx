@@ -10,13 +10,13 @@ import { SupportCard } from './SupportCard.tsx';
 /** What to tell people when a question could not be fetched. */
 const PROBLEMS: Record<ApiErrorCode, string> = {
   offline: 'There is no connection right now. Your journal still works.',
-  daily_limit: "Today's AI requests are used up. A new question can come tomorrow.",
+  daily_limit: 'Today’s AI requests are used up. A new question can come tomorrow.',
   busy: 'Many people are asking right now. Try again in a minute.',
   bad_ai_reply: 'The AI did not come up with a good question.',
   ai_unavailable: 'The question service is not available right now.',
-  unknown_install: 'The question service did not recognize this iPhone.',
+  unknown_install: 'The question service did not recognize this iPhone. Please try again.',
   not_found: 'The question service is not available right now.',
-  invalid_request: 'Something in your entries could not be sent.',
+  invalid_request: 'The question service could not read your entries.',
 };
 
 function useQuestion() {
@@ -125,7 +125,7 @@ export function QuestionPage() {
   const { today, canAsk, busy, replace } = useQuestion();
   if (!today) {
     return (
-      <Notebook label="Tonight's page" heading="A question for tonight">
+      <Notebook label="Tonight’s page" heading="A question for tonight">
         <p className="placeholder" role="status">
           Reading your pages…
         </p>
@@ -138,7 +138,7 @@ export function QuestionPage() {
   return (
     <>
       <Notebook
-        label="Tonight's page"
+        label="Tonight’s page"
         heading={ready ? questionHeading(ready.sources) : 'A blank page'}
         question={ready?.question.text}
       >

@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { useAction, useApp, useLoad, useNav, type Nav } from '../app.ts';
 import { editDraftKey, type Entry } from '../core/journal.ts';
 import type { Questions, Source } from '../core/questions.ts';
-import { CloseIcon } from '../ui/icons.tsx';
 import { Notebook } from '../ui/Notebook.tsx';
+import { PageBar } from '../ui/PageBar.tsx';
 import { questionHeading, Sources } from './QuestionCard.tsx';
 
 /** Carries on in the background after a save. Shows the support card if the words call for it. */
@@ -81,7 +81,6 @@ interface EditorProps {
 
 function Editor({ title, heading, placeholder = 'Start writing…', question, sources = [], draftKey, draft, saved = '', onSave }: EditorProps) {
   const { journal } = useApp();
-  const nav = useNav();
   const { run, busy } = useAction();
   const [text, setText] = useState(draft || saved);
 
@@ -93,15 +92,11 @@ function Editor({ title, heading, placeholder = 'Start writing…', question, so
 
   return (
     <main className="screen plain writing">
-      <header className="bar centered">
-        <button className="icon-button round" aria-label="Back" onClick={nav.back}>
-          <CloseIcon />
-        </button>
-        <p className="eyebrow">Journal</p>
+      <PageBar label="Journal" close>
         <button className="button" disabled={!text.trim() || busy} onClick={() => run(() => onSave(text))}>
           Save
         </button>
-      </header>
+      </PageBar>
       <h1>{title}</h1>
       <Notebook label={title} heading={heading} question={question}>
         <Sources sources={sources} />

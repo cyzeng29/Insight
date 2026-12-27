@@ -1,7 +1,8 @@
 import { useAction, useApp, useDate, useLoad, useNav } from '../app.ts';
 import { formatDate } from '../core/dates.ts';
 import { entryDate, type Unfinished } from '../core/journal.ts';
-import { BackIcon, CloseIcon } from '../ui/icons.tsx';
+import { CloseIcon } from '../ui/icons.tsx';
+import { PageBar } from '../ui/PageBar.tsx';
 import { QuestionPage } from './QuestionCard.tsx';
 
 const RECENT = 10;
@@ -106,25 +107,21 @@ export function EntriesPage() {
   const thisYear = useDate().slice(0, 4);
   return (
     <main className="screen plain">
-      <header className="bar">
-        <button className="icon-button" aria-label="Back" onClick={nav.back}>
-          <BackIcon />
-        </button>
-      </header>
+      <PageBar label="Journal" />
       <h1>All entries</h1>
       <div>
         {entries?.map((entry) => {
           const date = entryDate(entry);
           return (
             <button key={entry.id} className="entry-row" onClick={() => nav.open({ name: 'entry', entryId: entry.id })}>
-              <span className="muted small">
+              <span className="eyebrow">
                 {formatDate(date, {
                   weekday: 'short',
                   month: 'short',
                   day: 'numeric',
                   year: date.startsWith(thisYear) ? undefined : 'numeric',
                 })}
-                {` · ${entry.tags.join(', ')}`}
+                {entry.tags.length > 0 && ` · ${entry.tags.join(', ')}`}
               </span>
               <p>{entry.text}</p>
             </button>
