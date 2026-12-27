@@ -1,14 +1,14 @@
 import { DAY, nextBlock, type DayPlan, type Occurrence, type Span } from '../core/schedule.ts';
 import { clockTime, dialLabel, formatSpan, freeTime, shortSpan } from '../core/words.ts';
 
-const COLORS: Record<Occurrence['kind'], string> = { work: 'var(--work)', life: 'var(--life)', phone: 'var(--muted)' };
+export const COLORS: Record<Occurrence['kind'], string> = { work: 'var(--work)', life: 'var(--life)', phone: 'var(--muted)' };
 
 /** One unit is one pixel on a 393 px wide iPhone. */
 const RING = { outer: 131, middle: 118, inner: 105, width: 26 };
-const VIEW = { width: 353, height: 300 };
+export const VIEW = { width: 353, height: 300 };
 /** A small gap, in minutes, between the free time and what is beside it. */
-const FREE_INSET = 10;
-const NIGHT = { start: 23 * 60, end: 31 * 60 };
+export const FREE_INSET = 10;
+export const NIGHT = { start: 23 * 60, end: 31 * 60 };
 
 /** A point on the 24-hour face. Midnight is at the top. */
 function point(minutes: number, radius: number): [number, number] {
@@ -51,16 +51,16 @@ interface Label {
 }
 
 /** From the middle to just inside the edge of the screen, on every iPhone. */
-const EDGE = VIEW.width / 2 + 16;
+export const EDGE = VIEW.width / 2 + 16;
 
 const pen = document.createElement('canvas').getContext('2d')!;
 /** How wide a name is, in the font that `.dial-name` has. */
-function widthOf(text: string): number {
+export function widthOf(text: string): number {
   pen.font = "600 11.5px 'DM Sans', sans-serif";
   return pen.measureText(text).width;
 }
 
-function shorten(text: string, room: number): string {
+export function shorten(text: string, room: number): string {
   if (widthOf(text) <= room) return text;
   let short = text;
   while (short && widthOf(`${short}…`) > room) short = short.slice(0, -1).trimEnd();

@@ -64,7 +64,7 @@ export const showSavedTheme = async (settings: Settings) => showTheme((await set
 export type Tab = 'today' | 'week' | 'journal' | 'life';
 export type Page =
   | { name: 'plan' }
-  | { name: 'new-event'; date?: string; item?: LifeItem }
+  | { name: 'new-event'; date?: string; startTime?: string; item?: LifeItem }
   | { name: 'life-item'; itemId?: string }
   | { name: 'event'; eventId: string; date: string }
   | { name: 'entries' }

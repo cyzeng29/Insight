@@ -2,11 +2,11 @@ import { useApp, useLoad, useNav, useNow, useOnReturn, useSetting } from '../app
 import { formatDate, greeting, localDate } from '../core/dates.ts';
 import { todayLine } from '../core/headlines.ts';
 import { dayPlan } from '../core/schedule.ts';
-import { DayDial } from '../ui/DayDial.tsx';
 import { DayList } from '../ui/DayList.tsx';
 import { useLanding } from '../ui/focus.ts';
 import { SettingsIcon } from '../ui/icons.tsx';
 import { Headline } from '../ui/Notebook.tsx';
+import { Wheel } from '../ui/Wheel.tsx';
 import { CheckInCard } from './CheckInCard.tsx';
 import { LifeNudge } from './LifeNudge.tsx';
 import { QuestionCard } from './QuestionCard.tsx';
@@ -50,7 +50,7 @@ export function TodayScreen() {
             <DayList plan={data.plan} now={minutes} />
           ) : (
             <>
-              <DayDial plan={data.plan} now={minutes} />
+              <Wheel date={date} plan={data.plan} now={minutes} />
               {data.plan.allDay.length > 0 && (
                 <p className="center muted small">All day: {data.plan.allDay.map((one) => one.title).join(', ')}</p>
               )}
