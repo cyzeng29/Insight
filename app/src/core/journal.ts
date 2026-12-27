@@ -1,6 +1,12 @@
 import type { Db, Statement } from '../platform/db.ts';
 import { addDays, localDate, type Clock } from './dates.ts';
 
+/**
+ * The AI's safety check. `waiting`: still to come, also after an edit. `settled`: done, or not allowed.
+ * `flagged`: the AI or the phone saw danger, so no question is made from it.
+ */
+export type AiCheck = 'waiting' | 'settled' | 'flagged';
+
 export interface Entry {
   id: string;
   text: string;
@@ -10,6 +16,7 @@ export interface Entry {
   updatedAt: string;
   questionId: string | null;
   tags: string[];
+  aiCheck: AiCheck;
 }
 
 interface EntryRow {
@@ -20,6 +27,7 @@ interface EntryRow {
   updated_at: string;
   question_id: string | null;
   tags: string;
+  ai_check: AiCheck;
 }
 
 const toEntry = (row: EntryRow): Entry => ({
@@ -30,6 +38,7 @@ const toEntry = (row: EntryRow): Entry => ({
   updatedAt: row.updated_at,
   questionId: row.question_id,
   tags: JSON.parse(row.tags) as string[],
+  aiCheck: row.ai_check,
 });
 
 const TAG_WORDS: [tag: string, words: RegExp][] = [
@@ -56,6 +65,12 @@ export interface Unfinished {
   questionId: string | null;
   entryId: string | null;
 }
+
+/**
+ * A condition on `questions`. A question for tomorrow has normally not been seen, but after a flight west
+ * it can be one that was answered. That one is never deleted.
+ */
+export const UNANSWERED = 'NOT EXISTS (SELECT 1 FROM entries WHERE entries.question_id = questions.id)';
 
 export class Journal {
   private readonly db: Db;
@@ -88,24 +103,26 @@ export class Journal {
       updatedAt: now,
       questionId: input.questionId ?? null,
       tags: input.tags ?? tagsFor(text),
+      aiCheck: 'waiting',
     };
     await this.db.batch([
       {
-        sql: 'INSERT INTO entries (id, text, date, created_at, updated_at, question_id, tags) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        params: [entry.id, text, entry.date, now, now, entry.questionId, JSON.stringify(entry.tags)],
+        sql: `INSERT INTO entries (id, text, date, created_at, updated_at, question_id, tags, ai_check)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        params: [entry.id, text, entry.date, now, now, entry.questionId, JSON.stringify(entry.tags), entry.aiCheck],
       },
       { sql: 'DELETE FROM drafts WHERE id = ?', params: [input.draftKey ?? ''] },
     ]);
     return entry;
   }
 
-  /** Also drops an unseen question about the old words. */
+  /** Also drops an unseen question about the old words, and asks for a new safety check. */
   async update(id: string, input: string, draftKey = ''): Promise<void> {
     const text = cleanText(input);
     await this.db.batch([
       this.dropUnseen(id),
       {
-        sql: 'UPDATE entries SET text = ?, updated_at = ?, tags = ? WHERE id = ?',
+        sql: "UPDATE entries SET text = ?, updated_at = ?, tags = ?, ai_check = 'waiting' WHERE id = ?",
         params: [text, this.clock().toISOString(), JSON.stringify(tagsFor(text)), id],
       },
       { sql: 'DELETE FROM drafts WHERE id = ?', params: [draftKey] },
@@ -124,7 +141,7 @@ export class Journal {
   /** A question prepared from this entry that nobody has seen yet may quote it. */
   private dropUnseen(entryId: string): Statement {
     return {
-      sql: `DELETE FROM questions WHERE for_date > ?
+      sql: `DELETE FROM questions WHERE for_date > ? AND ${UNANSWERED}
             AND id IN (SELECT question_id FROM question_sources WHERE entry_id = ?)`,
       params: [localDate(this.clock()), entryId],
     };

@@ -1,9 +1,9 @@
 import { MAX_AVOID, MAX_ENTRY_CHARS, MAX_SOURCES } from '../../../shared/contracts.ts';
 import { AiOff, ApiError, type ApiErrorCode, type InsightApi } from '../platform/api.ts';
-import type { Db } from '../platform/db.ts';
+import type { Db, Statement } from '../platform/db.ts';
 import { needsSupport } from './care.ts';
 import { addDays, localDate, type Clock } from './dates.ts';
-import type { Entry, Journal } from './journal.ts';
+import { UNANSWERED, type AiCheck, type Entry, type Journal } from './journal.ts';
 import { setSetting, type Settings } from './settings.ts';
 
 export const REPLACEMENTS_PER_DAY = 2;
@@ -23,16 +23,17 @@ export type Today =
       state: 'ready';
       question: Question;
       sources: Source[];
-      /** 0 while AI is off. */
+      /** 0 while AI is off, and when there is no entry to ask about. */
       replacementsLeft: number;
     }
+  /** Nothing to ask about: no entries, or only ones about being in danger. */
   | { state: 'no-entries' }
   /** AI is not allowed. */
   | { state: 'off' }
   | { state: 'support' }
   | { state: 'problem'; code: ApiErrorCode };
 
-/** How a request ended. `changed`: what it was about was edited or deleted meanwhile, so nothing was saved. */
+/** How a request ended. `changed`: its entries, or the permission, changed meanwhile, so nothing was saved. */
 type Outcome = 'question' | 'support' | 'changed';
 
 export class Questions {
@@ -44,8 +45,6 @@ export class Questions {
   private readonly random: () => number;
   /** One request at a time per date, so opening the app twice cannot ask twice. */
   private readonly pending = new Map<string, Promise<Outcome>>();
-  /** Saved entries that no AI reply has covered yet. */
-  private readonly unchecked = new Set<string>();
   /** The preparation that is running, and the one that follows it. */
   private running: Promise<boolean> | null = null;
   private next: Promise<boolean> | null = null;
@@ -72,13 +71,11 @@ export class Questions {
 
   async today(): Promise<Today> {
     const date = localDate(this.clock());
-    if ((await this.settings.get('supportDate')) === date) return { state: 'support' };
+    if ((await this.settings.get('supportDate')) === date || (await this.noticeDanger())) return { state: 'support' };
     const saved = await this.saved(date);
     if (saved) return saved;
 
-    const entries = await this.journal.list();
-    if (entries.length === 0) return { state: 'no-entries' };
-    if (!entries.some(usable)) return { state: 'support' };
+    if (!(await this.journal.list()).some(usable)) return { state: 'no-entries' };
     if (!(await this.settings.get('aiConsent'))) return { state: 'off' };
     let outcome: Outcome;
     try {
@@ -106,29 +103,49 @@ export class Questions {
 
   /** After an entry is saved or edited: check on the writer, and prepare tomorrow's question from the newest writing. */
   async afterSave(entry: Entry): Promise<{ support: boolean }> {
-    if (needsSupport(entry.text)) {
-      await this.settings.set('supportDate', localDate(this.clock()));
-      this.onChange();
-      return { support: true };
-    }
+    if (await this.noticeDanger()) return { support: true };
     // Saving an edit can drop tomorrow's question.
     this.onChange();
-    this.unchecked.add(entry.id);
+    if (!(await this.settings.get('aiConsent'))) {
+      // No check is owed, so that turning AI on later does not spend days of requests on old entries.
+      await this.db.batch([settle(entry)]);
+      return { support: false };
+    }
     return { support: await this.prepareInTurn() };
   }
 
   /**
-   * For when the app comes back into view: does what a stopped or failed request left undone.
-   * Asks nothing if the last saved entries were covered and tomorrow's question is there.
+   * For when the app starts or comes back into view: does what a stopped or failed request left undone.
+   * Asks nothing if every entry had its check and tomorrow's question is there.
    */
   async catchUp(): Promise<{ support: boolean }> {
     while (this.running) await this.running;
     const today = localDate(this.clock());
     if ((await this.settings.get('supportDate')) === today) return { support: false };
+    if (await this.noticeDanger()) return { support: true };
     const entries = (await this.journal.list()).filter(usable);
     const missing = entries.some((entry) => entry.date === today) && !(await this.saved(addDays(today, 1)));
-    if (!missing && !entries.some((entry) => this.unchecked.has(entry.id))) return { support: false };
+    if (!missing && !entries.some(waiting)) return { support: false };
     return { support: await (this.running ?? this.prepareInTurn()) };
+  }
+
+  /** The phone's own check of new and edited entries. True if one of them shows danger. */
+  private async noticeDanger(): Promise<boolean> {
+    const found = (await this.journal.list()).filter((entry) => waiting(entry) && needsSupport(entry.text));
+    if (found.length > 0) await this.flag(found);
+    return found.length > 0;
+  }
+
+  /** Shows the support card for the rest of the day. The entries stay out of later questions, so it does not return daily. */
+  private async flag(entries: Entry[]): Promise<void> {
+    const today = localDate(this.clock());
+    await this.db.batch([
+      setSetting('supportDate', today),
+      ...entries.map((entry) => mark(entry, 'flagged')),
+      // A question prepared earlier no longer fits.
+      { sql: `DELETE FROM questions WHERE for_date > ? AND ${UNANSWERED}`, params: [today] },
+    ]);
+    this.onChange();
   }
 
   /** One preparation at a time. Everything saved while it runs shares the one after it. */
@@ -151,8 +168,8 @@ export class Questions {
         const outcome = await this.ask(addDays(localDate(this.clock()), 1));
         if (outcome !== 'changed') return outcome === 'support';
         // An entry in the request was edited or deleted. Others in it may still need their check.
-        const waiting = (await this.journal.list()).some((entry) => usable(entry) && this.unchecked.has(entry.id));
-        if (this.next || !waiting) return false;
+        const left = (await this.journal.list()).some((entry) => usable(entry) && waiting(entry));
+        if (this.next || !left) return false;
       }
     } catch (error) {
       // Tomorrow's opening, or coming back to the app, will try again.
@@ -185,12 +202,12 @@ export class Questions {
       "SELECT COUNT(*) AS count FROM questions WHERE for_date = ? AND state = 'replaced'",
       [date],
     );
-    const allowed = await this.settings.get('aiConsent');
+    const canAsk = (await this.settings.get('aiConsent')) && (await this.journal.list()).some(usable);
     return {
       state: 'ready',
       question,
       sources: await this.sources(question.id),
-      replacementsLeft: allowed ? Math.max(0, REPLACEMENTS_PER_DAY - (replaced?.count ?? 0)) : 0,
+      replacementsLeft: canAsk ? Math.max(0, REPLACEMENTS_PER_DAY - (replaced?.count ?? 0)) : 0,
     };
   }
 
@@ -210,22 +227,27 @@ export class Questions {
       'SELECT text FROM questions ORDER BY created_at DESC, rowid DESC LIMIT ?',
       [MAX_AVOID],
     );
+    const supportDate = await this.settings.get('supportDate');
     const reply = await this.api.question({
       entries: sources.map((entry) => ({ date: entry.date, text: shorten(entry.text) })),
       avoid: earlier.map((q) => q.text),
     });
     if (!(await this.unchanged(sources))) return 'changed';
-    for (const { id } of sources) this.unchecked.delete(id);
-
-    const today = localDate(this.clock());
     if (reply.kind === 'support') {
-      // A question prepared earlier no longer fits. The next day's opening asks again.
-      await this.db.batch([setSetting('supportDate', today), { sql: 'DELETE FROM questions WHERE for_date > ?', params: [today] }]);
-      this.onChange();
+      // The reply does not say which entry it means. Those it had not read before are the likely ones, or else the newest.
+      const unread = sources.filter(waiting);
+      await this.flag(unread.length > 0 ? unread : sources.slice(0, 1));
       return 'support';
     }
+    if (!(await this.settings.get('aiConsent'))) return 'changed';
+    await this.db.batch(sources.map(settle));
+    // Danger found while this was on its way: the question no longer fits.
+    if ((await this.settings.get('supportDate')) !== supportDate) return 'changed';
+
+    const today = localDate(this.clock());
     // Midnight can pass during a request. A question the user may have seen stays, unless they asked for another.
-    if (date <= today && !replace && (await this.saved(date))) return 'question';
+    const seen = date <= today || (await this.answered(date));
+    if (seen && !replace && (await this.saved(date))) return 'question';
     const id = crypto.randomUUID();
     try {
       await this.db.batch([
@@ -256,9 +278,18 @@ export class Questions {
     return sources.every((entry) => now.get(entry.id) === entry.text);
   }
 
-  /** The newest entry, any that still need their check, and others chosen at random. */
+  private async answered(date: string): Promise<boolean> {
+    const rows = await this.db.all(
+      "SELECT 1 FROM entries JOIN questions ON questions.id = question_id WHERE for_date = ? AND state = 'active' LIMIT 1",
+      [date],
+    );
+    return rows.length > 0;
+  }
+
+  /** The newest entry, those that still need their check, last written first, and others chosen at random. */
   private pick(entries: Entry[]): Entry[] {
-    const first = entries.filter((entry, i) => i === 0 || this.unchecked.has(entry.id)).slice(0, MAX_SOURCES);
+    const unread = entries.slice(1).filter(waiting).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    const first = [...entries.slice(0, 1), ...unread].slice(0, MAX_SOURCES);
     const others = entries.filter((entry) => !first.includes(entry));
     while (first.length < MAX_SOURCES && others.length > 0) {
       first.push(...others.splice(Math.floor(this.random() * others.length), 1));
@@ -268,6 +299,21 @@ export class Questions {
 }
 
 /** Entries about being in danger are never turned into a question. */
-const usable = (entry: Entry) => !needsSupport(entry.text);
+const usable = (entry: Entry) => entry.aiCheck !== 'flagged' && !needsSupport(entry.text);
+const waiting = (entry: Entry) => entry.aiCheck === 'waiting';
 
-const shorten = (text: string) => text.slice(0, MAX_ENTRY_CHARS).replace(/[\uD800-\uDBFF]$/, '');
+/** Not if the entry was edited meanwhile: the new words still need their check. */
+const mark = (entry: Entry, check: AiCheck): Statement => ({
+  sql: "UPDATE entries SET ai_check = ? WHERE id = ? AND text = ? AND ai_check <> 'flagged'",
+  params: [check, entry.id, entry.text],
+});
+const settle = (entry: Entry) => mark(entry, 'settled');
+
+const GAP = '\n[…]\n';
+const PART = Math.floor((MAX_ENTRY_CHARS - GAP.length) / 2);
+
+/** The start and the end of a long entry, without half an emoji at the cuts. */
+const shorten = (text: string) =>
+  text.length <= MAX_ENTRY_CHARS
+    ? text
+    : text.slice(0, PART).replace(/[\uD800-\uDBFF]$/, '') + GAP + text.slice(-PART).replace(/^[\uDC00-\uDFFF]/, '');

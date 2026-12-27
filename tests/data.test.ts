@@ -34,7 +34,9 @@ test('entries from before dates were stored get the date they were written on', 
   const at = new Date('2026-06-18T23:30:00');
   await older.run("INSERT INTO entries (id, text, created_at, updated_at, tags) VALUES ('a', 'old', ?, ?, '[]')", [at.toISOString(), at.toISOString()]);
   await migrate(older);
-  expect(await new Journal(older, clock).get('a')).toMatchObject({ text: 'old', date: '2026-06-18', createdAt: at.toISOString() });
+  expect(await new Journal(older, clock).get('a')).toMatchObject({
+    text: 'old', date: '2026-06-18', createdAt: at.toISOString(), aiCheck: 'settled',
+  });
 });
 
 describe('moving data from the first version of the app', () => {
@@ -125,13 +127,24 @@ describe('export and import', () => {
     },
   );
 
-  test('an export from before dates were stored still imports', async () => {
+  test('an entry keeps the result of its safety check', async () => {
+    const journal = new Journal(db, clock);
+    for (const text of ['waiting', 'settled', 'flagged']) {
+      await db.run('UPDATE entries SET ai_check = ? WHERE id = ?', [text, (await journal.create({ text })).id]);
+    }
+    const other = await freshDb();
+    await importData(other, await exportData(db, clock));
+    for (const entry of await new Journal(other, clock).list()) expect(entry.aiCheck).toBe(entry.text);
+  });
+
+  test('an export from before dates and checks were stored still imports', async () => {
     const entry = await new Journal(db, clock).create({ text: 'hello' });
     const file = JSON.parse(await exportData(db, clock));
     delete file.tables.entries[0].date;
+    delete file.tables.entries[0].ai_check;
     const other = await freshDb();
     await importData(other, JSON.stringify(file));
-    expect(await new Journal(other, clock).get(entry.id)).toEqual(entry);
+    expect(await new Journal(other, clock).get(entry.id)).toEqual({ ...entry, aiCheck: 'settled' });
   });
 
   test.each([

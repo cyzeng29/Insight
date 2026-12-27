@@ -33,7 +33,7 @@ flowchart LR
 
 | Table | Main fields |
 | --- | --- |
-| `entries` | id, text, date, created_at, updated_at, question_id (optional), tags |
+| `entries` | id, text, date, created_at, updated_at, question_id (optional), tags, ai_check (`waiting`, `settled`, `flagged`) |
 | `drafts` | id (which page it belongs to), text, updated_at |
 | `questions` | id, for_date, text, state (`active`, `replaced`), created_at |
 | `question_sources` | question_id, entry_id |
@@ -60,10 +60,13 @@ flowchart LR
 - Every saved or edited entry is sent for the AI's safety check. The same request makes tomorrow's question again, from the newest writing.
 - One such request runs at a time. Everything saved meanwhile shares one more after it.
 - If it fails, tomorrow's question stays, unless an entry it came from was edited or deleted.
-- When the app comes back into view, `questions.catchUp()` does what a stopped or failed request left undone. Which entries still need their check is kept in memory only. After a restart, it asks only if something was written today and tomorrow's question is missing.
-- If a source was edited or deleted during a request, the reply is thrown away.
-- If the AI sees danger, tomorrow's prepared question goes too, and the next day starts with a new check.
-- `core/care.ts` looks for plain phrases on the phone, before any AI. A phrase that can be read both ways shows the support card.
+- Each entry stores its check. A new or edited one is `waiting`. A reply makes it `settled`, and so does saving it while AI is off. If a check fails, it stays `waiting`, also after a restart.
+- When the app starts or comes back into view, `questions.catchUp()` does what a stopped or failed request left undone. It asks if an entry is `waiting`, or if something was written today and tomorrow's question is missing.
+- Of an entry over 2,000 characters, the start and the end are sent. The phone's own list reads all of it.
+- Danger makes an entry `flagged`, whether the AI or the phone finds it. A flagged entry shows the support card for the rest of that day and is left out of later questions, so it does not bring the card back each day. The AI does not say which entry it means: those it had not read before count as flagged, or else the newest. Exports keep the mark.
+- If a source was edited or deleted during a request, the reply is thrown away. A question that arrives after AI was turned off is too.
+- Danger also removes tomorrow's prepared question. A question that an entry answers is never deleted. After a flight west, tomorrow's can be one.
+- `core/care.ts` looks for plain phrases on the phone, before any AI. It first takes out everyday readings such as "live with my parents", unless the sentence also holds words like "at all" or "on purpose". A phrase that can be read both ways shows the support card.
 
 **Moving old data:** on first launch, the app reads each old `insight_*_entries` list from web storage, copies it into SQLite and checks the count. The old copy is deleted only in a later release. If the saved Groq key is found, it is removed.
 
@@ -161,7 +164,7 @@ Groq's free plan allows [100 requests a day, 10 a minute and 8,000 tokens a minu
 | All requests per day | 95 |
 | New installs per network address per day | 10 |
 
-A day here is a UTC day, so limits reset in the evening in the United States. A failed request is given back to the phone, but still counts toward all requests. Counts from earlier days are deleted when the next phone registers.
+A day here is a UTC day, so limits reset in the evening in the United States. A failed request is given back to both counts. The exception is a bad AI reply, which used up a real Groq request and counts for both. Counts from earlier days are deleted when the next phone registers.
 
 Each saved or edited entry uses one question request. At about 4 requests per person per day, this supports roughly 20 active testers. Reaching the limit pauses AI and cannot create a bill while the Groq account stays on the free plan.
 

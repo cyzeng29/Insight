@@ -46,6 +46,7 @@ const TABLES = {
       updated_at: when,
       question_id: text.nullable(),
       tags: jsonOf(z.array(z.string())),
+      ai_check: z.enum(['waiting', 'settled', 'flagged']).default('settled'),
     })
     // Older files do not have the date.
     .transform(({ date, ...row }) => ({ ...row, date: date ?? localDate(new Date(row.created_at)) })),
