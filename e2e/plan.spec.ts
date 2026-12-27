@@ -51,6 +51,32 @@ test('a sentence becomes a week, after the missing answers are given', async ({ 
   await expect(page.getByLabel('Your plans')).toHaveValue(message);
 });
 
+test('words of danger typed into the planner bring support, and are not planned', async ({ page }) => {
+  const server = await fakeServer(page);
+  server.plan = { items };
+  await setUp(page);
+  const words = 'I want to kill myself on Friday';
+  await page.getByRole('button', { name: 'Plan' }).click();
+  await page.getByLabel('Your plans').fill(words);
+  await page.getByRole('button', { name: 'Read my plans' }).click();
+  await expect(page.getByRole('link', { name: 'call 988' })).toBeVisible();
+  expect(server.planned).toEqual([]);
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByLabel('Your plans')).toHaveValue(words);
+});
+
+test('words of danger in the name of an event bring support, and the event is kept', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await page.getByRole('button', { name: 'Add something' }).click();
+  await page.getByLabel('What').fill('Kill myself');
+  await page.getByLabel('All day').check();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('link', { name: 'call 988' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByText('All day: Kill myself')).toBeVisible();
+});
+
 test('nothing is saved before confirming, and the message is kept', async ({ page }) => {
   const server = await fakeServer(page);
   server.plan = { items };
@@ -211,6 +237,21 @@ test('today shows the same events as a dial and as a list', async ({ page }) => 
   await page.reload();
   await expect(page.getByRole('button', { name: 'Study 11:00 AM to 12:30 PM' })).toBeVisible();
 });
+
+for (const width of [375, 393, 440]) {
+  test(`names around the dial are not cut off by the screen at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await fakeServer(page);
+    await setUp(page);
+    await addByHand(page, 'Conversation group downtown', '05:30', '06:30');
+    // Wide letters need more room than most.
+    await addByHand(page, 'WWWWWWWWWWWWWWWWWWWW', '17:30', '18:30');
+    await expect(page.locator('.dial-name')).toHaveCount(3);
+    const edges = await page.locator('.dial-name').evaluateAll((all) => all.map((one) => one.getBoundingClientRect()));
+    expect(Math.min(...edges.map(({ left }) => left))).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...edges.map(({ right }) => right))).toBeLessThanOrEqual(width);
+  });
+}
 
 test('one date of a repeat can be changed without the others', async ({ page }) => {
   await fakeServer(page);

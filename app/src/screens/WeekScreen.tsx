@@ -9,6 +9,7 @@ import { aboutSpan, clockTime, formatBlock, formatSpan, formatTime, shortSpan, W
 import { MiniDial } from '../ui/DayDial.tsx';
 import { EventRow, KIND_NAMES } from '../ui/DayList.tsx';
 import { BackIcon } from '../ui/icons.tsx';
+import { useLanding } from '../ui/focus.ts';
 import { Headline } from '../ui/Notebook.tsx';
 import { useNudge } from './LifeNudge.tsx';
 
@@ -39,6 +40,7 @@ export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
   );
   useOnReturn(reload);
   const nudge = useNudge(reload);
+  useLanding(!!data);
   if (!data) return null;
 
   const plans = new Map(dates.map((date) => [date, dayPlan(data.all, date)]));

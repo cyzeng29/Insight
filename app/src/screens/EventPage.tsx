@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useAction, useApp, useLoad, useNav } from '../app.ts';
+import { needsSupport } from '../core/care.ts';
 import { formatDate, localDate } from '../core/dates.ts';
 import { problemWith, type EventProblem } from '../core/events.ts';
 import type { LifeItem } from '../core/life.ts';
@@ -115,7 +116,11 @@ function Form({ title, input, onSave, children }: FormProps) {
     const event: EventInput = { ...input, date: input.date ?? '' };
     const problem = problemWith(event);
     if (problem) nav.say(PROBLEMS[problem]);
-    else void run(() => onSave(event));
+    else
+      void run(async () => {
+        await onSave(event);
+        if (needsSupport(event.title)) nav.open({ name: 'support' });
+      });
   }
   return (
     <main className="screen plain">

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useNav } from '../app.ts';
+import { useLanding } from './focus.ts';
 import { BackIcon, CloseIcon } from './icons.tsx';
 
 interface Props {
@@ -16,6 +17,7 @@ interface Props {
 /** The top of every page that covers a tab. */
 export function PageBar({ label, close, live, onBack, children }: Props) {
   const nav = useNav();
+  useLanding();
   return (
     <header className="bar">
       <button className="icon-button round" aria-label="Back" onClick={onBack ?? nav.back}>

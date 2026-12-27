@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAction, useApp, useLoad, useNav } from '../app.ts';
+import { needsSupport } from '../core/care.ts';
 import { lifeProblem, type LifeInput, type LifeItem, type Period } from '../core/life.ts';
 import { DEFAULT_ESTIMATE } from '../core/suggest.ts';
 import { Confirm, useConfirm } from '../ui/Confirm.tsx';
@@ -38,6 +39,7 @@ function LifeForm({ item }: { item: LifeItem | null }) {
       if (item) await life.change(item.id, next);
       else await life.add(next);
       await then();
+      if (needsSupport(next.title)) nav.open({ name: 'support' });
     });
   }
   const done = (message: string) => {

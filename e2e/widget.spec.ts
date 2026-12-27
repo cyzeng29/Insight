@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fakeServer, openWriting, setUp, shown, stored, write } from './helpers.ts';
+import { fakeServer, openWriting, planItem, setUp, shown, stored, write } from './helpers.ts';
 
 /** What the iPhone's widget would have been given. */
 const widget = (page: Page) =>
@@ -149,6 +149,52 @@ test('a link that arrives while writing keeps both drafts apart', async ({ page 
   await page.getByRole('button', { name: 'Back' }).click();
   await openWriting(page);
   await expect(field).toHaveValue('A thought of my own');
+});
+
+test('a tap on the widget does not lose an event or a Life item that is being typed', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  const id = await questionId(page);
+  const field = page.getByLabel('What', { exact: true });
+  const back = page.getByRole('button', { name: 'Back' });
+
+  await page.getByRole('button', { name: 'Add something' }).click();
+  await field.fill('Choir practice in the old mill');
+  await follow(page, `insightplus://write?question=${id}`);
+  await expect(page.getByLabel('Your entry')).toBeVisible();
+  // A second tap does not put the same page on top of itself.
+  await page.getByLabel('Your entry').fill('An answer');
+  await follow(page, `insightplus://write?question=${id}`);
+  await expect(page.getByLabel('Your entry')).toHaveValue('An answer');
+  await back.click();
+  await expect(field).toHaveValue('Choir practice in the old mill');
+  // There is no question to open here, so what is being typed stays in front.
+  await follow(page, 'insightplus://today');
+  await expect(field).toHaveValue('Choir practice in the old mill');
+  await back.click();
+
+  await page.getByRole('button', { name: 'Life', exact: true }).click();
+  await page.getByRole('button', { name: 'Add to Life' }).click();
+  await field.fill('Pottery class');
+  await follow(page, `insightplus://write?question=${id}`);
+  await write(page, 'From the widget');
+  await expect(page.getByText('Entry saved')).toBeVisible();
+  await expect(field).toHaveValue('Pottery class');
+});
+
+test('a tap on the widget does not lose a plan that is being checked', async ({ page }) => {
+  const server = await fakeServer(page);
+  server.plan = { items: [planItem({ title: 'Dinner', sourceText: 'dinner', date: '2026-12-28', unclear: ['startTime'] })] };
+  await setUp(page);
+  const id = await questionId(page);
+  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  await page.getByLabel('Your plans').fill('dinner tomorrow');
+  await page.getByRole('button', { name: 'Read my plans' }).click();
+  await page.getByLabel('What time?').fill('18:00');
+  await follow(page, `insightplus://write?question=${id}`);
+  await expect(page.getByLabel('Your entry')).toBeVisible();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page.getByLabel('What time?')).toHaveValue('18:00');
 });
 
 test('the licences can be read from Settings', async ({ page }) => {

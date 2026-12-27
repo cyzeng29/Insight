@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAction, useApp, useLoad, useNav, useSetting } from '../app.ts';
+import { needsSupport } from '../core/care.ts';
 import { addDays, formatDate, localDate } from '../core/dates.ts';
 import { firstDate, problemWith } from '../core/events.ts';
 import { goalName, lifeProblem } from '../core/life.ts';
@@ -40,6 +41,7 @@ export function PlanPage() {
   }
 
   async function read() {
+    if (needsSupport(text)) return nav.open({ name: 'support' });
     try {
       const today = localDate(clock());
       const { items } = await api.plan({ text, today, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });

@@ -31,29 +31,45 @@ export function Root({ app }: { app: App }) {
 function Launch() {
   const { settings } = useApp();
   const [onboarded, reload] = useLoad(async () => (await settings.get('onboarded')) ?? false);
+  const welcomed = useRef(false);
   if (onboarded === undefined) return null;
-  return onboarded ? <Main restart={reload} /> : <Welcome onDone={reload} />;
+  if (onboarded) return <Main restart={reload} firstLaunch={welcomed.current} />;
+  const done = () => {
+    welcomed.current = true;
+    void reload();
+  };
+  return <Welcome onDone={done} />;
 }
 
-function Main({ restart }: { restart: () => void }) {
+/** What is typed on these pages is not kept anywhere else. */
+const UNSAVED = new Set<Page['name']>(['plan', 'new-event', 'event', 'life-item']);
+
+function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: boolean }) {
   const { clock, questions, settings, widget } = useApp();
   const [tab, setTab] = useState<Tab>('today');
   const [pages, setPages] = useState<Page[]>([]);
+  /** The same as `pages`, also right after a change. */
+  const stack = useRef<Page[]>([]);
   const [weekDate, setWeekDate] = useState<string>();
   const [newEvents, setNewEvents] = useState<string[]>([]);
   const [changes, setChanges] = useState(0);
   const [message, setMessage] = useState<Message>();
-  /** How far each covered page was scrolled. */
+  /** How far the tab and each page above it were scrolled when they were covered. */
   const scrolls = useRef<number[]>([]);
+  function show(next: Page[]) {
+    stack.current = next;
+    setPages(next);
+    scrolls.current.length = Math.min(scrolls.current.length, next.length + 1);
+  }
 
   const nav = useMemo<Nav>(
     () => ({
       changes,
       refresh: () => setChanges((n) => n + 1),
       tab: (next, date, planned = []) => {
-        scrolls.current = [];
+        scrolls.current = [0];
         setMessage(undefined);
-        setPages([]);
+        show([]);
         setWeekDate(date);
         setNewEvents(planned);
         setTab(next);
@@ -61,28 +77,41 @@ function Main({ restart }: { restart: () => void }) {
       open: (next) => {
         // A message must not cover what the user came to the next page for.
         setMessage(undefined);
-        scrolls.current.push(window.scrollY);
-        setPages((all) => [...all, next]);
+        scrolls.current[stack.current.length] ??= window.scrollY;
+        show([...stack.current, next]);
       },
-      swap: (next) => setPages((all) => [...all.slice(0, -1), next]),
-      back: () => setPages((all) => all.slice(0, -1)),
+      swap: (next) => show([...stack.current.slice(0, -1), next]),
+      back: () => show(stack.current.slice(0, -1)),
       say: (text, undo) => setMessage({ text, undo }),
       restart,
     }),
     [restart, changes],
   );
 
+  /** Does what a stopped or failed request left undone. Today's question goes first, because it is waited for. */
+  const catchUp = () =>
+    void questions
+      .today()
+      .then(() => questions.catchUp())
+      .then(({ support }) => support && nav.open({ name: 'support' }))
+      .catch((error) => console.error('Catching up failed', error));
+  useEffect(() => {
+    // The first entry goes out with the request for today's question.
+    if (!firstLaunch) catchUp();
+  }, []);
   useOnReturn(() => {
     void widget.update();
-    void questions.catchUp().then(({ support }) => support && nav.open({ name: 'support' }));
+    catchUp();
   });
   useEffect(() => {
-    /** A tap on the widget. Anything but an existing question just opens Today. */
+    /** A tap on the widget. Anything but an existing question just opens Today, or what is unfinished. */
     async function follow(url: string) {
       const id = linkedQuestion(url);
       const question = id && (await questions.get(id));
       const support = (await settings.get('supportDate')) === localDate(clock());
-      nav.tab('today');
+      const unfinished = stack.current.slice(0, stack.current.findLastIndex(({ name }) => UNSAVED.has(name)) + 1);
+      if (unfinished.length > 0) show(unfinished);
+      else nav.tab('today');
       if (question && !support) nav.open({ name: 'write', questionId: question.id });
     }
     return onLink((url) => void follow(url).catch((error) => console.error('Link failed', error)));
@@ -102,13 +131,13 @@ function Main({ restart }: { restart: () => void }) {
       {/* Covered screens keep what was typed and where they were. They load again when they come back. */}
       <Activity mode={pages.length > 0 ? 'hidden' : 'visible'}>
         <TabView tab={tab} weekDate={weekDate} newEvents={newEvents} onWeekDate={setWeekDate} />
+        <Dock tab={tab} />
       </Activity>
       {pages.map((page, i) => (
         <Activity key={`${i} ${JSON.stringify(page)}`} mode={i < pages.length - 1 ? 'hidden' : 'visible'}>
           <PageView page={page} />
         </Activity>
       ))}
-      {pages.length === 0 && <Dock tab={tab} />}
       <div role="status">{message && <Toast {...message} />}</div>
     </NavContext>
   );

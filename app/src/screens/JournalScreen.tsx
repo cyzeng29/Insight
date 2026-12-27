@@ -1,6 +1,7 @@
 import { useAction, useApp, useDate, useLoad, useNav } from '../app.ts';
 import { formatDate } from '../core/dates.ts';
 import { entryDate, type Unfinished } from '../core/journal.ts';
+import { useLanding } from '../ui/focus.ts';
 import { CloseIcon } from '../ui/icons.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
 import { QuestionPage } from './QuestionCard.tsx';
@@ -10,6 +11,7 @@ const RECENT = 10;
 export function JournalScreen() {
   const { journal } = useApp();
   const nav = useNav();
+  useLanding();
   const [data, reload] = useLoad(
     async () => ({ entries: await journal.list(), streak: await journal.streak(), unfinished: await journal.unfinished() }),
     [useDate(), nav.changes],

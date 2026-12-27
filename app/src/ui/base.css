@@ -42,6 +42,11 @@ select {
   outline: 2px solid var(--work);
   outline-offset: 3px;
 }
+/* The app moved the focus here, for VoiceOver. See focus.ts. */
+h1:focus-visible,
+[data-touch] button:focus-visible {
+  outline: 0;
+}
 
 h1,
 h2 {

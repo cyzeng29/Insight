@@ -4,6 +4,7 @@ import { todayLine } from '../core/headlines.ts';
 import { dayPlan } from '../core/schedule.ts';
 import { DayDial } from '../ui/DayDial.tsx';
 import { DayList } from '../ui/DayList.tsx';
+import { useLanding } from '../ui/focus.ts';
 import { SettingsIcon } from '../ui/icons.tsx';
 import { Headline } from '../ui/Notebook.tsx';
 import { LifeNudge } from './LifeNudge.tsx';
@@ -26,6 +27,7 @@ export function TodayScreen() {
   useOnReturn(reload);
   const line = data && todayLine(data.plan);
   const list = view === 'list';
+  useLanding(!!data);
 
   return (
     <main className="screen">

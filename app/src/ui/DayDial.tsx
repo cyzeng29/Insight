@@ -50,7 +50,22 @@ interface Label {
   anchor: 'start' | 'middle' | 'end';
 }
 
-const LETTER = 5.6;
+/** From the middle to just inside the edge of the screen, on every iPhone. */
+const EDGE = VIEW.width / 2 + 16;
+
+const pen = document.createElement('canvas').getContext('2d')!;
+/** How wide a name is, in the font that `.dial-name` has. */
+function widthOf(text: string): number {
+  pen.font = "600 11.5px 'DM Sans', sans-serif";
+  return pen.measureText(text).width;
+}
+
+function shorten(text: string, room: number): string {
+  if (widthOf(text) <= room) return text;
+  let short = text;
+  while (short && widthOf(`${short}…`) > room) short = short.slice(0, -1).trimEnd();
+  return `${short}…`;
+}
 
 /** Names around the ring. One that would not fit, or would touch another, is left to the list. */
 function labels(names: { text: string; color: string; at: number; keep?: boolean }[]): Label[] {
@@ -58,14 +73,13 @@ function labels(names: { text: string; color: string; at: number; keep?: boolean
   for (const { text, color, at, keep } of names) {
     const [far, y] = point(at, RING.outer + 14);
     // The free time is always named, even where the edge of the screen is close.
-    const edge = VIEW.width / 2 + 17 - text.length * 5.2;
+    const edge = EDGE - widthOf(text);
     const x = keep ? Math.max(-edge, Math.min(edge, far)) : far;
     const side = Math.sin((at / DAY) * 2 * Math.PI);
     const anchor = side > 0.25 ? 'start' : side < -0.25 ? 'end' : 'middle';
-    const room = anchor === 'middle' ? 110 : VIEW.width / 2 + 18 - Math.abs(x);
-    const most = Math.floor(room / LETTER);
-    const short = !keep && text.length > most ? `${text.slice(0, most - 1).trim()}…` : text;
-    const width = short.length * LETTER;
+    const room = anchor === 'middle' ? 110 : EDGE - Math.abs(x);
+    const short = keep ? text : shorten(text, room);
+    const width = widthOf(short);
     const left = anchor === 'start' ? x : anchor === 'end' ? x - width : x - width / 2;
     const label = { text: short, color, x, y, anchor, left, right: left + width } as const;
     if (!placed.some((other) => Math.abs(other.y - y) < 15 && left < other.right + 6 && other.left < label.right + 6)) placed.push(label);

@@ -31,6 +31,7 @@ export function EntryPage({ entryId }: { entryId: string }) {
           Edit
         </button>
       </PageBar>
+      <h1 className="hidden">Entry</h1>
       <Notebook
         label="Entry"
         heading={formatDate(entryDate(entry), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}

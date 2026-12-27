@@ -177,6 +177,38 @@ for (const width of [375, 440]) {
   });
 }
 
+for (const width of [375, 440]) {
+  test(`the top of a page does not overlap at ${width}px, with any text size`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await fakeServer(page);
+    await setUp(page);
+    const check = async () => {
+      for (const size of ['100%', '125%', '150%', '175%', '200%']) {
+        await page.evaluate((next) => (document.documentElement.style.fontSize = next), size);
+        const words = await shown(page, /^(Journal|Work and life)$/).and(page.locator('.bar p')).evaluateAll((all) =>
+          all.map((element) => {
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            return range.getBoundingClientRect();
+          }),
+        );
+        const [back, save] = [await page.getByRole('button', { name: 'Back' }).boundingBox(), await page.getByRole('button', { name: 'Save' }).boundingBox()];
+        for (const { left, right } of words) {
+          expect(left, size).toBeGreaterThanOrEqual(back!.x + back!.width);
+          expect(right, size).toBeLessThanOrEqual(save!.x);
+        }
+        expect(save!.x + save!.width, size).toBeLessThanOrEqual(width);
+      }
+      await page.evaluate(() => (document.documentElement.style.fontSize = ''));
+      await page.getByRole('button', { name: 'Back' }).click();
+    };
+    await page.getByRole('button', { name: 'Add something' }).click();
+    await check();
+    await openWriting(page);
+    await check();
+  });
+}
+
 test('a question can be swapped twice', async ({ page }) => {
   await fakeServer(page);
   await setUp(page);
@@ -242,6 +274,91 @@ test('words of danger bring support instead of a question', async ({ page }) => 
   await page.getByRole('button', { name: 'Today' }).click();
   await expect(page.getByRole('link', { name: 'text 988' })).toBeVisible();
   await expect(page.getByText(/Question number/)).toHaveCount(0);
+});
+
+test('words of danger typed at first launch bring support', async ({ page }) => {
+  const server = await fakeServer(page);
+  await setUp(page, { mind: 'I want to kill myself' });
+  await expect(page.getByRole('link', { name: 'call 988' })).toBeVisible();
+  expect(server.asked).toEqual([]);
+});
+
+test('an entry whose check failed is checked when the app is started again', async ({ page }) => {
+  const server = await fakeServer(page);
+  await setUp(page);
+  await expect(page.getByText('Question number 1?')).toBeVisible();
+  await page.route(`${SERVER}/v1/question`, (route) => route.abort());
+  await openWriting(page);
+  await write(page, 'I wrote goodbye letters to everyone tonight.');
+  await expect(page.getByText('Entry saved')).toBeVisible();
+  await stored(page);
+  await page.unroute(`${SERVER}/v1/question`);
+  server.question = () => ({ status: 200, body: { kind: 'support' } });
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'call 988' })).toBeVisible();
+  expect(server.asked.at(-1)!.entries.some(({ text }) => text.includes('goodbye letters'))).toBe(true);
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('heading', { name: /Colin/ })).toBeVisible();
+});
+
+test('a question whose entries were deleted is not called a blank page', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await page.getByRole('button', { name: 'Journal', exact: true }).click();
+  await expect(shown(page, 'Question number 1?')).toBeVisible();
+  await page.locator('.slip').click();
+  await page.getByRole('button', { name: 'Delete entry' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(shown(page, 'Your entries will be kept on this page.')).toBeVisible();
+  await expect(shown(page, 'A question for tonight')).toBeVisible();
+  await page.getByRole('button', { name: 'Write', exact: true }).click();
+  await expect(shown(page, 'Question number 1?')).toBeVisible();
+  await expect(shown(page, 'A question for tonight')).toBeVisible();
+});
+
+test('a name is kept when the page closes while it is being typed', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const name = page.getByLabel('Your name');
+  await name.fill('Mary ');
+  await name.press('End');
+  await name.pressSequentially('Ann');
+  await expect(name).toHaveValue('Mary Ann');
+  // An iPhone does not move the focus to a button that is tapped.
+  await page.getByRole('button', { name: 'Back' }).evaluate((button: HTMLElement) => button.click());
+  await expect(page.getByRole('heading', { name: /Mary Ann/ })).toBeVisible();
+});
+
+test('the focus follows the pages, without an outline after a touch', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  const outline = () => page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle);
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeFocused();
+  expect(await outline()).toBe('none');
+  await page.getByLabel('Your name').fill('Colin B');
+  await page.getByRole('button', { name: 'Licenses' }).click();
+  await expect(page.getByRole('heading', { name: 'Licenses' })).toBeFocused();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page.getByRole('button', { name: 'Licenses' })).toBeFocused();
+  expect(await outline()).toBe('none');
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page.getByRole('button', { name: 'Settings' })).toBeFocused();
+  // A page for writing starts in its field, and "Plan" in the dock is found again.
+  await page.getByRole('button', { name: 'Plan' }).click();
+  await expect(page.getByLabel('Your plans')).toBeFocused();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page.getByRole('button', { name: 'Plan' })).toBeFocused();
+  // With a keyboard the outline is needed.
+  await page.keyboard.press('Tab');
+  expect(await outline()).toBe('solid');
+  // What opened the page is gone: the heading instead.
+  await page.getByRole('button', { name: 'Journal', exact: true }).click();
+  await page.locator('.slip').click();
+  await page.getByRole('button', { name: 'Delete entry' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Tonight’s page' })).toBeFocused();
 });
 
 test('export, delete everything and import', async ({ page }) => {

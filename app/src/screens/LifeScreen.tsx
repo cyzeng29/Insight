@@ -4,6 +4,7 @@ import { formatDate, localDate } from '../core/dates.ts';
 import { goalName, type LifeItem, type Period, type Target } from '../core/life.ts';
 import type { Suggestion } from '../core/suggest.ts';
 import { aboutSpan, shortTime } from '../core/words.ts';
+import { useLanding } from '../ui/focus.ts';
 import { PlusIcon } from '../ui/icons.tsx';
 import { DidItHappen, useNudge } from './LifeNudge.tsx';
 
@@ -16,6 +17,7 @@ export function LifeScreen() {
   const [items, reload] = useLoad(() => life.list(), [nav.changes]);
   useOnReturn(reload);
   const { waiting, idea, answer, add } = useNudge(reload, 'bucket');
+  useLanding(!!items);
   if (!items) return null;
   const resolutions = items.filter((item) => item.type === 'resolution');
   // What can be booked now comes first, and what is done comes last.

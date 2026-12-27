@@ -15,6 +15,7 @@ test('a wish gets a time, then is asked about, then is done', async ({ page }) =
   await fakeServer(page);
   await setUp(page);
   await addToLife(page, 'Pottery class');
+  await expect(ticket(page, 'Pottery class')).toContainText('tap to book');
   await ticket(page, 'Pottery class').getByRole('button', { name: 'Add Pottery class on Sunday at 10 AM' }).click();
   await expect(ticket(page, 'Pottery class')).toContainText('PlannedDec 27');
 
@@ -24,6 +25,18 @@ test('a wish gets a time, then is asked about, then is done', async ({ page }) =
   await page.getByRole('region', { name: 'Did it happen?' }).getByRole('button', { name: 'Yes' }).click();
   await page.getByRole('button', { name: 'Life', exact: true }).click();
   await expect(ticket(page, 'Pottery class')).toContainText('You did it on Dec 27');
+});
+
+test('words of danger in the name of a wish bring support, and the wish is kept', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await page.getByRole('button', { name: 'Life', exact: true }).click();
+  await page.getByRole('button', { name: 'Add to Life' }).click();
+  await page.getByLabel('What').fill('Kill myself');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('link', { name: 'call 988' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(ticket(page, 'Kill myself')).toBeVisible();
 });
 
 test('Today offers an idea. "Not this week" hides it, and Undo brings it back', async ({ page }) => {

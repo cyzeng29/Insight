@@ -41,14 +41,15 @@ function NameSetting() {
   const [saved, save] = useSetting('name');
   /** Only while it is being typed. */
   const [typed, setTyped] = useState<string>();
-  function leave() {
-    if (typed !== undefined) void save(typed.trim());
-    setTyped(undefined);
+  /** Saves every letter, because an iPhone keeps the focus here when "Back" is tapped. */
+  function type(next: string) {
+    setTyped(next);
+    void save(next.trim());
   }
   return (
     <label className="field">
       <span>Your name</span>
-      <input maxLength={40} value={typed ?? saved ?? ''} onChange={(event) => setTyped(event.target.value)} onBlur={leave} />
+      <input maxLength={40} value={typed ?? saved ?? ''} onChange={(event) => type(event.target.value)} onBlur={() => setTyped(undefined)} />
     </label>
   );
 }
