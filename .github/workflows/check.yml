@@ -26,6 +26,14 @@ jobs:
       - run: npm run check
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      # Shows what was on the page when a browser test failed. All of its data is made up.
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
 
   iphone:
     # Compiles the app for the iPhone simulator. It does not sign or publish anything.
@@ -39,6 +47,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build && npx cap sync ios
+      - name: The committed iPhone project matches the installed plugins
+        run: git diff --exit-code
       - run: >
           xcodebuild build -project ios/App/App.xcodeproj -scheme App
           -destination 'generic/platform=iOS Simulator' -quiet CODE_SIGNING_ALLOWED=NO
