@@ -4,17 +4,24 @@ import { entryDate, type Unfinished } from '../core/journal.ts';
 import { useLanding } from '../ui/focus.ts';
 import { CloseIcon } from '../ui/icons.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
+import { SkyLink } from '../ui/SkyLink.tsx';
 import { QuestionPage } from './QuestionCard.tsx';
 
 const RECENT = 10;
 
 export function JournalScreen() {
-  const { journal } = useApp();
+  const { journal, settings } = useApp();
   const nav = useNav();
+  const today = useDate();
   useLanding();
   const [data, reload] = useLoad(
-    async () => ({ entries: await journal.list(), streak: await journal.streak(), unfinished: await journal.unfinished() }),
-    [useDate(), nav.changes],
+    async () => ({
+      entries: await journal.list(),
+      streak: await journal.streak(),
+      unfinished: await journal.unfinished(),
+      support: (await settings.get('supportDate')) === today,
+    }),
+    [today, nav.changes],
   );
   return (
     <main className="screen">
@@ -54,6 +61,7 @@ export function JournalScreen() {
             </button>
           ))}
         </div>
+        {data && !data.support && <SkyLink entries={data.entries} onOpen={() => nav.open({ name: 'sky' })} />}
       </section>
     </main>
   );
