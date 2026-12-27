@@ -1,11 +1,11 @@
 # Insight+ requirements
 
-**Status:** approved by Colin at Gate B on December 26, 2026.
+**Status:** approved by Colin at Gate B on December 26, 2026. R-21 was added on December 27 after Colin asked for the app to mirror Figma.
 **Based on:** the [approved discovery report](product-discovery.md)
 
 The MVP asks one question a day from the user's own journal, plans a week from a typed sentence, and offers free time to things the user wants to do. People download it and start, with no key or account.
 
-Requirement IDs match the feature IDs in the discovery report (R-02 covers F-02). Items marked **new** were not in that report and need approval here.
+Requirement IDs match the feature IDs in the discovery report (R-02 covers F-02). Items marked **new** were not in that report and were approved at Gate B.
 
 ## 1. Scope
 
@@ -140,7 +140,77 @@ Requirement IDs match the feature IDs in the discovery report (R-02 covers F-02)
 - Tapping opens the writing page for that question.
 - A setting replaces the question with neutral text, because other people can see a lock screen.
 
-## 6. Qualities
+## 6. The main screens mirror Figma
+
+### R-21: Match the top row (added December 27, 2026, at Colin's request)
+
+*As Colin, I want the app to look like the Figma screens I approved, so that I get the product I designed.*
+
+The source is the top row of Prototype v2: Today, Talk, Week, Journal and Life. The two rows below it are ideas that nobody has chosen, so nothing from them is built. The check is a screenshot beside the Figma phone, at iPhone 15 size in the Dark theme. Other themes keep the layout and change the colors. Sample text in Figma is not copied: words and numbers come from the user's own data.
+
+**Every main tab**
+
+- [ ] A small line of spaced capitals sits above a large Lora heading.
+- [ ] The dock is a floating pill. The open tab shows its icon and name, and the others show only an icon.
+- [ ] The dock's middle button is a raised tan circle with a microphone.
+- [ ] Tan means work and green means life. Paper cards are cream.
+
+**Today**
+
+- [ ] The top line has the weekday and date, with "in·sight" on the right.
+- [ ] The heading greets and counts the day, such as "Morning. Three things for work, *one for you.*"
+- [ ] The dial has a thick ring, a white dot at the current time, and 12a, 6a, 12p and 6p inside.
+- [ ] Event names sit around the ring. The longest free gap is a dashed green block with its length.
+- [ ] The center shows the time and what is next.
+- [ ] The question is in italics on a cream card held by grey tape.
+
+**Talk (the Plan page)**
+
+- [ ] A round close button is at the top left.
+- [ ] After reading, the user's sentence stays in large Lora. Work parts are underlined in tan and life parts in green.
+- [ ] Under "What I heard", each card shows the quoted words, the title, an arrow, and a day and time box. A resolution has its own green line.
+- [ ] The main button reads "Place all 3 on my week", with the real number. "Change something" is below it.
+
+**Week**
+
+- [ ] The heading names the fullest day, such as "Thursday is the *heavy one.*"
+- [ ] There are seven small dials with a letter and date. The chosen day is in a light pill.
+- [ ] One line shows work and life hours and the goal, above a two-color bar.
+- [ ] Work is on the left, times run down the middle, and life is on the right.
+- [ ] Free time is a dashed green card with the one suggestion, if there is one. A newly planned event is outlined.
+
+**Journal and the writing page**
+
+- [ ] The top line has "Journal" on the left, and seven dots with the streak on the right.
+- [ ] The heading is "Tonight's page". Below it is a cream page with ruled lines and a red margin line.
+- [ ] The page holds a small label, the question in italics, its source dates, "Start writing…", and a dark "Write" button.
+- [ ] Earlier entries are small cream cards in a row that scrolls sideways. Each has a date and its first lines.
+- [ ] The writing page is the same page, opened for typing: same paper, lines, margin, label, question and dates.
+
+**Life**
+
+- [ ] The heading is "Things you said you'd do *someday.*"
+- [ ] Each bucket list item is a cream ticket with a number, title, note, notches and a tear line.
+- [ ] The stub shows a free time in green, "Someday", the planned date, or a "Done" stamp on a faded ticket.
+- [ ] Resolutions share one dark panel. A weekly one shows dots for the last eight weeks. A large target shows one bar for each step.
+
+**Different on purpose**
+
+The first five follow from approved requirements. Colin has not yet confirmed the rest.
+
+| Figma shows | The app does | Why |
+| --- | --- | --- |
+| Listening, with a sound wave | A text box. Speaking uses the iPhone keyboard's microphone | Live voice is out of the MVP (R-06) |
+| A run placed at 7:00 AM that nobody asked for | A question on the card | No silent guesses (R-06) |
+| Faint small text, down to about 2:1 contrast | The same style, dark or light enough for 4.5:1 | Accessibility (section 7) |
+| "From your last 3 entries" | A label that is true | The question uses the newest entry and random others (R-02) |
+| No settings, list view, repeat question or week arrows | A small, quiet control for each | R-02, R-08 and R-15 need them, and other weeks must be reachable |
+| "Tap to book" | "Tap to add" | The app does not book (section 1) |
+| A Journal block at 10:30 PM | Nothing | No requirement sets a journal time |
+| "In progress", linked to a resolution | Someday, planned or done | R-10 has only these states |
+| No missing or unusual states | Empty, busy, error and permission states in the same style | Figma has none of them |
+
+## 7. Qualities
 
 | Topic | Requirement |
 | --- | --- |
@@ -152,7 +222,7 @@ Requirement IDs match the feature IDs in the discovery report (R-02 covers F-02)
 
 **Proposed targets, to confirm with real use:** a question or plan appears within 6 seconds in most cases, and at least 9 of 10 typed sample plans get every date and time right.
 
-## 7. Decisions to approve at Gate B
+## 8. Decisions approved at Gate B
 
 1. The **new** items: R-18, R-19 and R-20.
 2. Name: "Insight+" on the App Store and "insight" under the icon.
