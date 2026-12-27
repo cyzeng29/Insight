@@ -1,6 +1,6 @@
 # Insight+ product discovery
 
-**Status:** waiting for Gate A review. Nothing here is approved yet.
+**Status:** approved by Colin at Gate A on December 26, 2026 ([record](decisions/0001-gate-a-approval.md)).
 **Date:** December 26, 2026
 
 Insight+ has a working journal prototype, a much larger designed product, and a gap between them. The code turns journal entries into one AI question. The Figma prototype adds a calendar you talk to and a bucket list. The lock-screen question that started the project is in neither.
@@ -186,7 +186,7 @@ These are sample-content problems, but the first two would confuse testing.
 | T-8 | Low contrast: faint text is 2.1:1 in Dark, main text is 2.2:1 in Fiery (4.5:1 is the usual minimum) | Calculated | Hard to read |
 | T-9 | No automated tests | Read | Changes cannot be checked safely |
 
-On T-4, separating entries by key was Colin's request on June 17, so changing it needs his agreement (see section 9).
+On T-4, separating entries by key was Colin's request on June 17, and the approved plan replaces it, because nobody will have a key (see section 9).
 
 On T-6, the random mix was deliberate: Colin asked on June 18 for questions that draw on different entries. Only the percentage is wrong.
 
