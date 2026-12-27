@@ -211,16 +211,16 @@ The proposal keeps the daily question at the center and adds the smallest useful
 
 **Design base:** the five main v2 screens, plus the missing states and v1's writing screen.
 
-**Later:** idea rows A and B, writing events back to other calendars, direct Google sign-in, AI for older iPhones, live voice, reminders, planned and lived days, extra themes beyond those already built.
+**Later:** idea rows A and B, writing events back to other calendars, direct Google sign-in, Apple's on-device AI, live voice, reminders, planned and lived days, extra themes beyond those already built.
 
 **Excluded for now:** Android, accounts and cloud sync, real class booking, nearby suggestions, payments, and the marketing site.
 
 ## 8. Dependencies and risks
 
 - **Order matters.** Gap suggestions need both the calendar and Life. The widget needs saved daily questions.
-- **Privacy.** Today, journal text goes to Groq. For the App Store, Apple requires clear disclosure and explicit permission before sharing personal data with third-party AI ([guideline 5.1.2(i)](https://developer.apple.com/app-store/review/guidelines/)). The key screen names Groq but does not ask for that permission. AI that runs on the phone avoids this.
+- **Privacy.** Today, journal text goes to Groq. For the App Store, Apple requires clear disclosure and explicit permission before sharing personal data with third-party AI ([guideline 5.1.2(i)](https://developer.apple.com/app-store/review/guidelines/)). The key screen names Groq but does not ask for that permission. With a shared server, the app must ask before the first entry is sent, and the server should not store entries.
 - **App review.** The same guidelines say apps should be self-contained, which makes T-2 a review risk as well.
-- **On-device AI is untested for this.** Apple's model is smaller than some hosted ones. Its questions and its reading of dates must be compared with Groq's before the choice is final.
+- **Shared AI key.** All users share one Groq limit, so the server needs a cap per phone and protection from misuse. Costs start once use passes the free plan.
 - **Scheduling mistakes.** A wrong date is worse than a dull question. Confirmation and easy correction are essential.
 - **Safety.** Journals can include serious distress. The app has no plan for that yet, and its prompt asks for "uncomfortable" questions.
 - **iPhone testing.** Building the app and widget needs a Mac with Xcode. The cloud workspace used here cannot do that.
@@ -232,19 +232,19 @@ The proposal keeps the daily question at the center and adds the smallest useful
 | # | Question | Recommended answer |
 | --- | --- | --- |
 | Q-1 | Who is the first release for? | Colin and a few testers, then the App Store |
-| Q-2 | How should AI access work? | Built in, with no key: Apple's on-device AI (options below) |
+| Q-2 | How should AI access work? | Built in, with no key: Groq through a small Insight+ server (options below) |
 | Q-3 | Should the calendar connect to Apple or Google? | Yes, by showing events from the iPhone's calendar. Insight+ does not change them in the MVP (options below) |
 | Q-4 | Is the lock-screen question still core? | Yes, as the last MVP slice |
 | Q-5 | Which v2 designs are the base? | The five main screens; idea rows come later |
 
 ### Options for built-in AI (Q-2)
 
-Colin asked on December 26 whether people could just download the app, with no key.
+Colin asked on December 26 whether people could just download the app, with no key. Colin's own phone is a regular iPhone 15, which cannot run Apple's on-device AI.
 
 | Option | Cost to run | Works on | Main catch |
 | --- | --- | --- | --- |
-| **Apple's on-device AI (recommended)** | Free, no server, works offline | [iPhone 15 Pro and newer, on iOS 26 or later](https://developer.apple.com/documentation/FoundationModels/detecting-available-apple-foundation-models.md) | Older iPhones get no AI; quality needs testing |
-| Groq through a small Insight+ server | Free up to [100 requests a day across all users](https://console.groq.com/docs/rate-limits?tab=free), then paid | Any supported iPhone | A server to run and protect from misuse; journal text leaves the phone |
+| Apple's on-device AI (possible later) | Free, no server, works offline | [iPhone 15 Pro and newer, on iOS 26 or later](https://developer.apple.com/documentation/FoundationModels/detecting-available-apple-foundation-models.md) | Colin could not test it on their own phone; older iPhones get no AI; quality is untested |
+| **Groq through a small Insight+ server (recommended)** | Free up to [100 requests a day across all users](https://console.groq.com/docs/rate-limits?tab=free), then paid | Any supported iPhone | A server to run and protect from misuse; journal text leaves the phone |
 | Each user's own Groq key (today) | Free for Colin | Any supported iPhone | Every user must create a key |
 
 A Groq key must never be placed inside the app itself, because anyone could extract and use it.
@@ -274,7 +274,7 @@ Apple offers [no read-only calendar permission](https://developer.apple.com/docu
 
 - The planner and bucket list are wanted, because Colin named v2 as what the app would look like.
 - English only, one user per phone.
-- Entries and AI processing stay on the device.
+- Entries are stored on the device. Only the text needed for an AI request is sent, after the user agrees.
 
 ## 10. Gate A
 
