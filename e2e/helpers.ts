@@ -64,3 +64,19 @@ export async function openWriting(page: Page) {
   await page.getByRole('button', { name: 'Journal', exact: true }).click();
   await page.getByRole('button', { name: /^(Blank page|Write)$/ }).last().click();
 }
+
+/** Waits until everything saved so far is in the browser's storage, by queueing behind it. */
+export const stored = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('insight');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const turn = open.result.transaction('files', 'readwrite');
+          turn.oncomplete = () => (open.result.close(), resolve());
+          turn.onerror = () => reject(turn.error);
+          turn.objectStore('files').get('db');
+        };
+      }),
+  );
