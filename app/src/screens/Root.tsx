@@ -3,6 +3,7 @@ import { AppContext, NavContext, useAction, useApp, useLoad, useNav, useOnReturn
 import { localDate } from '../core/dates.ts';
 import { linkedQuestion } from '../core/widget.ts';
 import { onLink } from '../platform/device.ts';
+import { stopDust } from '../ui/dust.ts';
 import { JournalIcon, LifeIcon, MicIcon, TodayIcon, WeekIcon } from '../ui/icons.tsx';
 import { CheckInPage } from './CheckInPage.tsx';
 import { EntryPage } from './EntryPage.tsx';
@@ -61,6 +62,8 @@ function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: bool
   /** How far the tab and each page above it were scrolled when they were covered. */
   const scrolls = useRef<number[]>([]);
   function show(next: Page[]) {
+    // Whoever moves on, or needs the support card, does not wait for dust to settle.
+    stopDust();
     stack.current = next;
     setPages(next);
     scrolls.current.length = Math.min(scrolls.current.length, next.length + 1);
@@ -86,7 +89,7 @@ function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: bool
       },
       swap: (next) => show([...stack.current.slice(0, -1), next]),
       back: () => show(stack.current.slice(0, -1)),
-      say: (text, undo) => setMessage({ text, undo }),
+      say: (text, undo, high) => setMessage({ text, undo, high }),
       restart,
     }),
     [restart, changes],
@@ -150,9 +153,10 @@ function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: bool
 interface Message {
   text: string;
   undo?: () => Promise<void>;
+  high?: boolean;
 }
 
-function Toast({ text, undo }: Message) {
+function Toast({ text, undo, high }: Message) {
   const nav = useNav();
   const { run } = useAction();
   async function takeBack() {
@@ -166,7 +170,7 @@ function Toast({ text, undo }: Message) {
     }
   }
   return (
-    <p className="toast">
+    <p className={high ? 'toast is-high' : 'toast'}>
       {text}
       {undo && (
         <button className="link" onClick={() => run(takeBack)}>

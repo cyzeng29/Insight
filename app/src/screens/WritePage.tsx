@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { useAction, useApp, useLoad, useNav, type Nav } from '../app.ts';
+import { needsSupport } from '../core/care.ts';
+import { localDate } from '../core/dates.ts';
 import { editDraftKey, type Entry } from '../core/journal.ts';
 import type { Questions, Source } from '../core/questions.ts';
+import { liftPage } from '../ui/dust.ts';
 import { Notebook } from '../ui/Notebook.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
 import { questionHeading, Sources } from './QuestionCard.tsx';
@@ -15,19 +18,23 @@ function checkIn(questions: Questions, nav: Nav, entry: Entry): void {
 
 /** A new entry, with or without a question. */
 export function WritePage({ questionId, talk }: { questionId?: string; talk?: boolean }) {
-  const { journal, questions } = useApp();
+  const { clock, journal, questions, settings } = useApp();
   const nav = useNav();
   const draftKey = questionId ? `question:${questionId}` : 'new';
   const [data] = useLoad(async () => ({
     draft: await journal.draft(draftKey),
     question: questionId ? await questions.get(questionId) : null,
     sources: questionId ? await questions.sources(questionId) : [],
+    support: (await settings.get('supportDate')) === localDate(clock()),
   }));
 
   async function save(text: string) {
     const entry = await journal.create({ text, questionId: data?.question?.id, draftKey });
-    nav.say('Entry saved');
+    // Lab: the page turns to dust, which becomes tonight's moon. Not on a hard day.
+    const crumble = data?.support || needsSupport(text) ? null : liftPage(entry.id);
+    nav.say('Entry saved', undefined, !!crumble);
     nav.back();
+    crumble?.();
     checkIn(questions, nav, entry);
   }
 

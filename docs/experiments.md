@@ -29,6 +29,14 @@ The app already has one strong picture: time is a wheel, and writing is paper. T
 | Landscape | In Patterns | The same ratings as a 3D landscape that can be turned, with entries standing on it |
 | Sky | From the Journal | Every entry is a cluster of particles. They gather by time, by theme or by a rating, and grow as the journal does |
 
+## Round 2: one dust
+
+| Experiment | Where | What it does |
+| --- | --- | --- |
+| The page turns to dust | After saving a new entry | The page crumbles from its real words, and the grains become tonight's moon on the strand. From Today they go to the Journal in the dock. A tap ends it. Never on a hard day |
+| How was the day? | Below the strand | One line after writing, only until the day is rated |
+| The pressed flower | An entry, and the slips under Earlier | The day's ratings as the flower of the check-in, dried in the page. A tap says what it means |
+
 ## Shared pieces
 
 | Piece | File |
