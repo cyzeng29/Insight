@@ -9,9 +9,14 @@ export type Color = [number, number, number];
 /** The colors of the theme that is on, from its CSS variables. */
 export function themeColors(): (name: string) => Color {
   const css = getComputedStyle(document.documentElement);
+  const known = new Map<string, Color>();
   return (name) => {
-    const hex = css.getPropertyValue(`--${name}`).trim();
-    return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as Color;
+    let color = known.get(name);
+    if (!color) {
+      const hex = css.getPropertyValue(`--${name}`).trim();
+      known.set(name, (color = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as Color));
+    }
+    return color;
   };
 }
 export const isLight = () => getComputedStyle(document.documentElement).colorScheme === 'light';
@@ -88,9 +93,15 @@ export class SkyEngine {
     this.pen = parts.lines.getContext('2d')!;
     this.painter = webglPainter(parts.grains) ?? plainPainter(this.pen);
     const { signal } = this.stop;
-    parts.grains.addEventListener('webglcontextlost', () => {
+    // An iPhone can take the context away, mostly while the app is in the background, and give it back later.
+    parts.grains.addEventListener('webglcontextlost', (event) => {
+      event.preventDefault();
       this.painter = plainPainter(this.pen);
-      this.wake();
+      this.touch();
+    }, { signal });
+    parts.grains.addEventListener('webglcontextrestored', () => {
+      this.painter = webglPainter(parts.grains) ?? this.painter;
+      this.touch();
     }, { signal });
     document.addEventListener('visibilitychange', () => this.wake(), { signal });
     this.seen = new IntersectionObserver(([entry]) => {
@@ -107,6 +118,8 @@ export class SkyEngine {
     this.stop.abort();
     this.seen.disconnect();
     this.painter.end();
+    // Two layers of the whole screen are over 10 MB, and Safari frees them late. The next engine sets the size again.
+    for (const canvas of [this.parts.lines, this.parts.grains]) canvas.width = canvas.height = 1;
   }
 
   /** Call when the size of the page or the stage changed. */
@@ -469,6 +482,8 @@ export class SkyEngine {
     on('pointerdown', (event) => {
       if (from) return;
       from = { ...place(event), id: event.pointerId, far: false, at: event.timeStamp };
+      // Also hears about a mouse that lets go beside the picture.
+      stage.setPointerCapture(event.pointerId);
       this.turned.speed = 0;
     });
     on('pointermove', (event) => {
@@ -476,7 +491,6 @@ export class SkyEngine {
       const { x, y } = place(event);
       const [dx, dy] = [x - from.x, y - from.y];
       if (!from.far && Math.hypot(dx, dy) < 7) return;
-      if (!from.far) stage.setPointerCapture(event.pointerId);
       const seconds = Math.max(0.004, (event.timeStamp - from.at) / 1000);
       this.turned.held = true;
       this.turned.yaw += dx * 0.0035;

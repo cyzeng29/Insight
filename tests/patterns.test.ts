@@ -199,6 +199,24 @@ describe('links', () => {
     }
   });
 
+  test('someone who writes mostly on hard days does not find that every theme goes with stress', () => {
+    const journals = Array.from({ length: 150 }, (_, seed) => {
+      const roll = dice(seed);
+      const entries: Entry[] = [];
+      const ratings: Rating[] = [];
+      for (let i = 0; i < 120; i++) {
+        const date = addDays(START, i);
+        const hard = roll() < 0.5;
+        ratings.push({ measureId: 'stress', date, value: (hard ? 6 : 2) + Math.floor(roll() * 4) });
+        if (roll() > (hard ? 0.85 : 0.2)) continue;
+        entries.push(entry(TOPICS.filter(() => roll() < 0.35).join(' and ') || 'Nothing', date));
+      }
+      return { entries, ratings };
+    });
+    const alarms = journals.filter(({ entries, ratings }) => links(entries, MEASURES, ratings).length > 0).length;
+    expect(alarms / journals.length).toBeLessThanOrEqual(0.05);
+  });
+
   test('says nothing about a few days, or ratings that never change', () => {
     const few = daily('Pottery', 'Pottery', 'Pottery', 'Pottery', 'Rest', 'Rest', 'Rest', 'Rest', 'Rest', 'Rest', 'Rest', 'Rest');
     const rate = (entries: Entry[], value: (i: number) => number) => entries.map((one, i): Rating => ({ measureId: 'energy', date: one.date, value: value(i) }));
@@ -314,7 +332,7 @@ test('the sample reads like a person wrote it', async () => {
   ]);
   const said = links(entries, measures, rated).map((one) => `${one.theme.label}: ${one.withTheme > one.without ? 'more' : 'less'} ${one.measure.name}`);
   expect(said).toEqual([
-    'Grandma: more People', 'slides: more Stress', 'run: more Energy', 'slides: less Work-life balance', 'Grandma: more Work-life balance', 'Maya: more People',
+    'Grandma: more People', 'run: more Energy', 'slides: less Work-life balance', 'slides: more Stress',
   ]);
   expect(nextDayLinks(entries, measures, rated)).toEqual([]);
 });

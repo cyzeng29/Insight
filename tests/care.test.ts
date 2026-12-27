@@ -299,3 +299,14 @@ test('a very long entry is read at once', () => {
   expect(needsSupport(`${long}I want to die.`)).toBe(true);
   expect(performance.now() - start).toBeLessThan(2000);
 });
+
+test('the same words are read once', () => {
+  const pages = Array.from({ length: 200 }, (_, i) => `${i}. ${'Ran along the river before class. Cold hands, clear head. '.repeat(20)}`);
+  const time = () => {
+    const start = performance.now();
+    expect(pages.map(needsSupport)).toEqual(pages.map(() => false));
+    return performance.now() - start;
+  };
+  const first = time();
+  expect(time()).toBeLessThan(first / 10);
+});

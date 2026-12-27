@@ -20,6 +20,8 @@ export interface SettingValues {
   hideWidgetText: boolean;
   /** The date on which the support card replaced the question. */
   supportDate: string;
+  /** The user removed something they rated, so an empty list is what they want. */
+  measuresChosen: boolean;
 }
 export const DEFAULT_LIFE_GOAL = 30;
 

@@ -4,6 +4,7 @@ import { Weekday } from '../../../shared/contracts.ts';
 import { localDate, type Clock } from './dates.ts';
 import { isTime } from './events.ts';
 import { insertOldEntry, OldEntry } from './oldData.ts';
+import { FIRST_MEASURES, MOST_MEASURES } from './ratings.ts';
 import { PORTABLE_SETTINGS, THEMES, type SettingKey } from './settings.ts';
 
 const FORMAT = 1;
@@ -163,21 +164,48 @@ function readFile(file: string): Statement[] {
   }
   const backup = Backup.safeParse(data);
   if (!backup.success) throw notABackup();
-  return TABLE_NAMES.flatMap((name) => backup.data.tables[name].map((row) => insertRow(name, row)));
+  const rows = TABLE_NAMES.flatMap((name) => backup.data.tables[name].map((row) => insertRow(name, row)));
+  return backup.data.tables.measures.length > 0 ? [dropUntouchedMeasures, ...rows] : rows;
 }
 
-function insertRow(table: string, row: Record<string, SqlValue>): Statement {
+/**
+ * Today fills a new phone with the usual things to rate before anyone can import. As long as nobody rated or
+ * changed anything, they make room for those of the file, or what the user removed or renamed would be back.
+ */
+const dropUntouchedMeasures: Statement = {
+  sql: `DELETE FROM measures WHERE NOT EXISTS (SELECT 1 FROM ratings) AND NOT EXISTS (
+    SELECT 1 FROM measures WHERE hidden = 1 OR (id, name, low, high, better) NOT IN (VALUES ${FIRST_MEASURES.map(() => '(?, ?, ?, ?, ?)').join(', ')})
+  )`,
+  params: FIRST_MEASURES.flatMap(({ id, name, low, high, better }) => [id, name, low, high, better]),
+};
+
+type Row = Record<string, SqlValue>;
+const SHOWN = 'SELECT slot FROM measures WHERE hidden = 0';
+
+/** Columns that depend on what is on this phone already. What is here wins. */
+const FITTED: Record<string, (row: Row) => { sql: string; params: SqlValue[] }> = {
+  // A date can have one active question.
+  'questions.state': (row) => ({
+    sql: "CASE WHEN EXISTS (SELECT 1 FROM questions WHERE for_date = ? AND state = 'active') THEN 'replaced' ELSE ? END",
+    params: [row.for_date!, row.state!],
+  }),
+  // Everything that is rated has a color of its own.
+  'measures.slot': ({ hidden, slot }) => ({
+    sql: `CASE WHEN ? = 1 OR ? NOT IN (${SHOWN}) THEN ? ELSE COALESCE(
+      (SELECT MIN(column1) FROM (VALUES (1), (2), (3), (4), (5), (6)) WHERE column1 NOT IN (${SHOWN})), ?) END`,
+    params: [hidden!, slot!, slot!, slot!],
+  }),
+  // Without a free color it waits in "Not asked anymore", with its history.
+  'measures.hidden': ({ hidden }) => ({ sql: `CASE WHEN (SELECT COUNT(*) FROM (${SHOWN})) >= ${MOST_MEASURES} THEN 1 ELSE ? END`, params: [hidden!] }),
+};
+
+function insertRow(table: string, row: Row): Statement {
   const columns = Object.keys(row);
-  // A date can have one active question. The one already on this phone wins.
-  const values = columns.map((column) =>
-    table === 'questions' && column === 'state'
-      ? "CASE WHEN EXISTS (SELECT 1 FROM questions WHERE for_date = ? AND state = 'active') THEN 'replaced' ELSE ? END"
-      : '?',
-  );
-  const params = columns.flatMap((column) =>
-    table === 'questions' && column === 'state' ? [row.for_date!, row.state!] : [row[column]!],
-  );
-  return { sql: `INSERT OR IGNORE INTO ${table} (${columns.join(', ')}) VALUES (${values.join(', ')})`, params };
+  const values = columns.map((column) => FITTED[`${table}.${column}`]?.(row) ?? { sql: '?', params: [row[column]!] });
+  return {
+    sql: `INSERT OR IGNORE INTO ${table} (${columns.join(', ')}) VALUES (${values.map(({ sql }) => sql).join(', ')})`,
+    params: values.flatMap(({ params }) => params),
+  };
 }
 
 const notABackup = () => new Error('This is not an Insight+ export file');

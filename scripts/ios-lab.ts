@@ -22,6 +22,9 @@ const from = join(root, 'ios');
 const to = join(root, 'ios-lab');
 const PROJECT = 'App/App.xcodeproj/project.pbxproj';
 
+// Capacitor would only say so at the end, after everything else was made.
+if (Number(process.versions.node.split('.')[0]) < 24) stop(`This needs Node 24 or newer, and this is ${process.version}.`);
+
 const { values } = parseArgs({ options: { id: { type: 'string' }, 'no-open': { type: 'boolean' } } });
 
 /** The app's own identifier. The widget's is the same with ".widget" behind it. */

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { addDays, formatDate, toDate } from '../core/dates.ts';
+import { addDays, daysBetween, formatDate } from '../core/dates.ts';
 import type { Entry } from '../core/journal.ts';
 import { camera, depthOf, depthOfRidge, limit, makeRoom, MOST_PITCH, MOST_YAW, ridge, VIEWS, type View } from '../core/landscape.ts';
 import type { Measure, Rating } from '../core/ratings.ts';
@@ -17,22 +17,21 @@ export interface LandscapeProps {
   onEntry: (entryId: string) => void;
 }
 
-const dayOf = (from: string, date: string) => Math.round((toDate(date).getTime() - toDate(from).getTime()) / 86_400_000);
 const dayName = (date: string) => formatDate(date, { weekday: 'short', month: 'short', day: 'numeric' });
 
 /** Everything the picture is made from. Days are counted from `from`. */
 function useScene({ measures, ratings, from, to, entries }: LandscapeProps) {
   return useMemo(() => {
-    const last = Math.max(1, dayOf(from, to));
+    const last = Math.max(1, daysBetween(from, to));
     const ridges = measures.flatMap((measure) => {
       const mine = ratings.filter(({ measureId, date }) => measureId === measure.id && date >= from && date <= to);
-      const byDay = new Map(mine.map(({ date, value }) => [dayOf(from, date), value]));
+      const byDay = new Map(mine.map(({ date, value }) => [daysBetween(from, date), value]));
       return byDay.size > 0 ? [{ measure, byDay, stretches: ridge(byDay, last > 180 ? 2 : last > 90 ? 4 : 6) }] : [];
     });
     const lights = new Map<number, Entry[]>();
     for (const entry of entries) {
       if (entry.aiCheck === 'flagged' || entry.date < from || entry.date > to) continue;
-      const day = dayOf(from, entry.date);
+      const day = daysBetween(from, entry.date);
       lights.set(day, [...(lights.get(day) ?? []), entry]);
     }
     const days = [...new Set([...ridges.flatMap(({ byDay }) => [...byDay.keys()]), ...lights.keys()])].sort((a, b) => a - b);
@@ -215,6 +214,8 @@ class Painter {
     this.stop.abort();
     this.watch.disconnect();
     this.seen.disconnect();
+    // Safari frees the memory of a canvas late. The next painter sets the size again.
+    this.canvas.width = this.canvas.height = 1;
   }
 
   show(scene: Scene, day: number | null): void {
@@ -408,16 +409,15 @@ class Painter {
     on('pointerdown', (event) => {
       if (from) return;
       from = { id: event.pointerId, x: event.clientX, y: event.clientY, far: false, at: event.timeStamp };
+      // Also hears about a mouse that lets go beside the picture.
+      canvas.setPointerCapture(event.pointerId);
       this.speed = 0;
     });
     on('pointermove', (event) => {
       if (from?.id !== event.pointerId) return;
       const [dx, dy] = [event.clientX - from.x, event.clientY - from.y];
       if (!from.far && Math.hypot(dx, dy) < 7) return;
-      if (!from.far) {
-        canvas.setPointerCapture(event.pointerId);
-        this.onTurn();
-      }
+      if (!from.far) this.onTurn();
       this.held = true;
       this.aim = null;
       this.turned.view.yaw = limit(this.turned.view.yaw + dx * 0.006, -MOST_YAW, MOST_YAW);

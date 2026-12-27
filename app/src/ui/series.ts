@@ -1,4 +1,4 @@
-import { addDays, toDate } from '../core/dates.ts';
+import { addDays, daysBetween } from '../core/dates.ts';
 import type { Rating } from '../core/ratings.ts';
 
 /** The numbers behind the lines on the Patterns page. */
@@ -7,8 +7,6 @@ export type Range = 'fortnight' | 'month' | 'quarter' | 'all';
 const LENGTHS: Record<Exclude<Range, 'all'>, number> = { fortnight: 14, month: 30, quarter: 91 };
 /** A shorter time would make a few days look like a story. */
 const SHORTEST = 14;
-
-const daysBetween = (from: string, to: string) => Math.round((toDate(to).getTime() - toDate(from).getTime()) / 86_400_000);
 
 /** The first day to show. Time before the first rating is left out. */
 export function startOf(range: Range, first: string | undefined, today: string): string {

@@ -158,3 +158,45 @@ test('still draws without WebGL', async ({ page }) => {
     )
     .toBeGreaterThan(2000);
 });
+
+test('the dust comes back after the phone took the graphics away', async ({ page }) => {
+  await openSky(page);
+  await expect.poll(async () => (await drawn(page, 200)).filled).toBeGreaterThan(200);
+  const alphas = (layer: number) =>
+    page.evaluate((i) => {
+      const from = document.querySelectorAll<HTMLCanvasElement>('.sky-layer')[i]!;
+      const copy = Object.assign(document.createElement('canvas'), { width: from.width, height: from.height });
+      const pen = copy.getContext('2d')!;
+      pen.drawImage(from, 0, 0);
+      return pen.getImageData(0, 0, copy.width, copy.height).data.filter((value, k) => k % 4 === 3 && value > 100).length;
+    }, layer);
+  const plain = await alphas(0);
+  await page.evaluate(() => {
+    const extension = document.querySelectorAll<HTMLCanvasElement>('.sky-layer')[1]!.getContext('webgl')!.getExtension('WEBGL_lose_context')!;
+    Object.assign(window, { extension });
+    extension.loseContext();
+  });
+  // Without it, the dust is drawn on the other layer.
+  await expect.poll(() => alphas(0)).toBeGreaterThan(plain + 1000);
+  await page.evaluate(() => (window as unknown as { extension: WEBGL_lose_context }).extension.restoreContext());
+  await expect.poll(() => alphas(0)).toBeLessThan(plain + 1000);
+  await expect.poll(async () => (await drawn(page, 200)).filled).toBeGreaterThan(200);
+});
+
+test('an entry deleted from its slip does not leave the slip of another one', async ({ page }) => {
+  await openSky(page);
+  const stage = page.locator('.sky-stage');
+  const box = (await stage.boundingBox())!;
+  const slip = page.getByRole('region', { name: 'Entry' });
+  for (let y = 20; y < box.height && !(await slip.getByText('Ran along').count()); y += 30) {
+    for (const x of [0.2, 0.35, 0.5, 0.65, 0.8]) {
+      await stage.click({ position: { x: box.width * x, y }, force: true, timeout: 500 }).catch(() => {});
+      if (await slip.getByText('Ran along').count()) break;
+    }
+  }
+  await slip.getByRole('button', { name: /Ran along/ }).click();
+  await page.getByRole('button', { name: 'Delete entry' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /Delete/ }).click();
+  await expect(page.getByRole('heading', { name: '1 entry, one thread.' })).toBeVisible();
+  await expect(slip).toHaveCount(0);
+});

@@ -1,5 +1,6 @@
 import type { Db } from '../platform/db.ts';
 import type { Clock } from './dates.ts';
+import { Settings, setSetting } from './settings.ts';
 
 /** Something the user rates from 0 to 10, at most once a day. */
 export interface Measure {
@@ -49,10 +50,10 @@ export class Ratings {
     this.clock = clock;
   }
 
-  /** The first call on a new phone adds the usual ones. */
+  /** The first call on a new phone adds the usual ones. They do not come back after all were removed. */
   async measures({ hidden = false } = {}): Promise<Measure[]> {
     const all = await this.readMeasures();
-    const list = all.length > 0 ? all : await this.addFirst();
+    const list = all.length > 0 || (await new Settings(this.db).get('measuresChosen')) ? all : await this.addFirst();
     return hidden ? list : list.filter((one) => !one.hidden);
   }
 
@@ -88,7 +89,7 @@ export class Ratings {
 
   /** Also takes away everything rated for it. */
   async remove(id: string): Promise<void> {
-    await this.db.run('DELETE FROM measures WHERE id = ?', [id]);
+    await this.db.batch([{ sql: 'DELETE FROM measures WHERE id = ?', params: [id] }, setSetting('measuresChosen', true)]);
   }
 
   /** Null takes a rating back. */

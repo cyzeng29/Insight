@@ -2,6 +2,7 @@ import { MAX_AVOID, MAX_ENTRY_CHARS, MAX_SOURCES } from '../../../shared/contrac
 import { AiOff, ApiError, type ApiErrorCode, type InsightApi } from '../platform/api.ts';
 import type { Db, Statement } from '../platform/db.ts';
 import { needsSupport } from './care.ts';
+import { readAhead } from './patterns.ts';
 import { addDays, localDate, type Clock } from './dates.ts';
 import { UNANSWERED, type AiCheck, type Entry, type Journal } from './journal.ts';
 import { setSetting, type Settings } from './settings.ts';
@@ -125,7 +126,10 @@ export class Questions {
     const today = localDate(this.clock());
     if ((await this.settings.get('supportDate')) === today) return { support: false };
     if (await this.noticeDanger()) return { support: true };
-    const entries = (await this.journal.list()).filter(usable);
+    const all = await this.journal.list();
+    // The app was just opened, so a large journal is read in short steps.
+    await readAhead(all);
+    const entries = all.filter(usable);
     const missing = entries.some((entry) => entry.date === today) && !(await this.saved(addDays(today, 1)));
     if (!missing && !entries.some(waiting)) return { support: false };
     if (this.clock().getTime() < this.limitedUntil) return { support: false };

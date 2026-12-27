@@ -18,6 +18,10 @@ export function addDays(date: string, days: number): string {
   return localDate(at);
 }
 
+/** Counts days on the calendar. A day of 23 or 25 hours is one day. */
+export const daysBetween = (from: string, to: string): number =>
+  Math.round((toDate(to).getTime() - toDate(from).getTime()) / 86_400_000);
+
 export const formatDate = (date: string, options: Intl.DateTimeFormatOptions): string =>
   toDate(date).toLocaleDateString('en-US', options);
 

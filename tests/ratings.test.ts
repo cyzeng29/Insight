@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from 'vitest';
-import { exportData, importData } from '../app/src/core/backup.ts';
+import { deleteEverything, exportData, importData } from '../app/src/core/backup.ts';
 import { FIRST_MEASURES, MOST_MEASURES, Ratings } from '../app/src/core/ratings.ts';
 import { fillSample } from '../app/src/lab/sample.ts';
 import type { Db } from '../app/src/platform/db.ts';
@@ -62,6 +62,52 @@ test('ratings travel with an export', async () => {
   await importData(other, await exportData(db, clock));
   expect(await new Ratings(other, clock).measures()).toEqual(await ratings.measures());
   expect(await new Ratings(other, clock).between()).toEqual(await ratings.between());
+});
+
+test('what was removed stays removed, also when it was the last one', async () => {
+  for (const { id } of await ratings.measures()) await ratings.remove(id);
+  expect(await ratings.measures()).toEqual([]);
+  expect((await ratings.add(pottery)).slot).toBe(1);
+  // An empty app starts with the usual ones again.
+  await deleteEverything(db);
+  expect(await ratings.measures()).toHaveLength(FIRST_MEASURES.length);
+});
+
+test('a new phone that was already looked at gets the measures of the file, and not the usual ones too', async () => {
+  await ratings.measures();
+  await ratings.remove('people');
+  await ratings.hide('energy');
+  await ratings.change('sleep', { ...pottery, name: 'Rest' });
+  const other = new Ratings(await freshInto(), clock);
+  expect(await other.measures({ hidden: true })).toEqual(await ratings.measures({ hidden: true }));
+
+  async function freshInto() {
+    const fresh = await freshDb();
+    // Today asks for the measures before anyone can import.
+    await new Ratings(fresh, clock).measures();
+    await importData(fresh, await exportData(db, clock));
+    return fresh;
+  }
+});
+
+test('an import never leaves more to rate than there are colors, or one color twice', async () => {
+  const other = await freshDb();
+  const here = new Ratings(other, clock);
+  await here.add({ ...pottery, name: 'Here' });
+  await here.rate('sleep', '2026-12-26', 3);
+  await ratings.measures();
+  await ratings.hide('stress');
+  await ratings.hide('energy');
+  const there = [await ratings.add({ ...pottery, name: 'A' }), await ratings.add({ ...pottery, name: 'B' }), await ratings.add({ ...pottery, name: 'C' })];
+  await ratings.rate(there[0]!.id, '2026-12-27', 9);
+  await here.hide('balance');
+  await importData(other, await exportData(db, clock));
+  const shown = await here.measures();
+  expect(shown.map(({ name }) => name).sort()).toEqual(['A', 'Energy', 'Here', 'People', 'Sleep', 'Stress']);
+  expect(shown.map(({ slot }) => slot).sort()).toEqual([1, 2, 3, 4, 5, 6]);
+  // The others are kept, and can be brought back when there is room.
+  expect((await here.measures({ hidden: true })).map(({ name }) => name)).toEqual(expect.arrayContaining(['B', 'C']));
+  expect(await here.between()).toHaveLength(2);
 });
 
 test('the sample fills an empty app once, and never one in use', async () => {

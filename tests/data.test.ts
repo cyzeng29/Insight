@@ -3,6 +3,7 @@ import { deleteEverything, exportData, importData } from '../app/src/core/backup
 import { localDate } from '../app/src/core/dates.ts';
 import { Journal } from '../app/src/core/journal.ts';
 import { moveOldData } from '../app/src/core/oldData.ts';
+import { Ratings } from '../app/src/core/ratings.ts';
 import { PORTABLE_SETTINGS, Settings, type SettingKey, type SettingValues } from '../app/src/core/settings.ts';
 import type { Db } from '../app/src/platform/db.ts';
 import { migrate, VERSIONS } from '../app/src/platform/schema.ts';
@@ -37,6 +38,21 @@ test('entries from before dates were stored get the date they were written on', 
   expect(await new Journal(older, clock).get('a')).toMatchObject({
     text: 'old', date: '2026-06-18', createdAt: at.toISOString(), aiCheck: 'settled',
   });
+});
+
+test('a phone in use gets the ratings, and the app from before them still opens its journal', async () => {
+  const phone = memoryDb();
+  const before = VERSIONS.slice(0, 4);
+  await migrate(phone, before);
+  const entry = await new Journal(phone, clock).create({ text: 'keep me' });
+  await migrate(phone);
+  const ratings = new Ratings(phone, clock);
+  await ratings.measures();
+  await ratings.rate('sleep', '2026-12-27', 7);
+  await migrate(phone, before);
+  expect(await new Journal(phone, clock).list()).toEqual([entry]);
+  await migrate(phone);
+  expect(await ratings.between()).toHaveLength(1);
 });
 
 describe('moving data from the first version of the app', () => {

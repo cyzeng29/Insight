@@ -1,8 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { useApp, useDate, useLoad, useNav } from '../app.ts';
-import { formatDate, toDate } from '../core/dates.ts';
+import { daysBetween, formatDate, toDate } from '../core/dates.ts';
 import type { Entry } from '../core/journal.ts';
-import { themes as findThemes } from '../core/patterns.ts';
+import { readAhead, themes as findThemes } from '../core/patterns.ts';
 import type { Measure } from '../core/ratings.ts';
 import { alongScale, alongTime, aroundThemes, countWords, FEWEST_DAYS, type Arrangement, type Gathering, type Size, type Speck } from '../core/sky.ts';
 import { CloseIcon } from '../ui/icons.tsx';
@@ -12,7 +12,6 @@ import { isLight, mix, SkyEngine, themeColors, type Color } from '../ui/skyEngin
 /** More words than this do not fit around each other on a phone. */
 const MOST_THEMES = 8;
 const DAY = 86_400_000;
-const daysBetween = (from: string, to: string) => Math.round((toDate(to).getTime() - toDate(from).getTime()) / DAY);
 const shortDate = (date: string) => formatDate(date, { month: 'short', day: 'numeric' });
 const count = (n: number, one: string, many: string) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 
@@ -35,6 +34,7 @@ export function SkyPage() {
   const [sky] = useLoad(async (): Promise<Sky> => {
     const entries = (await journal.list()).filter(({ aiCheck }) => aiCheck !== 'flagged').reverse();
     entries.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    await readAhead(entries);
     const place = new Map(entries.map(({ id }, i) => [id, i]));
     const byMeasure = new Map<string, Map<string, number>>();
     for (const { measureId, date, value } of await ratings.between()) {
@@ -74,9 +74,14 @@ function Picture({ sky, today }: { sky: Sky; today: string }) {
   const [by, setBy] = useState('time');
   const [day, setDay] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
-  const [chosen, setChosen] = useState<number | null>(null);
+  /** By id: an entry that was opened from here can be deleted there, and then the positions shift. */
+  const [chosenId, setChosenId] = useState<string | null>(null);
+  const place = chosenId === null ? -1 : entries.findIndex(({ id }) => id === chosenId);
+  const chosen = place < 0 ? null : place;
   /** The theme that stands out. */
-  const [word, setWord] = useState<number | null>(null);
+  const [wordLabel, setWordLabel] = useState<string | null>(null);
+  const found = wordLabel === null ? -1 : themes.findIndex(({ label }) => label === wordLabel);
+  const word = found < 0 ? null : found;
   const [asList, setAsList] = useState(false);
   const [size, setSize] = useState<Size>();
   const measure = measures.find(({ id }) => id === by);
@@ -91,6 +96,9 @@ function Picture({ sky, today }: { sky: Sky; today: string }) {
   const sheet = useRef<HTMLSpanElement>(null);
   const slip = useRef<HTMLElement>(null);
   const engine = useRef<SkyEngine>(null);
+  /** The engine outlives a change of the journal. */
+  const latest = useRef(sky);
+  latest.current = sky;
   const drawn = useRef<{ by: string; specks: Speck[] }>(null);
 
   const arrangement = useMemo((): Arrangement | null => {
@@ -114,12 +122,13 @@ function Picture({ sky, today }: { sky: Sky; today: string }) {
       labels: labels.current!,
       sheet: sheet.current!,
       onChoose: (entry) => {
-        setChosen(entry);
-        if (entry === null) setWord(null);
+        setChosenId(entry === null ? null : latest.current.entries[entry]!.id);
+        if (entry === null) setWordLabel(null);
       },
       onTheme: (theme) => {
-        setChosen(null);
-        setWord((now) => (now === theme ? null : theme));
+        setChosenId(null);
+        const { label } = latest.current.themes[theme]!;
+        setWordLabel((now) => (now === label ? null : label));
       },
       onDay: (next) => (next === null ? (setPlaying(false), setDay(null)) : setDay(next)),
     });
@@ -158,7 +167,7 @@ function Picture({ sky, today }: { sky: Sky; today: string }) {
   function moveTo(next: number) {
     engine.current?.pause();
     setPlaying(false);
-    setChosen(null);
+    setChosenId(null);
     setDay(next >= last ? null : next);
     engine.current?.setDay(next >= last ? Infinity : next);
   }
@@ -168,13 +177,13 @@ function Picture({ sky, today }: { sky: Sky; today: string }) {
       return setPlaying(false);
     }
     const from = day === null ? -1 : day;
-    setChosen(null);
+    setChosenId(null);
     setPlaying(true);
     setDay(Math.max(0, from));
     engine.current?.play(from, last, Math.min(16, Math.max(3, entries.length * 0.24)) * ((last - from) / (last + 1)));
   }
   function arrange(next: string) {
-    setChosen(null);
+    setChosenId(null);
     setBy(next);
   }
 
@@ -186,7 +195,7 @@ function Picture({ sky, today }: { sky: Sky; today: string }) {
       <canvas ref={lines} className="sky-layer" aria-hidden="true" hidden={asList} />
       <canvas ref={grains} className="sky-layer" aria-hidden="true" hidden={asList} />
       <PageBar label="Sky">
-        <button className="button quiet" onClick={() => (setChosen(null), setAsList(!asList))}>
+        <button className="button quiet" onClick={() => (setChosenId(null), setAsList(!asList))}>
           {asList ? 'Picture' : 'List'}
         </button>
       </PageBar>
@@ -215,7 +224,7 @@ function Picture({ sky, today }: { sky: Sky; today: string }) {
           </div>
           <Scrubber specks={specks} first={first} last={last} day={day ?? last} count={until} playing={playing} sheet={sheet} onDay={moveTo} onPlay={play} />
           {chosen !== null && entries[chosen] && (
-            <Slip key={chosen} entry={entries[chosen]} sky={sky} slip={slip} onOpen={() => open(chosen)} onClose={() => setChosen(null)} />
+            <Slip key={chosen} entry={entries[chosen]} sky={sky} slip={slip} onOpen={() => open(chosen)} onClose={() => setChosenId(null)} />
           )}
         </>
       )}

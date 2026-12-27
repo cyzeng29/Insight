@@ -23,6 +23,8 @@ It becomes a second app, **Insight Lab**, next to the normal one. You need the s
 
 Run `npm run ios:lab` again after every change. It keeps your team and identifier.
 
+Do not use `npm run ios` on this branch. It would put the lab over your normal app and its journal ([why](decisions/0005-lab.md#going-back-to-the-normal-app)).
+
 It starts **empty**, for your own writing, and without AI. For the made-up weeks: **Settings > Lab > Start again with made-up data**. That replaces everything in the lab app.
 
 | | Normal app | Lab |

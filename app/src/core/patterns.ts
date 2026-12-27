@@ -16,14 +16,14 @@ export interface Theme {
   entryIds: string[];
 }
 
-/** How a measure differs between days with a theme and the other rated days. */
+/** How a measure differs between days with a theme and the other rated days with an entry. */
 export interface Link {
   theme: Theme;
   measure: Measure;
   /** The average on days with the theme, and on the others. */
   withTheme: number;
   without: number;
-  /** How many rated days each average rests on. */
+  /** How many rated days each average rests on. Days without an entry are on neither side. */
   days: number;
   otherDays: number;
 }
@@ -212,7 +212,7 @@ export interface NextDayLink extends Link {
 }
 
 /**
- * How the day after a day with the theme differs from the other rated days.
+ * How the day after a day with the theme differs from the day after any other day with an entry.
  * Days that have the theme themselves are left out on both sides, or this would only repeat `links`.
  */
 export function nextDayLinks(entries: Entry[], measures: Measure[], ratings: Rating[]): NextDayLink[] {
@@ -239,6 +239,7 @@ function compareDays(entries: Entry[], measures: Measure[], ratings: Rating[], l
   if (visible.length === 0) return [];
   const all = shown(entries);
   const byId = new Map(all.map((entry) => [entry.id, entry]));
+  const wrote = new Set(all.map((entry) => dayNumber(entry.date)));
 
   const findings: Finding[] = [];
   let compared = 0;
@@ -258,6 +259,9 @@ function compareDays(entries: Entry[], measures: Measure[], ratings: Rating[], l
       const on: boolean[] = [];
       for (const [day, value] of [...byMeasure.get(measure.id)!].sort(([a], [b]) => a - b)) {
         const other = day - later;
+        // A day without an entry says nothing about a theme. Who writes mostly on hard days would find
+        // that every theme goes with stress, when it is only the writing that does.
+        if (!wrote.has(other)) continue;
         if ((later && about.has(day)) || (denied.has(other) && !about.has(other))) continue;
         days.push(day);
         values.push(value);

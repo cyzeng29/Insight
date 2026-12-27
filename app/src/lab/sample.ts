@@ -56,12 +56,12 @@ const ENTRIES: [number, number, string, Kind][] = [
 
 /** Sleep, stress, energy, balance and people, before a little noise. */
 const DAYS: Record<Kind | 'plain', number[]> = {
-  run: [8, 3, 8, 7, 6],
-  crunch: [4, 8, 4, 2, 4],
-  people: [7, 3, 7, 8, 9],
-  quiet: [8, 2, 7, 8, 5],
+  run: [8, 3, 9, 6, 5],
+  crunch: [4, 9, 4, 1, 4],
+  people: [7, 3, 6, 7, 9],
+  quiet: [7, 2, 5, 8, 4],
   tired: [2, 7, 2, 4, 3],
-  mixed: [6, 5, 6, 5, 5],
+  mixed: [6, 5, 5, 5, 5],
   plain: [6, 5, 5, 5, 5],
 };
 
