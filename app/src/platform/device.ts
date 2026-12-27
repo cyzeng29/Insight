@@ -26,6 +26,7 @@ export async function openDb(): Promise<Db> {
     return db;
   }
   if (import.meta.env.MODE === 'production') throw new Error('The production build only runs on an iPhone');
+  if (import.meta.env.MODE === 'lab') return (await import('../lab/labDb.ts')).openLabDb();
   const { openWebDb } = await import('./webDb.ts');
   return openWebDb();
 }
@@ -53,7 +54,7 @@ export async function setWidget(json: string | null): Promise<void> {
  */
 export function onLink(handler: (url: string) => void): () => void {
   if (native) {
-    const listener = App.addListener('appUrlOpen', ({ url }) => handler(url));
+    const listener = App.addListener('appUrlOpen', ({ url }) => handler(import.meta.env.MODE === 'lab' ? url.replace(/^insightlab:/, 'insightplus:') : url));
     return () => void listener.then((one) => one.remove());
   }
   const take = () => {
@@ -65,6 +66,9 @@ export function onLink(handler: (url: string) => void): () => void {
   window.addEventListener('dev-link', take);
   return () => window.removeEventListener('dev-link', take);
 }
+
+/** False in the lab's page on the web: it sits inside another page, which refuses downloads. */
+export const canShare = import.meta.env.MODE !== 'lab' || native || window.parent === window;
 
 /** Hands a text file to the iPhone's share sheet, or downloads it in a browser. */
 export async function shareFile(name: string, text: string): Promise<void> {

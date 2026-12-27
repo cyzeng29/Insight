@@ -32,17 +32,19 @@ export interface App {
 }
 
 export async function startApp(): Promise<App> {
+  // Lab: the copy for trying things out. See docs/lab.md.
+  const lab = import.meta.env.MODE === 'lab' ? await import('./lab/start.ts') : null;
+  if (lab) lab.prepare();
   const db = await openDb();
   await migrate(db);
-  // Lab: the copy for trying things out starts with made-up entries and ratings.
-  if (import.meta.env.MODE === 'lab') await (await import('./lab/sample.ts')).fillSample(db, new Date());
+  if (lab) await lab.begin(db, new Date());
   await moveOldData(db, localStorage);
   const clock = () => new Date();
   const settings = new Settings(db);
   const allowed = async () => (await settings.get('aiConsent')) ?? false;
   const api =
     import.meta.env.MODE === 'lab'
-      ? (await import('./lab/pretendApi.ts')).pretendApi()
+      ? (await import('./lab/labApi.ts')).labApi(db)
       : createApi({ baseUrl: import.meta.env.VITE_SERVER_URL, tokens, allowed });
   const journal = new Journal(db, clock);
   const widget = new Widget(db, settings, clock, setWidget);

@@ -1,0 +1,56 @@
+/* The phone on a wide screen. The other styles use --vw, --dvh and --safe-* in lab builds: see vite.config.ts. */
+
+[data-frame] {
+  --phone: min(852px, 100vh - 1.5rem);
+  --vw: 3.93px;
+  --vh: calc(var(--phone) / 100);
+  --dvh: var(--vh);
+  --svh: var(--vh);
+  --lvh: var(--vh);
+  --safe-top: 1rem;
+  --safe-bottom: 1rem;
+  height: 100%;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--card) 45%, var(--bg));
+}
+/* The transform keeps the dock and the messages inside the phone. */
+[data-frame] body {
+  position: absolute;
+  inset: 0;
+  width: 393px;
+  height: var(--phone);
+  margin: auto;
+  overflow: hidden;
+  border-radius: 2rem;
+  background: var(--bg);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 1.5rem 4rem rgb(0 0 0 / 0.25);
+  transform: translateZ(0);
+}
+[data-frame] #root {
+  height: 100%;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-padding-bottom: 8rem;
+  scrollbar-width: none;
+}
+[data-frame]::after {
+  content: attr(data-note);
+  position: fixed;
+  left: 1.5rem;
+  bottom: 1.25rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+/* Too narrow for the line to stand beside the phone. */
+@media (max-width: 899px) {
+  [data-frame] {
+    --phone: min(852px, 100vh - 5rem);
+  }
+  [data-frame]::after {
+    right: 1.5rem;
+    bottom: 0.625rem;
+    text-align: center;
+  }
+}

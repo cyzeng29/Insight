@@ -12,6 +12,7 @@
     "lab": "vite --mode lab --port 5180",
     "build:lab": "vite build --mode lab --outDir ../dist-lab",
     "ios": "npm run build && cap sync ios && cap open ios",
+    "ios:lab": "node scripts/ios-lab.ts",
     "server:dev": "wrangler dev --config server/wrangler.jsonc",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
