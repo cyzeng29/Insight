@@ -10,6 +10,7 @@ import { Wheel } from '../ui/Wheel.tsx';
 import { CheckInCard } from './CheckInCard.tsx';
 import { LifeNudge } from './LifeNudge.tsx';
 import { QuestionCard } from './QuestionCard.tsx';
+import { StoryCard } from './StoryCard.tsx';
 
 export function TodayScreen() {
   const { agenda, settings } = useApp();
@@ -60,6 +61,7 @@ export function TodayScreen() {
       )}
       <QuestionCard />
       <CheckInCard />
+      <StoryCard />
       <LifeNudge onChange={reload} />
       <div className="under">
         <button className="soft-link" onClick={() => setView(list ? 'dial' : 'list')}>

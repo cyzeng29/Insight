@@ -12,10 +12,12 @@ import { LicencesPage } from './LicencesPage.tsx';
 import { LifeItemPage } from './LifeItemPage.tsx';
 import { LifeScreen } from './LifeScreen.tsx';
 import { MeasurePage, MeasuresPage } from './MeasuresPage.tsx';
+import { MoonsPage } from './MoonsPage.tsx';
 import { PatternsPage } from './PatternsPage.tsx';
 import { PlanPage } from './PlanPage.tsx';
 import { SettingsPage } from './SettingsPage.tsx';
 import { SkyPage } from './SkyPage.tsx';
+import { StoryPage } from './StoryPage.tsx';
 import { SupportPage } from './SupportCard.tsx';
 import { TodayScreen } from './TodayScreen.tsx';
 import { WeekScreen } from './WeekScreen.tsx';
@@ -231,6 +233,10 @@ function PageView({ page }: { page: Page }) {
       return <PatternsPage />;
     case 'sky':
       return <SkyPage />;
+    case 'moons':
+      return <MoonsPage />;
+    case 'story':
+      return <StoryPage monday={page.monday} />;
   }
 }
 

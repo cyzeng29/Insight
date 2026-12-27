@@ -10,6 +10,8 @@ import './ui/lab/wheel.css';
 import './ui/lab/check-in.css';
 import './ui/lab/patterns.css';
 import './ui/lab/sky.css';
+import './ui/lab/moons.css';
+import './ui/lab/story.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { startApp } from './app.ts';

@@ -48,6 +48,11 @@ export function JournalScreen() {
           </h2>
           {!!data?.entries.length && (
             <span className="earlier-links">
+              {!data.support && (
+                <button className="soft-link" onClick={() => nav.open({ name: 'moons' })}>
+                  Moons
+                </button>
+              )}
               <button className="soft-link" onClick={() => nav.open({ name: 'patterns' })}>
                 Patterns
               </button>

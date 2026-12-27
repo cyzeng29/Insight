@@ -84,7 +84,11 @@ export type Page =
   /** Ratings over time, and what they go with in the journal. */
   | { name: 'patterns' }
   /** The journal as particles that grow, drift and gather. */
-  | { name: 'sky' };
+  | { name: 'sky' }
+  /** The nights of a month, lit by how much was written. */
+  | { name: 'moons' }
+  /** A week told back in a minute. */
+  | { name: 'story'; monday: string };
 
 export interface Nav {
   /** Shows a tab. Week can open on a chosen date, and point out events that were just planned. */

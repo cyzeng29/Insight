@@ -29,6 +29,13 @@ The app already has one strong picture: time is a wheel, and writing is paper. T
 | Landscape | In Patterns | The same ratings as a 3D landscape that can be turned, with entries standing on it |
 | Sky | From the Journal | Every entry is a cluster of particles. They gather by time, by theme or by a rating, and grow as the journal does |
 
+## Round 2
+
+| Experiment | Where | What it does |
+| --- | --- | --- |
+| A month of moons | From the Journal | Each night is a moon, lit by how much was written. A rating can be a ring around it. Swipe for other months |
+| The story of your week | Today on Sunday and Monday, and Week for past weeks | Up to five moving pictures in under a minute: the wheel, the flower, a word, a sentence, and an open question. Only what is true is shown, and a hard week is told more quietly |
+
 ## Shared pieces
 
 | Piece | File |

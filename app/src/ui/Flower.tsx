@@ -19,7 +19,7 @@ export function place(angle: number, radius: number): [x: number, y: number] {
 export const color = (measure: Pick<Measure, 'slot'>): string => `var(--m${measure.slot})`;
 
 /** One unit long, pointing up. It is stretched to its size, so that it can open and close smoothly. */
-const PETAL = 'M 0 0 C -0.34 -0.18 -1.12 -0.52 -0.94 -0.78 C -0.8 -0.96 -0.3 -1 0 -1 C 0.3 -1 0.8 -0.96 0.94 -0.78 C 1.12 -0.52 0.34 -0.18 0 0 Z';
+export const PETAL = 'M 0 0 C -0.34 -0.18 -1.12 -0.52 -0.94 -0.78 C -0.8 -0.96 -0.3 -1 0 -1 C 0.3 -1 0.8 -0.96 0.94 -0.78 C 1.12 -0.52 0.34 -0.18 0 0 Z';
 const VEINS = 'M 0 -0.06 L 0 -0.86 M 0 -0.3 Q -0.3 -0.45 -0.48 -0.68 M 0 -0.3 Q 0.3 -0.45 0.48 -0.68';
 
 interface PetalProps {
