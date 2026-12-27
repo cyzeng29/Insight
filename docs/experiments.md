@@ -1,0 +1,41 @@
+# Insight+ Lab: experiments
+
+**Status:** a separate copy for trying things out, asked for by Colin on December 27, 2026. Nothing here is an approved requirement of the app in [the PRD](PRD.md). Colin decides what moves over.
+
+**What Colin asked for:** a wheel that can be dragged, spun and zoomed into a time of day; a few categories rated out of ten, with graphs over time; a way to relate those categories to the journal and show how it grows, such as dispersing particles or 3D graphs; and creative freedom to add more.
+
+## The idea
+
+The app already has one strong picture: time is a wheel, and writing is paper. The experiments keep to that, and add a third: **what you wrote and how you were, seen together.** Everything is made from the user's own words and numbers. Nothing is scored, compared with others, or turned into a target.
+
+## Rules for every experiment
+
+1. **It looks like Insight+.** Lora for what is said, DM Sans for labels, warm paper on near-black, thin lines, quiet motion. The Figma "Prototype v2" (all three rows) is the reference. No dashboard look, no gradients for decoration, no emoji.
+2. **Touch first.** 393 px wide phone. Targets of at least 44 px. Anything dragged can also be done with buttons or keys. Vertical scrolling must still work when a finger starts on a picture.
+3. **It moves for a reason,** at 60 frames a second on a phone, and stops when nothing changes or when the page is hidden. With `prefers-reduced-motion`, show the end state.
+4. **Everybody can use it.** VoiceOver labels say what the picture says. Charts have a list or table view. Color is never the only sign. All six themes work.
+5. **On the phone only.** Ratings and patterns are never sent to the server or the AI. No new network calls, no new dependencies.
+6. **Honest words.** A pattern "tends to go with", it never "causes". Say how many days it rests on. Show nothing when there is too little. High stress is not "good": use `better`.
+7. **Care comes first.** Entries with `aiCheck === 'flagged'` never appear in a picture, a pattern or a recap. When the support card is showing today, do not add cheerful extras. No praise or blame for a rating, no streak pressure.
+8. **The old app still works.** All existing tests keep passing. Export, import and "Delete everything" cover new data.
+
+## Round 1
+
+| Experiment | Where | What it does |
+| --- | --- | --- |
+| The wheel turns | Today | Drag to spin the day with momentum, pinch or tap to zoom from 24 hours to about 3, carry on past midnight into other days |
+| How was today? | Today, own page | Rate up to six things from 0 to 10 by touch, once a day |
+| Patterns | From the check-in | Lines over time, then what the words in the journal tend to go with |
+| Landscape | In Patterns | The same ratings as a 3D landscape that can be turned, with entries standing on it |
+| Sky | From the Journal | Every entry is a cluster of particles. They gather by time, by theme or by a rating, and grow as the journal does |
+
+## Shared pieces
+
+| Piece | File |
+| --- | --- |
+| Ratings and measures | `app/src/core/ratings.ts` |
+| Themes in the words, and what goes with what | `app/src/core/patterns.ts` |
+| Colors of measures, `--m1` to `--m6` | `app/src/ui/themes.css` |
+| Ten made-up weeks | `app/src/lab/sample.ts` |
+
+Run it with `npm run lab`, at http://localhost:5180. It starts filled with the made-up weeks and never calls a server.

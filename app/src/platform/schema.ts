@@ -85,6 +85,27 @@ export const VERSIONS: string[][] = [
     `ALTER TABLE entries ADD COLUMN ai_check TEXT NOT NULL DEFAULT 'settled'
       CHECK (ai_check IN ('waiting', 'settled', 'flagged'))`,
   ],
+  [
+    // Lab: things rated from 0 to 10, once a day each.
+    `CREATE TABLE measures (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      low TEXT NOT NULL,
+      high TEXT NOT NULL,
+      better TEXT NOT NULL CHECK (better IN ('high', 'low')),
+      slot INTEGER NOT NULL CHECK (slot BETWEEN 1 AND 6),
+      hidden INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE TABLE ratings (
+      measure_id TEXT NOT NULL REFERENCES measures (id) ON DELETE CASCADE,
+      date TEXT NOT NULL,
+      value INTEGER NOT NULL CHECK (value BETWEEN 0 AND 10),
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (measure_id, date)
+    )`,
+    `CREATE INDEX ratings_by_date ON ratings (date)`,
+  ],
 ];
 
 export async function migrate(db: Db, versions: string[][] = VERSIONS): Promise<void> {

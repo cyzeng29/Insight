@@ -4,14 +4,17 @@ import { localDate } from '../core/dates.ts';
 import { linkedQuestion } from '../core/widget.ts';
 import { onLink } from '../platform/device.ts';
 import { JournalIcon, LifeIcon, MicIcon, TodayIcon, WeekIcon } from '../ui/icons.tsx';
+import { CheckInPage } from './CheckInPage.tsx';
 import { EntryPage } from './EntryPage.tsx';
 import { EventPage, NewEventPage } from './EventPage.tsx';
 import { EntriesPage, JournalScreen } from './JournalScreen.tsx';
 import { LicencesPage } from './LicencesPage.tsx';
 import { LifeItemPage } from './LifeItemPage.tsx';
 import { LifeScreen } from './LifeScreen.tsx';
+import { PatternsPage } from './PatternsPage.tsx';
 import { PlanPage } from './PlanPage.tsx';
 import { SettingsPage } from './SettingsPage.tsx';
+import { SkyPage } from './SkyPage.tsx';
 import { SupportPage } from './SupportCard.tsx';
 import { TodayScreen } from './TodayScreen.tsx';
 import { WeekScreen } from './WeekScreen.tsx';
@@ -217,6 +220,12 @@ function PageView({ page }: { page: Page }) {
       return <LicencesPage />;
     case 'support':
       return <SupportPage />;
+    case 'check-in':
+      return <CheckInPage date={page.date} />;
+    case 'patterns':
+      return <PatternsPage />;
+    case 'sky':
+      return <SkyPage />;
   }
 }
 

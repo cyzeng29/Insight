@@ -86,6 +86,17 @@ const TABLES = {
     amount: z.number().int(),
     event_id: text.nullable(),
   }),
+  measures: z.strictObject({
+    id: text,
+    name: text,
+    low: z.string(),
+    high: z.string(),
+    better: z.enum(['high', 'low']),
+    slot: z.number().int().min(1).max(6),
+    hidden: z.union([z.literal(0), z.literal(1)]),
+    created_at: when,
+  }),
+  ratings: z.strictObject({ measure_id: text, date: z.iso.date(), value: z.number().int().min(0).max(10), updated_at: when }),
   settings: z
     .strictObject({ key: z.enum(PORTABLE_SETTINGS as [SettingKey, ...SettingKey[]]), value: jsonOf(z.unknown()) })
     .refine(({ key, value }) => SETTINGS[key] && jsonOf(SETTINGS[key]).safeParse(value).success),
@@ -105,6 +116,8 @@ const Backup = z.object({
     events: z.array(TABLES.events).default([]),
     event_skips: z.array(TABLES.event_skips).default([]),
     life_progress: z.array(TABLES.life_progress).default([]),
+    measures: z.array(TABLES.measures).default([]),
+    ratings: z.array(TABLES.ratings).default([]),
     settings: z.array(TABLES.settings),
   }),
 });

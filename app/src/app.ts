@@ -6,6 +6,7 @@ import { Journal } from './core/journal.ts';
 import { Life, type LifeItem } from './core/life.ts';
 import { moveOldData } from './core/oldData.ts';
 import { Questions } from './core/questions.ts';
+import { Ratings } from './core/ratings.ts';
 import { Settings, type SettingValues, type Theme } from './core/settings.ts';
 import { Widget } from './core/widget.ts';
 import { createApi, type InsightApi } from './platform/api.ts';
@@ -25,6 +26,7 @@ export interface App {
   events: Events;
   agenda: Agenda;
   life: Life;
+  ratings: Ratings;
   calendar: CalendarReader;
   widget: Widget;
 }
@@ -32,22 +34,28 @@ export interface App {
 export async function startApp(): Promise<App> {
   const db = await openDb();
   await migrate(db);
+  // Lab: the copy for trying things out starts with made-up entries and ratings.
+  if (import.meta.env.MODE === 'lab') await (await import('./lab/sample.ts')).fillSample(db, new Date());
   await moveOldData(db, localStorage);
   const clock = () => new Date();
   const settings = new Settings(db);
   const allowed = async () => (await settings.get('aiConsent')) ?? false;
-  const api = createApi({ baseUrl: import.meta.env.VITE_SERVER_URL, tokens, allowed });
+  const api =
+    import.meta.env.MODE === 'lab'
+      ? (await import('./lab/pretendApi.ts')).pretendApi()
+      : createApi({ baseUrl: import.meta.env.VITE_SERVER_URL, tokens, allowed });
   const journal = new Journal(db, clock);
   const widget = new Widget(db, settings, clock, setWidget);
   const questions = new Questions(db, api, journal, settings, clock, undefined, () => void widget.update());
   const events = new Events(db);
   const life = new Life(db, events, clock);
+  const ratings = new Ratings(db, clock);
   const agenda = new Agenda(events, phoneCalendar, settings);
   // Without AI the server needs no record. One may also be left from a "Delete everything" that had no connection.
   void ((await allowed()) ? api.finishForgetting() : api.forget()).catch(() => {});
   void widget.update();
   await showSavedTheme(settings);
-  return { db, api, clock, journal, questions, settings, events, agenda, life, calendar: phoneCalendar, widget };
+  return { db, api, clock, journal, questions, settings, events, agenda, life, ratings, calendar: phoneCalendar, widget };
 }
 
 export const showTheme = (theme: Theme) => document.documentElement.setAttribute('data-theme', theme);
@@ -65,7 +73,13 @@ export type Page =
   | { name: 'entry'; entryId: string }
   | { name: 'settings' }
   | { name: 'licences' }
-  | { name: 'support' };
+  | { name: 'support' }
+  /** Rates how a day was. */
+  | { name: 'check-in'; date?: string }
+  /** Ratings over time, and what they go with in the journal. */
+  | { name: 'patterns' }
+  /** The journal as particles that grow, drift and gather. */
+  | { name: 'sky' };
 
 export interface Nav {
   /** Shows a tab. Week can open on a chosen date, and point out events that were just planned. */

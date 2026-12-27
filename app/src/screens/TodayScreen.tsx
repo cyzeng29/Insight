@@ -7,6 +7,7 @@ import { DayList } from '../ui/DayList.tsx';
 import { useLanding } from '../ui/focus.ts';
 import { SettingsIcon } from '../ui/icons.tsx';
 import { Headline } from '../ui/Notebook.tsx';
+import { CheckInCard } from './CheckInCard.tsx';
 import { LifeNudge } from './LifeNudge.tsx';
 import { QuestionCard } from './QuestionCard.tsx';
 
@@ -58,6 +59,7 @@ export function TodayScreen() {
         </section>
       )}
       <QuestionCard />
+      <CheckInCard />
       <LifeNudge onChange={reload} />
       <div className="under">
         <button className="soft-link" onClick={() => setView(list ? 'dial' : 'list')}>

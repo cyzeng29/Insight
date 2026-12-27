@@ -9,6 +9,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "lab": "vite --mode lab --port 5180",
+    "build:lab": "vite build --mode lab --outDir ../dist-lab",
     "ios": "npm run build && cap sync ios && cap open ios",
     "server:dev": "wrangler dev --config server/wrangler.jsonc",
     "typecheck": "tsc --noEmit",
