@@ -472,10 +472,11 @@ test('entries from the first version arrive on launch', async ({ page }) => {
   expect(await page.evaluate(() => localStorage.getItem('groq_key'))).toBeNull();
 });
 
-test('works from its own files, with no other site', async ({ page }) => {
+test('works from its own files, with no other site', async ({ page, baseURL }) => {
+  const own = [baseURL!, SERVER, 'data:', 'blob:'];
   const outside: string[] = [];
   page.on('request', (request) => {
-    if (!/^(http:\/\/localhost:(4173|8787)|data:|blob:)/.test(request.url())) outside.push(request.url());
+    if (!own.some((start) => request.url().startsWith(start))) outside.push(request.url());
   });
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));
