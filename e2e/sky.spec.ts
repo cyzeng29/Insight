@@ -7,7 +7,7 @@ const EXTRA = `
   INSERT INTO entries (id, text, date, created_at, updated_at, question_id, tags, ai_check) VALUES
     ('long', 'Ran along the river before class. Cold hands and a clear head all day.', '2026-12-20', '2026-12-20T15:00:00.000Z', '2026-12-20T15:00:00.000Z', NULL, '[]', 'settled'),
     ('hard', 'Words that were flagged', '2026-12-22', '2026-12-22T15:00:00.000Z', '2026-12-22T15:00:00.000Z', NULL, '[]', 'flagged');
-  INSERT INTO measures (id, name, low, high, better, slot, hidden, created_at) VALUES ('sleep', 'Sleep', 'Wide awake', 'Slept deeply', 'high', 1, 0, '2026-12-01T12:00:00.000Z');
+  INSERT OR IGNORE INTO measures (id, name, low, high, better, slot, hidden, created_at) VALUES ('sleep', 'Sleep', 'Wide awake', 'Slept deeply', 'high', 1, 0, '2026-12-01T12:00:00.000Z');
   INSERT INTO ratings (measure_id, date, value, updated_at) VALUES ('sleep', '2026-12-20', 8, '2026-12-20T15:00:00.000Z');`;
 
 /** Changes the saved database behind the app's back, and starts the app again. */
