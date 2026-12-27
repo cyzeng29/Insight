@@ -29,6 +29,7 @@ export interface AiResult<T> {
 
 export async function askGroq<T>(request: AiRequest<T>, apiKey: string, fetcher: typeof fetch): Promise<AiResult<T>> {
   let response: Response;
+  let text: string;
   try {
     response = await fetcher('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
@@ -49,6 +50,7 @@ export async function askGroq<T>(request: AiRequest<T>, apiKey: string, fetcher:
         },
       }),
     });
+    text = await response.text();
   } catch {
     throw new Failure('ai_unavailable');
   }
@@ -62,7 +64,7 @@ export async function askGroq<T>(request: AiRequest<T>, apiKey: string, fetcher:
   if (!response.ok) throw new Failure('ai_unavailable');
 
   try {
-    const data = GroqReply.parse(await response.json());
+    const data = GroqReply.parse(JSON.parse(text));
     return {
       value: request.reply.parse(JSON.parse(data.choices[0]!.message.content)),
       tokens: (data.usage?.prompt_tokens ?? 0) + (data.usage?.completion_tokens ?? 0),
