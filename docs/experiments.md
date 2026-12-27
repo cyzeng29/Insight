@@ -38,4 +38,4 @@ The app already has one strong picture: time is a wheel, and writing is paper. T
 | Colors of measures, `--m1` to `--m6` | `app/src/ui/themes.css` |
 | Ten made-up weeks | `app/src/lab/sample.ts` |
 
-Run it with `npm run lab`, at http://localhost:5180. It starts filled with the made-up weeks and never calls a server.
+Run it with `npm run lab`, at http://localhost:5180. It starts filled with the made-up weeks and never calls a server. To open it from a link or put it on an iPhone, see [lab.md](lab.md).

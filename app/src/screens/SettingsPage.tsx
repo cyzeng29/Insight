@@ -1,12 +1,15 @@
-import { useState, type ChangeEvent } from 'react';
+import { lazy, Suspense, useState, type ChangeEvent } from 'react';
 import { showSavedTheme, showTheme, useAction, useApp, useLoad, useNav, useOnReturn, useSetting } from '../app.ts';
 import { deleteEverything, exportData, importData } from '../core/backup.ts';
 import { localDate } from '../core/dates.ts';
 import { deleteOldData } from '../core/oldData.ts';
 import { DEFAULT_LIFE_GOAL, THEMES, type Theme } from '../core/settings.ts';
-import { shareFile } from '../platform/device.ts';
+import { canShare, shareFile } from '../platform/device.ts';
 import { Confirm, useConfirm } from '../ui/Confirm.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
+
+/** Loaded this way so that other builds hold nothing of the lab. */
+const LabSettings = import.meta.env.MODE === 'lab' ? lazy(() => import('../lab/LabSettings.tsx')) : null;
 
 const THEME_NAMES: Record<Theme, string> = {
   dark: 'Dark',
@@ -33,6 +36,11 @@ export function SettingsPage() {
       <button className="soft-link" onClick={() => nav.open({ name: 'licences' })}>
         Licenses
       </button>
+      {LabSettings && (
+        <Suspense>
+          <LabSettings />
+        </Suspense>
+      )}
     </main>
   );
 }
@@ -232,7 +240,8 @@ function DataSettings() {
     <section className="group">
       <h2>Your data</h2>
       <p className="muted small">An export is a readable file with everything you wrote. Keep it somewhere private.</p>
-      <button className="button quiet" onClick={() => run(share, 'The export could not be made. Please try again.')}>
+      {!canShare && <p className="muted small">This page cannot save files. Exporting works in the app on an iPhone.</p>}
+      <button className="button quiet" disabled={!canShare} onClick={() => run(share, 'The export could not be made. Please try again.')}>
         Export everything
       </button>
       <label className="button quiet" style={{ textAlign: 'center' }}>
