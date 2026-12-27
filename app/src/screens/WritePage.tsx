@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useAction, useApp, useLoad, useNav, type Nav } from '../app.ts';
 import { editDraftKey, type Entry } from '../core/journal.ts';
-import type { Questions } from '../core/questions.ts';
+import type { Questions, Source } from '../core/questions.ts';
 import { CloseIcon } from '../ui/icons.tsx';
 import { Notebook } from '../ui/Notebook.tsx';
+import { questionHeading, Sources } from './QuestionCard.tsx';
 
 /** Carries on in the background after a save. Shows the support card if the words call for it. */
 function checkIn(questions: Questions, nav: Nav, entry: Entry): void {
@@ -20,6 +21,7 @@ export function WritePage({ questionId, talk }: { questionId?: string; talk?: bo
   const [data] = useLoad(async () => ({
     draft: await journal.draft(draftKey),
     question: questionId ? await questions.get(questionId) : null,
+    sources: questionId ? await questions.sources(questionId) : [],
   }));
 
   async function save(text: string) {
@@ -32,8 +34,9 @@ export function WritePage({ questionId, talk }: { questionId?: string; talk?: bo
   return data ? (
     <Editor
       title="Tonight’s page"
-      heading={data.question ? 'A question for tonight' : 'A blank page'}
+      heading={data.question ? questionHeading(data.sources) : 'A blank page'}
       question={data.question?.text}
+      sources={data.sources}
       placeholder={talk ? 'Tap the microphone on your keyboard, and talk…' : undefined}
       draftKey={draftKey}
       draft={data.draft}
@@ -68,6 +71,7 @@ interface EditorProps {
   heading: string;
   placeholder?: string;
   question?: string;
+  sources?: Source[];
   draftKey: string;
   draft: string;
   /** The text of the entry that is being changed. */
@@ -75,7 +79,7 @@ interface EditorProps {
   onSave: (text: string) => Promise<void>;
 }
 
-function Editor({ title, heading, placeholder = 'Start writing…', question, draftKey, draft, saved = '', onSave }: EditorProps) {
+function Editor({ title, heading, placeholder = 'Start writing…', question, sources = [], draftKey, draft, saved = '', onSave }: EditorProps) {
   const { journal } = useApp();
   const nav = useNav();
   const { run, busy } = useAction();
@@ -100,6 +104,7 @@ function Editor({ title, heading, placeholder = 'Start writing…', question, dr
       </header>
       <h1>{title}</h1>
       <Notebook label={title} heading={heading} question={question}>
+        <Sources sources={sources} />
         <textarea aria-label="Your entry" autoFocus placeholder={placeholder} value={text} onChange={(event) => type(event.target.value)} />
       </Notebook>
     </main>

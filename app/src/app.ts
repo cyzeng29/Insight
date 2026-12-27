@@ -68,8 +68,8 @@ export type Page =
   | { name: 'support' };
 
 export interface Nav {
-  /** Shows a tab. Week can open on a chosen date. */
-  tab(tab: Tab, date?: string): void;
+  /** Shows a tab. Week can open on a chosen date, and point out events that were just planned. */
+  tab(tab: Tab, date?: string, newEvents?: string[]): void;
   open(page: Page): void;
   /** Shows a page in place of the current one. */
   swap(page: Page): void;

@@ -6,6 +6,8 @@ const COLORS: Record<Occurrence['kind'], string> = { work: 'var(--work)', life: 
 /** One unit is one pixel on a 393 px wide iPhone. */
 const RING = { outer: 131, middle: 118, inner: 105, width: 26 };
 const VIEW = { width: 353, height: 300 };
+/** A small gap, in minutes, between the free time and what is beside it. */
+const FREE_INSET = 10;
 const NIGHT = { start: 23 * 60, end: 31 * 60 };
 
 /** A point on the 24-hour face. Midnight is at the top. */
@@ -100,7 +102,7 @@ export function DayDial({ plan, now }: { plan: DayPlan; now: number }) {
       <svg viewBox={`${-VIEW.width / 2} ${-VIEW.height / 2} ${VIEW.width} ${VIEW.height}`}>
         <circle r={RING.middle} fill="none" stroke="var(--ring)" strokeWidth={RING.width} />
         <path d={arc(NIGHT.start, NIGHT.end, RING.middle)} stroke="var(--night)" strokeWidth={RING.width} fill="none" />
-        {free && <path d={piece(free.start, free.end)} className="dial-free" />}
+        {free && <path d={piece(free.start + FREE_INSET, free.end - FREE_INSET)} className="dial-free" />}
         <Blocks blocks={plan.blocks} width={RING.width} />
         {Array.from({ length: 24 }, (_, hour) => {
           const [x, y] = point(hour * 60, 95);

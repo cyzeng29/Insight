@@ -1,6 +1,7 @@
 import { useAction, useApp, useDate, useLoad, useNav, useOnReturn } from '../app.ts';
 import { needsSupport } from '../core/care.ts';
 import { formatDate } from '../core/dates.ts';
+import type { Source } from '../core/questions.ts';
 import { ApiError, type ApiErrorCode } from '../platform/api.ts';
 import { MicIcon } from '../ui/icons.tsx';
 import { Notebook } from '../ui/Notebook.tsx';
@@ -98,6 +99,26 @@ export function QuestionCard() {
   );
 }
 
+/** The label above a question on a page. */
+export const questionHeading = ({ length }: Source[]): string =>
+  length === 0 ? 'A question for tonight' : length === 1 ? 'A question from one entry' : `A question from ${length} entries`;
+
+/** The dates of the entries a question came from. */
+export function Sources({ sources }: { sources: Source[] }) {
+  const nav = useNav();
+  if (sources.length === 0) return null;
+  return (
+    <p className="sources">
+      from
+      {sources.map(({ entryId, date }) => (
+        <button key={entryId} onClick={() => nav.open({ name: 'entry', entryId })}>
+          {formatDate(date, { month: 'short', day: 'numeric' })}
+        </button>
+      ))}
+    </p>
+  );
+}
+
 /** The question in the journal: a page, ready to be written on. */
 export function QuestionPage() {
   const nav = useNav();
@@ -114,24 +135,14 @@ export function QuestionPage() {
 
   const ready = today.state === 'ready' ? today : null;
   const write = (talk?: boolean) => nav.open({ name: 'write', questionId: ready?.question.id, talk });
-  const count = ready?.sources.length ?? 0;
   return (
     <>
       <Notebook
         label="Tonight's page"
-        heading={count === 0 ? 'A blank page' : count === 1 ? 'A question from one entry' : `A question from ${count} entries`}
+        heading={ready ? questionHeading(ready.sources) : 'A blank page'}
         question={ready?.question.text}
       >
-        {ready && count > 0 && (
-          <p className="sources">
-            from
-            {ready.sources.map((source) => (
-              <button key={source.entryId} onClick={() => nav.open({ name: 'entry', entryId: source.entryId })}>
-                {formatDate(source.date, { month: 'short', day: 'numeric' })}
-              </button>
-            ))}
-          </p>
-        )}
+        {ready && <Sources sources={ready.sources} />}
         <button className="placeholder" onClick={() => write()}>
           Start writing…
         </button>

@@ -15,10 +15,12 @@ import { useNudge } from './LifeNudge.tsx';
 interface Props {
   /** The chosen date, which stays the same while an event is open. */
   date?: string;
+  /** Ids of events that were just planned from a sentence. */
+  newEvents: string[];
   onDate: (date: string) => void;
 }
 
-export function WeekScreen({ date: chosen, onDate }: Props) {
+export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
   const { agenda, events, settings } = useApp();
   const nav = useNav();
   const today = useDate();
@@ -95,7 +97,7 @@ export function WeekScreen({ date: chosen, onDate }: Props) {
             ))}
           </div>
         )}
-        <Timeline plan={plan} date={selected} isToday={selected === today} idea={idea?.date === selected ? idea : null} onAdd={add} />
+        <Timeline plan={plan} date={selected} isToday={selected === today} newEvents={newEvents} idea={idea?.date === selected ? idea : null} onAdd={add} />
       </section>
       <div className="under center">
         <button className="soft-link" onClick={() => nav.open({ name: 'new-event', date: selected })}>
@@ -132,12 +134,13 @@ interface TimelineProps {
   plan: DayPlan;
   date: string;
   isToday: boolean;
+  newEvents: string[];
   idea: Suggestion | null;
   onAdd: (idea: Suggestion) => void;
 }
 
 /** The day from top to bottom, with work on the left and life on the right. */
-function Timeline({ plan, date, isToday, idea, onAdd }: TimelineProps) {
+function Timeline({ plan, date, isToday, newEvents, idea, onAdd }: TimelineProps) {
   const nav = useNav();
   const free = plan.blocks.length > 0 ? longest(freeGaps(plan.blocks, WAKING.start, WAKING.end)) : null;
   const gap = free && free.end - free.start >= 60 ? free : null;
@@ -146,11 +149,12 @@ function Timeline({ plan, date, isToday, idea, onAdd }: TimelineProps) {
 
   const card = (block: Occurrence) => {
     const label = `${block.title}, ${formatBlock(block)}, ${KIND_NAMES[block.kind]}`;
+    const isNew = newEvents.includes(block.eventId);
     const content = (
       <>
         <span>{block.title}</span>
         <span className="small">
-          {block.kind === 'phone' ? 'iPhone calendar' : block.openEnded ? 'no end time' : formatSpan(block.end - block.start)}
+          {block.kind === 'phone' ? 'iPhone calendar' : isNew ? 'new · from your message' : block.openEnded ? 'no end time' : formatSpan(block.end - block.start)}
         </span>
       </>
     );
@@ -162,8 +166,8 @@ function Timeline({ plan, date, isToday, idea, onAdd }: TimelineProps) {
     ) : (
       <button
         key={key}
-        className={`slot ${block.kind}`}
-        aria-label={label}
+        className={`slot ${block.kind}${isNew ? ' new' : ''}`}
+        aria-label={isNew ? `${label}, new` : label}
         onClick={() => nav.open({ name: 'event', eventId: block.eventId, date: block.date })}
       >
         {content}

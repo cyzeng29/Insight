@@ -40,6 +40,7 @@ function Main({ restart }: { restart: () => void }) {
   const [tab, setTab] = useState<Tab>('today');
   const [pages, setPages] = useState<Page[]>([]);
   const [weekDate, setWeekDate] = useState<string>();
+  const [newEvents, setNewEvents] = useState<string[]>([]);
   const [changes, setChanges] = useState(0);
   const [message, setMessage] = useState<Message>();
   /** How far each covered page was scrolled. */
@@ -49,11 +50,12 @@ function Main({ restart }: { restart: () => void }) {
     () => ({
       changes,
       refresh: () => setChanges((n) => n + 1),
-      tab: (next, date) => {
+      tab: (next, date, planned = []) => {
         scrolls.current = [];
         setMessage(undefined);
         setPages([]);
         setWeekDate(date);
+        setNewEvents(planned);
         setTab(next);
       },
       open: (next) => {
@@ -99,7 +101,7 @@ function Main({ restart }: { restart: () => void }) {
     <NavContext value={nav}>
       {/* Covered screens keep what was typed and where they were. They load again when they come back. */}
       <Activity mode={pages.length > 0 ? 'hidden' : 'visible'}>
-        <TabView tab={tab} weekDate={weekDate} onWeekDate={setWeekDate} />
+        <TabView tab={tab} weekDate={weekDate} newEvents={newEvents} onWeekDate={setWeekDate} />
       </Activity>
       {pages.map((page, i) => (
         <Activity key={`${i} ${JSON.stringify(page)}`} mode={i < pages.length - 1 ? 'hidden' : 'visible'}>
@@ -145,15 +147,16 @@ function Toast({ text, undo }: Message) {
 interface TabViewProps {
   tab: Tab;
   weekDate?: string;
+  newEvents: string[];
   onWeekDate: (date: string) => void;
 }
 
-function TabView({ tab, weekDate, onWeekDate }: TabViewProps) {
+function TabView({ tab, weekDate, newEvents, onWeekDate }: TabViewProps) {
   switch (tab) {
     case 'today':
       return <TodayScreen />;
     case 'week':
-      return <WeekScreen date={weekDate} onDate={onWeekDate} />;
+      return <WeekScreen date={weekDate} newEvents={newEvents} onDate={onWeekDate} />;
     case 'journal':
       return <JournalScreen />;
     case 'life':

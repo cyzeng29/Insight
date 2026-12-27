@@ -166,17 +166,21 @@ export class Questions {
     return row ?? null;
   }
 
+  /** The entries a question came from, oldest first. */
+  sources(id: string): Promise<Source[]> {
+    return this.db.all<Source>(
+      `SELECT e.id AS entryId, e.date FROM question_sources s JOIN entries e ON e.id = s.entry_id
+       WHERE s.question_id = ? ORDER BY e.created_at`,
+      [id],
+    );
+  }
+
   private async saved(date: string): Promise<Extract<Today, { state: 'ready' }> | null> {
     const [question] = await this.db.all<Question>(
       "SELECT id, for_date AS forDate, text FROM questions WHERE for_date = ? AND state = 'active'",
       [date],
     );
     if (!question) return null;
-    const sources = await this.db.all<{ id: string; date: string }>(
-      `SELECT e.id, e.date FROM question_sources s JOIN entries e ON e.id = s.entry_id
-       WHERE s.question_id = ? ORDER BY e.created_at`,
-      [question.id],
-    );
     const [replaced] = await this.db.all<{ count: number }>(
       "SELECT COUNT(*) AS count FROM questions WHERE for_date = ? AND state = 'replaced'",
       [date],
@@ -185,7 +189,7 @@ export class Questions {
     return {
       state: 'ready',
       question,
-      sources: sources.map((s) => ({ entryId: s.id, date: s.date })),
+      sources: await this.sources(question.id),
       replacementsLeft: allowed ? Math.max(0, REPLACEMENTS_PER_DAY - (replaced?.count ?? 0)) : 0,
     };
   }

@@ -108,7 +108,7 @@ interface HeardProps {
 }
 
 function Heard({ text, drafts, onChange }: HeardProps) {
-  const { agenda, clock, db, journal } = useApp();
+  const { agenda, clock, db, events: saved, journal } = useApp();
   const nav = useNav();
   const [planned] = useLoad(() => {
     const today = localDate(clock());
@@ -129,14 +129,16 @@ function Heard({ text, drafts, onChange }: HeardProps) {
   }
 
   async function place() {
+    const before = new Set((await saved.list()).map((event) => event.id));
     const takeOut = await placeDrafts(db, clock, drafts);
+    const added = (await saved.list()).map((event) => event.id).filter((id) => !before.has(id));
     await journal.removeDraft(DRAFT);
     const undo = async () => {
       await takeOut();
       // The sentence comes back too, unless a new one was started.
       if (!(await journal.draft(DRAFT))) await journal.saveDraft(DRAFT, text);
     };
-    if (events.length > 0) nav.tab('week', events.map(firstDate).sort()[0]);
+    if (events.length > 0) nav.tab('week', events.map(firstDate).sort()[0], added);
     else nav.tab('life');
     nav.say(drafts.length === 1 ? 'Added' : `${drafts.length} added`, undo);
   }
