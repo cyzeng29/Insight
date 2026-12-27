@@ -55,6 +55,28 @@ const VERSIONS: string[][] = [
       PRIMARY KEY (event_id, date)
     )`,
   ],
+  [
+    `CREATE TABLE life_items (
+      id TEXT PRIMARY KEY,
+      type TEXT NOT NULL CHECK (type IN ('bucket', 'resolution')),
+      title TEXT NOT NULL,
+      estimate_minutes INTEGER,
+      target_count INTEGER,
+      target_period TEXT CHECK (target_period IN ('week', 'month', 'year')),
+      done_on TEXT,
+      hidden_until TEXT,
+      created_at TEXT NOT NULL
+    )`,
+    `ALTER TABLE events ADD COLUMN life_item_id TEXT REFERENCES life_items (id) ON DELETE SET NULL`,
+    `CREATE TABLE life_progress (
+      id TEXT PRIMARY KEY,
+      item_id TEXT NOT NULL REFERENCES life_items (id) ON DELETE CASCADE,
+      date TEXT NOT NULL,
+      amount INTEGER NOT NULL,
+      event_id TEXT REFERENCES events (id) ON DELETE SET NULL
+    )`,
+    `CREATE UNIQUE INDEX one_answer_per_event ON life_progress (event_id, date)`,
+  ],
 ];
 
 export async function migrate(db: Db, versions: string[][] = VERSIONS): Promise<void> {

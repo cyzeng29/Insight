@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useApp, useLoad, useNav, useSetting } from '../app.ts';
 import { addDays, formatDate, localDate } from '../core/dates.ts';
-import { problemWith } from '../core/events.ts';
+import { firstDate, problemWith } from '../core/events.ts';
+import { place as placeDrafts } from '../core/place.ts';
 import { checkPlan, openQuestions, type Draft } from '../core/plan.ts';
-import { overlapping, type EventInput, type Occurrence } from '../core/schedule.ts';
+import { overlapping, type Occurrence } from '../core/schedule.ts';
 import { formatRepeat, formatTime } from '../core/words.ts';
 import { ApiError, type ApiErrorCode } from '../platform/api.ts';
 import { EventFields } from '../ui/EventFields.tsx';
@@ -105,7 +106,7 @@ interface HeardProps {
 }
 
 function Heard({ text, drafts, onChange }: HeardProps) {
-  const { agenda, clock, events, journal } = useApp();
+  const { agenda, clock, db, journal } = useApp();
   const nav = useNav();
   const [planned] = useLoad(() => {
     const today = localDate(clock());
@@ -114,13 +115,14 @@ function Heard({ text, drafts, onChange }: HeardProps) {
   const open = drafts.reduce((count, draft) => count + openQuestions(draft).length, 0);
 
   async function place() {
-    const inputs = drafts.map(({ input }): EventInput => ({ ...input, date: input.date ?? '' }));
-    const problem = inputs.map(problemWith).find(Boolean);
+    const events = drafts.filter((draft) => draft.placed).map(({ input }) => ({ ...input, date: input.date ?? '' }));
+    const problem = events.map(problemWith).find(Boolean);
     if (problem) return nav.say(PROBLEMS[problem]);
-    const ids = await events.add(inputs);
+    const undo = await placeDrafts(db, clock, drafts);
     await journal.saveDraft(DRAFT, '');
-    nav.tab('week', inputs.map((input) => input.date).sort()[0]);
-    nav.say(ids.length === 1 ? 'Added to your week' : `${ids.length} added to your week`, () => events.remove(ids));
+    if (events.length > 0) nav.tab('week', events.map(firstDate).sort()[0]);
+    else nav.tab('life');
+    nav.say(drafts.length === 1 ? 'Added' : `${drafts.length} added`, undo);
   }
 
   return (
@@ -133,7 +135,7 @@ function Heard({ text, drafts, onChange }: HeardProps) {
           key={draft.key}
           draft={draft}
           planned={planned ?? []}
-          onChange={(input) => onChange(drafts.map((one) => (one.key === draft.key ? { ...one, input } : one)))}
+          onChange={(change) => onChange(drafts.map((one) => (one.key === draft.key ? { ...one, ...change } : one)))}
           onRemove={() => {
             const rest = drafts.filter((one) => one.key !== draft.key);
             onChange(rest.length > 0 ? rest : undefined);
@@ -141,7 +143,7 @@ function Heard({ text, drafts, onChange }: HeardProps) {
         />
       ))}
       <button className="button" disabled={open > 0} onClick={place}>
-        {drafts.length === 1 ? 'Place it on my week' : `Place all ${drafts.length} on my week`}
+        {drafts.length === 1 ? 'Add it' : `Add all ${drafts.length}`}
       </button>
       {open > 0 && <p className="muted small">{open === 1 ? 'One answer is' : `${open} answers are`} still missing above.</p>}
     </main>
@@ -151,15 +153,17 @@ function Heard({ text, drafts, onChange }: HeardProps) {
 interface CardProps {
   draft: Draft;
   planned: Occurrence[];
-  onChange: (input: Draft['input']) => void;
+  onChange: (change: Partial<Draft>) => void;
   onRemove: () => void;
 }
 
 function Card({ draft, planned, onChange, onRemove }: CardProps) {
-  const { input } = draft;
+  const { input, resolution, placed } = draft;
+  const setInput = (next: Draft['input']) => onChange({ input: next });
   const [editing, setEditing] = useState(false);
-  const [asked] = useState(() => openQuestions(draft));
-  const complete = openQuestions(draft).length === 0;
+  // Answered questions stay in view, so the answer can still be changed.
+  const [asked] = useState(() => openQuestions({ ...draft, placed: true }));
+  const complete = placed && openQuestions(draft).length === 0;
   const clashes = complete ? overlapping({ ...input, date: input.date!, id: '', skips: [] }, planned) : [];
   const names = [...new Set(clashes.map((clash) => clash.title))];
 
@@ -168,29 +172,46 @@ function Card({ draft, planned, onChange, onRemove }: CardProps) {
       {input.sourceText && <p className="muted small">“{input.sourceText}”</p>}
       <h2>{input.title}</h2>
       {editing ? (
-        <EventFields value={input} onChange={onChange} />
+        <EventFields value={input} onChange={setInput} />
       ) : (
         <>
-          <p>{describe(input)}</p>
-          {asked.includes('date') && (
+          {placed && <p>{describe(input)}</p>}
+          {placed && asked.includes('date') && (
             <label className="field ask">
               <span>What day?</span>
-              <input type="date" value={input.date ?? ''} onChange={(event) => onChange({ ...input, date: event.target.value || null })} />
+              <input type="date" value={input.date ?? ''} onChange={(event) => setInput({ ...input, date: event.target.value || null })} />
             </label>
           )}
-          {asked.includes('startTime') && (
+          {placed && asked.includes('startTime') && (
             <label className="field ask">
               <span>What time?</span>
-              <input type="time" value={input.startTime ?? ''} onChange={(event) => onChange({ ...input, startTime: event.target.value || null })} />
+              <input type="time" value={input.startTime ?? ''} onChange={(event) => setInput({ ...input, startTime: event.target.value || null })} />
             </label>
           )}
         </>
       )}
+      {resolution && (
+        <p>
+          {placed ? 'Also goes to Life' : 'Goes to Life'} as a resolution: {resolution.title},{' '}
+          {resolution.targetCount === 1 ? 'once' : `${resolution.targetCount} times`} a {resolution.targetPeriod}.
+        </p>
+      )}
       {names.length > 0 && <p className="alert small">At the same time as {names.join(', ')}. You can still place it.</p>}
       <div className="card-actions">
-        <button className="link small" onClick={() => setEditing(!editing)}>
-          {editing ? 'Done' : 'Change'}
-        </button>
+        {placed ? (
+          <button className="link small" onClick={() => setEditing(!editing)}>
+            {editing ? 'Done' : 'Change'}
+          </button>
+        ) : (
+          <button className="link small" onClick={() => onChange({ placed: true })}>
+            Also pick a day
+          </button>
+        )}
+        {placed && resolution && (
+          <button className="link small" onClick={() => onChange({ resolution: null })}>
+            No resolution
+          </button>
+        )}
         <button className="link small" onClick={onRemove}>
           Remove
         </button>

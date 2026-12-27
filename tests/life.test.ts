@@ -1,0 +1,154 @@
+import { beforeEach, describe, expect, test } from 'vitest';
+import { exportData, importData } from '../app/src/core/backup.ts';
+import { Events } from '../app/src/core/events.ts';
+import { Life, type LifeInput } from '../app/src/core/life.ts';
+import { checkPlan } from '../app/src/core/plan.ts';
+import { place } from '../app/src/core/place.ts';
+import type { EventInput } from '../app/src/core/schedule.ts';
+import type { Db } from '../app/src/platform/db.ts';
+import { clockAt, freshDb } from './helpers.ts';
+
+const clock = clockAt('2026-12-30T12:00:00'); // a Wednesday
+const run: LifeInput = { type: 'resolution', title: 'Run', estimateMinutes: 45, target: { count: 2, period: 'week' } };
+const pottery: LifeInput = { type: 'bucket', title: 'Pottery class', estimateMinutes: 120, target: null };
+const event = (over: Partial<EventInput>): EventInput => ({
+  title: 'Run', kind: 'life', date: '2026-12-29', startTime: '07:00', endTime: '07:45', allDay: false,
+  repeatDays: [], repeatUntil: null, sourceText: null, lifeItemId: null, ...over,
+});
+let db: Db;
+let events: Events;
+let life: Life;
+
+beforeEach(async () => {
+  clock.set('2026-12-30T12:00:00');
+  db = await freshDb();
+  events = new Events(db);
+  life = new Life(db, events, clock);
+});
+
+test('saves, changes and deletes items', async () => {
+  const id = await life.add(pottery);
+  expect(await life.get(id)).toMatchObject({ ...pottery, doneOn: null, plannedFor: null });
+  await life.change(id, { ...pottery, title: 'Wheel throwing' });
+  expect((await life.get(id))!.title).toBe('Wheel throwing');
+  await life.remove(id);
+  expect(await life.list()).toEqual([]);
+});
+
+test.each([
+  [{ ...pottery, title: ' ' }],
+  [{ ...run, target: { count: 0, period: 'week' as const } }],
+  [{ ...run, target: null }],
+  [{ ...pottery, estimateMinutes: 0 }],
+])('refuses %j', async (input) => {
+  await expect(life.add(input)).rejects.toThrow();
+});
+
+describe('bucket list', () => {
+  test('goes from someday to planned to done, and back', async () => {
+    const id = await life.add(pottery);
+    const [planned] = await events.add([event({ title: 'Pottery', date: '2027-01-02', lifeItemId: id })]);
+    expect((await life.get(id))!.plannedFor).toBe('2027-01-02');
+    await life.setDone(id, true);
+    expect((await life.get(id))!.doneOn).toBe('2026-12-30');
+    await life.setDone(id, false);
+    await events.remove([planned!]);
+    expect(await life.get(id)).toMatchObject({ doneOn: null, plannedFor: null });
+  });
+
+  test('deleting an item keeps its event', async () => {
+    const id = await life.add(pottery);
+    const [planned] = await events.add([event({ lifeItemId: id })]);
+    await life.remove(id);
+    expect((await events.get(planned!))!.lifeItemId).toBeNull();
+  });
+});
+
+describe('resolutions', () => {
+  test('progress counts for this week only, and can be undone', async () => {
+    const id = await life.add(run);
+    clock.set('2026-12-27T12:00:00');
+    await life.record(id);
+    clock.set('2026-12-30T12:00:00');
+    expect((await life.get(id))!.progress).toBe(0);
+    const undo = await life.record(id);
+    await life.record(id);
+    expect((await life.get(id))!.progress).toBe(2);
+    await undo();
+    expect((await life.get(id))!.progress).toBe(1);
+  });
+
+  test('a year is counted from January 1', async () => {
+    const id = await life.add({ ...run, title: 'Books', target: { count: 24, period: 'year' } });
+    await life.record(id);
+    expect((await life.get(id))!.progress).toBe(1);
+    clock.set('2027-01-01T00:30:00');
+    expect((await life.get(id))!.progress).toBe(0);
+  });
+});
+
+describe('asking whether it happened', () => {
+  test('asks after the event has ended, not before', async () => {
+    const id = await life.add(run);
+    await events.add([event({ date: '2026-12-30', startTime: '11:30', endTime: '12:30', lifeItemId: id })]);
+    expect(await life.waiting()).toEqual([]);
+    clock.set('2026-12-30T12:31:00');
+    expect(await life.waiting()).toMatchObject([{ itemId: id, title: 'Run', date: '2026-12-30' }]);
+    expect((await life.get(id))!.progress).toBe(0);
+  });
+
+  test('yes counts once, no counts nothing, and neither is asked again', async () => {
+    const id = await life.add(run);
+    await events.add([event({ repeatDays: ['mon', 'tue'], date: '2026-12-28', lifeItemId: id })]);
+    const [first, second] = await life.waiting();
+    await life.answer(first!, true);
+    await life.answer(first!, true);
+    await life.answer(second!, false);
+    expect(await life.waiting()).toEqual([]);
+    expect((await life.get(id))!.progress).toBe(1);
+  });
+
+  test('yes finishes a bucket list item, on the day it happened', async () => {
+    const id = await life.add(pottery);
+    await events.add([event({ lifeItemId: id })]);
+    const [question] = await life.waiting();
+    await life.answer(question!, true);
+    expect((await life.get(id))!.doneOn).toBe('2026-12-29');
+  });
+
+  test('asks only about the last two weeks', async () => {
+    const id = await life.add(run);
+    await events.add([event({ date: '2026-12-01', lifeItemId: id })]);
+    expect(await life.waiting()).toEqual([]);
+  });
+});
+
+test('a plan can add an event and its resolution together, and undo both', async () => {
+  const drafts = checkPlan(
+    [{
+      title: 'Go for a run', kind: 'life', sourceText: 'run on Saturday at 9', date: '2027-01-02', weekday: 'sat', startTime: '09:00', endTime: null,
+      allDay: false, repeatDays: [], repeatUntil: null, resolution: { title: 'Run', targetCount: 2, targetPeriod: 'week' }, unclear: [],
+    }],
+    'run on Saturday at 9, every week from now on',
+    '2026-12-30',
+  );
+  const undo = await place(db, clock, drafts);
+  const [item] = await life.list();
+  expect(item).toMatchObject({ type: 'resolution', title: 'Run', target: { count: 2, period: 'week' }, plannedFor: '2027-01-02' });
+  await undo();
+  expect(await life.list()).toEqual([]);
+  expect(await events.list()).toEqual([]);
+
+  await place(db, clock, drafts.map((draft) => ({ ...draft, resolution: null })));
+  expect(await life.list()).toEqual([]);
+  expect(await events.list()).toHaveLength(1);
+});
+
+test('Life survives export and import', async () => {
+  const id = await life.add(run);
+  await events.add([event({ lifeItemId: id })]);
+  await life.record(id);
+  const other = await freshDb();
+  await importData(other, await exportData(db, clock));
+  expect(await new Life(other, new Events(other), clock).list()).toEqual(await life.list());
+});

@@ -8,7 +8,7 @@ import { clockAt, freshDb } from './helpers.ts';
 const clock = clockAt('2026-12-27T09:00:00');
 const input = (over: Partial<EventInput> = {}): EventInput => ({
   title: 'Standup', kind: 'work', date: '2026-12-28', startTime: '09:00', endTime: '09:15', allDay: false,
-  repeatDays: [], repeatUntil: null, sourceText: null, ...over,
+  repeatDays: [], repeatUntil: null, sourceText: null, lifeItemId: null, ...over,
 });
 const weekly = input({ repeatDays: ['mon'] });
 let db: Db;

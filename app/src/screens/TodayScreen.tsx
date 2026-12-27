@@ -6,6 +6,7 @@ import { DayDial } from '../ui/DayDial.tsx';
 import { DayList } from '../ui/DayList.tsx';
 import { Choice } from '../ui/EventFields.tsx';
 import { SettingsIcon } from '../ui/icons.tsx';
+import { LifeNudge } from './LifeNudge.tsx';
 import { QuestionCard } from './QuestionCard.tsx';
 
 export function TodayScreen() {
@@ -63,6 +64,7 @@ export function TodayScreen() {
         </section>
       )}
       <QuestionCard />
+      <LifeNudge onChange={reload} />
       {data && data.streak > 1 && <p className="muted">You have written {data.streak} days in a row.</p>}
     </main>
   );

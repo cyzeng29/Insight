@@ -1,9 +1,11 @@
 import { Component, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AppContext, NavContext, useApp, useLoad, useNav, type App, type Nav, type Page, type Tab } from '../app.ts';
-import { JournalIcon, PlusIcon, TodayIcon, WeekIcon } from '../ui/icons.tsx';
+import { JournalIcon, LifeIcon, PlusIcon, TodayIcon, WeekIcon } from '../ui/icons.tsx';
 import { EntryPage } from './EntryPage.tsx';
 import { EventPage, NewEventPage } from './EventPage.tsx';
 import { JournalScreen } from './JournalScreen.tsx';
+import { LifeItemPage } from './LifeItemPage.tsx';
+import { LifeScreen } from './LifeScreen.tsx';
 import { PlanPage } from './PlanPage.tsx';
 import { SettingsPage } from './SettingsPage.tsx';
 import { SupportPage } from './SupportCard.tsx';
@@ -109,6 +111,8 @@ function TabView({ tab, weekDate, onWeekDate }: TabViewProps) {
       return <WeekScreen date={weekDate} onDate={onWeekDate} />;
     case 'journal':
       return <JournalScreen />;
+    case 'life':
+      return <LifeScreen />;
   }
 }
 
@@ -117,7 +121,9 @@ function PageView({ page }: { page: Page }) {
     case 'plan':
       return <PlanPage />;
     case 'new-event':
-      return <NewEventPage date={page.date} />;
+      return <NewEventPage date={page.date} item={page.item} />;
+    case 'life-item':
+      return <LifeItemPage itemId={page.itemId} />;
     case 'event':
       return <EventPage eventId={page.eventId} date={page.date} />;
     case 'write':
@@ -152,6 +158,10 @@ function Dock({ tab }: { tab: Tab }) {
       <button aria-current={current('journal')} onClick={() => nav.tab('journal')}>
         <JournalIcon />
         Journal
+      </button>
+      <button aria-current={current('life')} onClick={() => nav.tab('life')}>
+        <LifeIcon />
+        Life
       </button>
     </nav>
   );

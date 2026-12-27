@@ -37,6 +37,17 @@ const TABLES = {
     tags: jsonOf(z.array(z.string())),
   }),
   question_sources: z.strictObject({ question_id: text, entry_id: text }),
+  life_items: z.strictObject({
+    id: text,
+    type: z.enum(['bucket', 'resolution']),
+    title: text,
+    estimate_minutes: z.number().int().positive().nullable(),
+    target_count: z.number().int().positive().nullable(),
+    target_period: z.enum(['week', 'month', 'year']).nullable(),
+    done_on: z.iso.date().nullable(),
+    hidden_until: z.iso.date().nullable(),
+    created_at: when,
+  }),
   events: z.strictObject({
     id: text,
     title: text,
@@ -49,8 +60,16 @@ const TABLES = {
     repeat_days: jsonOf(z.array(Weekday)),
     repeat_until: z.iso.date().nullable(),
     source_text: z.string().nullable(),
+    life_item_id: text.nullable().default(null),
   }),
   event_skips: z.strictObject({ event_id: text, date: z.iso.date() }),
+  life_progress: z.strictObject({
+    id: text,
+    item_id: text,
+    date: z.iso.date(),
+    amount: z.number().int(),
+    event_id: text.nullable(),
+  }),
   settings: z.strictObject({ key: z.enum(PORTABLE_SETTINGS as [SettingKey, ...SettingKey[]]), value: jsonOf(z.unknown()) }),
 } satisfies Record<string, z.ZodType<Record<string, SqlValue>>>;
 
@@ -64,8 +83,10 @@ const Backup = z.object({
     questions: z.array(TABLES.questions),
     entries: z.array(TABLES.entries),
     question_sources: z.array(TABLES.question_sources),
+    life_items: z.array(TABLES.life_items).default([]),
     events: z.array(TABLES.events).default([]),
     event_skips: z.array(TABLES.event_skips).default([]),
+    life_progress: z.array(TABLES.life_progress).default([]),
     settings: z.array(TABLES.settings),
   }),
 });

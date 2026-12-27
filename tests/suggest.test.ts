@@ -1,0 +1,78 @@
+import { expect, test } from 'vitest';
+import { addDays } from '../app/src/core/dates.ts';
+import type { LifeItem } from '../app/src/core/life.ts';
+import type { Occurrence } from '../app/src/core/schedule.ts';
+import { suggest } from '../app/src/core/suggest.ts';
+
+const today = '2026-12-30'; // a Wednesday
+const item = (over: Partial<LifeItem> = {}): LifeItem => ({
+  id: 'pottery', type: 'bucket', title: 'Pottery', estimateMinutes: 60, target: null, doneOn: null, plannedFor: null, hiddenUntil: null,
+  progress: 0, plannedDates: [], ...over,
+});
+const busy = (date: string, start: number, end: number): Occurrence => ({
+  eventId: `${date}-${start}`, title: 'Busy', kind: 'work', date, allDay: false, start, end, openEnded: false, repeats: false,
+});
+const fullDays = (count: number) => Array.from({ length: count }, (_, i) => busy(addDays(today, i), 0, 1440));
+
+test('offers the early evening on a free weekday', () => {
+  expect(suggest([item()], [], today, 600)).toMatchObject({ item: { id: 'pottery' }, date: today, start: 1050, end: 1110 });
+});
+
+test('needs the time it takes plus half an hour', () => {
+  const only = (minutes: number) => [busy(today, 0, 1000), busy(today, 1000 + minutes, 1440), ...fullDays(7).slice(1)];
+  expect(suggest([item()], only(89), today, 600)).toBeNull();
+  expect(suggest([item()], only(90), today, 600)).toMatchObject({ date: today, start: 1015, end: 1075 });
+});
+
+test('stays between 8 AM and 10 PM, and after now', () => {
+  expect(suggest([item()], fullDays(7).slice(1), today, 1300)).toBeNull();
+  expect(suggest([item()], [busy(today, 480, 1320), ...fullDays(7).slice(1)], today, 0)).toBeNull();
+});
+
+test('looks seven days ahead and no further', () => {
+  expect(suggest([item()], fullDays(6), today, 600)?.date).toBe(addDays(today, 6));
+  expect(suggest([item()], fullDays(7), today, 600)).toBeNull();
+});
+
+test.each([
+  ['done', { doneOn: today }],
+  ['already planned', { plannedFor: '2027-01-02', plannedDates: ['2027-01-02'] }],
+  ['hidden for now', { hiddenUntil: addDays(today, 1) }],
+])('leaves out items that are %s', (_name, over) => {
+  expect(suggest([item(over)], [], today, 600)).toBeNull();
+});
+
+test('an item that was hidden comes back', () => {
+  expect(suggest([item({ hiddenUntil: today })], [], today, 600)).not.toBeNull();
+});
+
+test('a resolution is offered until its target is met or planned', () => {
+  const run = (over: Partial<LifeItem>) => item({ id: 'run', type: 'resolution', target: { count: 2, period: 'week' }, ...over });
+  expect(suggest([run({ progress: 1 })], [], today, 600)?.date).toBe(today);
+  // This week is covered, so the offer moves to next week.
+  expect(suggest([run({ progress: 1, plannedDates: ['2027-01-01'] })], [], today, 600)?.date).toBe('2027-01-04');
+  expect(suggest([run({ progress: 2 })], [], today, 600)?.date).toBe('2027-01-04');
+});
+
+test('never overlaps anything, over many made-up weeks', () => {
+  let seed = 7;
+  const random = (limit: number) => (seed = (seed * 48271) % 2147483647) % limit;
+  for (let round = 0; round < 500; round++) {
+    const planned = Array.from({ length: random(30) }, () => {
+      const start = random(1440);
+      return busy(addDays(today, random(9) - 1), start, start + 10 + random(400));
+    });
+    const estimateMinutes = 15 + random(240);
+    const now = random(1440);
+    const offer = suggest([item({ estimateMinutes })], planned, today, now);
+    if (!offer) continue;
+    expect(offer.end - offer.start).toBe(estimateMinutes);
+    expect(offer.start).toBeGreaterThanOrEqual(480);
+    expect(offer.end).toBeLessThanOrEqual(1320);
+    if (offer.date === today) expect(offer.start).toBeGreaterThanOrEqual(now);
+    for (const one of planned) {
+      const shift = one.date === offer.date ? 0 : one.date === addDays(offer.date, -1) ? -1440 : null;
+      if (shift !== null) expect(one.end + shift <= offer.start || one.start + shift >= offer.end).toBe(true);
+    }
+  }
+});

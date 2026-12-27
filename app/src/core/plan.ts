@@ -7,6 +7,10 @@ import { weekdayOf, type EventInput } from './schedule.ts';
 export interface Draft {
   key: string;
   input: Omit<EventInput, 'date'> & { date: string | null };
+  /** A goal to add to Life as well. */
+  resolution: PlanItem['resolution'];
+  /** False for a goal that has no day yet, which goes to Life only. */
+  placed: boolean;
 }
 
 /**
@@ -51,13 +55,17 @@ export function checkPlan(items: PlanItem[], message: string, today: string): Dr
         repeatDays,
         repeatUntil: until && isDate(until) && date && until >= date ? until : null,
         sourceText: quoted ? item.sourceText : null,
+        lifeItemId: null,
       },
+      resolution: item.resolution,
+      placed: !item.resolution || date !== null || startTime !== null,
     };
   });
 }
 
 /** What the user still has to fill in before this can be saved. */
-export function openQuestions({ input }: Draft): ('date' | 'startTime')[] {
+export function openQuestions({ input, placed }: Draft): ('date' | 'startTime')[] {
+  if (!placed) return [];
   return [
     ...(input.date ? [] : ['date' as const]),
     ...(input.allDay || input.startTime ? [] : ['startTime' as const]),

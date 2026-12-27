@@ -14,6 +14,7 @@ interface EventRow {
   repeat_days: string;
   repeat_until: string | null;
   source_text: string | null;
+  life_item_id: string | null;
 }
 
 export type EventProblem = 'title' | 'date' | 'start' | 'end' | 'until';
@@ -62,6 +63,7 @@ export class Events {
       repeatDays: JSON.parse(row.repeat_days) as Weekday[],
       repeatUntil: row.repeat_until,
       sourceText: row.source_text,
+      lifeItemId: row.life_item_id,
       skips: skips.filter((skip) => skip.event_id === row.id).map((skip) => skip.date),
     }));
   }
@@ -77,7 +79,7 @@ export class Events {
   /** Saves all of these or none. Returns their ids, which `remove` takes to undo it. */
   async add(inputs: EventInput[]): Promise<string[]> {
     const added = inputs.map((input) => ({ id: crypto.randomUUID(), input }));
-    await this.db.batch(added.map(({ id, input }) => insert(id, input)));
+    await this.db.batch(added.map(({ id, input }) => insertEvent(id, input)));
     return added.map(({ id }) => id);
   }
 
@@ -94,7 +96,7 @@ export class Events {
   async changeOne(id: string, date: string, input: EventInput): Promise<void> {
     await this.db.batch([
       skip(id, date),
-      insert(crypto.randomUUID(), { ...input, repeatDays: [], repeatUntil: null }),
+      insertEvent(crypto.randomUUID(), { ...input, repeatDays: [], repeatUntil: null }),
     ]);
   }
 
@@ -126,10 +128,11 @@ function columnsOf(input: EventInput): Record<string, SqlValue> {
     repeat_days: JSON.stringify(input.repeatDays),
     repeat_until: input.repeatDays.length > 0 ? input.repeatUntil : null,
     source_text: input.sourceText,
+    life_item_id: input.lifeItemId,
   };
 }
 
-function insert(id: string, input: EventInput): Statement {
+export function insertEvent(id: string, input: EventInput): Statement {
   const columns = { id, ...columnsOf(input) };
   const names = Object.keys(columns);
   return {

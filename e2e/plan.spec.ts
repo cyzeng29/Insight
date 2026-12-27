@@ -34,7 +34,7 @@ test('a sentence becomes a week, after the missing answers are given', async ({ 
 
   await expect(page.getByText('Thursday, Dec 31 · 2:00 PM · work')).toBeVisible();
   await expect(page.getByText('Every weekday · 9:00 AM to 9:15 AM · work')).toBeVisible();
-  const place = page.getByRole('button', { name: 'Place all 3 on my week' });
+  const place = page.getByRole('button', { name: 'Add all 3' });
   await expect(place).toBeDisabled();
   await page.getByLabel('What day?').fill('2026-12-29');
   await page.getByLabel('What time?').fill('19:00');
@@ -73,7 +73,7 @@ test('a card can be corrected or removed, and points out a clash', async ({ page
   await midterm.getByLabel('From').fill('15:00');
   await expect(midterm.getByText('At the same time')).toHaveCount(0);
   await page.getByRole('region', { name: 'Standup' }).getByRole('button', { name: 'Remove' }).click();
-  await page.getByRole('button', { name: 'Place it on my week' }).click();
+  await page.getByRole('button', { name: 'Add it' }).click();
   await expect(page.getByRole('button', { name: 'CS midterm, 3:00 PM, Work' })).toBeVisible();
 });
 
