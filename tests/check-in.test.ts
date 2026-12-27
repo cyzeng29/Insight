@@ -9,7 +9,7 @@ import { average, byMeasure, datesBetween, inSentence, startOf, stretches } from
 
 const sleep: Measure = { id: 'sleep', name: 'Sleep', low: 'Wide awake', high: 'Slept deeply', better: 'high', slot: 1, hidden: false };
 const link: Link = { theme: { id: 'run', label: 'running', entryIds: [] }, measure: sleep, withTheme: 7.84, without: 5.1, days: 9, otherDays: 52 };
-const words = (links: Link[]) => renderToStaticMarkup(createElement(GoesWith, { links })).replace(/<[^>]+>/g, '');
+const words = (links: Link[]) => renderToStaticMarkup(createElement(GoesWith, { links, entries: [] })).replace(/<[^>]+>/g, '');
 
 test('says what goes together, on how many days, and never why', () => {
   const text = words([link, { ...link, theme: { ...link.theme, id: 'tea', label: 'tea' }, days: 1 }]);

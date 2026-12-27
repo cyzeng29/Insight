@@ -34,6 +34,12 @@ The app already has one strong picture: time is a wheel, and writing is paper. T
 | Experiment | Where | What it does |
 | --- | --- | --- |
 | The wheel remembers | Today | A day in the past shows its pages on the ring and its ratings as petals, and lies as a slip below the wheel. Hours, Day, Week and Season zoom from three hours to seven rings of one week, and to a tree with a ring for each of the last twelve weeks |
+## Follow a word
+
+| Experiment | Where | What it does |
+| --- | --- | --- |
+| The thread | From an underlined word in Patterns or in an entry, or from the Sky | Everything written about one theme, pinned up on one red thread. With a measure, each pin sits at that day's number |
+| Echoes | Below an entry | Up to two earlier entries most like it, on the same thread. Nothing on a day with the support card |
 
 ## Shared pieces
 
@@ -42,6 +48,8 @@ The app already has one strong picture: time is a wheel, and writing is paper. T
 | Ratings and measures | `app/src/core/ratings.ts` |
 | Themes in the words, and what goes with what | `app/src/core/patterns.ts` |
 | Rings of the week and the season, and what a day left behind | `app/src/core/record.ts` |
+| How a theme reads in a sentence (`phrase`), and where it stands in a text | `app/src/core/patterns.ts` |
+| Slips on a thread, and how it hangs | `app/src/core/thread.ts`, `app/src/core/rope.ts`, `app/src/ui/Thread.tsx` |
 | Colors of measures, `--m1` to `--m6` | `app/src/ui/themes.css` |
 | Ten made-up weeks | `app/src/lab/sample.ts` |
 

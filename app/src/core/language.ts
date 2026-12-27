@@ -129,6 +129,30 @@ export function baseOf(word: string): string {
   return word;
 }
 
+/** Past forms that no rule finds, of words that can be a theme. */
+const PAST = new Set(list(`
+  ran slept ate eaten drank drunk swam swum sang sung rang rung drove driven rode ridden flew flown drew drawn taught learnt dreamt built
+  fought won led stole stolen caught sold hid hidden wept swept fed shook shaken froze frozen bit bitten dug spun swung tore torn babysat
+`));
+
+/** "Running" for "ran", "planning" for "planned". Null for a word that is not in the form of a verb. */
+export function ingOf(form: string): string | null {
+  const word = form.toLowerCase();
+  const base = baseOf(word);
+  if (WHOLE.has(word)) return null;
+  if (PAST.has(word)) return withIng(base);
+  if (word === base || word.length < 5) return null;
+  if (word.endsWith('ing')) return word;
+  if (word.endsWith('ied')) return `${word.slice(0, -3)}ying`;
+  if (word.endsWith('eed') || !word.endsWith('ed')) return null;
+  return `${word.slice(0, -2)}ing`;
+}
+
+function withIng(base: string): string {
+  if (/[^aeiou]e$/.test(base)) return `${base.slice(0, -1)}ing`;
+  return /^[^aeiou]*[aeiou][^aeiouwxy]$/.test(base) ? `${base}${base.at(-1)}ing` : `${base}ing`;
+}
+
 /** `strong` can be a theme. `weak` only in a phrase. `small` and `barred` never. */
 export type Weight = 'strong' | 'weak' | 'small' | 'barred';
 
@@ -152,6 +176,8 @@ export interface Word {
   /** As written, without "'s". */
   form: string;
   weight: Weight;
+  /** Where it starts in the text. */
+  at: number;
   /** The first of a sentence, where a capital letter says nothing. */
   first: boolean;
   /** Only a space stands between this word and the one before. */
@@ -203,7 +229,7 @@ export function wordsOf(text: string): Word[] {
     const { base, form, weight, not } = meaningOf(match[0]);
     const before = words.at(-1);
     if (joined && before?.base === 'run' && NOT_RUNNING.has(base)) before.weight = 'weak';
-    words.push({ base, form, weight, first, joined, negated: reach > 0 });
+    words.push({ base, form, weight, at: match.index, first, joined, negated: reach > 0 });
     reach = not ? REACH : Math.max(0, reach - 1);
   }
   return words;

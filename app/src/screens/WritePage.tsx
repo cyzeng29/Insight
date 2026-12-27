@@ -14,7 +14,7 @@ function checkIn(questions: Questions, nav: Nav, entry: Entry): void {
 }
 
 /** A new entry, with or without a question. */
-export function WritePage({ questionId, talk }: { questionId?: string; talk?: boolean }) {
+export function WritePage({ questionId, talk, about }: { questionId?: string; talk?: boolean; about?: string }) {
   const { journal, questions } = useApp();
   const nav = useNav();
   const draftKey = questionId ? `question:${questionId}` : 'new';
@@ -34,7 +34,7 @@ export function WritePage({ questionId, talk }: { questionId?: string; talk?: bo
   return data ? (
     <Editor
       title="Tonight’s page"
-      heading={data.question ? questionHeading(data.sources) : 'A blank page'}
+      heading={data.question ? questionHeading(data.sources) : about ? `About ${about}` : 'A blank page'}
       question={data.question?.text}
       sources={data.sources}
       placeholder={talk ? 'Tap the microphone on your keyboard, and talk…' : undefined}

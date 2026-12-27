@@ -1,7 +1,7 @@
 import { needsSupport } from './care.ts';
 import { addDays, isDate } from './dates.ts';
 import type { Entry } from './journal.ts';
-import { baseOf, isPhrase, wordsOf, type Word } from './language.ts';
+import { baseOf, ingOf, isPhrase, wordsOf, type Word } from './language.ts';
 import type { Measure, Rating } from './ratings.ts';
 
 /** Finding what comes back in the journal, and what it goes with. All of it happens on the phone. */
@@ -184,6 +184,80 @@ function labelOf(term: string, entries: Entry[]): string {
 }
 
 const commonest = (counts: Map<string, number>): string => [...counts].sort(([a, n], [b, m]) => m - n || compare(a, b))[0]![0];
+
+/** One theme by its id, also if it is a rare one. Null when no entry is about it. */
+export function themeOf(id: string, entries: Entry[]): Theme | null {
+  const about = shown(entries).filter((entry) => pageOf(entry).terms.has(id));
+  return about.length > 0 ? { id, label: labelOf(id, about), entryIds: about.map((entry) => entry.id) } : null;
+}
+
+/** Where a theme stands in the text of an entry. */
+export interface Place {
+  start: number;
+  end: number;
+  /** After "didn't", "no" or "skipped". */
+  negated: boolean;
+}
+
+export function placesOf(entry: Entry, id: string): Place[] {
+  const { words, terms } = pageOf(entry);
+  const more = id.split(' ').length - 1;
+  return (terms.get(id) ?? []).map((at) => {
+    const last = words[at + more]!;
+    return { start: words[at]!.at, end: last.at + last.form.length, negated: words[at]!.negated };
+  });
+}
+
+/** What does not fit into "You wrote about ..." in any form the user writes. */
+const SAID = new Map(Object.entries({
+  sleep: 'sleep', stress: 'stress', work: 'work', tire: 'being tired', exhaust: 'being exhausted', bore: 'being bored', scare: 'being scared',
+  excite: 'being excited', overwhelm: 'being overwhelmed', anxious: 'being anxious', hungry: 'being hungry', sick: 'being sick',
+  lonely: 'being lonely', nervous: 'being nervous', awake: 'being awake', cold: 'the cold', quiet: 'the quiet',
+}));
+
+/**
+ * A theme as it reads after "You wrote about": "running" for "run", "the river", "your thesis", "cooking dinner".
+ * It goes by how the user mostly writes it.
+ */
+export function phrase(theme: Theme, entries: Entry[]): string {
+  const { id, label } = theme;
+  const said = SAID.get(id);
+  if (said && label === label.toLowerCase()) return said;
+  const [first = '', ...rest] = label.split(' ');
+  const ids = new Set(theme.entryIds);
+  const forms = new Map<string, number>();
+  const before = new Map<string, number>();
+  let uses = 0;
+  let plural = 0;
+  let verbs = 0;
+  const add = (counts: Map<string, number>, key: string) => counts.set(key, (counts.get(key) ?? 0) + 1);
+  for (const entry of entries) {
+    if (!ids.has(entry.id)) continue;
+    const { words, terms } = pageOf(entry);
+    for (const at of terms.get(id) ?? []) {
+      uses++;
+      const ing = ingOf(words[at]!.form);
+      if (ing) add(forms, ing);
+      if (ing) verbs++;
+      const last = words[at + rest.length]!;
+      if (last.form.toLowerCase() !== last.base && last.form.endsWith('s')) plural++;
+      if (words[at]!.joined) add(before, words[at - 1]!.form.toLowerCase());
+    }
+  }
+  if (uses === 0) return label;
+  // A name stays a name: "Maya", but "cooking dinner".
+  const named = first !== first.toLowerCase();
+  if (!named && verbs * 3 >= uses) return [commonest(forms), ...rest].join(' ');
+  if (label !== label.toLowerCase()) return label;
+  // Already in the form that reads well, such as "slides" or "pottery class".
+  const usually = (...words: string[]) => words.reduce((sum, word) => sum + (before.get(word) ?? 0), 0) * 2 >= uses;
+  const one = !label.endsWith('s');
+  if (one && plural * 4 >= uses) return `${label}s`.replace(/([^aeiou])ys$/, '$1ies').replace(/(ch|sh|x|z)s$/, '$1es');
+  if (usually('my', 'our')) return `your ${label}`;
+  if (usually('the')) return `the ${label}`;
+  if (one && usually('a', 'an')) return `${/^[aeiou]/.test(label) ? 'an' : 'a'} ${label}`;
+  return label;
+}
 
 /** The entries of a theme that only say it did not happen, such as "Didn't run" or "skipped the run". */
 export function onlyNegated(theme: Theme, entries: Entry[]): string[] {
@@ -469,7 +543,7 @@ export function weekStory(entries: Entry[], measures: Measure[], ratings: Rating
     sunday,
     words: week.reduce((sum, entry) => sum + pageOf(entry).words.length, 0),
     daysWritten: new Set(week.map((entry) => entry.date)).size,
-    theme: themeOf(all, week),
+    theme: themeIn(all, week),
     higher: edge(1),
     lower: edge(-1),
     quote: quoteFrom(all, week),
@@ -477,7 +551,7 @@ export function weekStory(entries: Entry[], measures: Measure[], ratings: Rating
 }
 
 /** Once in a week is a mention. On two days it is a theme. */
-function themeOf(all: Entry[], week: Entry[]): Theme | null {
+function themeIn(all: Entry[], week: Entry[]): Theme | null {
   const dates = new Map(week.map((entry) => [entry.id, entry.date]));
   let best: Theme | null = null;
   let most = 1;

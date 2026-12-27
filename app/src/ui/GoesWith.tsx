@@ -1,11 +1,13 @@
-import type { Link } from '../core/patterns.ts';
+import { useNav } from '../app.ts';
+import type { Entry } from '../core/journal.ts';
+import { phrase, type Link } from '../core/patterns.ts';
 import { TOP } from '../core/ratings.ts';
 import { inSentence, oneDecimal } from './series.ts';
 
 const MOST = 5;
 
 /** What the words in the journal tend to go with. Never why. */
-export function GoesWith({ links }: { links: Link[] }) {
+export function GoesWith({ links, entries }: { links: Link[]; entries: Entry[] }) {
   return (
     <section className="paper taped goes-with" aria-labelledby="goes-with">
       <h2 id="goes-with" className="eyebrow">
@@ -18,7 +20,7 @@ export function GoesWith({ links }: { links: Link[] }) {
           <ul>
             {links.slice(0, MOST).map((link) => (
               <li key={`${link.theme.id} ${link.measure.id}`}>
-                <Sentence link={link} />
+                <Sentence link={link} about={phrase(link.theme, entries)} />
                 <Pair with={link.withTheme} without={link.without} />
               </li>
             ))}
@@ -38,10 +40,15 @@ export function GoesWith({ links }: { links: Link[] }) {
   );
 }
 
-function Sentence({ link: { theme, measure, withTheme, without, days } }: { link: Link }) {
+function Sentence({ link: { theme, measure, withTheme, without, days }, about }: { link: Link; about: string }) {
+  const nav = useNav();
   return (
     <p className="question">
-      On days “{theme.label}” came up, your average for {inSentence(measure.name)} was {oneDecimal(withTheme)}. On other days,{' '}
+      On days you wrote about{' '}
+      <button className="word-link" onClick={() => nav.open({ name: 'word', theme: theme.id, measureId: measure.id })}>
+        {about}
+      </button>
+      , your average for {inSentence(measure.name)} was {oneDecimal(withTheme)}. On other days you wrote,{' '}
       {oneDecimal(without)}.{' '}
       <small>
         ({days} {days === 1 ? 'day' : 'days'})

@@ -9,6 +9,8 @@ export interface Headline {
 
 const NUMBERS = ['nothing', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const number = (n: number) => NUMBERS[n] ?? String(n);
+/** "once", "twice", "three times". */
+export const times = (n: number): string => (n === 1 ? 'once' : n === 2 ? 'twice' : `${number(n)} times`);
 const things = (n: number) => (n === 0 ? 'nothing' : `${number(n)} ${n === 1 ? 'thing' : 'things'}`);
 
 export function todayLine({ allDay, blocks }: DayPlan): Headline {
