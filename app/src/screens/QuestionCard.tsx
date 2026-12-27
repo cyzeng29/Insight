@@ -74,7 +74,7 @@ export function QuestionCard() {
       )}
       {today?.state === 'no-entries' && (
         <button className="question whole" onClick={() => nav.open({ name: 'write' })}>
-          Write your first entry, and a question will grow from it.
+          Write an entry, and a question will grow from it.
         </button>
       )}
       {today?.state === 'off' && (
