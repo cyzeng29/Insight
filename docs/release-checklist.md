@@ -21,9 +21,12 @@ Do the parts in order. Part A works without B. TestFlight needs A and B.
    ```bash
    git clone https://github.com/cyzeng29/Insight.git
    cd Insight
+   git checkout claude/insight-match-figma
    npm ci
    npm run ios
    ```
+
+   Leave out the `git checkout` line once pull request 5 is on `master`. Until then, `master` holds the old web app.
 
    Xcode opens. The first time, wait for it to download the Swift packages.
 2. **Xcode > Settings > Accounts:** add your Apple account.
