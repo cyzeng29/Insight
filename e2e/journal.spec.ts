@@ -8,14 +8,14 @@ test('from first launch to an answered question that survives a restart', async 
   await expect(page.getByText('Question number 1?')).toBeVisible();
   expect(server.asked[0]!.entries[0]!.text).toContain('whether to change majors');
 
-  await page.getByLabel('Question of the day').getByRole('button', { name: 'Write' }).click();
+  await page.getByLabel('Question of the day').getByRole('button', { name: 'Question number 1?' }).click();
   await expect(page.getByText('Question number 1?')).toBeVisible();
   await write(page, 'Because I am scared of picking wrong.');
   await expect(page.getByText('Entry saved')).toBeVisible();
 
   await page.reload();
   await expect(page.getByText('Question number 1?')).toBeVisible();
-  await page.getByRole('button', { name: 'Journal' }).click();
+  await page.getByRole('button', { name: 'Journal', exact: true }).click();
   await page.getByText('Because I am scared').click();
   await expect(page.getByText('Question number 1?')).toBeVisible();
 });
@@ -34,7 +34,7 @@ test('a draft survives closing the app', async ({ page }) => {
 test('an entry can be edited and deleted', async ({ page }) => {
   await fakeServer(page);
   await setUp(page);
-  await page.getByRole('button', { name: 'Journal' }).click();
+  await page.getByRole('button', { name: 'Journal', exact: true }).click();
   await page.getByText('whether to change majors').click();
   await page.getByRole('button', { name: 'Edit' }).click();
   await write(page, 'Changed my mind');
@@ -50,13 +50,48 @@ test('an entry can be edited and deleted', async ({ page }) => {
 test('source dates open their entry', async ({ page }) => {
   await fakeServer(page);
   await setUp(page);
-  await page.getByRole('button', { name: 'Dec 27' }).click();
+  await page.getByRole('button', { name: 'Journal', exact: true }).click();
+  await page.getByRole('button', { name: 'Dec 27', exact: true }).click();
   await expect(page.getByText('whether to change majors')).toBeVisible();
 });
+
+test('the journal shows the streak and lists all entries', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await page.getByRole('button', { name: 'Journal', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Tonight’s page' })).toBeVisible();
+  await expect(page.getByText('1-day streak')).toBeVisible();
+  await page.getByRole('button', { name: 'or talk it out' }).click();
+  await expect(page.getByPlaceholder('Tap the microphone on your keyboard, and talk…')).toBeFocused();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'See all' }).click();
+  await page.getByText('whether to change majors').click();
+  await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible();
+});
+
+for (const width of [375, 440]) {
+  test(`journal pages fit at ${width}px, also with text twice as large`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await fakeServer(page);
+    await setUp(page);
+    const fits = async (name: string) => {
+      for (const size of ['200%', '100%']) {
+        await page.evaluate((value) => (document.documentElement.style.fontSize = value), size);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), `${name} at ${size}`).toBeLessThanOrEqual(width);
+      }
+    };
+    await page.getByRole('button', { name: 'Journal', exact: true }).click();
+    await expect(page.getByText('Start writing…')).toBeVisible();
+    await fits('Journal');
+    await page.getByRole('button', { name: 'Write', exact: true }).click();
+    await fits('Write');
+  });
+}
 
 test('a question can be swapped twice', async ({ page }) => {
   await fakeServer(page);
   await setUp(page);
+  await page.getByRole('button', { name: 'Journal', exact: true }).click();
   await page.getByRole('button', { name: /2 left/ }).click();
   await expect(page.getByText('Question number 2?')).toBeVisible();
   await page.getByRole('button', { name: /1 left/ }).click();
@@ -141,7 +176,7 @@ test('entries from the first version arrive on launch', async ({ page }) => {
   });
   await page.goto('/');
   await page.getByRole('button', { name: 'No, keep AI off' }).click();
-  await page.getByRole('button', { name: 'Journal' }).click();
+  await page.getByRole('button', { name: 'Journal', exact: true }).click();
   await expect(page.getByText('From the old app')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'ocean');
   expect(await page.evaluate(() => localStorage.getItem('groq_key'))).toBeNull();
@@ -181,3 +216,16 @@ for (const width of [375, 440]) {
     }
   });
 }
+
+test('the dock stays on a small screen, with text twice as large', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await fakeServer(page);
+  await setUp(page);
+  await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+  for (const name of ['Today', 'Week', 'Journal', 'Life']) {
+    await page.getByRole('button', { name, exact: true }).click();
+    const box = (await page.getByRole('navigation').boundingBox())!;
+    expect(box.x, name).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, name).toBeLessThanOrEqual(375);
+  }
+});

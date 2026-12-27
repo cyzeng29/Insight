@@ -55,7 +55,8 @@ export type Page =
   | { name: 'new-event'; date?: string; item?: LifeItem }
   | { name: 'life-item'; itemId?: string }
   | { name: 'event'; eventId: string; date: string }
-  | { name: 'write'; questionId?: string }
+  | { name: 'entries' }
+  | { name: 'write'; questionId?: string; talk?: boolean }
   | { name: 'edit'; entryId: string }
   | { name: 'entry'; entryId: string }
   | { name: 'settings' }

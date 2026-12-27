@@ -20,11 +20,15 @@ export interface LifeInput {
 
 export interface LifeItem extends LifeInput {
   id: string;
+  /** The date it was added. */
+  since: string;
   doneOn: string | null;
   /** Not suggested before this date. */
   hiddenUntil: string | null;
   /** How often it was done in the current week, month or year. */
   progress: number;
+  /** The same for the last eight weeks, oldest first. Only for goals by the week. */
+  history: number[];
   /** The next date it is planned for, and all of them in the coming weeks. */
   plannedFor: string | null;
   plannedDates: string[];
@@ -47,10 +51,16 @@ interface ItemRow {
   target_period: Period | null;
   done_on: string | null;
   hidden_until: string | null;
+  created_at: string;
 }
+
+const TIMES = ['', 'once', 'twice', 'three times', 'four times', 'five times'];
+/** "Run twice a week" */
+export const goalName = (title: string, { count, period }: Target): string => `${title} ${TIMES[count] ?? `${count} times`} a ${period}`;
 
 const ASK_BACK_DAYS = 14;
 const LOOK_AHEAD_DAYS = 60;
+const HISTORY_WEEKS = 8;
 
 export function periodStart(date: string, period: Period): string {
   if (period === 'week') return weekStart(date);
@@ -87,18 +97,27 @@ export class Life {
     return rows.map((row) => {
       const target = row.target_count && row.target_period ? { count: row.target_count, period: row.target_period } : null;
       const from = target && periodStart(today, target.period);
+      const mine = done.filter((one) => one.item_id === row.id);
+      const total = (start: string, end: string) =>
+        mine.filter((one) => one.date >= start && one.date <= end).reduce((sum, one) => sum + one.amount, 0);
       const plannedDates = planned.filter((one) => one.lifeItemId === row.id).map((one) => one.date);
       return {
         id: row.id,
         type: row.type,
         title: row.title,
+        since: localDate(new Date(row.created_at)),
         estimateMinutes: row.estimate_minutes,
         target,
         doneOn: row.done_on,
         hiddenUntil: row.hidden_until,
-        progress: done
-          .filter((one) => one.item_id === row.id && from && one.date >= from && one.date <= today)
-          .reduce((sum, one) => sum + one.amount, 0),
+        progress: from ? total(from, today) : 0,
+        history:
+          target?.period === 'week'
+            ? Array.from({ length: HISTORY_WEEKS }, (_, i) => {
+                const monday = addDays(weekStart(today), (i + 1 - HISTORY_WEEKS) * 7);
+                return total(monday, addDays(monday, 6));
+              })
+            : [],
         plannedFor: plannedDates[0] ?? null,
         plannedDates,
       };

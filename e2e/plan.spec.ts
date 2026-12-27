@@ -12,7 +12,7 @@ async function readPlans(page: Page) {
   await page.getByRole('button', { name: 'Plan' }).click();
   await page.getByLabel('Your plans').fill(message);
   await page.getByRole('button', { name: 'Read my plans' }).click();
-  await expect(page.getByRole('heading', { name: 'What I understood' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What I heard' })).toBeVisible();
 }
 
 async function addByHand(page: Page, title: string, from: string, to: string, change: () => Promise<void> = async () => {}) {
@@ -32,15 +32,15 @@ test('a sentence becomes a week, after the missing answers are given', async ({ 
   await readPlans(page);
   expect(server.planned[0]).toMatchObject({ text: message, today: '2026-12-27' });
 
-  await expect(page.getByText('Thursday, Dec 31 · 2:00 PM · work')).toBeVisible();
-  await expect(page.getByText('Every weekday · 9:00 AM to 9:15 AM · work')).toBeVisible();
-  const place = page.getByRole('button', { name: 'Add all 3' });
+  await expect(page.getByRole('region', { name: 'CS midterm' })).toContainText(/Work.*Thu.*2:00 PM/);
+  await expect(page.getByRole('region', { name: 'Standup' })).toContainText(/Work · weekly · to 9:15 AM.*M–F.*9:00 AM/);
+  const place = page.getByRole('button', { name: 'Place all 3 on my week' });
   await expect(place).toBeDisabled();
   await page.getByLabel('What day?').fill('2026-12-29');
   await page.getByLabel('What time?').fill('19:00');
   await place.click();
 
-  await expect(page.getByRole('heading', { name: 'Next week' })).toBeVisible();
+  await expect(page.getByText('Next week · Dec 28–Jan 3')).toBeVisible();
   await page.getByRole('button', { name: 'Tuesday, December 29, 2 events' }).click();
   await expect(page.getByRole('button', { name: 'Dinner with Sam, 7:00 PM, Life' })).toBeVisible();
 
@@ -55,7 +55,7 @@ test('nothing is saved before confirming, and the message is kept', async ({ pag
   await readPlans(page);
   await page.waitForTimeout(100);
   await page.reload();
-  await page.getByRole('button', { name: 'Week' }).click();
+  await page.getByRole('button', { name: 'Week', exact: true }).click();
   await expect(page.getByText('Nothing planned.')).toBeVisible();
   await page.getByRole('button', { name: 'Plan' }).click();
   await expect(page.getByLabel('Your plans')).toHaveValue(message);
@@ -69,11 +69,11 @@ test('a card can be corrected or removed, and points out a clash', async ({ page
   await readPlans(page);
   const midterm = page.getByRole('region', { name: 'CS midterm' });
   await expect(midterm.getByText('At the same time as Class')).toBeVisible();
-  await midterm.getByRole('button', { name: 'Change' }).click();
+  await page.getByRole('button', { name: 'Change something' }).click();
   await midterm.getByLabel('From').fill('15:00');
   await expect(midterm.getByText('At the same time')).toHaveCount(0);
   await page.getByRole('region', { name: 'Standup' }).getByRole('button', { name: 'Remove' }).click();
-  await page.getByRole('button', { name: 'Add it' }).click();
+  await page.getByRole('button', { name: 'Place it on my week' }).click();
   await expect(page.getByRole('button', { name: 'CS midterm, 3:00 PM, Work' })).toBeVisible();
 });
 
@@ -84,7 +84,7 @@ test('today shows the same events as a dial and as a list', async ({ page }) => 
   await addByHand(page, 'Study', '11:00', '12:30');
   await expect(page.getByRole('img', { name: /Next: Study at 11:00 AM\. Study, 11:00 AM to 12:30 PM\./ })).toBeVisible();
   await expect(page.getByText('Study in 1 h 19 min')).toBeVisible();
-  await page.getByRole('radio', { name: 'List' }).check();
+  await page.getByRole('button', { name: 'Show the day as a list' }).click();
   await expect(page.getByRole('button', { name: 'Study 11:00 AM to 12:30 PM' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('button', { name: 'Study 11:00 AM to 12:30 PM' })).toBeVisible();
@@ -97,8 +97,8 @@ test('one date of a repeat can be changed without the others', async ({ page }) 
     await page.getByRole('radio', { name: 'Life' }).check();
     await page.getByLabel('Sun').check();
   });
-  await page.getByRole('button', { name: 'Week' }).click();
-  await expect(page.getByText('Life is 100% of your planned hours. Your goal is 30%.')).toBeVisible();
+  await page.getByRole('button', { name: 'Week', exact: true }).click();
+  await expect(page.getByText('0h work · 1h life')).toBeVisible();
   await page.getByRole('button', { name: 'Run, 6:00 PM' }).click();
   await page.getByLabel('From').fill('17:00');
   await page.getByRole('button', { name: 'Save' }).click();
@@ -124,7 +124,7 @@ test('an event with something missing is not saved', async ({ page }) => {
   await expect(page.getByText('Pick a start time')).toBeVisible();
   await page.getByRole('switch', { name: 'All day' }).check();
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Today: Trip')).toBeVisible();
+  await expect(page.getByText('All day: Trip')).toBeVisible();
 });
 
 test('planning by hand works with AI off', async ({ page }) => {
@@ -195,7 +195,7 @@ for (const width of [375, 440]) {
     };
     await addByHand(page, 'Study', '11:00', '12:30');
     await fits('Today');
-    await page.getByRole('button', { name: 'Week' }).click();
+    await page.getByRole('button', { name: 'Week', exact: true }).click();
     await fits('Week');
     await page.getByRole('button', { name: 'Study' }).click();
     await fits('Event');

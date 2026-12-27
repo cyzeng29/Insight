@@ -1,7 +1,7 @@
 import type { PlanItem } from '../../../shared/contracts.ts';
 import { isDate } from './dates.ts';
 import { firstDate, isTime } from './events.ts';
-import { weekdayOf, type EventInput } from './schedule.ts';
+import { weekdayOf, type EventInput, type Kind } from './schedule.ts';
 
 /** An event the AI understood, which may still have open questions. */
 export interface Draft {
@@ -73,3 +73,29 @@ export function openQuestions({ input, placed }: Draft): ('date' | 'startTime')[
 }
 
 const plain = (text: string) => text.toLowerCase().replaceAll('’', "'").replace(/\s+/g, ' ').trim();
+
+export interface MarkedText {
+  text: string;
+  kind: Kind | null;
+}
+
+/** Splits the message so that the words behind each plan can be colored. */
+export function markWords(message: string, plans: { sourceText: string | null; kind: Kind }[]): MarkedText[] {
+  const found = plans
+    .map(({ sourceText, kind }) => {
+      const start = sourceText ? message.toLowerCase().indexOf(sourceText.toLowerCase()) : -1;
+      return { start, end: start + (sourceText?.length ?? 0), kind };
+    })
+    .filter(({ start }) => start >= 0)
+    .sort((a, b) => a.start - b.start);
+  const parts: MarkedText[] = [];
+  let at = 0;
+  for (const { start, end, kind } of found) {
+    if (start < at) continue;
+    if (start > at) parts.push({ text: message.slice(at, start), kind: null });
+    parts.push({ text: message.slice(start, end), kind });
+    at = end;
+  }
+  if (at < message.length) parts.push({ text: message.slice(at), kind: null });
+  return parts;
+}

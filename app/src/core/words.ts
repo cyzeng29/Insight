@@ -1,5 +1,4 @@
 import { WEEKDAYS, type Weekday } from '../../../shared/contracts.ts';
-import { formatDate } from './dates.ts';
 import { freeGaps, longest, nextBlock, type DayPlan, type Occurrence, type Span } from './schedule.ts';
 
 /** Turning times and plans into words. */
@@ -24,12 +23,28 @@ export const formatBlock = (block: Occurrence): string =>
 const DAY_NAMES: Record<Weekday, string> = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };
 export const dayName = (day: Weekday) => DAY_NAMES[day];
 
-export function formatRepeat(days: Weekday[], until: string | null): string {
+/** For small labels: "M–F", "Tue·Sat". */
+export function shortDays(days: Weekday[]): string {
   const sorted = WEEKDAYS.filter((day) => days.includes(day));
-  const names =
-    sorted.length === 7 ? 'day' : sorted.join() === WEEKDAYS.slice(0, 5).join() ? 'weekday' : sorted.map(dayName).join(', ');
-  return `Every ${names}${until ? ` until ${formatDate(until, { month: 'short', day: 'numeric' })}` : ''}`;
+  if (sorted.length === 7) return 'Daily';
+  return sorted.join() === WEEKDAYS.slice(0, 5).join() ? 'M–F' : sorted.map(dayName).join('·');
 }
+
+/** For small labels: "7 PM". */
+export const shortTime = (minutes: number): string => formatTime(minutes).replace(':00', '');
+
+/** The time as a clock face shows it, without AM or PM. */
+export const clockTime = (minutes: number): string => formatTime(minutes).split(' ')[0]!;
+
+/** A guess at how long something takes: "~2 hrs". */
+export function aboutSpan(minutes: number): string {
+  if (minutes < 60) return `~${minutes} min`;
+  const hours = Math.round(minutes / 30) / 2;
+  return `~${hours} ${hours === 1 ? 'hr' : 'hrs'}`;
+}
+
+/** For small labels: "2.5h". */
+export const shortSpan = (minutes: number): string => (minutes > 0 && minutes < 60 ? `${minutes}min` : `${Math.round(minutes / 6) / 10}h`);
 
 /** The longest stretch of free waking time from now on. */
 export const freeTime = (plan: DayPlan, now: number): Span | null => {

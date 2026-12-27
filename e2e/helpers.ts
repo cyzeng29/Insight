@@ -61,6 +61,6 @@ export async function write(page: Page, text: string) {
 }
 
 export async function openWriting(page: Page) {
-  await page.getByRole('button', { name: 'Journal' }).click();
-  await page.getByRole('button', { name: 'Write' }).click();
+  await page.getByRole('button', { name: 'Journal', exact: true }).click();
+  await page.getByRole('button', { name: /^(Blank page|Write)$/ }).last().click();
 }

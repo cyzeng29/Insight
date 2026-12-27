@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useApp, useLoad, useNav, type Nav } from '../app.ts';
 import { editDraftKey, type Entry } from '../core/journal.ts';
 import type { Questions } from '../core/questions.ts';
-import { BackIcon } from '../ui/icons.tsx';
+import { CloseIcon } from '../ui/icons.tsx';
+import { Notebook } from '../ui/Notebook.tsx';
 
 /** Carries on in the background after a save. Shows the support card if the words call for it. */
 function checkIn(questions: Questions, nav: Nav, entry: Entry): void {
@@ -12,7 +13,7 @@ function checkIn(questions: Questions, nav: Nav, entry: Entry): void {
 }
 
 /** A new entry, with or without a question. */
-export function WritePage({ questionId }: { questionId?: string }) {
+export function WritePage({ questionId, talk }: { questionId?: string; talk?: boolean }) {
   const { journal, questions } = useApp();
   const nav = useNav();
   const draftKey = questionId ? `question:${questionId}` : 'new';
@@ -28,7 +29,17 @@ export function WritePage({ questionId }: { questionId?: string }) {
     checkIn(questions, nav, entry);
   }
 
-  return data ? <Editor title="New entry" question={data.question?.text} draftKey={draftKey} initial={data.draft} onSave={save} /> : null;
+  return data ? (
+    <Editor
+      title="Tonight’s page"
+      heading={data.question ? 'A question for tonight' : 'A blank page'}
+      question={data.question?.text}
+      placeholder={talk ? 'Tap the microphone on your keyboard, and talk…' : undefined}
+      draftKey={draftKey}
+      initial={data.draft}
+      onSave={save}
+    />
+  ) : null;
 }
 
 export function EditPage({ entryId }: { entryId: string }) {
@@ -44,18 +55,20 @@ export function EditPage({ entryId }: { entryId: string }) {
     const entry = await journal.get(entryId);
     if (entry) checkIn(questions, nav, entry);
   }
-  return initial === undefined ? null : <Editor title="Edit entry" draftKey={draftKey} initial={initial} onSave={save} />;
+  return initial === undefined ? null : <Editor title="Edit entry" heading="What you wrote" draftKey={draftKey} initial={initial} onSave={save} />;
 }
 
 interface EditorProps {
   title: string;
+  heading: string;
+  placeholder?: string;
   question?: string;
   draftKey: string;
   initial: string;
   onSave: (text: string) => Promise<void>;
 }
 
-function Editor({ title, question, draftKey, initial, onSave }: EditorProps) {
+function Editor({ title, heading, placeholder = 'Start writing…', question, draftKey, initial, onSave }: EditorProps) {
   const { journal } = useApp();
   const nav = useNav();
   const [text, setText] = useState(initial);
@@ -67,11 +80,12 @@ function Editor({ title, question, draftKey, initial, onSave }: EditorProps) {
   }, [text]);
 
   return (
-    <main className="screen plain">
-      <header className="bar">
-        <button className="icon-button" aria-label="Back" onClick={nav.back}>
-          <BackIcon />
+    <main className="screen plain writing">
+      <header className="bar centered">
+        <button className="icon-button round" aria-label="Back" onClick={nav.back}>
+          <CloseIcon />
         </button>
+        <p className="eyebrow">Journal</p>
         <button
           className="button"
           disabled={!text.trim() || saving}
@@ -89,16 +103,10 @@ function Editor({ title, question, draftKey, initial, onSave }: EditorProps) {
           Save
         </button>
       </header>
-      <section className="paper lined">
-        {question ? <p className="question">{question}</p> : <p className="muted small">{title}</p>}
-        <textarea
-          aria-label="Your entry"
-          autoFocus
-          placeholder="Start anywhere."
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-        />
-      </section>
+      <h1>{title}</h1>
+      <Notebook label={title} heading={heading} question={question}>
+        <textarea aria-label="Your entry" autoFocus placeholder={placeholder} value={text} onChange={(event) => setText(event.target.value)} />
+      </Notebook>
     </main>
   );
 }

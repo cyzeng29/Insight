@@ -23,8 +23,8 @@ export const formatDate = (date: string, options: Intl.DateTimeFormatOptions): s
 
 export function greeting(at: Date): string {
   const hour = at.getHours();
-  if (hour >= 5 && hour < 12) return 'Good morning';
-  return hour >= 12 && hour < 18 ? 'Good afternoon' : 'Good evening';
+  if (hour >= 5 && hour < 12) return 'Morning';
+  return hour >= 12 && hour < 18 ? 'Afternoon' : 'Evening';
 }
 
 /** True for a real date written as YYYY-MM-DD. */

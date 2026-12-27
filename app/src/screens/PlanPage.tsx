@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import { useApp, useLoad, useNav, useSetting } from '../app.ts';
 import { addDays, formatDate, localDate } from '../core/dates.ts';
 import { firstDate, problemWith } from '../core/events.ts';
+import { goalName } from '../core/life.ts';
 import { place as placeDrafts } from '../core/place.ts';
-import { checkPlan, openQuestions, type Draft } from '../core/plan.ts';
-import { overlapping, type Occurrence } from '../core/schedule.ts';
-import { formatRepeat, formatTime } from '../core/words.ts';
+import { checkPlan, markWords, openQuestions, type Draft } from '../core/plan.ts';
+import { minutesOf, overlapping, type Occurrence } from '../core/schedule.ts';
+import { formatTime, shortDays } from '../core/words.ts';
 import { ApiError, type ApiErrorCode } from '../platform/api.ts';
 import { EventFields } from '../ui/EventFields.tsx';
-import { BackIcon } from '../ui/icons.tsx';
+import { ArrowIcon, CloseIcon } from '../ui/icons.tsx';
 import { PROBLEMS } from './EventPage.tsx';
 
 const DRAFT = 'plan';
@@ -54,21 +55,21 @@ export function PlanPage() {
   if (drafts) return <Heard text={text} drafts={drafts} onChange={setDrafts} />;
   if (saved === undefined || allowed === undefined) return null;
   return (
-    <main className="screen plain">
-      <Header />
-      <h1>What's coming up?</h1>
+    <main className="screen plain talk-page">
+      <Header title={allowed ? 'Type or talk' : 'Plan'} />
       {allowed ? (
         <>
-          <section className="paper lined">
-            <textarea
-              aria-label="Your plans"
-              autoFocus
-              maxLength={1000}
-              placeholder="CS midterm Thursday at 2, gym every Monday at 7 in the morning…"
-              value={text}
-              onChange={(event) => type(event.target.value)}
-            />
-          </section>
+          <h1 className="hidden">What’s coming up?</h1>
+          <textarea
+            className="say"
+            aria-label="Your plans"
+            autoFocus
+            maxLength={1000}
+            placeholder="CS midterm Thursday at 2, standup every weekday at 9, and I want to start running again."
+            value={text}
+            onChange={(event) => type(event.target.value)}
+          />
+          <p className="muted small">To talk, tap the microphone on your keyboard.</p>
           <button className="button" disabled={!text.trim() || busy} onClick={read}>
             {busy ? 'Reading…' : 'Read my plans'}
           </button>
@@ -81,20 +82,21 @@ export function PlanPage() {
           </button>
         </p>
       )}
-      <button className="button quiet" onClick={() => nav.swap({ name: 'new-event' })}>
+      <button className="soft-link center" onClick={() => nav.swap({ name: 'new-event' })}>
         Add by hand
       </button>
     </main>
   );
 }
 
-function Header({ onBack }: { onBack?: () => void }) {
+function Header({ title, onBack }: { title: string; onBack?: () => void }) {
   const nav = useNav();
   return (
-    <header className="bar">
-      <button className="icon-button" aria-label="Back" onClick={onBack ?? nav.back}>
-        <BackIcon />
+    <header className="bar centered">
+      <button className="icon-button round" aria-label="Back" onClick={onBack ?? nav.back}>
+        <CloseIcon />
       </button>
+      <p className="eyebrow live">{title}</p>
     </header>
   );
 }
@@ -112,6 +114,7 @@ function Heard({ text, drafts, onChange }: HeardProps) {
     const today = localDate(clock());
     return agenda.between(today, addDays(today, 120));
   });
+  const [changing, setChanging] = useState(false);
   const open = drafts.reduce((count, draft) => count + openQuestions(draft).length, 0);
 
   async function place() {
@@ -125,27 +128,46 @@ function Heard({ text, drafts, onChange }: HeardProps) {
     nav.say(drafts.length === 1 ? 'Added' : `${drafts.length} added`, undo);
   }
 
+  const week = drafts.some((draft) => draft.placed) ? 'on my week' : 'in Life';
   return (
-    <main className="screen plain">
-      <Header onBack={() => onChange(undefined)} />
-      <h1>What I understood</h1>
-      <p className="muted">“{text.trim()}”</p>
-      {drafts.map((draft) => (
-        <Card
-          key={draft.key}
-          draft={draft}
-          planned={planned ?? []}
-          onChange={(change) => onChange(drafts.map((one) => (one.key === draft.key ? { ...one, ...change } : one)))}
-          onRemove={() => {
-            const rest = drafts.filter((one) => one.key !== draft.key);
-            onChange(rest.length > 0 ? rest : undefined);
-          }}
-        />
-      ))}
-      <button className="button" disabled={open > 0} onClick={place}>
-        {drafts.length === 1 ? 'Add it' : `Add all ${drafts.length}`}
+    <main className="screen plain talk-page">
+      <Header title="Check it" onBack={() => onChange(undefined)} />
+      <p className="say">
+        {markWords(text.trim(), drafts.map(({ input }) => input)).map(({ text: words, kind }, i) =>
+          kind ? (
+            <u key={i} className={kind}>
+              {words}
+            </u>
+          ) : (
+            words
+          ),
+        )}
+      </p>
+      <section>
+        <h1 className="eyebrow">What I heard</h1>
+        <div className="stack fits">
+          {drafts.map((draft) => (
+            <Card
+              key={draft.key}
+              draft={draft}
+              planned={planned ?? []}
+              changing={changing}
+              onChange={(change) => onChange(drafts.map((one) => (one.key === draft.key ? { ...one, ...change } : one)))}
+              onRemove={() => {
+                const rest = drafts.filter((one) => one.key !== draft.key);
+                onChange(rest.length > 0 ? rest : undefined);
+              }}
+            />
+          ))}
+        </div>
+      </section>
+      {open > 0 && <p className="muted small center">{open === 1 ? 'One answer is' : `${open} answers are`} still missing above.</p>}
+      <button className="button place" disabled={open > 0} onClick={place}>
+        {drafts.length === 1 ? `Place it ${week}` : `Place all ${drafts.length} ${week}`}
       </button>
-      {open > 0 && <p className="muted small">{open === 1 ? 'One answer is' : `${open} answers are`} still missing above.</p>}
+      <button className="soft-link center" onClick={() => setChanging(!changing)}>
+        {changing ? 'Done changing' : 'Change something'}
+      </button>
     </main>
   );
 }
@@ -153,14 +175,14 @@ function Heard({ text, drafts, onChange }: HeardProps) {
 interface CardProps {
   draft: Draft;
   planned: Occurrence[];
+  changing: boolean;
   onChange: (change: Partial<Draft>) => void;
   onRemove: () => void;
 }
 
-function Card({ draft, planned, onChange, onRemove }: CardProps) {
+function Card({ draft, planned, changing, onChange, onRemove }: CardProps) {
   const { input, resolution, placed } = draft;
   const setInput = (next: Draft['input']) => onChange({ input: next });
-  const [editing, setEditing] = useState(false);
   // Answered questions stay in view, so the answer can still be changed.
   const [asked] = useState(() => openQuestions({ ...draft, placed: true }));
   const complete = placed && openQuestions(draft).length === 0;
@@ -168,69 +190,84 @@ function Card({ draft, planned, onChange, onRemove }: CardProps) {
   const names = [...new Set(clashes.map((clash) => clash.title))];
 
   return (
-    <section className={`card ${input.kind}`} aria-label={input.title}>
-      {input.sourceText && <p className="muted small">“{input.sourceText}”</p>}
-      <h2>{input.title}</h2>
-      {editing ? (
-        <EventFields value={input} onChange={setInput} />
-      ) : (
-        <>
-          {placed && <p>{describe(input)}</p>}
-          {placed && asked.includes('date') && (
-            <label className="field ask">
-              <span>What day?</span>
-              <input type="date" value={input.date ?? ''} onChange={(event) => setInput({ ...input, date: event.target.value || null })} />
-            </label>
+    <section className={`heard ${input.kind}`} aria-label={input.title}>
+      <div className="heard-line">
+        <div>
+          {input.sourceText && <p className="quote">“{input.sourceText}”</p>}
+          <h2>{input.title}</h2>
+          {placed && <p className="muted small">{details(input)}</p>}
+          {resolution && (
+            <p className="life small">
+              + added to Life: {goalName(resolution.title, { count: resolution.targetCount, period: resolution.targetPeriod })}
+            </p>
           )}
-          {placed && asked.includes('startTime') && (
-            <label className="field ask">
-              <span>What time?</span>
-              <input type="time" value={input.startTime ?? ''} onChange={(event) => setInput({ ...input, startTime: event.target.value || null })} />
-            </label>
-          )}
-        </>
-      )}
-      {resolution && (
-        <p>
-          {placed ? 'Also goes to Life' : 'Goes to Life'} as a resolution: {resolution.title},{' '}
-          {resolution.targetCount === 1 ? 'once' : `${resolution.targetCount} times`} a {resolution.targetPeriod}.
-        </p>
-      )}
-      {names.length > 0 && <p className="alert small">At the same time as {names.join(', ')}. You can still place it.</p>}
-      <div className="card-actions">
-        {placed ? (
-          <button className="link small" onClick={() => setEditing(!editing)}>
-            {editing ? 'Done' : 'Change'}
-          </button>
-        ) : (
-          <button className="link small" onClick={() => onChange({ placed: true })}>
-            Also pick a day
-          </button>
-        )}
-        {placed && resolution && (
-          <button className="link small" onClick={() => onChange({ resolution: null })}>
-            No resolution
-          </button>
-        )}
-        <button className="link small" onClick={onRemove}>
-          Remove
-        </button>
+        </div>
+        <ArrowIcon />
+        <Chip input={input} placed={placed} />
       </div>
+      {names.length > 0 && <p className="alert small">At the same time as {names.join(', ')}. You can still place it.</p>}
+      {placed && !changing && asked.includes('date') && (
+        <label className="field ask">
+          <span>What day?</span>
+          <input type="date" value={input.date ?? ''} onChange={(event) => setInput({ ...input, date: event.target.value || null })} />
+        </label>
+      )}
+      {placed && !changing && asked.includes('startTime') && (
+        <label className="field ask">
+          <span>What time?</span>
+          <input type="time" value={input.startTime ?? ''} onChange={(event) => setInput({ ...input, startTime: event.target.value || null })} />
+        </label>
+      )}
+      {changing && placed && <EventFields value={input} onChange={setInput} />}
+      {changing && (
+        <div className="card-actions">
+          {!placed && (
+            <button className="link small" onClick={() => onChange({ placed: true })}>
+              Also pick a day
+            </button>
+          )}
+          {placed && resolution && (
+            <button className="link small" onClick={() => onChange({ resolution: null })}>
+              No resolution
+            </button>
+          )}
+          <button className="link small" onClick={onRemove}>
+            Remove
+          </button>
+        </div>
+      )}
     </section>
   );
 }
 
-function describe({ kind, date, startTime, endTime, allDay, repeatDays, repeatUntil }: Draft['input']): string {
-  const time = (value: string) => {
-    const [hours, minutes] = value.split(':').map(Number);
-    return formatTime(hours! * 60 + minutes!);
-  };
+/** Where it goes: a short day above a time. */
+function Chip({ input: { date, startTime, allDay, repeatDays }, placed }: { input: Draft['input']; placed: boolean }) {
+  const { clock } = useApp();
+  if (!placed) {
+    return (
+      <span className="chip">
+        <span className="eyebrow">Life</span>
+        <span>Someday</span>
+      </span>
+    );
+  }
+  // A weekday alone is only clear for the coming days.
+  const soon = date && date < addDays(localDate(clock()), 7);
+  const day = repeatDays.length > 0 ? shortDays(repeatDays) : date && formatDate(date, soon ? { weekday: 'short' } : { month: 'short', day: 'numeric' });
+  return (
+    <span className="chip">
+      <span className="eyebrow">{day || 'Day?'}</span>
+      <span>{allDay ? 'All day' : startTime ? formatTime(minutesOf(startTime)) : 'Time?'}</span>
+    </span>
+  );
+}
+
+/** What the chip leaves out. */
+function details({ kind, endTime, allDay, repeatDays, repeatUntil }: Draft['input']): string {
   return [
-    repeatDays.length > 0
-      ? formatRepeat(repeatDays, repeatUntil)
-      : date && formatDate(date, { weekday: 'long', month: 'short', day: 'numeric' }),
-    allDay ? 'all day' : startTime && (endTime ? `${time(startTime)} to ${time(endTime)}` : time(startTime)),
-    kind === 'work' ? 'work' : 'life',
+    kind === 'work' ? 'Work' : 'Life',
+    repeatDays.length > 0 && `weekly${repeatUntil ? ` until ${formatDate(repeatUntil, { month: 'short', day: 'numeric' })}` : ''}`,
+    !allDay && endTime && `to ${formatTime(minutesOf(endTime))}`,
   ]
     .filter(Boolean)
     .join(' · ');

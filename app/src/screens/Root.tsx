@@ -1,9 +1,9 @@
 import { Component, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AppContext, NavContext, useApp, useLoad, useNav, type App, type Nav, type Page, type Tab } from '../app.ts';
-import { JournalIcon, LifeIcon, PlusIcon, TodayIcon, WeekIcon } from '../ui/icons.tsx';
+import { JournalIcon, LifeIcon, MicIcon, TodayIcon, WeekIcon } from '../ui/icons.tsx';
 import { EntryPage } from './EntryPage.tsx';
 import { EventPage, NewEventPage } from './EventPage.tsx';
-import { JournalScreen } from './JournalScreen.tsx';
+import { EntriesPage, JournalScreen } from './JournalScreen.tsx';
 import { LifeItemPage } from './LifeItemPage.tsx';
 import { LifeScreen } from './LifeScreen.tsx';
 import { PlanPage } from './PlanPage.tsx';
@@ -127,7 +127,9 @@ function PageView({ page }: { page: Page }) {
     case 'event':
       return <EventPage eventId={page.eventId} date={page.date} />;
     case 'write':
-      return <WritePage questionId={page.questionId} />;
+      return <WritePage questionId={page.questionId} talk={page.talk} />;
+    case 'entries':
+      return <EntriesPage />;
     case 'edit':
       return <EditPage entryId={page.entryId} />;
     case 'entry':
@@ -139,30 +141,33 @@ function PageView({ page }: { page: Page }) {
   }
 }
 
+const TABS: Record<Tab, { label: string; Icon: () => ReactNode }> = {
+  today: { label: 'Today', Icon: TodayIcon },
+  week: { label: 'Week', Icon: WeekIcon },
+  journal: { label: 'Journal', Icon: JournalIcon },
+  life: { label: 'Life', Icon: LifeIcon },
+};
+
 function Dock({ tab }: { tab: Tab }) {
   const nav = useNav();
-  const current = (name: Tab) => (tab === name ? ('page' as const) : undefined);
+  const button = (name: Tab) => {
+    const { label, Icon } = TABS[name];
+    return (
+      <button aria-label={label} aria-current={tab === name ? 'page' : undefined} onClick={() => nav.tab(name)}>
+        <Icon />
+        {tab === name && label}
+      </button>
+    );
+  };
   return (
     <nav className="dock">
-      <button aria-current={current('today')} onClick={() => nav.tab('today')}>
-        <TodayIcon />
-        Today
-      </button>
-      <button aria-current={current('week')} onClick={() => nav.tab('week')}>
-        <WeekIcon />
-        Week
-      </button>
+      {button('today')}
+      {button('week')}
       <button className="dock-main" aria-label="Plan" onClick={() => nav.open({ name: 'plan' })}>
-        <PlusIcon />
+        <MicIcon />
       </button>
-      <button aria-current={current('journal')} onClick={() => nav.tab('journal')}>
-        <JournalIcon />
-        Journal
-      </button>
-      <button aria-current={current('life')} onClick={() => nav.tab('life')}>
-        <LifeIcon />
-        Life
-      </button>
+      {button('journal')}
+      {button('life')}
     </nav>
   );
 }

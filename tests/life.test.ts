@@ -152,3 +152,12 @@ test('Life survives export and import', async () => {
   await importData(other, await exportData(db, clock));
   expect(await new Life(other, new Events(other), clock).list()).toEqual(await life.list());
 });
+
+test('a weekly resolution remembers its last eight weeks', async () => {
+  const id = await life.add(run);
+  await life.record(id);
+  await life.record(id);
+  clock.set('2027-01-06T10:00:00');
+  await life.record(id);
+  expect((await life.get(id))!.history).toEqual([0, 0, 0, 0, 0, 0, 2, 1]);
+});

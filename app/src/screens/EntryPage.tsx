@@ -3,6 +3,7 @@ import { formatDate } from '../core/dates.ts';
 import { entryDate } from '../core/journal.ts';
 import { Confirm, useConfirm } from '../ui/Confirm.tsx';
 import { BackIcon } from '../ui/icons.tsx';
+import { Notebook } from '../ui/Notebook.tsx';
 
 export function EntryPage({ entryId }: { entryId: string }) {
   const { journal, questions } = useApp();
@@ -31,13 +32,13 @@ export function EntryPage({ entryId }: { entryId: string }) {
           Edit
         </button>
       </header>
-      <article className="paper">
-        <p className="muted small">
-          {formatDate(entryDate(entry), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
-        </p>
-        {question && <p className="question">{question.text}</p>}
+      <Notebook
+        label="Entry"
+        heading={formatDate(entryDate(entry), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+        question={question?.text}
+      >
         <p className="written">{entry.text}</p>
-      </article>
+      </Notebook>
       <button className="button danger" onClick={confirm.open}>
         Delete entry
       </button>

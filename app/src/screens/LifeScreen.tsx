@@ -1,20 +1,28 @@
+import type { ReactNode } from 'react';
 import { useApp, useLoad, useNav, useOnReturn } from '../app.ts';
 import { formatDate, localDate } from '../core/dates.ts';
-import type { LifeItem, Period } from '../core/life.ts';
-import { formatSpan } from '../core/words.ts';
+import { goalName, type LifeItem, type Period, type Target } from '../core/life.ts';
+import type { Suggestion } from '../core/suggest.ts';
+import { aboutSpan, shortTime } from '../core/words.ts';
 import { PlusIcon } from '../ui/icons.tsx';
-import { LifeNudge } from './LifeNudge.tsx';
+import { DidItHappen, useNudge } from './LifeNudge.tsx';
 
-export const PERIOD_NAMES: Record<Period, string> = { week: 'this week', month: 'this month', year: 'this year' };
+const PERIOD_NAMES: Record<Period, string> = { week: 'this week', month: 'this month', year: 'this year' };
 
 export function LifeScreen() {
   const { life } = useApp();
   const nav = useNav();
   const [items, reload] = useLoad(() => life.list(), [nav.changes]);
   useOnReturn(reload);
+  const { waiting, idea, answer, add } = useNudge(reload, 'bucket');
   if (!items) return null;
   const resolutions = items.filter((item) => item.type === 'resolution');
-  const bucket = items.filter((item) => item.type === 'bucket').sort((a, b) => Number(!!a.doneOn) - Number(!!b.doneOn));
+  // What can be booked now comes first, and what is done comes last.
+  const rank = ({ item }: { item: LifeItem }) => (item.doneOn ? 2 : item.id === idea?.item.id ? 0 : 1);
+  const bucket = items
+    .filter((item) => item.type === 'bucket')
+    .map((item, index) => ({ item, number: index + 1 }))
+    .sort((a, b) => rank(a) - rank(b));
 
   async function record(item: LifeItem) {
     const undo = await life.record(item.id);
@@ -24,81 +32,139 @@ export function LifeScreen() {
 
   return (
     <main className="screen">
-      <header className="row">
-        <h1>Life</h1>
+      <header className="top">
+        <p className="eyebrow">Life · Outside of work</p>
         <button className="icon-button" aria-label="Add to Life" onClick={() => nav.open({ name: 'life-item' })}>
           <PlusIcon />
         </button>
       </header>
-      <LifeNudge onChange={reload} />
+      <h1 className="life-title">
+        Things you said you’d do <em className="life">someday.</em>
+      </h1>
+      {waiting && <DidItHappen waiting={waiting} answer={answer} />}
       {items.length === 0 && (
         <p className="muted">
           Keep things you want to do here, such as a pottery class, or running twice a week. When your week has room, Insight+
           will suggest a time.
         </p>
       )}
-
-      {resolutions.length > 0 && (
-        <section className="stack">
-          <h2>Resolutions</h2>
-          {resolutions.map((item) => (
-            <div key={item.id} className="resolution">
-              <button className="resolution-open" onClick={() => nav.open({ name: 'life-item', itemId: item.id })}>
-                <span>{item.title}</span>
-                <span className="muted small">
-                  {item.progress} of {item.target!.count} {PERIOD_NAMES[item.target!.period]}
-                </span>
-              </button>
-              <button className="button quiet" aria-label={`Count ${item.title} once`} onClick={() => record(item)}>
-                +1
-              </button>
-              <Progress done={item.progress} of={item.target!.count} />
-            </div>
-          ))}
-        </section>
-      )}
-
       {bucket.length > 0 && (
-        <section className="stack">
-          <h2>Someday</h2>
-          {bucket.map((item) => (
-            <button key={item.id} className="ticket" onClick={() => nav.open({ name: 'life-item', itemId: item.id })}>
-              <span className="ticket-main">
-                <span>{item.title}</span>
-                {item.estimateMinutes && <span className="small ticket-note">About {formatSpan(item.estimateMinutes)}</span>}
-              </span>
-              <Stub item={item} />
-            </button>
+        <ul className="tickets fits">
+          {bucket.map(({ item, number }) => (
+            <Ticket key={item.id} item={item} number={number} idea={idea?.item.id === item.id ? idea : null} onAdd={add} />
           ))}
+        </ul>
+      )}
+      {resolutions.length > 0 && (
+        <section>
+          <h2>Resolutions</h2>
+          <ul className="resolutions">
+            {resolutions.map((item) => (
+              <li key={item.id}>
+                <button className="resolution-open" onClick={() => nav.open({ name: 'life-item', itemId: item.id })}>
+                  <span>{goalName(item.title, item.target!)}</span>
+                  <span className="muted small">
+                    {item.progress} of {item.target!.count} {PERIOD_NAMES[item.target!.period]}
+                  </span>
+                </button>
+                <Progress item={item} target={item.target!} />
+                <button className="icon-button" aria-label={`Count ${item.title} once`} onClick={() => record(item)}>
+                  <PlusIcon />
+                </button>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
     </main>
   );
 }
 
-function Stub({ item }: { item: LifeItem }) {
-  const short = (date: string) => formatDate(date, { month: 'short', day: 'numeric' });
-  if (item.doneOn) return <span className="stub done">Done {short(item.doneOn)}</span>;
-  return <span className="stub">{item.plannedFor ? short(item.plannedFor) : 'Someday'}</span>;
+interface TicketProps {
+  item: LifeItem;
+  number: number;
+  idea: Suggestion | null;
+  onAdd: (idea: Suggestion) => void;
 }
 
-/** Dots for small targets, and a bar for large ones. */
-function Progress({ done, of }: { done: number; of: number }) {
-  if (of > 7) {
-    return (
-      <div className="balance" aria-hidden="true">
-        <b style={{ width: `${Math.min(100, (done / of) * 100)}%` }} />
-      </div>
-    );
-  }
+function Ticket({ item, number, idea, onAdd }: TicketProps) {
+  const { clock } = useApp();
+  const nav = useNav();
+  const day = (date: string) => formatDate(date, { month: 'short', day: 'numeric' });
+  const since =
+    item.since.slice(0, 7) === localDate(clock()).slice(0, 7) ? `Added ${day(item.since)}` : `On your list since ${formatDate(item.since, { month: 'long' })}`;
+  const about = item.estimateMinutes ? aboutSpan(item.estimateMinutes) : null;
   return (
-    <div className="dots" aria-hidden="true">
-      {Array.from({ length: Math.max(of, done) }, (_, i) => (
-        <i key={i} className={i < done ? 'on' : undefined} />
-      ))}
-    </div>
+    <li className={item.doneOn ? 'ticket is-done' : 'ticket'}>
+      <button className="ticket-main whole" onClick={() => nav.open({ name: 'life-item', itemId: item.id })}>
+        <span className="eyebrow">Bucket list · Nº {String(number).padStart(2, '0')}</span>
+        <span className="ticket-title">{item.title}</span>
+        <span className="small muted">
+          {item.doneOn ? `You did it on ${day(item.doneOn)}` : [since, about].filter(Boolean).join(' · ')}
+        </span>
+      </button>
+      {item.doneOn ? (
+        <Stub top={formatDate(item.doneOn, { month: 'short' })} main={item.doneOn.slice(0, 4)}>
+          <b className="stamp">Done</b>
+        </Stub>
+      ) : idea ? (
+        <button
+          className="stub free-stub"
+          aria-label={`Add ${item.title} on ${formatDate(idea.date, { weekday: 'long' })} at ${shortTime(idea.start)}`}
+          onClick={() => onAdd(idea)}
+        >
+          <span className="eyebrow">Free</span>
+          <span className="stub-main">
+            {formatDate(idea.date, { weekday: 'short' })} {shortTime(idea.start)}
+          </span>
+          <span className="tiny">tap to book</span>
+        </button>
+      ) : item.plannedFor ? (
+        <Stub top="Planned" main={day(item.plannedFor)} />
+      ) : (
+        <Stub top="Someday" main={about ?? 'any day'} />
+      )}
+    </li>
   );
 }
 
-export const relativeDay = (date: string, now: Date): string =>
-  date === localDate(now) ? 'today' : `on ${formatDate(date, { weekday: 'long', month: 'short', day: 'numeric' })}`;
+function Stub({ top, main, children }: { top: string; main: string; children?: ReactNode }) {
+  return (
+    <span className="stub">
+      <span className="eyebrow">{top}</span>
+      <span className="stub-main">{main}</span>
+      {children}
+    </span>
+  );
+}
+
+/** Eight weeks of dots for a small weekly goal. Otherwise books on a shelf, or a bar if there are too many. */
+function Progress({ item, target: { count, period } }: { item: LifeItem; target: Target }) {
+  if (period === 'week' && count <= 3) {
+    return (
+      <span className="dots" aria-hidden="true">
+        {item.history.map((done, week) => (
+          <span key={week}>
+            {Array.from({ length: count }, (_, i) => (
+              <i key={i} className={i < done ? 'on' : undefined} />
+            ))}
+          </span>
+        ))}
+      </span>
+    );
+  }
+  if (count <= 31) {
+    return (
+      <span className="shelf" aria-hidden="true">
+        {Array.from({ length: count }, (_, i) => (
+          <i key={i} className={i < item.progress ? 'on' : undefined} />
+        ))}
+      </span>
+    );
+  }
+  return (
+    <span className="bar-goal" aria-hidden="true">
+      <i style={{ width: `${Math.min(100, (item.progress / count) * 100)}%` }} />
+    </span>
+  );
+}
