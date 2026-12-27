@@ -6,6 +6,8 @@ export const SERVER = 'http://localhost:8787';
 export async function fakeServer(page: Page) {
   const state = {
     asked: [] as { entries: { date: string; text: string }[]; avoid: string[] }[],
+    planned: [] as { text: string; today: string }[],
+    plan: { items: [] } as { items: unknown[] },
     forgotten: 0,
     question: (n: number): { status: number; body: unknown } => ({ status: 200, body: { kind: 'question', text: `Question number ${n}?` } }),
   };
@@ -26,21 +28,39 @@ export async function fakeServer(page: Page) {
       const reply = state.question(state.asked.length);
       return send(reply.status, reply.body);
     }
+    if (path === '/v1/plan') {
+      state.planned.push(request.postDataJSON());
+      return send(200, state.plan);
+    }
     return send(404, { error: { code: 'not_found' } });
   });
   return state;
 }
 
+/** Every test starts on Sunday, December 27, 2026 at 9:41 in the morning, in Detroit. */
+export const NOW = new Date('2026-12-27T09:41:00-05:00');
+
+export const planItem = (over: Record<string, unknown>) => ({
+  title: 'Item', kind: 'work', sourceText: '', date: null, weekday: null, startTime: null, endTime: null, allDay: false,
+  repeatDays: [], repeatUntil: null, resolution: null, unclear: [], ...over,
+});
+
 export async function setUp(page: Page, { mind = 'whether to change majors', ai = true } = {}) {
+  await page.clock.install({ time: NOW });
   await page.goto('/');
   await page.getByLabel('What should I call you?').fill('Colin');
   await page.getByLabel('What has been on your mind?').fill(mind);
   await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('button', { name: ai ? 'Yes, write my questions' : 'No, keep AI off' }).click();
+  await page.getByRole('button', { name: ai ? 'Yes, use AI' : 'No, keep AI off' }).click();
   await expect(page.getByRole('heading', { name: /Colin/ })).toBeVisible();
 }
 
 export async function write(page: Page, text: string) {
   await page.getByLabel('Your entry').fill(text);
   await page.getByRole('button', { name: 'Save' }).click();
+}
+
+export async function openWriting(page: Page) {
+  await page.getByRole('button', { name: 'Journal' }).click();
+  await page.getByRole('button', { name: 'Write' }).click();
 }

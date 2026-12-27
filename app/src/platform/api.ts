@@ -1,5 +1,13 @@
 import type { z } from 'zod';
-import { ErrorReply, InstallReply, QuestionReply, type ErrorCode, type QuestionRequest } from '../../../shared/contracts.ts';
+import {
+  ErrorReply,
+  InstallReply,
+  PlanReply,
+  QuestionReply,
+  type ErrorCode,
+  type PlanRequest,
+  type QuestionRequest,
+} from '../../../shared/contracts.ts';
 
 export type ApiErrorCode = ErrorCode | 'offline';
 
@@ -21,6 +29,7 @@ export interface TokenStore {
 
 export interface InsightApi {
   question(request: QuestionRequest): Promise<QuestionReply>;
+  plan(request: PlanRequest): Promise<PlanReply>;
   /** Deletes the server's record of this phone. */
   forget(): Promise<void>;
 }
@@ -93,6 +102,7 @@ export function createApi({
 
   return {
     question: (request) => ask('/v1/question', request, QuestionReply),
+    plan: (request) => ask('/v1/plan', request, PlanReply),
     async forget() {
       const token = await tokens.get();
       if (!token) return;

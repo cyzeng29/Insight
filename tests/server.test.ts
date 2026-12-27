@@ -181,6 +181,57 @@ describe('question', () => {
   });
 });
 
+describe('plan', () => {
+  const plan = { text: 'CS midterm Thursday at 2', today: '2026-12-27', timeZone: 'America/Detroit' };
+  const item = {
+    title: 'CS midterm', kind: 'work', sourceText: 'Thursday at 2', date: '2026-12-31', weekday: 'thu', startTime: '14:00',
+    endTime: null, allDay: false, repeatDays: [], repeatUntil: null, resolution: null, unclear: ['endTime'],
+  };
+
+  test('returns the items the AI found', async () => {
+    groq = { content: { items: [item] } };
+    const reply = await call('/v1/plan', { token: await register(), body: plan });
+    expect(await reply.json()).toEqual({ items: [item] });
+  });
+
+  test('tells the AI the dates of the coming days', async () => {
+    groq = { content: { items: [] } };
+    await call('/v1/plan', { token: await register(), body: plan });
+    const prompt = JSON.stringify(sent[0].messages);
+    expect(prompt).toContain('sun 2026-12-27');
+    expect(prompt).toContain('thu 2026-12-31');
+    expect(prompt).toContain('sat 2027-01-09');
+  });
+
+  test('every object in the AI schema is strict', async () => {
+    groq = { content: { items: [] } };
+    await call('/v1/plan', { token: await register(), body: plan });
+    const visit = (node: any): void => {
+      if (!node || typeof node !== 'object') return;
+      if (node.properties) {
+        expect(node.additionalProperties).toBe(false);
+        expect(node.required).toEqual(Object.keys(node.properties));
+      }
+      Object.values(node).forEach(visit);
+    };
+    visit(sent[0].response_format.json_schema.schema);
+  });
+
+  test('allows ten a day, counted apart from questions', async () => {
+    groq = { content: { items: [] } };
+    const token = await register();
+    for (let i = 0; i < 10; i++) expect((await call('/v1/plan', { token, body: plan })).status).toBe(200);
+    expect((await call('/v1/plan', { token, body: plan })).status).toBe(429);
+    groq = { content: { kind: 'question', text: 'Why?' } };
+    expect((await call('/v1/question', { token, body })).status).toBe(200);
+  });
+
+  test('refuses long or empty messages', async () => {
+    const token = await register();
+    for (const text of ['', 'x'.repeat(1001)]) expect((await call('/v1/plan', { token, body: { ...plan, text } })).status).toBe(400);
+  });
+});
+
 test('answers the app’s cross-origin check, and no other site’s', async () => {
   const reply = await call('/v1/question', { method: 'OPTIONS' });
   expect(reply.status).toBe(204);

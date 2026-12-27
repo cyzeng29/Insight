@@ -1,10 +1,11 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import type { z } from 'zod';
-import { QuestionRequest } from '../../shared/contracts.ts';
+import { PlanRequest, QuestionRequest } from '../../shared/contracts.ts';
 import { Failure } from './errors.ts';
 import { askGroq, type AiRequest } from './groq.ts';
 import { createInstall, deleteInstall, requireInstall } from './installs.ts';
 import { countUse, giveBack, LIMITS } from './limits.ts';
+import { planPrompt } from './plan.ts';
 import { questionPrompt } from './question.ts';
 
 export interface Env {
@@ -60,6 +61,7 @@ const ROUTES: Record<string, Route> = {
     return new Response(null, { status: 204 });
   },
   'POST /v1/question': aiRoute('question', QuestionRequest, questionPrompt),
+  'POST /v1/plan': aiRoute('plan', PlanRequest, planPrompt),
 };
 
 async function readBody<T>(request: Request, schema: z.ZodType<T>): Promise<T> {

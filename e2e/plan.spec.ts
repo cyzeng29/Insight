@@ -1,0 +1,206 @@
+import { expect, test, type Page } from '@playwright/test';
+import { fakeServer, NOW, planItem, setUp } from './helpers.ts';
+
+const message = 'CS midterm Thursday at 2, standup every weekday at 9, and dinner with Sam';
+const items = [
+  planItem({ title: 'CS midterm', sourceText: 'CS midterm Thursday at 2', date: '2026-12-31', weekday: 'thu', startTime: '14:00', unclear: ['endTime'] }),
+  planItem({ title: 'Standup', sourceText: 'standup every weekday at 9', startTime: '09:00', endTime: '09:15', repeatDays: ['mon', 'tue', 'wed', 'thu', 'fri'] }),
+  planItem({ title: 'Dinner with Sam', kind: 'life', sourceText: 'dinner with Sam', unclear: ['date', 'startTime'] }),
+];
+
+async function readPlans(page: Page) {
+  await page.getByRole('button', { name: 'Plan' }).click();
+  await page.getByLabel('Your plans').fill(message);
+  await page.getByRole('button', { name: 'Read my plans' }).click();
+  await expect(page.getByRole('heading', { name: 'What I understood' })).toBeVisible();
+}
+
+async function addByHand(page: Page, title: string, from: string, to: string, change: () => Promise<void> = async () => {}) {
+  await page.getByRole('button', { name: 'Add something' }).click();
+  await page.getByLabel('What').fill(title);
+  await page.getByLabel('From').fill(from);
+  await page.getByLabel('To (optional)').fill(to);
+  await change();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Added')).toBeVisible();
+}
+
+test('a sentence becomes a week, after the missing answers are given', async ({ page }) => {
+  const server = await fakeServer(page);
+  server.plan = { items };
+  await setUp(page);
+  await readPlans(page);
+  expect(server.planned[0]).toMatchObject({ text: message, today: '2026-12-27' });
+
+  await expect(page.getByText('Thursday, Dec 31 · 2:00 PM · work')).toBeVisible();
+  await expect(page.getByText('Every weekday · 9:00 AM to 9:15 AM · work')).toBeVisible();
+  const place = page.getByRole('button', { name: 'Place all 3 on my week' });
+  await expect(place).toBeDisabled();
+  await page.getByLabel('What day?').fill('2026-12-29');
+  await page.getByLabel('What time?').fill('19:00');
+  await place.click();
+
+  await expect(page.getByRole('heading', { name: 'Next week' })).toBeVisible();
+  await page.getByRole('button', { name: 'Tuesday, December 29, 2 events' }).click();
+  await expect(page.getByRole('button', { name: 'Dinner with Sam, 7:00 PM, Life' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('button', { name: 'Tuesday, December 29, 0 events' })).toBeVisible();
+});
+
+test('nothing is saved before confirming, and the message is kept', async ({ page }) => {
+  const server = await fakeServer(page);
+  server.plan = { items };
+  await setUp(page);
+  await readPlans(page);
+  await page.waitForTimeout(100);
+  await page.reload();
+  await page.getByRole('button', { name: 'Week' }).click();
+  await expect(page.getByText('Nothing planned.')).toBeVisible();
+  await page.getByRole('button', { name: 'Plan' }).click();
+  await expect(page.getByLabel('Your plans')).toHaveValue(message);
+});
+
+test('a card can be corrected or removed, and points out a clash', async ({ page }) => {
+  const server = await fakeServer(page);
+  server.plan = { items: items.slice(0, 2) };
+  await setUp(page);
+  await addByHand(page, 'Class', '13:00', '14:30', () => page.getByLabel('Day', { exact: true }).fill('2026-12-31'));
+  await readPlans(page);
+  const midterm = page.getByRole('region', { name: 'CS midterm' });
+  await expect(midterm.getByText('At the same time as Class')).toBeVisible();
+  await midterm.getByRole('button', { name: 'Change' }).click();
+  await midterm.getByLabel('From').fill('15:00');
+  await expect(midterm.getByText('At the same time')).toHaveCount(0);
+  await page.getByRole('region', { name: 'Standup' }).getByRole('button', { name: 'Remove' }).click();
+  await page.getByRole('button', { name: 'Place it on my week' }).click();
+  await expect(page.getByRole('button', { name: 'CS midterm, 3:00 PM, Work' })).toBeVisible();
+});
+
+test('today shows the same events as a dial and as a list', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await expect(page.getByRole('img', { name: 'Now 9:41 AM. Nothing planned.' })).toBeVisible();
+  await addByHand(page, 'Study', '11:00', '12:30');
+  await expect(page.getByRole('img', { name: /Next: Study at 11:00 AM\. Study, 11:00 AM to 12:30 PM\./ })).toBeVisible();
+  await expect(page.getByText('Study in 1 h 19 min')).toBeVisible();
+  await page.getByRole('radio', { name: 'List' }).check();
+  await expect(page.getByRole('button', { name: 'Study 11:00 AM to 12:30 PM' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Study 11:00 AM to 12:30 PM' })).toBeVisible();
+});
+
+test('one date of a repeat can be changed without the others', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await addByHand(page, 'Run', '18:00', '19:00', async () => {
+    await page.getByRole('radio', { name: 'Life' }).check();
+    await page.getByLabel('Sun').check();
+  });
+  await page.getByRole('button', { name: 'Week' }).click();
+  await expect(page.getByText('Life is 100% of your planned hours. Your goal is 30%.')).toBeVisible();
+  await page.getByRole('button', { name: 'Run, 6:00 PM' }).click();
+  await page.getByLabel('From').fill('17:00');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('button', { name: 'Run, 5:00 PM to 7:00 PM, Life' })).toBeVisible();
+  await page.getByRole('button', { name: 'Next week' }).click();
+  await page.getByRole('button', { name: 'Run, 6:00 PM to 7:00 PM, Life' }).click();
+  await page.getByRole('radio', { name: 'All dates' }).check();
+  await page.getByRole('button', { name: 'Delete all dates' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.getByText('Nothing planned.')).toBeVisible();
+  await page.getByRole('button', { name: 'Previous week' }).click();
+  await expect(page.getByRole('button', { name: 'Run, 5:00 PM' })).toBeVisible();
+});
+
+test('an event with something missing is not saved', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await page.getByRole('button', { name: 'Add something' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Say what it is first.')).toBeVisible();
+  await page.getByLabel('What').fill('Trip');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Pick a start time')).toBeVisible();
+  await page.getByRole('switch', { name: 'All day' }).check();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Today: Trip')).toBeVisible();
+});
+
+test('planning by hand works with AI off', async ({ page }) => {
+  const server = await fakeServer(page);
+  await setUp(page, { ai: false });
+  await page.getByRole('button', { name: 'Plan' }).click();
+  await expect(page.getByText('needs AI, which is off')).toBeVisible();
+  await page.getByRole('button', { name: 'Add by hand' }).click();
+  await expect(page.getByRole('heading', { name: 'Add something' })).toBeVisible();
+  expect(server.planned).toEqual([]);
+});
+
+const calendar = (over: object = {}) => ({
+  allowed: false,
+  answer: true,
+  calendars: [{ id: 'a', name: 'Home' }, { id: 'b', name: 'Birthdays' }],
+  events: [
+    { id: '1', title: 'Dentist', calendarId: 'a', startDate: NOW.getTime() + 3_600_000, endDate: NOW.getTime() + 7_200_000 },
+    { id: '2', title: "Ana's birthday", calendarId: 'b', startDate: +new Date('2026-12-27T00:00-05:00'), endDate: +new Date('2026-12-28T00:00-05:00'), isAllDay: true },
+  ],
+  ...over,
+});
+const setCalendar = (page: Page, value: object) => page.evaluate((v) => localStorage.setItem('dev_calendar', JSON.stringify(v)), value);
+
+test('iPhone events are shown when allowed, chosen by calendar, and never sent', async ({ page }) => {
+  const server = await fakeServer(page);
+  server.plan = { items };
+  await setUp(page);
+  await setCalendar(page, calendar());
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('switch', { name: "Show events from my iPhone's calendar" }).click();
+  await page.getByRole('switch', { name: 'Birthdays' }).click();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page.getByRole('img', { name: /Next: Dentist at 10:41 AM/ })).toBeVisible();
+  await expect(page.getByText("Ana's birthday")).toHaveCount(0);
+
+  await readPlans(page);
+  expect(JSON.stringify([server.planned, server.asked])).not.toContain('Dentist');
+
+  // Access is taken away in iOS Settings.
+  await setCalendar(page, calendar({ allowed: false }));
+  await page.reload();
+  await expect(page.getByRole('img', { name: /Nothing planned/ })).toBeVisible();
+});
+
+test('declining calendar access changes nothing else', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await setCalendar(page, calendar({ answer: false }));
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const toggle = page.getByRole('switch', { name: "Show events from my iPhone's calendar" });
+  await toggle.click();
+  await expect(page.getByText('Access is off.')).toBeVisible();
+  await expect(toggle).not.toBeChecked();
+});
+
+for (const width of [375, 440]) {
+  test(`planning screens fit at ${width}px, also with text twice as large`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    const server = await fakeServer(page);
+    server.plan = { items };
+    await setUp(page);
+    const fits = async (name: string) => {
+      for (const size of ['200%', '100%']) {
+        await page.evaluate((value) => (document.documentElement.style.fontSize = value), size);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), `${name} at ${size}`).toBeLessThanOrEqual(width);
+      }
+    };
+    await addByHand(page, 'Study', '11:00', '12:30');
+    await fits('Today');
+    await page.getByRole('button', { name: 'Week' }).click();
+    await fits('Week');
+    await page.getByRole('button', { name: 'Study' }).click();
+    await fits('Event');
+    await page.getByRole('button', { name: 'Back' }).click();
+    await readPlans(page);
+    await fits('Plan');
+  });
+}

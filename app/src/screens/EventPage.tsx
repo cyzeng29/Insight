@@ -1,0 +1,130 @@
+import { useState, type ReactNode } from 'react';
+import { useApp, useLoad, useNav } from '../app.ts';
+import { formatDate, localDate } from '../core/dates.ts';
+import { problemWith, type EventProblem } from '../core/events.ts';
+import type { Draft } from '../core/plan.ts';
+import type { EventInput } from '../core/schedule.ts';
+import { Confirm, useConfirm } from '../ui/Confirm.tsx';
+import { Choice, EventFields } from '../ui/EventFields.tsx';
+import { BackIcon } from '../ui/icons.tsx';
+
+export const PROBLEMS: Record<EventProblem, string> = {
+  title: 'Say what it is first.',
+  date: 'Pick a day first.',
+  start: 'Pick a start time, or make it all day.',
+  end: 'The end time is the same as the start.',
+  until: 'The last date is before the first one.',
+};
+
+export function NewEventPage({ date }: { date?: string }) {
+  const { clock, events } = useApp();
+  const nav = useNav();
+  const [input, setInput] = useState<Draft['input']>({
+    title: '',
+    kind: 'work',
+    date: date ?? localDate(clock()),
+    startTime: null,
+    endTime: null,
+    allDay: false,
+    repeatDays: [],
+    repeatUntil: null,
+    sourceText: null,
+  });
+
+  async function save(event: EventInput) {
+    const ids = await events.add([event]);
+    nav.back();
+    nav.say('Added', () => events.remove(ids));
+  }
+  return (
+    <Form title="Add something" input={input} onSave={save}>
+      <EventFields value={input} onChange={setInput} />
+    </Form>
+  );
+}
+
+export function EventPage({ eventId, date }: { eventId: string; date: string }) {
+  const { events } = useApp();
+  const nav = useNav();
+  const confirm = useConfirm();
+  const [scope, setScope] = useState<'one' | 'all'>('one');
+  const [edits, setEdits] = useState<Partial<Record<'one' | 'all', Draft['input']>>>({});
+  const [event] = useLoad(() => events.get(eventId), [eventId]);
+  if (!event) return null;
+
+  const { id, skips: _, ...saved } = event;
+  const repeats = saved.repeatDays.length > 0;
+  const one = repeats && scope === 'one';
+  // Each choice keeps its own edits, because "this date" and "all dates" start from different days.
+  const input = edits[scope] ?? (one ? { ...saved, date } : saved);
+  const day = formatDate(date, { weekday: 'short', month: 'short', day: 'numeric' });
+
+  async function save(next: EventInput) {
+    if (one) await events.changeOne(id, date, next);
+    else await events.change(id, next);
+    nav.back();
+    nav.say('Changed');
+  }
+
+  async function remove() {
+    if (one) await events.removeOne(id, date);
+    else await events.remove([id]);
+    nav.back();
+    nav.say('Deleted');
+  }
+
+  return (
+    <Form title="Change event" input={input} onSave={save}>
+      {repeats && (
+        <Choice
+          label="Which dates to change"
+          options={[
+            ['one', `Only ${day}`],
+            ['all', 'All dates'],
+          ]}
+          value={scope}
+          onChange={setScope}
+        />
+      )}
+      <EventFields value={input} onChange={(next) => setEdits({ ...edits, [scope]: next })} repeat={!one} />
+      {saved.sourceText && <p className="muted small">You wrote: “{saved.sourceText}”</p>}
+      <button className="button danger" onClick={confirm.open}>
+        {one ? `Delete ${day} only` : repeats ? 'Delete all dates' : 'Delete'}
+      </button>
+      <Confirm control={confirm} title={`Delete “${saved.title}”?`} action="Delete" onConfirm={remove}>
+        {one ? `Only ${day} is removed. The other dates stay.` : repeats ? 'Every date of it is removed.' : 'This cannot be undone.'}
+      </Confirm>
+    </Form>
+  );
+}
+
+interface FormProps {
+  title: string;
+  input: Draft['input'];
+  onSave: (input: EventInput) => Promise<void>;
+  children: ReactNode;
+}
+
+function Form({ title, input, onSave, children }: FormProps) {
+  const nav = useNav();
+  async function save() {
+    const event: EventInput = { ...input, date: input.date ?? '' };
+    const problem = problemWith(event);
+    if (problem) nav.say(PROBLEMS[problem]);
+    else await onSave(event);
+  }
+  return (
+    <main className="screen plain">
+      <header className="bar">
+        <button className="icon-button" aria-label="Back" onClick={nav.back}>
+          <BackIcon />
+        </button>
+        <button className="button" onClick={save}>
+          Save
+        </button>
+      </header>
+      <h1>{title}</h1>
+      {children}
+    </main>
+  );
+}

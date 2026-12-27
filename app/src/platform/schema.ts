@@ -35,6 +35,26 @@ const VERSIONS: string[][] = [
       value TEXT NOT NULL
     )`,
   ],
+  [
+    `CREATE TABLE events (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      kind TEXT NOT NULL CHECK (kind IN ('work', 'life')),
+      date TEXT NOT NULL,
+      start_time TEXT,
+      end_time TEXT,
+      time_zone TEXT NOT NULL,
+      all_day INTEGER NOT NULL,
+      repeat_days TEXT NOT NULL,
+      repeat_until TEXT,
+      source_text TEXT
+    )`,
+    `CREATE TABLE event_skips (
+      event_id TEXT NOT NULL REFERENCES events (id) ON DELETE CASCADE,
+      date TEXT NOT NULL,
+      PRIMARY KEY (event_id, date)
+    )`,
+  ],
 ];
 
 export async function migrate(db: Db, versions: string[][] = VERSIONS): Promise<void> {

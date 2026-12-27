@@ -23,16 +23,16 @@ Four slices, each usable on its own and each ending with a pull request, screens
 | ID | Task | Requirement | Needs | Done when | Status |
 | --- | --- | --- | --- | --- | --- |
 | T-08 | Events, repeats and editing by hand | R-19 | T-02 | One date or all dates can be changed | built; iPhone check open |
-| T-09 | Plan from a sentence | R-06, R-07 | T-03, T-08 | 27 of 30 sample plans are fully right | planned |
-| T-10 | Today dial and list | R-08 | T-08 | Dial and list always agree | planned |
-| T-11 | Week and totals | R-09 | T-08 | Totals match hand-worked examples | planned |
-| T-12 | iPhone calendar | R-20 | T-10 | Works with access given, declined and removed | planned |
+| T-09 | Plan from a sentence | R-06, R-07 | T-03, T-08 | 27 of 30 sample plans are fully right | built; waiting for a Groq key to test 30 sentences |
+| T-10 | Today dial and list | R-08 | T-08 | Dial and list always agree | built; iPhone check open |
+| T-11 | Week and totals | R-09 | T-08 | Totals match hand-worked examples | built; iPhone check open |
+| T-12 | iPhone calendar | R-20 | T-10 | Works with access given, declined and removed | built; iPhone check open |
 
 ## Slice 3: room for life
 
 | ID | Task | Requirement | Needs | Done when | Status |
 | --- | --- | --- | --- | --- | --- |
-| T-13 | Bucket list and resolutions | R-10, R-11 | T-08 | Progress can be added and undone | planned |
+| T-13 | Bucket list and resolutions | R-10, R-11 | T-08 | Progress can be added and undone | built; iPhone check open |
 | T-14 | One gap suggestion | R-12 | T-12, T-13 | Never overlaps a known event | planned |
 
 ## Slice 4: question on the phone's screen

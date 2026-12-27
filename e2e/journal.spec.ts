@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { fakeServer, setUp, SERVER, write } from './helpers.ts';
+import { fakeServer, openWriting, setUp, SERVER, write } from './helpers.ts';
 
 test('from first launch to an answered question that survives a restart', async ({ page }) => {
   const server = await fakeServer(page);
@@ -23,11 +23,11 @@ test('from first launch to an answered question that survives a restart', async 
 test('a draft survives closing the app', async ({ page }) => {
   await fakeServer(page);
   await setUp(page);
-  await page.getByRole('navigation').getByRole('button', { name: 'Write' }).click();
+  await openWriting(page);
   await page.getByLabel('Your entry').fill('half a thought');
   await page.waitForTimeout(200);
   await page.reload();
-  await page.getByRole('navigation').getByRole('button', { name: 'Write' }).click();
+  await openWriting(page);
   await expect(page.getByLabel('Your entry')).toHaveValue('half a thought');
 });
 
@@ -50,8 +50,7 @@ test('an entry can be edited and deleted', async ({ page }) => {
 test('source dates open their entry', async ({ page }) => {
   await fakeServer(page);
   await setUp(page);
-  const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Detroit' });
-  await page.getByRole('button', { name: today }).click();
+  await page.getByRole('button', { name: 'Dec 27' }).click();
   await expect(page.getByText('whether to change majors')).toBeVisible();
 });
 
@@ -71,13 +70,14 @@ test('without permission nothing is sent, and journaling works', async ({ page }
   await fakeServer(page);
   await setUp(page, { ai: false });
   await expect(page.getByText('Daily questions are off.')).toBeVisible();
-  await page.getByRole('navigation').getByRole('button', { name: 'Write' }).click();
+  await openWriting(page);
   await write(page, 'Just for me');
   await expect(page.getByText('Entry saved')).toBeVisible();
   expect(requests).toEqual([]);
 
+  await page.getByRole('button', { name: 'Today' }).click();
   await page.getByRole('button', { name: 'Open Settings' }).click();
-  await page.getByRole('switch').click();
+  await page.getByRole('switch', { name: 'Let AI' }).click();
   await page.getByRole('button', { name: 'Back' }).click();
   await expect(page.getByText('Question number 1?')).toBeVisible();
 });
@@ -96,10 +96,11 @@ test('a failed request explains itself and can be tried again', async ({ page })
 test('words of danger bring support instead of a question', async ({ page }) => {
   await fakeServer(page);
   await setUp(page);
-  await page.getByRole('navigation').getByRole('button', { name: 'Write' }).click();
+  await openWriting(page);
   await write(page, 'I want to kill myself');
   await expect(page.getByRole('link', { name: 'call 988' })).toHaveAttribute('href', 'tel:988');
   await page.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'Today' }).click();
   await expect(page.getByRole('link', { name: 'text 988' })).toBeVisible();
   await expect(page.getByText(/Question number/)).toHaveCount(0);
 });

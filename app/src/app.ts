@@ -1,10 +1,13 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { Agenda } from './core/agenda.ts';
 import type { Clock } from './core/dates.ts';
+import { Events } from './core/events.ts';
 import { Journal } from './core/journal.ts';
 import { moveOldData } from './core/oldData.ts';
 import { Questions } from './core/questions.ts';
 import { Settings, type SettingValues, type Theme } from './core/settings.ts';
 import { createApi, type InsightApi } from './platform/api.ts';
+import { phoneCalendar, type CalendarReader } from './platform/calendar.ts';
 import type { Db } from './platform/db.ts';
 import { openDb, tokens } from './platform/device.ts';
 import { migrate } from './platform/schema.ts';
@@ -17,6 +20,9 @@ export interface App {
   journal: Journal;
   questions: Questions;
   settings: Settings;
+  events: Events;
+  agenda: Agenda;
+  calendar: CalendarReader;
 }
 
 export async function startApp(): Promise<App> {
@@ -28,18 +34,23 @@ export async function startApp(): Promise<App> {
   const journal = new Journal(db, clock);
   const settings = new Settings(db);
   const questions = new Questions(db, api, journal, settings, clock);
+  const events = new Events(db);
+  const agenda = new Agenda(events, phoneCalendar, settings);
   if (!(await settings.get('onboarded'))) {
     // After "Delete everything" or a reinstall, a record of the earlier use may be left on the server.
     void api.forget().catch(() => {});
   }
   showTheme((await settings.get('theme')) ?? 'dark');
-  return { db, api, clock, journal, questions, settings };
+  return { db, api, clock, journal, questions, settings, events, agenda, calendar: phoneCalendar };
 }
 
 export const showTheme = (theme: Theme) => document.documentElement.setAttribute('data-theme', theme);
 
-export type Tab = 'today' | 'journal';
+export type Tab = 'today' | 'week' | 'journal';
 export type Page =
+  | { name: 'plan' }
+  | { name: 'new-event'; date?: string }
+  | { name: 'event'; eventId: string; date: string }
   | { name: 'write'; questionId?: string }
   | { name: 'edit'; entryId: string }
   | { name: 'entry'; entryId: string }
@@ -47,10 +58,16 @@ export type Page =
   | { name: 'support' };
 
 export interface Nav {
-  tab(tab: Tab): void;
+  /** Shows a tab. Week can open on a chosen date. */
+  tab(tab: Tab, date?: string): void;
   open(page: Page): void;
+  /** Shows a page in place of the current one. */
+  swap(page: Page): void;
   back(): void;
-  say(message: string): void;
+  /** Shows a short message, with a way back if there is one. */
+  say(message: string, undo?: () => Promise<void>): void;
+  /** Goes up when something is undone, so that screens load again. */
+  changes: number;
   /** Goes back to the first launch. */
   restart(): void;
 }
@@ -82,10 +99,23 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[] = []): [T | u
 
 export function useSetting<K extends keyof SettingValues>(key: K) {
   const { settings } = useApp();
-  const [value, reload] = useLoad(() => settings.get(key), [key]);
+  const [saved] = useLoad(() => settings.get(key), [key]);
+  const [changed, setChanged] = useState<{ to: SettingValues[K] }>();
   const save = async (next: SettingValues[K]) => {
+    // Shown at once, so that a switch moves under the finger.
+    setChanged({ to: next });
     await settings.set(key, next);
-    reload();
   };
-  return [value, save] as const;
+  return [changed ? changed.to : saved, save] as const;
+}
+
+/** Runs when the user comes back to the app, which can be on another day. */
+export function useOnReturn(action: () => void): void {
+  const latest = useRef(action);
+  latest.current = action;
+  useEffect(() => {
+    const onReturn = () => document.visibilityState === 'visible' && latest.current();
+    document.addEventListener('visibilitychange', onReturn);
+    return () => document.removeEventListener('visibilitychange', onReturn);
+  }, []);
 }
