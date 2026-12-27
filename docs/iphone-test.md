@@ -6,7 +6,7 @@ This takes about 45 minutes, plus one look after midnight. Nobody has run this v
 
 **Use made-up entries**, because the last step deletes everything. If you already have Insight+ on this iPhone with a real journal, first use its **Export**, and keep the file. Never delete the app to fix a problem: that deletes the journal.
 
-**🌐 means the step needs the Insight+ server online.** It is not online yet ([part B](release-checklist.md#b-put-the-server-online)). Until then, skip those steps. "No question yet." on Today is then correct.
+**🌐 means the step needs the Insight+ server online.** It is not online yet ([part B](release-checklist.md#b-put-the-server-online)). Until then, skip those steps. "No question yet." on Today is then correct. Once it is online, each phone gets 8 questions a day, and every saved entry uses one. If the app says that they are used up, go on after 7 PM Detroit time (8 PM in summer).
 
 Tick a step if it does what it says. If not, write down the five things at the bottom.
 
@@ -14,15 +14,15 @@ Tick a step if it does what it says. If not, write down the five things at the b
 
 | | Try this | This should happen |
 | --- | --- | --- |
-| **1** | **First launch.** Open the app. Fill in one or two answers. Tap **Continue**, read the page about AI, tap **Yes, use AI** | Today opens with your name and a clock for the day. Your answers are the first entry in Journal. With an old Insight+ on the phone, its entries are there instead |
-| **2** | **Write.** On the Journal tab, tap **Write**. Type a few words. Swipe the app away completely, then open it and tap **Write** again | Your words are still there. **Save** shows "Entry saved", and the entry appears under Earlier |
+| **1** | **First launch.** Open the app. Fill in your name and what has been on your mind. Tap **Continue**, read the page about AI, tap **Yes, use AI** | Today opens with your name and a clock for the day. Your answers are the first entry in Journal (a name alone makes no entry). With an old Insight+ on the phone, the page with the name is skipped, and its entries are there instead |
+| **2** | **Write.** On the Journal tab, tap **Write**. Type a few words. Swipe the app away completely. Open it, go to Journal and tap **Write** again | Your words are still there. **Save** shows "Entry saved", and the entry appears under Earlier |
 | **3** | Turn on Airplane Mode. Write another entry, change one and delete one. Turn Airplane Mode off | All of it works |
 | **4** 🌐 | **The question.** Look at Today and Journal | One question, about something you wrote. It is the same after closing the app. In Journal, a date under it opens that entry |
-| **5** | **Plan by hand.** On Today, tap **Add something**. Add "Study" for today, with a start and an end. Look at Today, then Week | It is on the clock, at the right hour, and on today in Week. Tap it to change or delete it |
+| **5** | **Plan by hand.** On Today, tap **Add something**. Add "Study" for today, with a start and an end. Look at Today, then Week | It is on the clock, at the right hour, and on today in Week. In Week, tap it to change or delete it |
 | **6** 🌐 | **Plan from a sentence.** Tap the round microphone button. Use the keyboard's own microphone to say: "Dentist Thursday at 2, and dinner with Sam" | Two cards. The dinner card asks what day and what time. After your answers, both go on your week. **Undo** takes them off |
 | **7** | **Calendar.** In Settings (top right on Today), turn on **Show events from my iPhone's calendar** | The iPhone asks for permission. Your calendar's events then look different from your plans, and cannot be changed here |
-| **8** | Turn Insight+'s calendar access off in the iPhone's own Settings. Return to the app | The app says that access is off. Everything else still works |
-| **9** | **Life.** Tap **+**. Add something you want to do, and a resolution such as "Run", twice a week | A paper ticket, and a row with a small **+**. Tapping that **+** counts one. **Undo** takes it back for 8 seconds |
+| **8** | Turn Insight+'s calendar access off in the iPhone's own Settings. Return to the app, and look at Today and Settings | Today no longer shows the calendar's events. Insight+'s Settings say that access is off. Everything else still works |
+| **9** | **Life.** On the Life tab, tap **+** and add something you want to do once. Tap **+** again, choose **Keep doing it**, and add "Run", twice a week | A paper ticket, and a row with a small **+**. Tapping that **+** counts one. **Undo** takes it back for 8 seconds |
 | **10** | If a ticket has a green end, tap it. It offers a free time | It goes on your week at that time, not on top of another event |
 | **11** | **Home screen widget.** Hold an empty spot on the home screen, tap **Edit > Add Widget**, search for "insight" | A cream card. It shows today's question 🌐, or "Write a few lines today." |
 | **12** | **Lock screen widget.** Hold the lock screen, tap **Customize > Lock Screen**, add insight | The same words, small. A long question may end in "…" |
