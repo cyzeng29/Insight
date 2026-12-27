@@ -86,17 +86,31 @@ export class Events {
   /** Changes every date of an event. */
   async change(id: string, input: EventInput): Promise<void> {
     const columns = columnsOf(input);
-    await this.db.run(
-      `UPDATE events SET ${Object.keys(columns).map((name) => `${name} = ?`).join(', ')} WHERE id = ?`,
-      [...Object.values(columns), id],
-    );
+    await this.db.batch([
+      {
+        // Something that is known to have happened keeps its answer on its new date.
+        sql: `UPDATE OR IGNORE life_progress SET date = ? WHERE event_id = ? AND amount > 0
+              AND date = (SELECT date FROM events WHERE id = ? AND repeat_days = '[]')`,
+        params: [columns.date!, id, id],
+      },
+      {
+        sql: `UPDATE events SET ${Object.keys(columns).map((name) => `${name} = ?`).join(', ')} WHERE id = ?`,
+        params: [...Object.values(columns), id],
+      },
+    ]);
   }
 
   /** Changes one date of a repeat, by taking it out and adding a single event in its place. */
   async changeOne(id: string, date: string, input: EventInput): Promise<void> {
+    const newId = crypto.randomUUID();
     await this.db.batch([
       skip(id, date),
-      insertEvent(crypto.randomUUID(), { ...input, repeatDays: [], repeatUntil: null }),
+      insertEvent(newId, { ...input, repeatDays: [], repeatUntil: null }),
+      {
+        // The answer to "Did it happen?" goes along. Only a "no" is asked again on another date.
+        sql: 'UPDATE life_progress SET event_id = ?, date = ? WHERE event_id = ? AND date = ? AND (amount > 0 OR date = ?)',
+        params: [newId, input.date, id, date, input.date],
+      },
     ]);
   }
 

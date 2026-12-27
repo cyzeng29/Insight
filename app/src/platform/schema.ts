@@ -1,7 +1,7 @@
 import type { Db } from './db.ts';
 
 /** One list of statements per version. Never change a released version: add the next one. */
-const VERSIONS: string[][] = [
+export const VERSIONS: string[][] = [
   [
     `CREATE TABLE questions (
       id TEXT PRIMARY KEY,
@@ -76,6 +76,11 @@ const VERSIONS: string[][] = [
       event_id TEXT REFERENCES events (id) ON DELETE SET NULL
     )`,
     `CREATE UNIQUE INDEX one_answer_per_event ON life_progress (event_id, date)`,
+  ],
+  [
+    // The local date on which it was written. It must not change when the phone travels.
+    `ALTER TABLE entries ADD COLUMN date TEXT NOT NULL DEFAULT ''`,
+    `UPDATE entries SET date = COALESCE(date(created_at, 'localtime'), substr(created_at, 1, 10))`,
   ],
 ];
 

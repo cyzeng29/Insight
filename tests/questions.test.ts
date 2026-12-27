@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest';
-import { ApiError, type InsightApi } from '../app/src/platform/api.ts';
+import { deleteEverything } from '../app/src/core/backup.ts';
+import { ApiError, createApi, type InsightApi } from '../app/src/platform/api.ts';
 import { Journal } from '../app/src/core/journal.ts';
 import { Questions } from '../app/src/core/questions.ts';
 import { Settings } from '../app/src/core/settings.ts';
@@ -14,6 +15,7 @@ let settings: Settings;
 let calls: QuestionRequest[];
 let answer: () => Promise<QuestionReply>;
 let questions: Questions;
+let changes: number;
 
 beforeEach(async () => {
   clock.set('2026-12-27T09:00:00');
@@ -22,6 +24,7 @@ beforeEach(async () => {
   settings = new Settings(db);
   await settings.set('aiConsent', true);
   calls = [];
+  changes = 0;
   let n = 0;
   answer = async () => ({ kind: 'question', text: `Question ${++n}?` });
   const api = {
@@ -30,8 +33,26 @@ beforeEach(async () => {
       return answer();
     },
   } as Pick<InsightApi, 'question'>;
-  questions = new Questions(db, api, journal, settings, clock, () => 0.5);
+  questions = new Questions(db, api, journal, settings, clock, () => 0.5, () => void changes++);
 });
+
+/** From now on, the AI answers when the test says so. */
+function holdAnswers() {
+  const waiting: ((reply: QuestionReply) => void)[] = [];
+  answer = () => new Promise((resolve) => waiting.push(resolve));
+  return {
+    async next(reply: QuestionReply) {
+      while (waiting.length === 0) await new Promise((resolve) => setTimeout(resolve));
+      waiting.shift()!(reply);
+    },
+    count: () => waiting.length,
+  };
+}
+const later = () => new Promise((resolve) => setTimeout(resolve, 20));
+const tomorrows = async () => (await db.all<{ text: string }>("SELECT text FROM questions WHERE for_date = '2026-12-28'")).map((q) => q.text);
+const offline = async () => {
+  throw new ApiError('offline');
+};
 
 describe('daily question', () => {
   test('invites a first entry when there are none', async () => {
@@ -122,6 +143,68 @@ describe('daily question', () => {
     expect(calls).toHaveLength(2);
   });
 
+  test('each save makes tomorrow’s question again, without using up replacements', async () => {
+    for (const text of ['one', 'two', 'three', 'four']) await questions.afterSave(await journal.create({ text }));
+    expect(await tomorrows()).toEqual(['Question 4?']);
+    clock.set('2026-12-28T07:00:00');
+    expect(await questions.today()).toMatchObject({ question: { text: 'Question 4?' }, replacementsLeft: 2 });
+  });
+
+  test('a failed request keeps tomorrow’s question, unless an entry behind it was edited', async () => {
+    const first = await journal.create({ text: 'one' });
+    await questions.afterSave(first);
+    answer = offline;
+    await questions.afterSave(await journal.create({ text: 'two' }));
+    expect(await tomorrows()).toEqual(['Question 1?']);
+    await journal.update(first.id, 'one, in other words');
+    changes = 0;
+    await questions.afterSave((await journal.get(first.id))!);
+    expect(await tomorrows()).toEqual([]);
+    expect(changes).toBeGreaterThan(0);
+  });
+
+  test('saves during a request share exactly one more, with the newest words', async () => {
+    const ai = holdAnswers();
+    const entry = await journal.create({ text: 'one' });
+    const saves = [questions.afterSave(entry)];
+    await later();
+    saves.push(questions.afterSave(await journal.create({ text: 'two' })));
+    await journal.update(entry.id, 'one, edited');
+    saves.push(questions.afterSave((await journal.get(entry.id))!));
+    await later();
+    expect(calls).toHaveLength(1);
+    await ai.next({ kind: 'question', text: 'About the old words?' });
+    await later();
+    expect(await tomorrows()).toEqual([]);
+    await ai.next({ kind: 'question', text: 'About the new words?' });
+    await Promise.all(saves);
+    expect(calls).toHaveLength(2);
+    expect(calls[1]!.entries.map((e) => e.text).sort()).toEqual(['one, edited', 'two']);
+    expect(await tomorrows()).toEqual(['About the new words?']);
+  });
+
+  test('a question already seen after midnight is not changed by a late reply', async () => {
+    await questions.afterSave(await journal.create({ text: 'one' }));
+    const ai = holdAnswers();
+    const saving = questions.afterSave(await journal.create({ text: 'two' }));
+    await later();
+    clock.set('2026-12-28T00:00:10');
+    expect(await questions.today()).toMatchObject({ question: { text: 'Question 1?' } });
+    await ai.next({ kind: 'question', text: 'Too late?' });
+    await saving;
+    expect(await questions.today()).toMatchObject({ question: { text: 'Question 1?' }, replacementsLeft: 2 });
+  });
+
+  test('tells when saved questions change', async () => {
+    await journal.create({ text: 'one' });
+    await questions.today();
+    expect(changes).toBe(1);
+    await questions.today();
+    expect(changes).toBe(1);
+    await questions.replace();
+    expect(changes).toBe(2);
+  });
+
   test('a failure while preparing is silent', async () => {
     const entry = await journal.create({ text: 'one' });
     answer = async () => {
@@ -144,6 +227,142 @@ describe('daily question', () => {
     await journal.remove(entry.id);
     clock.set('2026-12-28T07:00:00');
     expect(await questions.today()).toEqual({ state: 'no-entries' });
+  });
+});
+
+describe('AI permission', () => {
+  test('"Ask me something else" sends nothing after permission is withdrawn', async () => {
+    await journal.create({ text: 'The lighthouse trip was too quiet.' });
+    await questions.today();
+    await settings.set('aiConsent', false);
+    expect(await questions.replace()).toMatchObject({ state: 'ready', question: { text: 'Question 1?' }, replacementsLeft: 0 });
+    expect(calls).toHaveLength(1);
+  });
+
+  test('a waiting retry sends nothing after permission is withdrawn', async () => {
+    const bodies: string[] = [];
+    const api = createApi({
+      baseUrl: '',
+      tokens: { get: async () => 'token', set: async () => {} },
+      allowed: async () => (await settings.get('aiConsent')) === true,
+      fetch: async (_url, init) => {
+        bodies.push(String(init?.body));
+        return bodies.length === 1
+          ? Response.json({ error: { code: 'busy', retryAfter: 15 } }, { status: 429 })
+          : Response.json({ kind: 'question', text: 'Why the lighthouse?' });
+      },
+      // The user turns AI off in Settings during the 15 seconds.
+      wait: () => settings.set('aiConsent', false),
+    });
+    await journal.create({ text: 'The lighthouse trip was too quiet.' });
+    expect(await new Questions(db, api, journal, settings, clock).today()).toEqual({ state: 'off' });
+    expect(bodies).toHaveLength(1);
+  });
+
+  test('a save waiting for its turn sends nothing after permission is withdrawn', async () => {
+    const ai = holdAnswers();
+    const first = questions.afterSave(await journal.create({ text: 'one' }));
+    await later();
+    const second = questions.afterSave(await journal.create({ text: 'two' }));
+    await settings.set('aiConsent', false);
+    await ai.next({ kind: 'question', text: 'Why?' });
+    await Promise.all([first, second]);
+    expect(calls).toHaveLength(1);
+  });
+});
+
+describe('deleting while a question is on its way', () => {
+  test.each<[string, QuestionReply]>([
+    ['a question', { kind: 'question', text: 'What did Mara say about the boat?' }],
+    ['the support flag', { kind: 'support' }],
+  ])('"Delete everything" leaves nothing of %s', async (_name, reply) => {
+    const ai = holdAnswers();
+    const running = questions.afterSave(await journal.create({ text: 'Mara and I argued about the boat.' }));
+    await later();
+    await deleteEverything(db);
+    await ai.next(reply);
+    expect(await running).toEqual({ support: false });
+    expect(await db.all('SELECT text FROM questions')).toEqual([]);
+    expect(await settings.get('supportDate')).toBeNull();
+  });
+
+  test('deleting its entry drops the question, today’s too', async () => {
+    const ai = holdAnswers();
+    const entry = await journal.create({ text: 'Mara and I argued about the boat.' });
+    const [today, tomorrow] = [questions.today(), questions.afterSave(entry)];
+    await later();
+    await journal.remove(entry.id);
+    await ai.next({ kind: 'question', text: 'What did Mara say?' });
+    await ai.next({ kind: 'question', text: 'What about the boat?' });
+    expect(await today).toEqual({ state: 'no-entries' });
+    await tomorrow;
+    expect(await db.all('SELECT text FROM questions')).toEqual([]);
+  });
+
+  test('another new entry in the same request still gets its check', async () => {
+    const old = await journal.create({ text: 'old' });
+    const ai = holdAnswers();
+    clock.set('2026-12-27T10:00:00');
+    const saving = questions.afterSave(await journal.create({ text: 'new' }));
+    await later();
+    await journal.remove(old.id);
+    await ai.next({ kind: 'support' });
+    await ai.next({ kind: 'support' });
+    expect(await saving).toEqual({ support: true });
+    expect(calls[1]!.entries.map((e) => e.text)).toEqual(['new']);
+  });
+});
+
+describe('coming back to the app', () => {
+  test('prepares what is still missing, once', async () => {
+    const entry = await journal.create({ text: 'one' });
+    const good = answer;
+    answer = offline;
+    await questions.afterSave(entry);
+    answer = good;
+    await Promise.all([questions.catchUp(), questions.catchUp()]);
+    expect(await tomorrows()).toEqual(['Question 1?']);
+    expect(calls).toHaveLength(2);
+    await questions.catchUp();
+    expect(calls).toHaveLength(2);
+  });
+
+  test('waits for a request that iOS has stopped', async () => {
+    let fail!: (error: Error) => void;
+    const good = answer;
+    answer = () => new Promise((_, reject) => (fail = reject));
+    const saving = questions.afterSave(await journal.create({ text: 'one' }));
+    await later();
+    answer = good;
+    const back = questions.catchUp();
+    fail(new ApiError('offline'));
+    await Promise.all([saving, back]);
+    expect(await tomorrows()).toEqual(['Question 1?']);
+  });
+
+  test('checks an entry whose request failed, even if tomorrow has a question', async () => {
+    await questions.afterSave(await journal.create({ text: 'one' }));
+    answer = offline;
+    await questions.afterSave(await journal.create({ text: 'two' }));
+    answer = async () => ({ kind: 'support' });
+    expect(await questions.catchUp()).toEqual({ support: true });
+    // Today already shows the support card.
+    await questions.catchUp();
+    expect(calls).toHaveLength(3);
+    // The question from before does not come the next day.
+    expect(await tomorrows()).toEqual([]);
+  });
+
+  test('does nothing without an entry today, or without permission', async () => {
+    await questions.catchUp();
+    clock.set('2026-12-26T09:00:00');
+    await journal.create({ text: 'yesterday' });
+    clock.set('2026-12-27T09:00:00');
+    await questions.catchUp();
+    await journal.create({ text: 'today' });
+    await settings.set('aiConsent', false);
+    await questions.catchUp();
+    expect(calls).toHaveLength(0);
   });
 });
 
@@ -175,5 +394,43 @@ describe('care', () => {
   test('everyday phrases do not', async () => {
     const entry = await journal.create({ text: 'This exam is killing me and I am dying of laughter' });
     expect(await questions.afterSave(entry)).toEqual({ support: false });
+  });
+});
+
+describe('every saved entry is checked by the AI', () => {
+  // Understands words the phone's own list does not have.
+  const wise = async (): Promise<QuestionReply> =>
+    calls.at(-1)!.entries.some((entry) => entry.text.includes('goodbye letters'))
+      ? { kind: 'support' }
+      : { kind: 'question', text: 'What grew back?' };
+
+  test('also the second one on the same day', async () => {
+    answer = wise;
+    await questions.afterSave(await journal.create({ text: 'The garden was nice.' }));
+    clock.set('2026-12-27T22:00:00');
+    const second = await journal.create({ text: 'I wrote goodbye letters to everyone tonight.' });
+    expect(await questions.afterSave(second)).toEqual({ support: true });
+  });
+
+  test('also one saved while another is being checked', async () => {
+    const ai = holdAnswers();
+    const first = questions.afterSave(await journal.create({ text: 'The garden was nice.' }));
+    await later();
+    const second = questions.afterSave(await journal.create({ text: 'I wrote goodbye letters to everyone tonight.' }));
+    answer = wise;
+    await ai.next({ kind: 'question', text: 'What grew back?' });
+    expect(await first).toEqual({ support: false });
+    expect(await second).toEqual({ support: true });
+  });
+
+  test('also an old one that was edited, however many are newer', async () => {
+    answer = wise;
+    const old = await journal.create({ text: 'The garden was nice.' });
+    for (let i = 0; i < 9; i++) {
+      clock.set(`2026-12-27T1${i}:00:00`);
+      await journal.create({ text: `entry ${i}` });
+    }
+    await journal.update(old.id, 'I wrote goodbye letters to everyone tonight.');
+    expect(await questions.afterSave((await journal.get(old.id))!)).toEqual({ support: true });
   });
 });

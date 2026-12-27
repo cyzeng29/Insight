@@ -1,6 +1,6 @@
 # Insight+ architecture
 
-**Status:** approved by Colin at Gate B on December 26, 2026. Compared with the code of slices 1 to 3 on December 27, 2026.
+**Status:** approved by Colin at Gate B on December 26, 2026. Compared with the code of slices 1 to 3 on December 27, 2026, and updated the same day after QA.
 **See also:** [requirements](PRD.md), [technical choices](decisions/0002-technical-choices.md), [widget](decisions/0004-widget.md)
 
 All personal data lives on the iPhone. A small server does one job: it holds the Groq key and passes on AI requests without storing their text.
@@ -33,7 +33,7 @@ flowchart LR
 
 | Table | Main fields |
 | --- | --- |
-| `entries` | id, text, created_at, updated_at, question_id (optional), tags |
+| `entries` | id, text, date, created_at, updated_at, question_id (optional), tags |
 | `drafts` | id (which page it belongs to), text, updated_at |
 | `questions` | id, for_date, text, state (`active`, `replaced`), created_at |
 | `question_sources` | question_id, entry_id |
@@ -47,11 +47,23 @@ flowchart LR
 **Rules**
 
 - Only one `active` question can exist per date.
+- An entry stores its local date, so it stays on that day when the phone travels. Older entries and export files get theirs from `created_at`.
 - Events store local date and time plus a time zone, so 9:00 stays 9:00 when the clocks change.
 - A repeating event is one row. Its dates are worked out when shown.
-- Every AI request must check the AI permission in app logic, right before sending. A check on a screen is not enough.
+- Every AI request checks the AI permission right before sending, also when it is repeated. `createApi` gets this check as `allowed`, and sends no text without it. A check on a screen is not enough.
+- An answer to "Did it happen?" stays with its event when that date is changed. Only a "no" is asked again on another date.
 - iPhone calendar events are read when needed and never saved.
 - The database carries a schema version. Each upgrade runs in one transaction and is tested on a copy of older data.
+
+**Questions and the care check**
+
+- Every saved or edited entry is sent for the AI's safety check. The same request makes tomorrow's question again, from the newest writing.
+- One such request runs at a time. Everything saved meanwhile shares one more after it.
+- If it fails, tomorrow's question stays, unless an entry it came from was edited or deleted.
+- When the app comes back into view, `questions.catchUp()` does what a stopped or failed request left undone. Which entries still need their check is kept in memory only. After a restart, it asks only if something was written today and tomorrow's question is missing.
+- If a source was edited or deleted during a request, the reply is thrown away.
+- If the AI sees danger, tomorrow's prepared question goes too, and the next day starts with a new check.
+- `core/care.ts` looks for plain phrases on the phone, before any AI. A phrase that can be read both ways shows the support card.
 
 **Moving old data:** on first launch, the app reads each old `insight_*_entries` list from web storage, copies it into SQLite and checks the count. The old copy is deleted only in a later release. If the saved Groq key is found, it is removed.
 
@@ -70,6 +82,8 @@ Reply: `{ "token": "..." }`. The phone keeps the token in the Keychain. The serv
 ### `DELETE /v1/installs/current`
 
 Deletes that record. Reply: `204`.
+
+If the phone has no connection, it keeps the old token beside the one in use until the server confirms. An old token is never used for anything else. The app tries again at each start (`finishForgetting`).
 
 ### `POST /v1/question`
 
@@ -118,7 +132,7 @@ Reply: `{ "kind": "question", "text": "..." }` or `{ "kind": "support" }` when R
 
 `resolution` is `null` or, for example, `{ "title": "Run", "targetCount": 2, "targetPeriod": "week" }`.
 
-**Checks:** the server checks the shape of every AI reply. The phone then checks that `date` and `weekday` agree, times are valid, and `sourceText` appears in the message. A failed check marks the field unclear; it is never quietly fixed.
+**Checks:** the server checks the shape of every AI reply. The phone then checks that `date` and `weekday` agree, times are valid, and `sourceText` appears in the message. A failed check marks the field unclear, also for the last date of a repeat. It is never quietly fixed.
 
 ### Errors
 
@@ -142,14 +156,14 @@ Groq's free plan allows [100 requests a day, 10 a minute and 8,000 tokens a minu
 
 | Limit | Value |
 | --- | --- |
-| Question requests per phone per day | 4 |
+| Question requests per phone per day | 8 |
 | Plan requests per phone per day | 10 |
 | All requests per day | 95 |
 | New installs per network address per day | 10 |
 
 A day here is a UTC day, so limits reset in the evening in the United States. A failed request is given back to the phone, but still counts toward all requests. Counts from earlier days are deleted when the next phone registers.
 
-At about 3 requests per person per day, this supports roughly 30 active testers. Reaching the limit pauses AI and cannot create a bill while the Groq account stays on the free plan.
+Each saved or edited entry uses one question request. At about 4 requests per person per day, this supports roughly 20 active testers. Reaching the limit pauses AI and cannot create a bill while the Groq account stays on the free plan.
 
 Anyone determined could still copy the app's requests. Before the App Store release, the server should also require Apple's [App Attest](https://developer.apple.com/documentation/devicecheck/establishing-your-app-s-integrity.md), which confirms that a request comes from a genuine copy of the app.
 

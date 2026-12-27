@@ -11,6 +11,8 @@ export interface Draft {
   resolution: PlanItem['resolution'];
   /** False for a goal that has no day yet, which goes to Life only. */
   placed: boolean;
+  /** True while a last date was mentioned but not understood. Set it to false for "no end". */
+  untilUnclear: boolean;
 }
 
 /**
@@ -41,7 +43,7 @@ export function checkPlan(items: PlanItem[], message: string, today: string): Dr
     const usable = (time: string | null) => (quoted && !item.allDay && time && isTime(time) ? time : null);
     const startTime = item.unclear.includes('startTime') ? null : usable(item.startTime);
     const endTime = item.unclear.includes('endTime') ? null : usable(item.endTime);
-    const until = item.repeatUntil;
+    const until = item.repeatUntil && isDate(item.repeatUntil) && date && item.repeatUntil >= date ? item.repeatUntil : null;
 
     return {
       key: String(index),
@@ -53,22 +55,24 @@ export function checkPlan(items: PlanItem[], message: string, today: string): Dr
         endTime: endTime === startTime ? null : endTime,
         allDay: item.allDay,
         repeatDays,
-        repeatUntil: until && isDate(until) && date && until >= date ? until : null,
+        repeatUntil: until,
         sourceText: quoted ? item.sourceText : null,
         lifeItemId: null,
       },
       resolution: item.resolution,
       placed: !item.resolution || date !== null || startTime !== null,
+      untilUnclear: Boolean(item.repeatUntil) && !until,
     };
   });
 }
 
 /** What the user still has to fill in before this can be saved. */
-export function openQuestions({ input, placed }: Draft): ('date' | 'startTime')[] {
+export function openQuestions({ input, placed, untilUnclear }: Draft): ('date' | 'startTime' | 'repeatUntil')[] {
   if (!placed) return [];
   return [
     ...(input.date ? [] : ['date' as const]),
     ...(input.allDay || input.startTime ? [] : ['startTime' as const]),
+    ...(untilUnclear && input.repeatDays.length > 0 && !input.repeatUntil ? ['repeatUntil' as const] : []),
   ];
 }
 
