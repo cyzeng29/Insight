@@ -7,7 +7,7 @@ const EXTRA = `
   INSERT INTO entries (id, text, date, created_at, updated_at, question_id, tags, ai_check) VALUES
     ('long', 'Ran along the river before class. Cold hands and a clear head all day.', '2026-12-20', '2026-12-20T15:00:00.000Z', '2026-12-20T15:00:00.000Z', NULL, '[]', 'settled'),
     ('hard', 'Words that were flagged', '2026-12-22', '2026-12-22T15:00:00.000Z', '2026-12-22T15:00:00.000Z', NULL, '[]', 'flagged');
-  INSERT OR IGNORE INTO measures (id, name, low, high, better, slot, hidden, created_at) VALUES ('sleep', 'Sleep', 'Wide awake', 'Slept deeply', 'high', 1, 0, '2026-12-01T12:00:00.000Z');
+  INSERT OR IGNORE INTO measures (id, name, low, high, better, slot, hidden, created_at) VALUES ('sleep', 'Sleep', 'Barely slept', 'Slept deeply', 'high', 1, 0, '2026-12-01T12:00:00.000Z');
   INSERT INTO ratings (measure_id, date, value, updated_at) VALUES ('sleep', '2026-12-20', 8, '2026-12-20T15:00:00.000Z');`;
 
 /** Changes the saved database behind the app's back, and starts the app again. */
@@ -100,7 +100,7 @@ test('entries become moons, and a tap on one shows its slip, which opens it', as
 test('what was flagged for care is in no arrangement and not in the list', async ({ page }) => {
   await openSky(page);
   await page.getByRole('button', { name: 'Sleep', exact: true }).click();
-  await expect(page.getByRole('img', { name: '2 entries as small moons, placed by Sleep from 0, Wide awake, to 10, Slept deeply. 1 of them are from rated days. Your average is 8.0.' })).toBeVisible();
+  await expect(page.getByRole('img', { name: '2 entries as small moons, placed by Sleep from 0, Barely slept, to 10, Slept deeply. 1 of them are from rated days. Your average is 8.0.' })).toBeVisible();
   await page.getByRole('button', { name: 'List' }).click();
   await expect(page.getByRole('heading', { name: 'Sleep 8' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Not rated' })).toBeVisible();

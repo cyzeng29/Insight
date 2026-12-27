@@ -106,7 +106,7 @@ export function Landscape(props: LandscapeProps) {
         ))}
       </div>
       {day === null ? (
-        <p className="muted small">Drag to turn it. Tap a day or a light.</p>
+        <p className="muted small">Drag to turn it. The dots in front are your entries. Tap one to read it.</p>
       ) : (
         <section className="paper landscape-day" aria-label="Day">
           <p className="eyebrow">{dayName(dateOf(day))}</p>

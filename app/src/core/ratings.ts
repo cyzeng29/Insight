@@ -29,11 +29,11 @@ export const MOST_MEASURES = 6;
 export const TOP = 10;
 
 export const FIRST_MEASURES: readonly (NewMeasure & { id: string })[] = [
-  { id: 'sleep', name: 'Sleep', low: 'Wide awake', high: 'Slept deeply', better: 'high' },
+  { id: 'sleep', name: 'Sleep', low: 'Barely slept', high: 'Slept deeply', better: 'high' },
   { id: 'stress', name: 'Stress', low: 'Calm', high: 'Stretched thin', better: 'low' },
   { id: 'energy', name: 'Energy', low: 'Empty', high: 'Full', better: 'high' },
   { id: 'balance', name: 'Work-life balance', low: 'All work', high: 'Room to live', better: 'high' },
-  { id: 'people', name: 'People', low: 'Alone', high: 'Close', better: 'high' },
+  { id: 'people', name: 'People', low: 'Distant', high: 'Close', better: 'high' },
 ];
 
 interface MeasureRow extends Omit<Measure, 'hidden'> {

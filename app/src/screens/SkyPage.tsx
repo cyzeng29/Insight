@@ -263,10 +263,10 @@ interface Told {
 }
 
 function captionFor({ by, themes, measure, average, entries }: Told): string {
-  if (measure) return `By that day’s rating. Dashed, your average: ${average!.toFixed(1)}.`;
+  if (measure) return `Placed by rating. Dashed: your average, ${average!.toFixed(1)}.`;
   if (by === 'themes') {
     return themes.length > 0
-      ? 'Each ring is a clock, from your first entry to now.'
+      ? 'Clockwise, from your first entry to now.'
       : 'No word has come back often enough yet.';
   }
   return entries.length > 1 ? 'From the middle out. Longer entries, fuller moons.' : 'Your first moon. The next one will be tied to it.';
@@ -279,7 +279,7 @@ function wordSays({ entries, ratings }: Sky, { label, entries: mine }: Gathering
   const values = [...new Set(mine.map((i) => entries[i]!.date))].flatMap((date) => byDate.get(date) ?? []);
   if (values.length < FEWEST_DAYS) return `“${label}” is on too few rated days to say more.`;
   const mean = values.reduce((a, b) => a + b, 0) / values.length;
-  return `“${label}”: ${mean.toFixed(1)} on ${values.length} days. All days: ${average!.toFixed(1)}.`;
+  return `Days with “${label}” average ${mean.toFixed(1)} (${values.length} days). All days: ${average!.toFixed(1)}.`;
 }
 
 /** What the picture shows, for VoiceOver. */

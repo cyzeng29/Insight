@@ -13,7 +13,7 @@ const words = (links: Link[]) => renderToStaticMarkup(createElement(GoesWith, { 
 
 test('says what goes together, on how many days, and never why', () => {
   const text = words([link, { ...link, theme: { ...link.theme, id: 'tea', label: 'tea' }, days: 1 }]);
-  expect(text).toContain('On days you wrote about running, sleep was 7.8. On other days, 5.1. (9 days)');
+  expect(text).toContain('On days “running” came up, your average for sleep was 7.8. On other days, 5.1. (9 days)');
   expect(text).toContain('(1 day)');
   expect(text).not.toMatch(/because|makes you|causes|improves/i);
 });
