@@ -1,6 +1,6 @@
 # 0002: Technical choices
 
-**Status:** proposed, waiting for Gate B
+**Status:** approved by Colin at Gate B on December 26, 2026.
 **Versions checked:** December 27, 2026, on the npm registry
 
 | Choice | Proposal | Why | Rejected |

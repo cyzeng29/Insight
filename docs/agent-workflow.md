@@ -1,6 +1,6 @@
 # How the work is organized
 
-**Status:** waiting for Gate B review
+**Status:** approved by Colin at Gate B on December 26, 2026.
 
 One Claude leads the work and fills all six roles in turn. Separate agents can be started here, but the slices share the same files, so one worker in sequence is simpler. No independent review is claimed unless a separate reviewer actually ran.
 

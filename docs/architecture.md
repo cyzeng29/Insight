@@ -1,6 +1,6 @@
 # Insight+ architecture
 
-**Status:** waiting for Gate B review
+**Status:** approved by Colin at Gate B on December 26, 2026.
 **See also:** [requirements](PRD.md), [technical choices](decisions/0002-technical-choices.md)
 
 All personal data lives on the iPhone. A small server does one job: it holds the Groq key and passes on AI requests without storing their text.

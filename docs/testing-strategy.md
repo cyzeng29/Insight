@@ -1,6 +1,6 @@
 # Insight+ testing
 
-**Status:** waiting for Gate B review. These tests are proposed; none exist yet.
+**Status:** approved by Colin at Gate B on December 26, 2026. These tests are proposed; none exist yet.
 
 The most testing goes where a mistake costs the most: losing entries, sending private text, and putting an event on the wrong day.
 

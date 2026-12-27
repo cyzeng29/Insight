@@ -1,7 +1,7 @@
 # Insight+ build plan
 
-**Current gate:** B, waiting for review
-**Next authorized step:** none until Gate B is approved
+**Current gate:** B approved. Building toward Gate C (release)
+**Next authorized step:** build and test in the repository
 **Owner:** Claude, unless a task says Colin
 
 Four slices, each usable on its own and each ending with a pull request, screenshots and an iPhone check.
@@ -46,7 +46,7 @@ Four slices, each usable on its own and each ending with a pull request, screens
 
 | Need | For | Cost |
 | --- | --- | --- |
-| A Mac with an Apple chip (M1 or newer) and Xcode 27 | Running the app on the iPhone, from slice 1 | Free, if there is a Mac |
+| Xcode 27 on the M5 MacBook Air | Running the app on the iPhone, from slice 1 | Free |
 | A Groq key, added as a secret and never pasted in chat | T-07 | Free |
 | A Cloudflare account | Putting the server online, after separate approval | Free plan |
 | Apple Developer Program | TestFlight and the App Store | [$99 a year](https://developer.apple.com/support/enrollment) |
@@ -60,7 +60,6 @@ Colin's phone cannot reach the server until it is online. That is an external re
 | Risk | Response |
 | --- | --- |
 | The AI misreads dates | Test set, visible corrections, and nothing saved without confirming |
-| No suitable Mac is available | A rented cloud Mac could build the app and send it through TestFlight, which needs the paid Apple account. Until then, no slice counts as finished on iPhone |
 | Community plugins break | Each sits behind one replaceable module |
 | Free AI limit is reached | Clear message and per-phone limits; Colin decides on any paid plan |
 | Scope is large | Each slice is useful alone, so work can stop after any of them |

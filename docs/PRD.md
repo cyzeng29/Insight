@@ -1,6 +1,6 @@
 # Insight+ requirements
 
-**Status:** waiting for Gate B review
+**Status:** approved by Colin at Gate B on December 26, 2026.
 **Based on:** the [approved discovery report](product-discovery.md)
 
 The MVP asks one question a day from the user's own journal, plans a week from a typed sentence, and offers free time to things the user wants to do. People download it and start, with no key or account.
