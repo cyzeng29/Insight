@@ -1,9 +1,13 @@
 import { Component, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { AppContext, NavContext, useApp, useLoad, useNav, type App, type Nav, type Page, type Tab } from '../app.ts';
+import { AppContext, NavContext, useApp, useLoad, useNav, useOnReturn, type App, type Nav, type Page, type Tab } from '../app.ts';
+import { localDate } from '../core/dates.ts';
+import { linkedQuestion } from '../core/widget.ts';
+import { onLink } from '../platform/device.ts';
 import { JournalIcon, LifeIcon, MicIcon, TodayIcon, WeekIcon } from '../ui/icons.tsx';
 import { EntryPage } from './EntryPage.tsx';
 import { EventPage, NewEventPage } from './EventPage.tsx';
 import { EntriesPage, JournalScreen } from './JournalScreen.tsx';
+import { LicencesPage } from './LicencesPage.tsx';
 import { LifeItemPage } from './LifeItemPage.tsx';
 import { LifeScreen } from './LifeScreen.tsx';
 import { PlanPage } from './PlanPage.tsx';
@@ -32,6 +36,7 @@ function Launch() {
 }
 
 function Main({ restart }: { restart: () => void }) {
+  const { clock, questions, settings, widget } = useApp();
   const [tab, setTab] = useState<Tab>('today');
   const [pages, setPages] = useState<Page[]>([]);
   const [weekDate, setWeekDate] = useState<string>();
@@ -61,6 +66,18 @@ function Main({ restart }: { restart: () => void }) {
     [restart, changes],
   );
 
+  useOnReturn(() => void widget.update());
+  useEffect(() => {
+    /** A tap on the widget. Anything but an existing question just opens Today. */
+    async function follow(url: string) {
+      const id = linkedQuestion(url);
+      const question = id && (await questions.get(id));
+      const support = (await settings.get('supportDate')) === localDate(clock());
+      nav.tab('today');
+      if (question && !support) nav.open({ name: 'write', questionId: question.id });
+    }
+    return onLink((url) => void follow(url).catch((error) => console.error('Link failed', error)));
+  }, []);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [tab, page]);
@@ -72,7 +89,7 @@ function Main({ restart }: { restart: () => void }) {
 
   return (
     <NavContext value={nav}>
-      {page ? <PageView page={page} /> : <TabView tab={tab} weekDate={weekDate} onWeekDate={setWeekDate} />}
+      {page ? <PageView key={JSON.stringify(page)} page={page} /> : <TabView tab={tab} weekDate={weekDate} onWeekDate={setWeekDate} />}
       {!page && <Dock tab={tab} />}
       <div role="status">
         {message && (
@@ -136,6 +153,8 @@ function PageView({ page }: { page: Page }) {
       return <EntryPage entryId={page.entryId} />;
     case 'settings':
       return <SettingsPage />;
+    case 'licences':
+      return <LicencesPage />;
     case 'support':
       return <SupportPage />;
   }

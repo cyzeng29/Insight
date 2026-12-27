@@ -6,7 +6,7 @@ import { BackIcon } from '../ui/icons.tsx';
 import { Notebook } from '../ui/Notebook.tsx';
 
 export function EntryPage({ entryId }: { entryId: string }) {
-  const { journal, questions } = useApp();
+  const { journal, questions, widget } = useApp();
   const nav = useNav();
   const confirm = useConfirm();
   const [data] = useLoad(async () => {
@@ -18,6 +18,7 @@ export function EntryPage({ entryId }: { entryId: string }) {
 
   async function remove() {
     await journal.remove(entry.id);
+    void widget.update();
     nav.say('Entry deleted');
     nav.back();
   }

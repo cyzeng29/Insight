@@ -1,6 +1,6 @@
 # 0004: The question widget
 
-**Status:** proposed by the System Architect on December 27, 2026. Not built, compiled or tried on an iPhone yet.
+**Status:** accepted and built on December 27, 2026. The web part is tested. The Swift part has not been compiled or tried on an iPhone yet.
 **Covers:** R-05, T-15
 **Changes:** the Widget row of [0002](0002-technical-choices.md), which named `capacitor-widget-bridge`
 
@@ -64,7 +64,7 @@ The invitation opens Today, not an empty page. There the app can ask for a quest
 3. Set every `text` to `null` if the setting `hideWidgetText` is on.
 4. Pass the JSON, or `null` if no days are left, to `setWidget`.
 
-Updates run one after another, and each one reads the database when its turn comes. An older update can then never overwrite a newer one. `update()` always writes and reloads. Reloads are free while the app is in the foreground.
+Updates run one after another, and each one reads the database when its turn comes. An older update can then never overwrite a newer one. `update()` always writes and reloads. Reloads are free while the app is in the foreground. It never throws: it logs a failure and answers `false`.
 
 | When | Who calls `update()` | Result |
 | --- | --- | --- |
@@ -114,7 +114,7 @@ The widget uses one `widgetURL`. `App.swift` already passes URLs to Capacitor, s
 
 **When the app was closed:** Capacitor 9 holds the URL until the web view appears. `@capacitor/app` then keeps the `appUrlOpen` event until a listener exists. So one listener covers both cases. Do not use `getLaunchUrl()`: it returns the same URL again after a web view reload.
 
-1. `platform/device.ts` gets `onLink(handler)`, which adds the `appUrlOpen` listener and returns a way to remove it. In a browser it listens for a `dev-link` window event, for tests.
+1. `platform/device.ts` gets `onLink(handler)`, which adds the `appUrlOpen` listener and returns a way to remove it. In a browser it has a stand-in, for tests.
 2. `Main` in `Root.tsx` adds the listener in an effect. Before the first launch is finished, `Main` does not exist and the URL waits.
 3. The id must match `^insightplus://write\?question=([\w-]+)$`. Everything else counts as `insightplus://today`.
 4. Look up the question with `questions.get(id)`. Go to the Today tab. Then open `{ name: 'write', questionId: id }` only if the question exists and `supportDate` is not today.
@@ -132,6 +132,8 @@ Any app can open these links. They only show a page. They never save, delete or 
 | `ios/App/InsightWidget/InsightWidget.swift` | New. Provider, views, `@main` |
 | `ios/App/InsightWidget/Info.plist` | New |
 | `ios/App/InsightWidget/InsightWidget.entitlements` | New |
+| `ios/App/InsightWidget/Lora-Italic.ttf`, `Lora-OFL.txt` | New |
+| `ios/App/App/PrivacyInfo.xcprivacy` | New. See below |
 | `ios/App/App/App.entitlements` | New, with the same content |
 | `ios/App/App/Info.plist` | Add the URL scheme |
 | `ios/App/App/DevicePlugin.swift` | Add `setWidget` |
@@ -143,283 +145,28 @@ Any app can open these links. They only show a page. They never save, delete or 
 
 The widget does not use Capacitor or any package. `import WidgetKit` and `import SwiftUI` link what it needs.
 
-### `WidgetStore.swift`
+The code itself is the reference. Notes on what is not obvious in it:
 
-```swift
-import Foundation
-
-struct WidgetDay: Decodable {
-    let date: String
-    let questionId: String
-    let text: String?
-}
-
-/// The one file that the app shares with its widget. See docs/decisions/0004-widget.md.
-enum WidgetStore {
-    static let kind = "DailyQuestion"
-    private static let group = "group.com.insight.journal"
-
-    private struct Feed: Decodable {
-        let version: Int
-        let days: [WidgetDay]
-    }
-
-    private static func file() throws -> URL {
-        guard let folder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
-            throw CocoaError(.fileNoSuchFile)
-        }
-        return folder.appendingPathComponent("widget.json")
-    }
-
-    static func save(_ json: String) throws {
-        var url = try file()
-        try Data(json.utf8).write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        try url.setResourceValues(values)
-    }
-
-    static func clear() throws {
-        let url = try file()
-        if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
-    }
-
-    static func days() throws -> [WidgetDay] {
-        let url = try file()
-        guard FileManager.default.fileExists(atPath: url.path) else { return [] }
-        let feed = try JSONDecoder().decode(Feed.self, from: Data(contentsOf: url))
-        return feed.version == 1 ? feed.days : []
-    }
-}
-```
-
-### `DevicePlugin.swift`
-
-Add `import WidgetKit`, `CAPPluginMethod(name: "setWidget", returnType: CAPPluginReturnPromise)`, and:
-
-```swift
-/// Hands the widget its questions. Without "json", it removes them.
-@objc func setWidget(_ call: CAPPluginCall) {
-    do {
-        if let json = call.getString("json") { try WidgetStore.save(json) } else { try WidgetStore.clear() }
-        WidgetCenter.shared.reloadTimelines(ofKind: WidgetStore.kind)
-        call.resolve()
-    } catch {
-        call.reject("Could not update the widget", nil, error)
-    }
-}
-```
-
-In TypeScript: `setWidget(options: { json: string | null }): Promise<void>`. In a browser, keep the JSON in `localStorage.dev_widget`, so that tests can read it.
-
-### `InsightWidget.swift`
-
-```swift
-import SwiftUI
-import WidgetKit
-
-struct QuestionEntry: TimelineEntry {
-    let date: Date
-    let day: WidgetDay?
-}
-
-struct QuestionProvider: TimelineProvider {
-    private static let sample = WidgetDay(date: "", questionId: "", text: "What did you almost say out loud today?")
-
-    func placeholder(in context: Context) -> QuestionEntry { QuestionEntry(date: .now, day: nil) }
-
-    func getSnapshot(in context: Context, completion: @escaping (QuestionEntry) -> Void) {
-        let day = context.isPreview ? Self.sample : Self.day(at: .now, in: (try? WidgetStore.days()) ?? [])
-        completion(QuestionEntry(date: .now, day: day))
-    }
-
-    func getTimeline(in context: Context, completion: @escaping (Timeline<QuestionEntry>) -> Void) {
-        let now = Date.now
-        let days = try? WidgetStore.days()
-        let calendar = Calendar(identifier: .gregorian)
-        let midnights = [1, 2].compactMap { calendar.date(byAdding: .day, value: $0, to: calendar.startOfDay(for: now)) }
-        let entries = ([now] + midnights).map { QuestionEntry(date: $0, day: Self.day(at: $0, in: days ?? [])) }
-        completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(days == nil ? 15 * 60 : 4 * 3600))))
-    }
-
-    private static func day(at moment: Date, in days: [WidgetDay]) -> WidgetDay? {
-        let parts = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: moment)
-        let date = String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
-        return days.first { $0.date == date }
-    }
-}
-
-struct QuestionView: View {
-    @Environment(\.redactionReasons) private var redaction
-    @Environment(\.widgetFamily) private var family
-    let day: WidgetDay?
-
-    var body: some View {
-        words
-            .font(family == .systemMedium ? .system(.title3, design: .serif) : .system(.footnote, design: .serif))
-            .minimumScaleFactor(0.75)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .containerBackground(.background, for: .widget)
-            .widgetURL(link)
-    }
-
-    @ViewBuilder private var words: some View {
-        if day == nil {
-            Text("Write a few lines today.")
-        } else if let text = day?.text, !redaction.contains(.privacy) {
-            Text(text).privacySensitive()
-        } else {
-            Text("Your question for today is ready.")
-        }
-    }
-
-    private var link: URL? {
-        var parts = URLComponents()
-        parts.scheme = "insightplus"
-        parts.host = day == nil ? "today" : "write"
-        if let day { parts.queryItems = [URLQueryItem(name: "question", value: day.questionId)] }
-        return parts.url
-    }
-}
-
-@main
-struct DailyQuestionWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: WidgetStore.kind, provider: QuestionProvider()) { QuestionView(day: $0.day) }
-            .configurationDisplayName("Question of the day")
-            .description("Today's question, drawn from your journal.")
-            .supportedFamilies([.systemMedium, .accessoryRectangular])
-    }
-}
-```
-
-Colors and type here are a start. The design can change without touching the rest. The app's Lora font is a web font, so the widget uses the system serif.
-
-### Property lists
-
-Both `.entitlements` files hold the same dictionary:
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>com.apple.security.application-groups</key>
-  <array><string>group.com.insight.journal</string></array>
-</dict>
-</plist>
-```
-
-The dictionary of `InsightWidget/Info.plist`:
-
-```xml
-<key>CFBundleDevelopmentRegion</key><string>en</string>
-<key>CFBundleDisplayName</key><string>insight</string>
-<key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
-<key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
-<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-<key>CFBundleName</key><string>$(PRODUCT_NAME)</string>
-<key>CFBundlePackageType</key><string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
-<key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
-<key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
-<key>NSExtension</key>
-<dict><key>NSExtensionPointIdentifier</key><string>com.apple.widgetkit-extension</string></dict>
-```
-
-Add to `App/Info.plist`:
-
-```xml
-<key>CFBundleURLTypes</key>
-<array><dict>
-  <key>CFBundleURLName</key><string>com.insight.journal</string>
-  <key>CFBundleTypeRole</key><string>Editor</string>
-  <key>CFBundleURLSchemes</key><array><string>insightplus</string></array>
-</dict></array>
-```
+- **Look:** the home screen widget is the app's paper card: cream, a red margin line, a small label, and the question in Lora italic. The lock screen has plain text only, so that iOS can tint it. Where iOS takes the paper away (tinted home screens), the text uses the system color.
+- **Font:** `Lora-Italic.ttf` is the unchanged file from Google Fonts, version 3.008, with its licence `Lora-OFL.txt` beside it. If it cannot be loaded, iOS shows its own font instead.
+- **Text size:** follows the size chosen in iOS up to xxxLarge. A long question shrinks to 60% on the home screen and 85% on the lock screen before it ends in "…".
+- **Ids:** every object added to `project.pbxproj` has an id that starts with `A1D5B002`.
+- **In a browser:** `setWidget` writes `localStorage.dev_widget`. `onLink` reads `localStorage.dev_link`, at the start and on a `dev-link` event.
 
 ### `project.pbxproj`
-
-Add these objects. Each goes inside `objects = { … }`, in the section named after its `isa`. Make the sections that do not exist yet.
-
-```text
-/* PBXBuildFile */
-A1D5B0020000000000000011 /* InsightWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D5B0020000000000000001 /* InsightWidget.swift */; };
-A1D5B0020000000000000012 /* WidgetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D5B0020000000000000002 /* WidgetStore.swift */; };
-A1D5B0020000000000000013 /* WidgetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D5B0020000000000000002 /* WidgetStore.swift */; };
-A1D5B0020000000000000014 /* InsightWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A1D5B0020000000000000005 /* InsightWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-
-/* PBXFileReference */
-A1D5B0020000000000000001 /* InsightWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightWidget.swift; sourceTree = "<group>"; };
-A1D5B0020000000000000002 /* WidgetStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetStore.swift; sourceTree = "<group>"; };
-A1D5B0020000000000000003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-A1D5B0020000000000000004 /* InsightWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = InsightWidget.entitlements; sourceTree = "<group>"; };
-A1D5B0020000000000000005 /* InsightWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = InsightWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-A1D5B0020000000000000006 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
-
-/* PBXGroup */
-A1D5B0020000000000000020 /* InsightWidget */ = {isa = PBXGroup; children = (A1D5B0020000000000000001, A1D5B0020000000000000002, A1D5B0020000000000000003, A1D5B0020000000000000004, ); path = InsightWidget; sourceTree = "<group>"; };
-
-/* PBXSourcesBuildPhase */
-A1D5B0020000000000000030 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A1D5B0020000000000000011, A1D5B0020000000000000012, ); runOnlyForDeploymentPostprocessing = 0; };
-
-/* PBXFrameworksBuildPhase */
-A1D5B0020000000000000031 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
-
-/* PBXResourcesBuildPhase */
-A1D5B0020000000000000032 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
-
-/* PBXCopyFilesBuildPhase */
-A1D5B0020000000000000033 /* Embed Foundation Extensions */ = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (A1D5B0020000000000000014, ); name = "Embed Foundation Extensions"; runOnlyForDeploymentPostprocessing = 0; };
-
-/* PBXNativeTarget */
-A1D5B0020000000000000040 /* InsightWidget */ = {isa = PBXNativeTarget; buildConfigurationList = A1D5B0020000000000000052; buildPhases = (A1D5B0020000000000000030, A1D5B0020000000000000031, A1D5B0020000000000000032, ); buildRules = (); dependencies = (); name = InsightWidget; productName = InsightWidget; productReference = A1D5B0020000000000000005; productType = "com.apple.product-type.app-extension"; };
-
-/* PBXContainerItemProxy */
-A1D5B0020000000000000041 /* PBXContainerItemProxy */ = {isa = PBXContainerItemProxy; containerPortal = 504EC2FC1FED79650016851F; proxyType = 1; remoteGlobalIDString = A1D5B0020000000000000040; remoteInfo = InsightWidget; };
-
-/* PBXTargetDependency */
-A1D5B0020000000000000042 /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = A1D5B0020000000000000040; targetProxy = A1D5B0020000000000000041; };
-
-/* XCBuildConfiguration: the same settings twice, once named Debug and once Release */
-A1D5B0020000000000000050 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {
-	APPLICATION_EXTENSION_API_ONLY = YES;
-	CODE_SIGN_ENTITLEMENTS = InsightWidget/InsightWidget.entitlements;
-	CODE_SIGN_STYLE = Automatic;
-	CURRENT_PROJECT_VERSION = 1;
-	INFOPLIST_FILE = InsightWidget/Info.plist;
-	IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-	LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
-	MARKETING_VERSION = 2.0;
-	PRODUCT_BUNDLE_IDENTIFIER = com.insight.journal.widget;
-	PRODUCT_NAME = "$(TARGET_NAME)";
-	SKIP_INSTALL = YES;
-	SWIFT_VERSION = 5.0;
-	TARGETED_DEVICE_FAMILY = 1;
-}; name = Debug; };
-A1D5B0020000000000000051 /* Release */ = { … as above … name = Release; };
-
-/* XCConfigurationList */
-A1D5B0020000000000000052 = {isa = XCConfigurationList; buildConfigurations = (A1D5B0020000000000000050, A1D5B0020000000000000051, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
-```
-
-Then change these existing objects:
-
-| Object | Add |
-| --- | --- |
-| Main group `504EC2FB1FED79650016851F` | child `A1D5B0020000000000000020` |
-| Products group `504EC3051FED79650016851F` | child `A1D5B0020000000000000005` |
-| App group `504EC3061FED79650016851F` | child `A1D5B0020000000000000006` |
-| App Sources `504EC3001FED79650016851F` | file `A1D5B0020000000000000013` |
-| App target `504EC3031FED79650016851F` | build phase `A1D5B0020000000000000033`, last; dependency `A1D5B0020000000000000042` |
-| Project `504EC2FC1FED79650016851F` | target `A1D5B0020000000000000040`, after App; `TargetAttributes` entry `A1D5B0020000000000000040 = { CreatedOnToolsVersion = 27.0; ProvisioningStyle = Automatic; };` |
-| App settings `504EC3171FED79650016851F` and `504EC3181FED79650016851F` | `CODE_SIGN_ENTITLEMENTS = App/App.entitlements;` |
 
 - **Order:** `project.pbxproj` must keep the project's own `IPHONEOS_DEPLOYMENT_TARGET` as 17.0. Capacitor reads the first one it finds.
 - **Versions:** the widget's `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` must always equal the app's.
 - **Scheme:** the project has no shared scheme, and Xcode makes one per target. `-scheme App` keeps working and builds the widget, because App depends on it.
 - **Never run `cap add ios` again on this project.** It gives every target the app's bundle id. `cap sync` does not.
 
-**CI:** the current build command stays. Add `-derivedDataPath build`, then check that `build/Build/Products/Debug-iphonesimulator/App.app/PlugIns/InsightWidget.appex` exists. CI does not sign, so it cannot test the app group.
+**CI:** builds the scheme App, then checks that the built app holds the widget, its font, the link scheme, equal versions and the privacy manifest. CI does not sign, so it cannot test the app group.
+
+## Privacy manifest
+
+`App/PrivacyInfo.xcprivacy` declares the file timestamp API (`C617.1`), because `@capacitor/filesystem` and `ion-ios-filesystem` use it and have no manifest of their own. A search of the installed native code found no other listed API. SQLCipher and ZIPFoundation bring their own manifests. The collected data is what [the release checklist](../release-checklist.md) says.
+
+The widget needs no manifest: it uses none of the listed APIs and collects nothing.
 
 ## Signing, and what Colin does
 
@@ -460,7 +207,8 @@ If Apple says an id is taken, pick a new one. Change it in both targets, both en
 
 **Not verified:**
 
-- Nothing here has been compiled. The Swift and the project changes need the CI build.
+- Nothing here has been compiled. The Swift was only checked for syntax, and every id in the project file resolves. The rest needs the CI build.
+- The data type and purpose names in the privacy manifest. Apple's page confirms the keys, but its text version leaves out the list of values.
 - Whether iOS reloads a widget by itself after a time zone change. Apple's page does not list it, so the 4-hour reload stands in.
 - How exact the change at midnight is on a real iPhone.
 - How long iOS keeps showing an old drawing after a reload is requested.

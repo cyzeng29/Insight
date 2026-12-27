@@ -22,10 +22,10 @@ flowchart LR
 | --- | --- | --- |
 | Screens (`app/src/screens`, shared pieces in `app/src/ui`) | Show state, collect input | Run SQL. They may hand the database to app logic, as import, export and planning do |
 | App logic (`app/src/core`) | Questions, repeats, free gaps, totals; plain functions and small classes that can be tested alone. The only place with SQL for app data | Depend on iOS. It gets the database, calendar and server as arguments |
-| Device access (`app/src/platform`) | Database and its versions, calendar, Keychain, sharing, server calls, and later the widget. Each has a stand-in for browsers | Hold product rules |
+| Device access (`app/src/platform`) | Database and its versions, calendar, Keychain, sharing, server calls, and the widget's file. Each has a stand-in for browsers | Hold product rules |
 | Shared contracts (`shared`) | Request and reply shapes used by both sides | Contain secrets |
 | Server (`server`) | Limits, prompts, Groq calls, checking replies | Store or log user text |
-| Widget (`ios/App/InsightWidget`, not built yet) | Show the question from one shared file | Call the network, or read the database |
+| Widget (`ios/App/InsightWidget`) | Show the question from one shared file | Call the network, or read the database |
 
 `app/src/app.ts` puts the parts together at the start. `www/` is build output and is not kept in Git.
 
@@ -171,7 +171,7 @@ Anyone determined could still copy the app's requests. Before the App Store rele
 | Journal | Main v2 row | Built, with entry view, edit and delete |
 | Writing page | v1 "New entry" (seen as text only so far) | Built. Not yet compared with the Figma picture |
 | First launch, AI permission, Settings, support card | None | Built without a Figma source. Support wording needs Colin's approval |
-| Widget | None | Not built |
+| Widget | The paper card of the main v2 row | Built. Not yet tried on an iPhone |
 
 Missing states are built in the v2 style and shown to Colin as screenshots at the end of each slice. The Figma file will not be changed without being asked.
 
