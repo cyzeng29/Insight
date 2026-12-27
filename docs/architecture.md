@@ -1,7 +1,7 @@
 # Insight+ architecture
 
-**Status:** approved by Colin at Gate B on December 26, 2026.
-**See also:** [requirements](PRD.md), [technical choices](decisions/0002-technical-choices.md)
+**Status:** approved by Colin at Gate B on December 26, 2026. Compared with the code of slices 1 to 3 on December 27, 2026.
+**See also:** [requirements](PRD.md), [technical choices](decisions/0002-technical-choices.md), [widget](decisions/0004-widget.md)
 
 All personal data lives on the iPhone. A small server does one job: it holds the Groq key and passes on AI requests without storing their text.
 
@@ -20,14 +20,14 @@ flowchart LR
 
 | Part | Responsibility | Must not |
 | --- | --- | --- |
-| Screens (`app/src/screens`) | Show state, collect input | Read the database directly |
-| App logic (`app/src/core`) | Questions, repeats, free gaps, totals; plain functions that can be tested alone | Depend on iOS |
-| Device access (`app/src/platform`) | Database, calendar, widget, sharing, AI calls | Hold product rules |
+| Screens (`app/src/screens`, shared pieces in `app/src/ui`) | Show state, collect input | Run SQL. They may hand the database to app logic, as import, export and planning do |
+| App logic (`app/src/core`) | Questions, repeats, free gaps, totals; plain functions and small classes that can be tested alone. The only place with SQL for app data | Depend on iOS. It gets the database, calendar and server as arguments |
+| Device access (`app/src/platform`) | Database and its versions, calendar, Keychain, sharing, server calls, and later the widget. Each has a stand-in for browsers | Hold product rules |
 | Shared contracts (`shared`) | Request and reply shapes used by both sides | Contain secrets |
 | Server (`server`) | Limits, prompts, Groq calls, checking replies | Store or log user text |
-| Widget (`ios/App/InsightWidget`) | Show the question | Call the network |
+| Widget (`ios/App/InsightWidget`, not built yet) | Show the question from one shared file | Call the network, or read the database |
 
-`www/` is build output and is not kept in Git.
+`app/src/app.ts` puts the parts together at the start. `www/` is build output and is not kept in Git.
 
 ## 2. Data on the phone
 
@@ -39,21 +39,23 @@ flowchart LR
 | `question_sources` | question_id, entry_id |
 | `events` | id, title, kind (`work`, `life`), date, start_time, end_time, time_zone, all_day, repeat_days, repeat_until, source_text, life_item_id (optional) |
 | `event_skips` | event_id, date. Changing one date of a repeat skips that date and adds a single event |
-| `life_items` | id, type (`bucket`, `resolution`), title, estimate_minutes, target_count, target_period, done_on, hidden_until. "Planned" is worked out from linked events, not stored |
+| `life_items` | id, type (`bucket`, `resolution`), title, estimate_minutes, target_count, target_period, done_on, hidden_until, created_at. "Planned" is worked out from linked events, not stored |
 | `life_progress` | id, item_id, date, amount, event_id (optional) |
-| `settings` | key, value |
+| `settings` | key, value (JSON). Name, theme, day view and life goal are exported. The rest, such as AI permission and chosen calendars, stays on this phone |
+| `schema_version` | version |
 
 **Rules**
 
 - Only one `active` question can exist per date.
 - Events store local date and time plus a time zone, so 9:00 stays 9:00 when the clocks change.
 - A repeating event is one row. Its dates are worked out when shown.
+- Every AI request must check the AI permission in app logic, right before sending. A check on a screen is not enough.
 - iPhone calendar events are read when needed and never saved.
 - The database carries a schema version. Each upgrade runs in one transaction and is tested on a copy of older data.
 
 **Moving old data:** on first launch, the app reads each old `insight_*_entries` list from web storage, copies it into SQLite and checks the count. The old copy is deleted only in a later release. If the saved Groq key is found, it is removed.
 
-**Protection and recovery:** the app sets iOS complete file protection on the database folder, because the database plugin does not, so it is encrypted while the phone is locked. The folder is part of the user's normal iPhone backup. Both still need a check on a real iPhone. The widget gets its own copy of the question text only. Export gives a second copy, which is readable text, and the app says so.
+**Protection and recovery:** the app sets iOS complete file protection on the database folder, because the database plugin does not, so it is encrypted while the phone is locked. The folder is part of the user's normal iPhone backup. Both still need a check on a real iPhone. The widget will get its own copy of at most two questions, in a file iOS can read after the first unlock. [0004](decisions/0004-widget.md) has the details. Export gives a second copy, which is readable text, and the app says so.
 
 ## 3. Server contract
 
@@ -126,10 +128,13 @@ Reply: `{ "error": { "code": "...", "retryAfter": 60 } }`
 | --- | --- | --- |
 | 400 | `invalid_request` | Asks the user to shorten or change the text |
 | 401 | `unknown_install` | Registers again once, then retries |
+| 404 | `not_found` | Says the service is not available |
 | 429 | `daily_limit` | Says AI is done for today; everything else works |
-| 429 | `busy` | Waits, then retries once |
+| 429 | `busy` | Retries once if the wait is 20 seconds or less. Otherwise it says to try again in a minute |
 | 502 | `bad_ai_reply` | Offers "Try again" |
 | 503 | `ai_unavailable` | Offers "Try again" and entry by hand |
+
+The app adds one code of its own, `offline`, when it gets no answer within 30 seconds.
 
 ## 4. Limits and misuse
 
@@ -142,12 +147,15 @@ Groq's free plan allows [100 requests a day, 10 a minute and 8,000 tokens a minu
 | All requests per day | 95 |
 | New installs per network address per day | 10 |
 
+A day here is a UTC day, so limits reset in the evening in the United States. A failed request is given back to the phone, but still counts toward all requests. Counts from earlier days are deleted when the next phone registers.
+
 At about 3 requests per person per day, this supports roughly 30 active testers. Reaching the limit pauses AI and cannot create a bill while the Groq account stays on the free plan.
 
 Anyone determined could still copy the app's requests. Before the App Store release, the server should also require Apple's [App Attest](https://developer.apple.com/documentation/devicecheck/establishing-your-app-s-integrity.md), which confirms that a request comes from a genuine copy of the app.
 
 ## 5. Privacy
 
+- Network addresses are never stored. The server counts installs with a keyed hash.
 - The server logs only time, route, status, duration and token counts.
 - Groq says it [does not keep requests by default](https://console.groq.com/docs/your-data.md), but may log some for up to 30 days to investigate faults or misuse. Its Zero Data Retention setting turns that off and should be on before testers join.
 - Journal text is treated as content in the AI prompt, never as instructions. AI replies are shown as plain text.
@@ -156,14 +164,15 @@ Anyone determined could still copy the app's requests. Before the App Store rele
 
 ## 6. Screens
 
-| Screen | Design source | Still to design |
+| Screen | Design source | In the code |
 | --- | --- | --- |
-| Today, Week, Life | Main v2 row | Empty, busy-day and permission states |
-| Plan ("Talk") | Main v2 row, with a text box as in v1 | Correcting a card, unclear times, limits |
-| Journal | Main v2 row | Entry view, edit, delete |
-| Writing page | v1 "New entry" (seen as text only so far) | Match to v2 style |
-| First launch, AI permission, Settings, support card | None | All |
+| Today, Week, Life | Main v2 row | Built, with empty states |
+| Plan ("Talk") | Main v2 row, with a text box as in v1 | Built, with correcting, open questions and limits |
+| Journal | Main v2 row | Built, with entry view, edit and delete |
+| Writing page | v1 "New entry" (seen as text only so far) | Built. Not yet compared with the Figma picture |
+| First launch, AI permission, Settings, support card | None | Built without a Figma source. Support wording needs Colin's approval |
+| Widget | None | Not built |
 
-Missing states will be built in the v2 style and shown to Colin as screenshots at the end of each slice. The Figma file will not be changed without being asked.
+Missing states are built in the v2 style and shown to Colin as screenshots at the end of each slice. The Figma file will not be changed without being asked.
 
 **Shared pieces:** dock, day dial, paper card, event card, ticket, work and life colors, and the Lora and DM Sans fonts, bundled with the app. Existing themes are kept, with contrast corrected.
