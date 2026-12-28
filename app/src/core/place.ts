@@ -8,8 +8,8 @@ import type { Draft } from './plan.ts';
 export async function place(db: Db, clock: Clock, drafts: Draft[]): Promise<() => Promise<void>> {
   const itemIds: string[] = [];
   const eventIds: string[] = [];
-  const statements = drafts.flatMap(({ input, resolution, placed }) => {
-    const item =
+  const statements = drafts.flatMap(({ input, resolution, placed, someday }) => {
+    const goal =
       resolution &&
       insertItem(
         {
@@ -20,6 +20,8 @@ export async function place(db: Db, clock: Clock, drafts: Draft[]): Promise<() =
         },
         clock,
       );
+    // Without a day, it is something for Someday.
+    const item = goal || (someday && !placed && insertItem({ type: 'bucket', title: input.title, estimateMinutes: null, target: null }, clock));
     if (item) itemIds.push(item.id);
     if (!placed) return item ? [item.statement] : [];
     const eventId = crypto.randomUUID();

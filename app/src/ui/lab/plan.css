@@ -1,0 +1,64 @@
+/* The plans that were understood: remove one, and answer what is still open with one tap. */
+
+.heard-line {
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+}
+.heard-remove {
+  margin: -0.5rem -0.75rem -0.5rem -0.5rem;
+  color: var(--muted);
+}
+.heard-remove svg {
+  width: 1rem;
+}
+.ask {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+.ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.ideas button,
+.ideas input {
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border: 0;
+  border-radius: 1.375rem;
+  background: var(--glass);
+  box-shadow: var(--glass-edge);
+  color: var(--text);
+  font: 500 0.875rem 'DM Sans', sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+.ideas input {
+  flex: 1 1 7.5rem;
+  min-width: 0;
+  max-width: 100%;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.ideas input[data-empty]:not(:focus) {
+  color: var(--muted);
+}
+.ideas [aria-pressed='true'] {
+  background: color-mix(in srgb, var(--kind, var(--work)) 34%, transparent);
+}
+.heard .card-actions {
+  margin: -0.5rem 0;
+}
+@container (max-width: 16rem) {
+  .heard-line {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    padding-right: 2rem;
+  }
+  .heard-remove {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+}

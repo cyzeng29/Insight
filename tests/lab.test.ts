@@ -1,6 +1,7 @@
 import { build, type Rolldown } from 'vite';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { Journal } from '../app/src/core/journal.ts';
+import { Questions } from '../app/src/core/questions.ts';
 import { Settings } from '../app/src/core/settings.ts';
 import { labApi } from '../app/src/lab/labApi.ts';
 import { begin, fill, isMadeUp, startEmpty } from '../app/src/lab/start.ts';
@@ -43,6 +44,29 @@ test('on an iPhone the lab opens empty, and has no AI until it is filled', async
   await fill(db, monday);
   expect((await entries()).n).toBeGreaterThan(30);
   expect(await labApi(db).question(request)).toMatchObject({ kind: 'question' });
+});
+
+test('no question comes twice, and each belongs to the entries it was made from', async () => {
+  await begin(db, monday, false);
+  const clock = () => monday;
+  const journal = new Journal(db, clock);
+  const questions = new Questions(db, labApi(db), journal, new Settings(db), clock);
+  const seen = [];
+  for (let i = 0; i < 3; i++) {
+    const today = i === 0 ? await questions.today() : await questions.replace();
+    if (today.state !== 'ready') throw new Error(today.state);
+    seen.push(today.question.text);
+    await journal.create({ text: `Answer ${i}, about the garden.`, questionId: today.question.id });
+  }
+  expect(new Set(seen).size).toBe(3);
+  const request = { entries: [{ date: '2026-12-28', text: 'The heron stood in the pond all morning.' }], avoid: [] };
+  expect(await labApi(db).question(request)).toEqual({ kind: 'question', text: 'You wrote: “The heron stood in the pond all morning.” What would you add to that today?' });
+});
+
+test('the lab reads real plans, also without the made-up weeks', async () => {
+  await startEmpty(db);
+  const { items } = await labApi(db).plan({ text: 'Dentist tomorrow at 3', today: '2026-12-28', timeZone: 'America/Detroit' });
+  expect(items).toMatchObject([{ title: 'Dentist', date: '2026-12-29', startTime: '15:00' }]);
 });
 
 test('"Start empty" stays empty', async () => {

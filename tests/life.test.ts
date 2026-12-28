@@ -3,6 +3,7 @@ import { exportData, importData } from '../app/src/core/backup.ts';
 import { Events } from '../app/src/core/events.ts';
 import { Life, nextLine, pastWeeks, type LifeInput } from '../app/src/core/life.ts';
 import { checkPlan } from '../app/src/core/plan.ts';
+import { readPlans } from '../app/src/core/planWords.ts';
 import { place } from '../app/src/core/place.ts';
 import type { EventInput } from '../app/src/core/schedule.ts';
 import type { Db } from '../app/src/platform/db.ts';
@@ -190,6 +191,16 @@ test('a plan can add an event and its resolution together, and undo both', async
   await place(db, clock, drafts.map((draft) => ({ ...draft, resolution: null })));
   expect(await life.list()).toEqual([]);
   expect(await events.list()).toHaveLength(1);
+});
+
+test('"someday" in a message goes to Someday, and undo takes it back', async () => {
+  const text = 'I want to learn to bake bread someday';
+  const drafts = checkPlan(readPlans(text, '2026-12-30'), text, '2026-12-30');
+  const undo = await place(db, clock, drafts);
+  expect(await life.list()).toMatchObject([{ type: 'bucket', title: 'Learn to bake bread' }]);
+  expect(await events.list()).toEqual([]);
+  await undo();
+  expect(await life.list()).toEqual([]);
 });
 
 test('Life survives export and import', async () => {

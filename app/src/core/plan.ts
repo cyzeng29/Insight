@@ -1,7 +1,7 @@
 import type { PlanItem } from '../../../shared/contracts.ts';
-import { isDate } from './dates.ts';
+import { addDays, isDate } from './dates.ts';
 import { firstDate, isTime } from './events.ts';
-import { weekdayOf, type EventInput, type Kind } from './schedule.ts';
+import { weekdayOf, weekStart, type EventInput, type Kind } from './schedule.ts';
 
 /** An event the AI understood, which may still have open questions. */
 export interface Draft {
@@ -11,6 +11,8 @@ export interface Draft {
   resolution: PlanItem['resolution'];
   /** False for a goal that has no day yet, which goes to Life only. */
   placed: boolean;
+  /** Something to do once, without a day. It goes to Someday in Life. */
+  someday: boolean;
   /** True while a last date was mentioned but not understood. Set it to false for "no end". */
   untilUnclear: boolean;
 }
@@ -43,6 +45,7 @@ export function checkPlan(items: PlanItem[], message: string, today: string): Dr
     const usable = (time: string | null) => (quoted && !item.allDay && time && isTime(time) ? time : null);
     const startTime = item.unclear.includes('startTime') ? null : usable(item.startTime);
     const endTime = item.unclear.includes('endTime') ? null : usable(item.endTime);
+    const someday = quoted && !item.resolution && !date && !startTime && !item.allDay && repeatDays.length === 0 && SOMEDAY.test(plain(item.sourceText));
     const until = item.repeatUntil && isDate(item.repeatUntil) && date && item.repeatUntil >= date ? item.repeatUntil : null;
 
     return {
@@ -60,11 +63,37 @@ export function checkPlan(items: PlanItem[], message: string, today: string): Dr
         lifeItemId: null,
       },
       resolution: item.resolution,
-      placed: !item.resolution || date !== null || startTime !== null,
+      placed: !someday && (!item.resolution || date !== null || startTime !== null),
+      someday,
       untilUnclear: Boolean(item.repeatUntil) && !until,
     };
   });
 }
+
+/** "Learn to bake bread someday", "I want to see Kyoto". */
+const SOMEDAY = /\b(?:some ?day|one day(?! (?:next|this|in)\b)|eventually|at some point)\b|\bi(?:'d| would)? (?:(?:also|really|always|still) )*(?:want(?:ed)?|like|love|hope|wish) to\b/;
+
+/** Likely days for a plan that has none, for an answer with one tap. */
+export function dayIdeas({ sourceText }: Draft['input'], today: string): string[] {
+  if (!/\bweekend\b/i.test(sourceText ?? '')) return [today, addDays(today, 1)];
+  const monday = addDays(weekStart(today), /\bnext weekend\b/i.test(sourceText!) ? 7 : 0);
+  return [addDays(monday, 5), addDays(monday, 6)].filter((date) => date >= today);
+}
+
+const HOURS = { morning: [8, 9, 10], afternoon: [13, 14, 15], evening: [18, 19, 20], night: [19, 20, 21] };
+/** Likely times: both sides of noon for "at 7", and a few hours for "Friday morning". */
+export function timeIdeas({ sourceText }: Draft['input']): string[] {
+  const text = plain(sourceText ?? '');
+  const said = /\b(?:at|around|about|from|by) (\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?::(\d\d)|( thirty))?(?![\w:])/.exec(text);
+  if (said) {
+    const hour = /\d/.test(said[1]!) ? Number(said[1]) : NAMES.indexOf(said[1]!) + 1;
+    const minute = said[2] ?? (said[3] ? '30' : '00');
+    if (hour >= 1 && hour <= 12 && Number(minute) < 60) return [hour % 12, (hour % 12) + 12].map((one) => `${String(one).padStart(2, '0')}:${minute}`);
+  }
+  const part = /\b(?:to)?(morning|afternoon|evening|night)\b/.exec(text)?.[1] as keyof typeof HOURS | undefined;
+  return part ? HOURS[part].map((hour) => `${String(hour).padStart(2, '0')}:00`) : [];
+}
+const NAMES = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 
 /** What the user still has to fill in before this can be saved. */
 export function openQuestions({ input, placed, untilUnclear }: Draft): ('date' | 'startTime' | 'repeatUntil')[] {

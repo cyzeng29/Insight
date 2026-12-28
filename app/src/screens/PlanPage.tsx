@@ -1,16 +1,16 @@
-import { useState } from 'react';
+import { useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { useAction, useApp, useLoad, useNav, useSetting } from '../app.ts';
 import { needsSupport } from '../core/care.ts';
 import { addDays, formatDate, localDate } from '../core/dates.ts';
 import { firstDate, problemWith } from '../core/events.ts';
 import { goalName, lifeProblem } from '../core/life.ts';
 import { place as placeDrafts } from '../core/place.ts';
-import { checkPlan, markWords, openQuestions, type Draft } from '../core/plan.ts';
+import { checkPlan, dayIdeas, markWords, openQuestions, timeIdeas, type Draft } from '../core/plan.ts';
 import { minutesOf, occurrences, overlapping, type Occurrence } from '../core/schedule.ts';
 import { formatTime, shortDays } from '../core/words.ts';
 import { ApiError, type ApiErrorCode } from '../platform/api.ts';
 import { EventFields } from '../ui/EventFields.tsx';
-import { ArrowIcon } from '../ui/icons.tsx';
+import { ArrowIcon, CloseIcon } from '../ui/icons.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
 import { TalkBar, useTalk, useVoice } from '../ui/Talk.tsx';
 import { TargetFields } from '../ui/TargetFields.tsx';
@@ -122,7 +122,7 @@ function Say({ text, busy, onText, onRead }: SayProps) {
 interface HeardProps {
   text: string;
   drafts: Draft[];
-  onChange: (drafts: Draft[] | undefined) => void;
+  onChange: Dispatch<SetStateAction<Draft[] | undefined>>;
 }
 
 function Heard({ text, drafts, onChange }: HeardProps) {
@@ -161,6 +161,15 @@ function Heard({ text, drafts, onChange }: HeardProps) {
     nav.say(drafts.length === 1 ? 'Added' : `${drafts.length} added`, undo);
   }
 
+  /** A plan that was understood wrongly goes with one tap, and comes back with one. */
+  function remove(draft: Draft, at: number) {
+    onChange((now) => {
+      const rest = now?.filter((one) => one.key !== draft.key);
+      return rest?.length ? rest : undefined;
+    });
+    nav.say('Removed', async () => onChange((now = []) => [...now.slice(0, at), draft, ...now.slice(at)]));
+  }
+
   const week = drafts.some((draft) => draft.placed) ? 'my week' : 'Life';
   return (
     <main className="screen plain talk-page">
@@ -179,17 +188,14 @@ function Heard({ text, drafts, onChange }: HeardProps) {
       <section>
         <h1 className="eyebrow">Your plans</h1>
         <div className="stack fits">
-          {drafts.map((draft) => (
+          {drafts.map((draft, at) => (
             <Card
               key={draft.key}
               draft={draft}
               planned={[...(planned ?? []), ...datesOf(drafts.filter((one) => one !== draft))]}
               changing={changing}
-              onChange={(change) => onChange(drafts.map((one) => (one.key === draft.key ? { ...one, ...change } : one)))}
-              onRemove={() => {
-                const rest = drafts.filter((one) => one.key !== draft.key);
-                onChange(rest.length > 0 ? rest : undefined);
-              }}
+              onChange={(change) => onChange((now) => now?.map((one) => (one.key === draft.key ? { ...one, ...change } : one)))}
+              onRemove={() => remove(draft, at)}
             />
           ))}
         </div>
@@ -232,7 +238,9 @@ interface CardProps {
 }
 
 function Card({ draft, planned, changing, onChange, onRemove }: CardProps) {
-  const { input, resolution, placed } = draft;
+  const { clock } = useApp();
+  const { input, resolution, placed, someday } = draft;
+  const today = localDate(clock());
   const setInput = (next: Draft['input']) => onChange({ input: next });
   // Answered questions stay in view, so the answer can still be changed.
   const [asked] = useState<string[]>(() => openQuestions({ ...draft, placed: true }));
@@ -254,20 +262,34 @@ function Card({ draft, planned, changing, onChange, onRemove }: CardProps) {
           )}
         </div>
         <ArrowIcon />
-        <Chip input={input} placed={placed} />
+        <Chip input={input} placed={placed} goal={!!resolution} />
+        <button className="icon-button heard-remove" aria-label={`Remove ${input.title}`} onClick={onRemove}>
+          <CloseIcon />
+        </button>
       </div>
       {names.length > 0 && <p className="alert small">At the same time as {names.join(', ')}. You can still add it.</p>}
       {placed && !changing && asked.includes('date') && (
-        <label className="field ask">
-          <span>What day?</span>
-          <input type="date" value={input.date ?? ''} onChange={(event) => setInput({ ...input, date: event.target.value || null })} />
-        </label>
+        <Ask label="What day?" type="date" value={input.date} onChange={(date) => setInput({ ...input, date })}>
+          {dayIdeas(input, today).map((date) => (
+            <Idea key={date} on={input.date === date} onPick={() => setInput({ ...input, date })}>
+              {date === today ? 'Today' : date === addDays(today, 1) ? 'Tomorrow' : formatDate(date, { weekday: 'long' })}
+            </Idea>
+          ))}
+          {!resolution && (
+            <Idea on={false} onPick={() => onChange({ placed: false, someday: true })}>
+              Someday
+            </Idea>
+          )}
+        </Ask>
       )}
       {placed && !changing && asked.includes('startTime') && (
-        <label className="field ask">
-          <span>What time?</span>
-          <input type="time" value={input.startTime ?? ''} onChange={(event) => setInput({ ...input, startTime: event.target.value || null })} />
-        </label>
+        <Ask label="What time?" type="time" value={input.startTime} onChange={(startTime) => setInput({ ...input, startTime })}>
+          {timeIdeas(input).map((startTime) => (
+            <Idea key={startTime} on={input.startTime === startTime} onPick={() => setInput({ ...input, startTime })}>
+              {formatTime(minutesOf(startTime)).replace(':00', '')}
+            </Idea>
+          ))}
+        </Ask>
       )}
       {placed && !changing && asked.includes('repeatUntil') && (
         <div>
@@ -288,6 +310,12 @@ function Card({ draft, planned, changing, onChange, onRemove }: CardProps) {
         </div>
       )}
       {changing && placed && <EventFields value={input} onChange={setInput} />}
+      {changing && someday && !placed && (
+        <label className="field">
+          <span>What</span>
+          <input maxLength={120} value={input.title} onChange={(event) => setInput({ ...input, title: event.target.value })} />
+        </label>
+      )}
       {changing && resolution && (
         <fieldset className="plain-set stack">
           <legend className="hidden">The resolution</legend>
@@ -305,11 +333,11 @@ function Card({ draft, planned, changing, onChange, onRemove }: CardProps) {
           />
         </fieldset>
       )}
-      {changing && (
+      {((changing && resolution) || (someday && !placed)) && (
         <div className="card-actions">
           {!placed && (
-            <button className="link small" onClick={() => onChange({ placed: true })}>
-              Also pick a day
+            <button className="link small" onClick={() => onChange({ placed: true, someday: false })}>
+              {someday ? 'Pick a day' : 'Also pick a day'}
             </button>
           )}
           {placed && resolution && (
@@ -317,23 +345,47 @@ function Card({ draft, planned, changing, onChange, onRemove }: CardProps) {
               No resolution
             </button>
           )}
-          <button className="link small" onClick={onRemove}>
-            Remove
-          </button>
         </div>
       )}
     </section>
   );
 }
 
+interface AskProps {
+  label: string;
+  type: 'date' | 'time';
+  value: string | null;
+  onChange: (value: string | null) => void;
+  children: ReactNode;
+}
+
+/** A question about what was left open: likely answers for one tap, and a field for all others. */
+function Ask({ label, type, value, onChange, children }: AskProps) {
+  return (
+    <div className="ask" role="group" aria-label={label}>
+      <span aria-hidden="true">{label}</span>
+      <div className="ideas">
+        {children}
+        <input type={type} aria-label={label} data-empty={!value || undefined} value={value ?? ''} onChange={(event) => onChange(event.target.value || null)} />
+      </div>
+    </div>
+  );
+}
+
+const Idea = ({ on, onPick, children }: { on: boolean; onPick: () => void; children: ReactNode }) => (
+  <button aria-pressed={on} onClick={onPick}>
+    {children}
+  </button>
+);
+
 /** Where it goes: a short day above a time. */
-function Chip({ input: { date, startTime, allDay, repeatDays }, placed }: { input: Draft['input']; placed: boolean }) {
+function Chip({ input: { date, startTime, allDay, repeatDays }, placed, goal }: { input: Draft['input']; placed: boolean; goal: boolean }) {
   const { clock } = useApp();
   if (!placed) {
     return (
       <span className="chip">
         <span className="eyebrow">Life</span>
-        <span>Someday</span>
+        <span>{goal ? 'Goal' : 'Someday'}</span>
       </span>
     );
   }
