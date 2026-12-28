@@ -337,7 +337,7 @@ class Dust {
   }
 }
 
-/** Draws the title and the page with all its words, where they are on the screen. */
+/** Draws the page with all its words, where they are on the screen. */
 function drawPage(pen: CanvasRenderingContext2D, paper: HTMLElement, origin: Point): void {
   const box = paper.getBoundingClientRect();
   const [left, top] = [box.left - origin.x, box.top - origin.y];
@@ -357,7 +357,7 @@ function drawPage(pen: CanvasRenderingContext2D, paper: HTMLElement, origin: Poi
   const style = getComputedStyle(area);
   const row = parseFloat(style.lineHeight);
   const field = area.getBoundingClientRect();
-  for (const element of [...(paper.closest('main')?.querySelectorAll('h1') ?? []), ...paper.querySelectorAll('.eyebrow, .question, .sources')]) drawWords(pen, element, origin);
+  for (const element of paper.querySelectorAll('.eyebrow, .question, .sources')) drawWords(pen, element, origin);
 
   // What is typed has no place in the document, so its lines are found again.
   pen.save();
@@ -376,7 +376,7 @@ function drawPage(pen: CanvasRenderingContext2D, paper: HTMLElement, origin: Poi
     widths.set(text, known);
     return known;
   };
-  const first = field.top - origin.y - area.scrollTop + Math.floor((row - up - down) / 2) + up;
+  const first = field.top - origin.y - area.scrollTop + parseFloat(style.paddingTop) + Math.floor((row - up - down) / 2) + up;
   wrapLines(area.value.slice(0, 20_000), area.clientWidth - before - after, measure).forEach((line, i) => {
     const y = first + i * row;
     if (y > -row && y < field.bottom - origin.y + row) pen.fillText(line.trimEnd(), field.left - origin.x + before, y);
