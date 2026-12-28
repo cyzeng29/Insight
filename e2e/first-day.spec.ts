@@ -8,11 +8,11 @@ test('on the first day no empty pictures are offered, and the next day they are'
   await fakeServer(page);
   await setUp(page);
   const button = (name: string) => page.getByRole('button', { name, exact: true });
-  const doors = ['Moons', 'Patterns', 'Your sky, all entries as moons'];
+  const doors = ['Patterns'];
   await expect(page.locator('.day-card-title')).toBeVisible();
   await expect(button('Your week, in a minute')).toHaveCount(0);
   await button('Journal').click();
-  await expect(page.locator('div.sky-link')).toBeVisible();
+  await expect(page.getByText('This wave grows as you write.')).toBeVisible();
   for (const name of doors) await expect(button(name)).toHaveCount(0);
   await button('Life').click();
   await expect(button('Add the first one')).toBeVisible();

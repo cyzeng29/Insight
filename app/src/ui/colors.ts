@@ -1,0 +1,18 @@
+export type Color = [number, number, number];
+
+/** The colors of the theme that is on, from its CSS variables. */
+export function themeColors(): (name: string) => Color {
+  const css = getComputedStyle(document.documentElement);
+  const known = new Map<string, Color>();
+  return (name) => {
+    let color = known.get(name);
+    if (!color) {
+      const hex = css.getPropertyValue(`--${name}`).trim();
+      known.set(name, (color = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as Color));
+    }
+    return color;
+  };
+}
+export const isLight = () => getComputedStyle(document.documentElement).colorScheme === 'light';
+export const mix = (a: Color, b: Color, part: number) => a.map((n, i) => n + (b[i]! - n) * part) as Color;
+export const ink = ([r, g, b]: Color, alpha: number) => `rgb(${r * 255} ${g * 255} ${b * 255} / ${alpha})`;

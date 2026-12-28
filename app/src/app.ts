@@ -88,12 +88,8 @@ export type Page =
   | { name: 'measure'; measureId?: string }
   /** Ratings over time, and what they go with in the journal. */
   | { name: 'patterns' }
-  /** The journal as particles that grow, drift and gather. */
-  | { name: 'sky' }
-  /** Every time a theme was written about, on one thread. With a measure, it hangs by that day's rating. */
+  /** Every time a theme was written about. With a measure, each has that day's rating. */
   | { name: 'word'; theme: string; measureId?: string }
-  /** The nights of a month, lit by how much was written. */
-  | { name: 'moons' }
   /** A week told back in a minute. */
   | { name: 'story'; monday: string }
   /** What was done from the bucket list, as stamps. */

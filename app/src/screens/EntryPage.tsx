@@ -1,32 +1,26 @@
+import { useState } from 'react';
 import { useAction, useApp, useLoad, useNav } from '../app.ts';
-import { formatDate, localDate } from '../core/dates.ts';
+import { formatDate } from '../core/dates.ts';
 import { entryDate } from '../core/journal.ts';
-import { mayShow } from '../core/patterns.ts';
 import { Confirm, useConfirm } from '../ui/Confirm.tsx';
-import { Echoes, Followable } from '../ui/Echoes.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
 import { Notebook } from '../ui/Notebook.tsx';
-import { PressedDay } from '../ui/PressedFlower.tsx';
+import { Similar, useSimilar, Written } from '../ui/Similar.tsx';
 
 export function EntryPage({ entryId }: { entryId: string }) {
-  const { clock, journal, questions, ratings, settings, widget } = useApp();
+  const { journal, questions, widget } = useApp();
   const nav = useNav();
   const confirm = useConfirm();
   const { run } = useAction();
   const [data] = useLoad(async () => {
     const entry = await journal.get(entryId);
     if (!entry) return null;
-    const support = (await settings.get('supportDate')) === localDate(clock());
-    return {
-      entry,
-      question: entry.questionId ? await questions.get(entry.questionId) : null,
-      measures: await ratings.measures(),
-      // Nothing is added to a hard page, or on a hard day.
-      values: support || !mayShow(entry) ? new Map<string, number>() : await ratings.on(entryDate(entry)),
-    };
+    return { entry, question: entry.questionId ? await questions.get(entry.questionId) : null };
   }, [entryId]);
+  const similar = useSimilar(data?.entry);
+  const [front, setFront] = useState(0);
   if (!data) return null;
-  const { entry, question, measures, values } = data;
+  const { entry, question } = data;
 
   async function remove() {
     await journal.remove(entry.id);
@@ -49,11 +43,10 @@ export function EntryPage({ entryId }: { entryId: string }) {
         question={question?.text}
       >
         <p className="written">
-          <Followable entry={entry} />
+          <Written entry={entry} lit={similar[front]?.here ?? []} />
         </p>
-        <PressedDay measures={measures} values={values} date={entryDate(entry)} />
       </Notebook>
-      <Echoes entry={entry} />
+      <Similar found={similar} front={front} onFront={setFront} />
       <button className="button danger" onClick={confirm.open}>
         Delete entry
       </button>

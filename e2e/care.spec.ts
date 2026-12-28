@@ -21,33 +21,22 @@ const back = (page: Page) => page.getByRole('button', { name: 'Back', exact: tru
 test('danger that was never checked is in no picture, and still in the journal', async ({ page }) => {
   await settle(page, [CALM, RATED, addEntry('hard', '2026-12-16', HARD)].join('\n'));
   await tab(page, 'Journal');
-  // Four others, one of them from the welcome.
-  await expect(page.locator('.sky-link [data-moon]')).toHaveCount(4);
-  await expect(page.locator('.slip', { hasText: 'Sat by' }).locator('.pressed')).toHaveCount(1);
   await expect(page.locator('.slip', { hasText: HARD })).toHaveCount(1);
-  await expect(page.locator('.slip', { hasText: HARD }).locator('.pressed')).toHaveCount(0);
-
-  await tab(page, 'Moons');
-  await page.getByRole('gridcell').getByRole('button', { name: 'Wednesday, December 16, a dark moon' }).click();
-  const slip = page.getByRole('region', { name: 'Wednesday, December 16' });
-  await expect(slip.getByText('What you wrote is in your journal.')).toBeVisible();
-  await expect(slip.getByText('No page')).toHaveCount(0);
-  await back(page);
-
-  await page.getByRole('button', { name: /^Your sky/ }).click();
-  await expect(page.getByRole('heading', { name: '4 entries, one thread.' })).toBeVisible();
-  await back(page);
+  // Four others, one of them from the welcome.
+  await tab(page, 'List');
+  await expect(page.locator('.wave-list li')).toHaveCount(4);
+  await expect(page.locator('.wave-list')).not.toContainText(HARD);
 
   // Its own page is there, without anything added.
   await page.locator('.slip', { hasText: HARD }).click();
   await expect(page.locator('.written').filter({ visible: true })).toHaveText(HARD);
   await page.waitForTimeout(300);
-  await expect(page.locator('.word-link, .pressed-day, .echoes').filter({ visible: true })).toHaveCount(0);
+  await expect(page.locator('.word-link, .similar').filter({ visible: true })).toHaveCount(0);
   await back(page);
 
   await page.locator('.slip', { hasText: 'Sat by' }).click();
   await page.locator('.written').getByRole('button', { name: 'river' }).click();
-  await expect(page.locator('.word-page .thread-slip')).toHaveCount(3);
+  await expect(page.locator('.word-page li')).toHaveCount(3);
   await expect(shown(page, HARD)).toHaveCount(0);
 });
 
@@ -67,9 +56,5 @@ test('with nothing else in the journal, no picture says that nothing was written
   await settle(page, `DELETE FROM entries; ${addEntry('hard', '2026-12-27', HARD)} ${RATED}`);
   await tab(page, 'Journal');
   await expect(page.locator('.slip')).toHaveCount(1);
-  await expect(page.getByRole('button', { name: /^Your sky/ })).toHaveCount(0);
-  await tab(page, 'Moons');
-  await expect(page.getByRole('heading', { name: 'The nights of December.' })).toBeVisible();
-  await expect(shown(page, 'What you wrote is in your journal.')).toBeVisible();
-  await expect(shown(page, 'Tonight is still open.')).toHaveCount(0);
+  await expect(page.locator('.wave')).toHaveCount(0);
 });

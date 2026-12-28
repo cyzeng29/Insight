@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useApp, useDate, useLoad, useNav } from '../app.ts';
 import { addDays, formatDate } from '../core/dates.ts';
 import { hasPast } from '../core/firstDay.ts';
-import { mayShow } from '../core/patterns.ts';
+import { forPictures } from '../core/patterns.ts';
 import { dayPlan, weekDates } from '../core/schedule.ts';
 import { hasStory, weekToTell, type Turn } from '../core/story.ts';
 import { paintRecord, penFor, RECORD, recordColors } from '../ui/record.ts';
@@ -24,7 +24,7 @@ export function StoryCard({ otherwise }: { otherwise?: ReactNode }) {
     const ratings = await app.ratings.between();
     if (!hasPast([...entries, ...ratings], today) || !hasStory(entries, ratings, monday, today)) return null;
     const all = await app.agenda.between(monday, sunday);
-    const written = entries.filter(mayShow);
+    const written = await forPictures(entries.filter(({ date }) => date >= monday && date <= sunday));
     return weekDates(monday).map((date) => ({
       date,
       blocks: dayPlan(all, date).blocks,

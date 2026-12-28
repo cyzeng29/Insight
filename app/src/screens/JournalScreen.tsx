@@ -2,17 +2,18 @@ import { useAction, useApp, useDate, useLoad, useNav, useNow } from '../app.ts';
 import { formatDate } from '../core/dates.ts';
 import { hasPast } from '../core/firstDay.ts';
 import { entryDate, type Unfinished } from '../core/journal.ts';
-import { forPictures } from '../core/patterns.ts';
-import { byDay } from '../core/ratings.ts';
+import { forPictures, themes } from '../core/patterns.ts';
+import { listenAhead, waveOf } from '../core/wave.ts';
 import { useLanding } from '../ui/focus.ts';
 import { CloseIcon } from '../ui/icons.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
-import { PressedFlower } from '../ui/PressedFlower.tsx';
-import { MOST, SkyLink } from '../ui/SkyLink.tsx';
+import { WavePanel } from '../ui/WavePanel.tsx';
 import { EVENING, showsSupport } from './CheckInCard.tsx';
 import { QuestionPage } from './QuestionCard.tsx';
 
 const RECENT = 10;
+/** The wave names what a peak was about, so it knows more themes than Patterns shows. */
+const THEMES = 40;
 
 export function JournalScreen() {
   const app = useApp();
@@ -25,15 +26,19 @@ export function JournalScreen() {
     async () => {
       const entries = await journal.list();
       const rated = await ratings.between();
+      const measures = await ratings.measures();
+      const support = await showsSupport(app, today);
+      const pictured = support ? [] : await forPictures(entries);
+      await listenAhead(pictured);
       return {
         entries,
-        // Enough for the slips below, and for the strand.
-        pictured: await forPictures(entries, Math.max(RECENT, MOST)),
+        // Not on a hard day.
+        wave: support ? null : waveOf(pictured, today, measures, rated, themes(pictured, THEMES)),
         streak: await journal.streak(),
         unfinished: await journal.unfinished(),
-        support: await showsSupport(app, today),
-        measures: await ratings.measures(),
-        days: byDay(rated),
+        support,
+        measures,
+        rated,
         past: hasPast([...entries, ...rated], today),
       };
     },
@@ -60,6 +65,7 @@ export function JournalScreen() {
       <h1>Journal</h1>
       <QuestionPage />
       {!!data?.unfinished.length && <UnfinishedPages pages={data.unfinished} onChange={reload} />}
+      {!!data?.wave?.moments.length && <WavePanel wave={data.wave} onOpen={(entryId) => nav.open({ name: 'entry', entryId })} />}
       <section aria-labelledby="earlier">
         <div className="top">
           <h2 id="earlier" className="eyebrow">
@@ -67,12 +73,7 @@ export function JournalScreen() {
           </h2>
           {!!data?.entries.length && (
             <span className="earlier-links">
-              {data.past && !data.support && (
-                <button className="soft-link" onClick={() => nav.open({ name: 'moons' })}>
-                  Moons
-                </button>
-              )}
-              {(data.past || data.days.size > 0) && (
+              {(data.past || data.rated.length > 0) && (
                 <button className="soft-link" onClick={() => nav.open({ name: 'patterns' })}>
                   Patterns
                 </button>
@@ -89,14 +90,10 @@ export function JournalScreen() {
             <button key={entry.id} className="slip" onClick={() => nav.open({ name: 'entry', entryId: entry.id })}>
               <span className="eyebrow">{slipDate(entryDate(entry))}</span>
               <span className="slip-text">{entry.text}</span>
-              {!data.support && data.pictured.includes(entry) && (
-                <PressedFlower measures={data.measures} values={data.days.get(entryDate(entry))} date={entryDate(entry)} />
-              )}
             </button>
           ))}
         </div>
-        {data && !data.support && <SkyLink entries={data.pictured} onOpen={data.past ? () => nav.open({ name: 'sky' }) : null} />}
-        {data && !data.support && wroteToday && data.measures.length > 0 && !data.days.has(today) && (
+        {data && !data.support && wroteToday && data.measures.length > 0 && !data.rated.some(({ date }) => date === today) && (
           <button className="soft-link rate-day" onClick={() => nav.open({ name: 'check-in' })}>
             {evening ? 'How was the day?' : 'How is the day so far?'} <span>Rate it</span>
           </button>

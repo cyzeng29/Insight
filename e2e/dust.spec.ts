@@ -2,10 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { breakStorage, doubleTap, fakeServer, openWriting, setUp, shown, write } from './helpers.ts';
 
 const dust = (page: Page) => page.locator('canvas.dust');
-/** On the first day it is only a picture, and leads nowhere yet. */
-const strand = (page: Page) => page.locator('.sky-link');
-/** The newest moon on the strand. */
-const newest = (page: Page) => page.locator('.sky-link [data-moon]').last();
+/** The wave. */
+const stage = (page: Page) => page.locator('.wave-stage');
 
 async function start(page: Page) {
   const server = await fakeServer(page);
@@ -14,17 +12,15 @@ async function start(page: Page) {
   return server;
 }
 
-test('a saved page turns to dust, and the dust to a moon on the strand', async ({ page }) => {
+test('a saved page turns to dust, and the dust to the newest part of the wave', async ({ page }) => {
   await start(page);
   await openWriting(page);
   await write(page, 'Walked home the long way.');
   await expect(dust(page)).toHaveCount(2);
   // The journal is there already, with the entry in it.
   await expect(page.locator('.slip-text').first()).toHaveText('Walked home the long way.');
-  await expect(newest(page)).toHaveClass('is-coming');
   await expect(dust(page)).toHaveCount(0);
-  await expect(newest(page)).toHaveCSS('opacity', '1');
-  await expect(strand(page)).toBeInViewport();
+  await expect(stage(page)).toBeInViewport({ ratio: 0.9 });
 });
 
 test('the page that crumbles looks like the page that was written on', async ({ page }) => {
@@ -50,7 +46,7 @@ test('the page that crumbles looks like the page that was written on', async ({ 
   expect(likeness(5 * wide + 5)).toBeLessThan(0.7);
 });
 
-/** Which pixels of the upper part of the page are dark. */
+/** Which pixels of the upper part of the page have ink. In the dark theme it is light. */
 async function inkOf(page: Page, { x, y, width }: { x: number; y: number; width: number }): Promise<boolean[]> {
   const image = await page.screenshot({ clip: { x, y, width, height: 200 }, scale: 'css', caret: 'hide' });
   return page.evaluate(async (data) => {
@@ -58,7 +54,7 @@ async function inkOf(page: Page, { x, y, width }: { x: number; y: number; width:
     const pen = new OffscreenCanvas(picture.width, picture.height).getContext('2d')!;
     pen.drawImage(picture, 0, 0);
     const { data: pixels } = pen.getImageData(0, 0, picture.width, picture.height);
-    return Array.from({ length: pixels.length / 4 }, (_, i) => pixels[i * 4]! < 130);
+    return Array.from({ length: pixels.length / 4 }, (_, i) => pixels[i * 4]! > 130);
   }, image.toString('base64'));
 }
 
@@ -90,10 +86,10 @@ test('nothing moves with reduced motion', async ({ page }) => {
   await write(page, 'A still evening.');
   await expect(shown(page, 'Entry saved')).toBeVisible();
   expect(await dust(page).count()).toBe(0);
-  await expect(newest(page)).toHaveCSS('opacity', '1');
+  await expect(page.locator('.wave-stage')).toBeVisible();
 });
 
-test('no dust, no flower and no offer to rate on a hard day', async ({ page }) => {
+test('no dust, no wave and no offer to rate on a hard day', async ({ page }) => {
   await start(page);
   await page.evaluate(() => {
     new MutationObserver((all) => {
@@ -105,7 +101,7 @@ test('no dust, no flower and no offer to rate on a hard day', async ({ page }) =
   await expect(page.getByRole('region', { name: 'Support' })).toBeVisible();
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByRole('heading', { name: 'Earlier' })).toBeVisible();
-  await expect(page.locator('.rate-day')).toHaveCount(0);
+  await expect(page.locator('.rate-day, .wave')).toHaveCount(0);
   // Also for a calm entry later that day.
   await openWriting(page);
   await write(page, 'Had some soup.');
@@ -134,26 +130,18 @@ test('a page that could not be saved stays as it is', async ({ page }) => {
   expect(await dust(page).count()).toBe(0);
 });
 
-test('after writing, the day can be rated, and then lies pressed in the page', async ({ page }) => {
+test('after writing, the day can be rated once', async ({ page }) => {
   await start(page);
   await page.getByRole('button', { name: 'Journal', exact: true }).click();
-  await expect(strand(page)).toBeVisible();
-  await expect(page.locator('.pressed')).toHaveCount(0);
-
+  await expect(stage(page)).toBeVisible();
   await openWriting(page);
   await write(page, 'Soup and an open window.');
   await page.getByRole('button', { name: /^How is the day so far\?/ }).click();
   await page.getByRole('slider', { name: 'Sleep' }).focus();
   await page.keyboard.press('End');
   await page.getByRole('button', { name: 'Back' }).click();
-  await expect(page.locator('.slip .pressed').first()).toBeVisible();
+  await expect(page.locator('.slip').first()).toBeVisible();
   await expect(page.locator('.rate-day')).toHaveCount(0);
-
-  await page.locator('.slip').first().click();
-  const flower = page.getByRole('button', { name: /^This day, pressed/ });
-  await flower.click();
-  await expect(page.getByText('One petal for each thing you rated.')).toBeVisible();
-  await expect(page.locator('.pressed-list')).toHaveText(/Sleep\s*10/);
 });
 
 test('turning the phone ends the dust, and a double tap saves once', async ({ page }) => {

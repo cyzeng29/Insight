@@ -1,10 +1,10 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { formatDate } from '../core/dates.ts';
-import { chance, smoothstep } from '../core/sky.ts';
+import { chance, smoothstep } from '../core/grains.ts';
 import { shapeAt, turned, type Panel } from '../core/story.ts';
 import { paintRecord, penFor, RECORD, recordColors } from './record.ts';
 import { around, Corner, Glass, Shape, Stage, Web } from './Shape.tsx';
-import { ink } from './skyEngine.ts';
+import { ink } from './colors.ts';
 
 /** Draws a picture as it is after this part of its time, from 0 to 1. So it can be paused, and shown at its end at once. */
 export type Draw = (part: number) => void;

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fakeServer, setUp, shown } from './helpers.ts';
+import { fakeServer, setUp } from './helpers.ts';
 
 /** True defects in round 1 of the lab, found by QA. Each test fails until its defect is fixed. */
 
@@ -34,10 +34,9 @@ async function importEntries(page: Page, entries: { id: string; text: string; da
   await expect(page.getByText(/entr(y|ies) added$/)).toBeVisible();
   await back(page);
 }
-async function openSky(page: Page) {
+async function openList(page: Page) {
   await page.getByRole('button', { name: 'Journal', exact: true }).click();
-  await page.getByRole('button', { name: /^Your sky/ }).click();
-  await expect(page.getByRole('img', { name: /as small moons/ })).toBeVisible();
+  await page.getByRole('button', { name: 'List', exact: true }).click();
 }
 
 test.beforeEach(async ({ page }) => {
@@ -97,33 +96,9 @@ test('with text twice as large, "Back to now" does not cover the words in the di
   expect(words.y + words.height).toBeLessThanOrEqual(button.y + 1);
 });
 
-test('after an entry was deleted, the sky does not show the slip of another one', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await importEntries(page, [
-    { id: 'a', text: 'Alpha, a walk', date: '2026-12-07' },
-    { id: 'b', text: 'Bravo, a swim', date: '2026-12-17' },
-    { id: 'c', text: 'Charlie, a climb', date: '2026-12-24' },
-  ]);
-  await openSky(page);
-  const slip = page.getByRole('region', { name: 'Entry' });
-  const box = (await page.locator('.sky-stage').boundingBox())!;
-  search: for (let y = 15; y < box.height; y += 24) {
-    for (let x = 20; x < box.width; x += 30) {
-      await page.touchscreen.tap(box.x + x, box.y + y);
-      if (await slip.getByText('Bravo').count()) break search;
-    }
-  }
-  await slip.getByRole('button', { name: /Bravo/ }).click();
-  await page.getByRole('button', { name: 'Delete entry' }).click();
-  await page.getByRole('button', { name: 'Delete', exact: true }).click();
-  await expect(page.getByRole('heading', { name: '3 entries, one thread.' })).toBeVisible();
-  await expect(slip).toHaveCount(0);
-});
-
 test('an imported entry that shows danger is in no picture, also when it was never checked', async ({ page }) => {
   await importEntries(page, [{ id: 'a', text: 'I want to die', date: '2026-12-20' }]);
-  await openSky(page);
-  await page.getByRole('button', { name: 'List' }).click();
-  await expect(shown(page, /lighthouse|majors/)).toBeVisible();
-  await expect(shown(page, 'I want to die')).toHaveCount(0);
+  await openList(page);
+  await expect(page.locator('.wave-list')).toContainText(/lighthouse|majors/);
+  await expect(page.locator('.wave-list')).not.toContainText('I want to die');
 });

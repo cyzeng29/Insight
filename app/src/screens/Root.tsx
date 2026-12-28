@@ -16,14 +16,12 @@ import { LicencesPage } from './LicencesPage.tsx';
 import { LifeItemPage } from './LifeItemPage.tsx';
 import { LifeScreen } from './LifeScreen.tsx';
 import { MeasurePage, MeasuresPage } from './MeasuresPage.tsx';
-import { MoonsPage } from './MoonsPage.tsx';
 import { PassportPage } from './PassportPage.tsx';
 import { PatternsPage } from './PatternsPage.tsx';
 import { PlanPage } from './PlanPage.tsx';
 import { ResolutionsPage } from './ResolutionsPage.tsx';
 import { RingPage } from './RingPage.tsx';
 import { SettingsPage } from './SettingsPage.tsx';
-import { SkyPage } from './SkyPage.tsx';
 import { StoryPage } from './StoryPage.tsx';
 import { SupportPage } from './SupportCard.tsx';
 import { TodayScreen } from './TodayScreen.tsx';
@@ -284,12 +282,8 @@ function PageView({ page }: { page: Page }) {
       return <MeasurePage measureId={page.measureId} />;
     case 'patterns':
       return <PatternsPage />;
-    case 'sky':
-      return <SkyPage />;
     case 'word':
       return <WordPage theme={page.theme} measureId={page.measureId} />;
-    case 'moons':
-      return <MoonsPage />;
     case 'story':
       return <StoryPage monday={page.monday} />;
     case 'passport':
