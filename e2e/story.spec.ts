@@ -111,7 +111,7 @@ test('it is offered on Sunday and Monday, and for past weeks in Week', async ({ 
   await page.clock.setSystemTime(new Date(NOW.getTime() + 2 * 86_400_000));
   await page.reload();
   await expect(page.getByText('Tuesday · Dec 29')).toBeVisible();
-  await expect(page.getByText('How is today so far?')).toBeVisible();
+  await expect(page.getByText('Rate today')).toBeVisible();
   await expect(card(page)).toHaveCount(0);
   await page.getByRole('button', { name: 'Week', exact: true }).click();
   await expect(card(page)).toHaveCount(0);
@@ -121,7 +121,7 @@ test('it is offered on Sunday and Monday, and for past weeks in Week', async ({ 
 
 test('it is not offered while the support card is there, and never shows what was flagged', async ({ page }) => {
   await begin(page, `DELETE FROM entries; ${addEntry('x', '2026-12-23', 'Words that were flagged', 'flagged')}`);
-  await expect(page.getByText('How is today so far?')).toBeVisible();
+  await expect(page.getByText('Rate today')).toBeVisible();
   await expect(card(page)).toHaveCount(0);
   await change(page, `${FULL} INSERT OR REPLACE INTO settings (key, value) VALUES ('supportDate', '"2026-12-27"');`);
   await expect(page.getByRole('region', { name: 'Your day' })).toBeVisible();

@@ -314,6 +314,8 @@
 /* The table */
 
 .rating-table {
+  /* Holds the words for VoiceOver that are out of sight in its cells. */
+  position: relative;
   max-height: 28rem;
   overflow: auto;
 }

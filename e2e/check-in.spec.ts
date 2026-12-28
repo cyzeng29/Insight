@@ -164,6 +164,7 @@ test('patterns show a chosen day with its numbers and its page', async ({ page }
   await slip.getByRole('button', { name: /lighthouse/ }).click();
   await expect(page.getByRole('heading', { name: 'Entry' })).toBeAttached();
   await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Close this day' }).click();
 
   await page.getByRole('button', { name: 'Show numbers' }).click();
   await expect(page.getByRole('row', { name: 'Dec 27 7 not rated not rated not rated not rated not rated' })).toBeVisible();
@@ -279,7 +280,7 @@ test('two things to rate are bars', async ({ page }) => {
     await page.getByRole('button', { name: 'Stop asking' }).click();
     await expect(page.getByRole('button', { name: `Bring back ${name}` })).toBeVisible();
   }
-  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
   const box = (await page.locator('.bar-track').nth(1).boundingBox())!;
   await page.touchscreen.tap(box.x + box.width * 0.8, box.y + box.height / 2);
   await expect(slider(page, 'Stress')).toHaveAttribute('aria-valuetext', '8 of 10');
