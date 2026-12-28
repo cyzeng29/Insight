@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fakeServer, setUp, shown, stored, write } from './helpers.ts';
+import { fakeServer, setUp, shown, still, stored, write } from './helpers.ts';
 
 const card = (page: Page) => page.getByRole('region', { name: 'Check-in' });
 const slider = (page: Page, name: string) => page.getByRole('slider', { name, exact: true });
@@ -78,18 +78,18 @@ test('a finger that starts on the dial still scrolls the page, and rates nothing
   expect(await page.evaluate(() => scrollY)).toBe(still);
 });
 
-test('a day that is not rated has no shape, and three numbers begin one', async ({ page }) => {
+test('a day that is not rated has no shape, and two numbers begin one', async ({ page }) => {
   await fakeServer(page);
   await setUp(page);
   await openCheckIn(page);
   const outline = () => page.locator('.dial .shape-edge').getAttribute('d');
   await expect(slider(page, 'Sleep')).toBeAttached();
   expect(await outline()).toBeFalsy();
-  for (const name of ['Sleep', 'Stress']) await slider(page, name).press('7');
+  await slider(page, 'Sleep').press('7');
   await still(page);
   expect(await outline()).toBeFalsy();
   // The middle, where it waited: nothing has to move for it.
-  await slider(page, 'Energy').press('5');
+  await slider(page, 'Stress').press('5');
   await expect.poll(outline).toMatch(/^M .+ L .+ L .+ Z$/);
 });
 

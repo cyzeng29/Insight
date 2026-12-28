@@ -420,6 +420,7 @@ body:has([data-newest]) .toast.is-high {
 
 /* A page that was left: one row of glass above the question */
 .unfinished {
+  margin-top: 0.625rem;
   padding: 0 1rem;
   border-radius: var(--glass-round);
   background: var(--glass);

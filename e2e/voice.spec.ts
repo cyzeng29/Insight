@@ -175,7 +175,7 @@ test('a microphone that never starts says so, and typing and another try are pos
   await button(page, 'Plan').click();
   await expect(shown(page, /^(Starting the microphone…|Allow the microphone if you are asked\.)$/)).toBeVisible();
   await page.clock.runFor(8100);
-  await expect(shown(page, /The microphone (did not start|has not started)/)).toBeVisible();
+  await expect(shown(page, /^(The microphone did not start|Not started yet)/)).toBeVisible();
   await page.getByLabel('Your plans').fill('Gym');
   await button(page, 'Try again').click();
   await expect.poll(() => starts(page)).toBe(2);

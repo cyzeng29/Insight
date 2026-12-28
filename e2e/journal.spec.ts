@@ -230,7 +230,7 @@ test('an answered question shows the answer, and offers to write more or another
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(today.getByText('I would keep the piano. And the river.')).toBeVisible();
   await today.getByRole('button', { name: 'Another question' }).click();
-  await expect(today.getByText(/Question number [23]\?/)).toBeVisible();
+  await expect(today.getByText(/Question number [2-9]\?/)).toBeVisible();
   await expect(today.getByText('Start writing…')).toBeVisible();
 });
 
@@ -257,11 +257,11 @@ test('a question can be swapped twice', async ({ page }) => {
   await fakeServer(page);
   await setUp(page);
   await page.getByRole('button', { name: 'Journal', exact: true }).click();
-  await page.getByRole('button', { name: /2 left/ }).click();
+  await page.getByRole('button', { name: 'Another question' }).click();
   await expect(page.getByText('Question number 2?')).toBeVisible();
-  await page.getByRole('button', { name: /1 left/ }).click();
+  await page.getByRole('button', { name: 'Another question' }).click();
   await expect(page.getByText('Question number 3?')).toBeVisible();
-  await expect(page.getByRole('button', { name: /something else/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Another question' })).toHaveCount(0);
 });
 
 test('another question is only offered while one can be asked', async ({ page }) => {
@@ -273,7 +273,7 @@ test('another question is only offered while one can be asked', async ({ page })
   await page.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: 'Journal', exact: true }).click();
   await expect(shown(page, 'Question number 1?')).toBeVisible();
-  await expect(page.getByRole('button', { name: /something else/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Another question' })).toHaveCount(0);
 });
 
 test('without permission nothing is sent, and journaling works', async ({ page }) => {

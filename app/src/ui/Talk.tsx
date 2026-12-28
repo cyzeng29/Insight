@@ -175,7 +175,7 @@ export function TalkBar({ children }: { children?: ReactNode }) {
           <>
             <p>
               <span className="hidden">{on === 'listening' ? 'Listening. ' : ''}</span>
-              {on !== 'starting' ? SERVICE[way]() : late ? 'The microphone has not started. Allow it if you are asked, or type instead.' : asks ? 'Allow the microphone if you are asked.' : 'Starting the microphone…'}
+              {on !== 'starting' ? SERVICE[way]() : late ? 'Not started yet. Allow the microphone, or just type.' : asks ? 'Allow the microphone if you are asked.' : 'Starting the microphone…'}
             </p>
             {late && <Again />}
           </>

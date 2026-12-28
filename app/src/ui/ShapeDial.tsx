@@ -115,8 +115,9 @@ function Dial({ label, night, measures, values, usual, onRate, active, pull, onC
 
   /** Moves everything that hangs on the numbers, outside of React: this runs on every frame. */
   function paint(at: number[]) {
-    const shown = at.map((value, i) => (rated.current[i] ? value : undefined));
-    const d = shown.filter((one) => one !== undefined).length > 2 ? around(shown) : '';
+    // A corner that is not rated has none: there the outline goes through the middle.
+    const points = at.map((value, i) => (rated.current[i] ? cornerOf(i, count, value) : [0, 0]).map((n) => n.toFixed(2)).join(' '));
+    const d = rated.current.filter(Boolean).length > 1 ? `M ${points.join(' L ')} Z` : '';
     root.current!.querySelectorAll('[data-shape]').forEach((one) => one.setAttribute('d', d));
     const spots = at.map((value, i) => cornerOf(i, count, value));
     root.current!.querySelectorAll<HTMLElement>('.knob').forEach((one, i) => {

@@ -25,7 +25,7 @@ The app already has one strong picture: time is a wheel. The experiments keep to
 | Experiment | Where | What it does |
 | --- | --- | --- |
 | The wheel turns | Today | Drag to spin the day with momentum, pinch or tap to zoom from 24 hours to about 3, carry on past midnight into other days |
-| Rate a day | Today, own page | Up to six things from 0 to 10 on one shape, a hexagon at first. Drag a corner, tap, or use the buttons. A dotted line shows the usual of the last two weeks, and small leaves grow where a day is better. One or two things are bars |
+| Rate a day | Today, own page | Up to six things from 0 to 10 on one shape, a hexagon at first. Drag a corner, tap, or use the buttons. A dotted line shows the usual of the last two weeks, and small leaves grow where a day is better. One or two things are bars. A day that is not rated has no shape |
 | Patterns | From the check-in and the Journal | Lines over time, the last 7 days as a shape against the 7 before, and what the words in the journal tend to go with |
 
 ## Round 2
@@ -42,6 +42,7 @@ The app already has one strong picture: time is a wheel. The experiments keep to
 | --- | --- | --- |
 | Your writing | Journal | All entries as one wave of particles. It is high where the writing sounds much lighter or heavier than the days before, by its words and that day's ratings. The three largest changes have a name. The particles make way for a finger or a mouse. A tap opens the entry, and a list says the same. With fewer than four days it stays calm |
 | Similar days | Below an entry | One to three earlier entries as cards behind each other. A swipe shows the next one. The words both share are lit in both. Nothing on a day with the support card |
+| That day | On an entry | The plans and ratings of its day, in one small box |
 | One word | From an underlined word in an entry or in Patterns | Every sentence about it, newest first |
 | The page turns to dust | After saving a new entry | The page crumbles from its real words and becomes the newest part of the wave. From Today it goes to the Journal in the dock. A tap ends it. Never on a hard day |
 
@@ -74,10 +75,11 @@ Where an event may go and what is saved is in `app/src/core/carry.ts`, the hours
 | Experiment | Where | What it does |
 | --- | --- | --- |
 | Talk | The microphone in the dock, and below every text field for plans and entries | One press listens, one press stops. The words appear at the cursor while speaking, and the draft is saved meanwhile |
+| Plans in your own words | The microphone in the dock | A message becomes plans, each with its own words beside it. What was left open is answered with one tap, such as 7 AM or 7 PM, a wrong plan goes with one, and “someday” goes to Life. The lab reads the message on the phone (`app/src/core/planWords.ts`) |
 | Face down | Next to Talk when writing | A dark screen that listens. The iPhone app starts when the phone is turned on its face. Turning it back, a tap or the space bar ends it, and the words wait on the page to be read and saved |
 | Past questions | Below the question in the Journal and on Today | Every question that was once asked, as cards to flip through. “Answer again” ties a new entry to the old question, and the entry shows both answers, “Then” and “Now” |
 
-Speech becomes text in the first of these ways that works: on the iPhone itself; with Claude's dictation in a page on claude.ai; or with the browser's own recognition, which may send the sound to its maker. The page says which one it is. If an iPhone cannot do it alone, the app asks before it uses Apple's servers. This is the one exception to rule 5.
+Speech becomes text in the first of these ways that works: on the iPhone itself; with Claude's dictation in a page on claude.ai; or with the browser's own recognition, which may send the sound to its maker. The page says which one it is. A microphone that does not start says so after eight seconds, and typing always works. If an iPhone cannot do it alone, the app asks before it uses Apple's servers. This is the one exception to rule 5.
 
 ## Shared pieces
 

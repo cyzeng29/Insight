@@ -30,8 +30,8 @@ export default function LabSettings() {
     <section className="group">
       <h2>Lab</h2>
       <p className="muted small">
-        This is a copy for trying things out, with its own data. It never uses a server. With the made-up data, the AI’s
-        replies were written in advance. Without it, there is no AI here.
+        This is a copy for trying things out, with its own data. It never uses a server. Your plans are
+        read on this device. With the made-up data, the questions were written in advance. Without it, there are none.
         {!canShare && ' This page may forget what you change when you close it.'}
       </p>
       <button className="button quiet" onClick={sample.open}>

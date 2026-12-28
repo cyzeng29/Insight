@@ -199,7 +199,7 @@ export function QuestionPage() {
         <div className="under">
           {ready && canAsk && !answer && (
             <button className="soft-link" disabled={busy} onClick={replace}>
-              {busy ? 'Thinking…' : `Ask me something else (${ready.replacementsLeft} left)`}
+              {busy ? 'Thinking…' : 'Another question'}
             </button>
           )}
           {past && (
