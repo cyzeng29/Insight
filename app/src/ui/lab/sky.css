@@ -445,3 +445,10 @@
 div.sky-link {
   cursor: default;
 }
+
+/* The way to the settings, on the paper of Today. */
+.paper.taped > .soft-link {
+  align-self: flex-start;
+  color: inherit;
+  text-decoration: underline;
+}

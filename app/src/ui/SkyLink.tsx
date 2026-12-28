@@ -37,7 +37,7 @@ export function SkyLink({ entries, onOpen }: { entries: Entry[]; onOpen: (() => 
           </g>
         ))}
       </svg>
-      <span>{onOpen ? 'Your sky' : 'Your sky starts here'}</span>
+      <span>Your sky</span>
     </>
   );
   return onOpen ? (
