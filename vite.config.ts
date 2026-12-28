@@ -30,7 +30,7 @@ const LAB_BUILD = {
 const ABOUT =
   'A prototype of Insight+, a private journal app for iPhone, filled with made-up entries. ' +
   'Turn the day like a wheel, rate how a day was from 0 to 10, and see which patterns show up over ten weeks. ' +
-  'The journal also appears as a sky of particles that grows with every entry.';
+  'The journal also appears as a wave of particles that rises where the writing changes.';
 
 function lab(): Plugin {
   return {
