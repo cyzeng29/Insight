@@ -60,7 +60,7 @@ function LifeForm({ item }: { item: LifeItem | null }) {
     if (hard) return done('Done');
     inkNext(item.id);
     nav.swap({ name: 'passport' });
-    nav.say('Done. Well lived.', () => life.setDone(item.id, false));
+    nav.say('Done. Well lived.', () => life.setDone(item.id, false), true);
   }
 
   return (

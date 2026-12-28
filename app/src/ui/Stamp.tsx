@@ -78,6 +78,7 @@ export function wornRubber(): string {
   canvas.width = canvas.height = size;
   const context = canvas.getContext('2d');
   if (!context) return (wear = 'none');
+  // A few holes, where the rubber is gone.
   const picture = context.createImageData(size, size);
   let seed = 5;
   const chance = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -96,8 +97,8 @@ export function wornRubber(): string {
   const [wide, middle, fine] = [cloud(5), cloud(22), cloud(110)];
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const patch = wide(x, y) * 0.4 + middle(x, y) * 0.28 + fine(x, y) * 0.32;
-      const ink = Math.min(1, Math.max(0.12, (patch - 0.27) * 9)) * (0.86 + 0.14 * chance());
+      const patch = wide(x, y) * 0.25 + middle(x, y) * 0.25 + fine(x, y) * 0.5;
+      const ink = Math.min(1, Math.max(0.55, (patch - 0.26) * 8)) * (0.88 + 0.12 * chance());
       picture.data[(y * size + x) * 4 + 3] = ink * 255;
     }
   }

@@ -25,6 +25,9 @@ export function LifeScreen() {
     .filter((item) => item.type === 'bucket')
     .map((item, index) => ({ item, number: index + 1 }))
     .sort((a, b) => rank(a) - rank(b));
+  // The last one that was done stays here. The passport keeps them all.
+  const done = bucket.filter(({ item }) => item.doneOn).sort((a, b) => b.item.doneOn!.localeCompare(a.item.doneOn!));
+  const shown = bucket.filter((one) => !one.item.doneOn || one === done[0]);
 
   async function record(item: LifeItem) {
     const undo = await life.record(item.id);
@@ -50,7 +53,7 @@ export function LifeScreen() {
       <h1 className="life-title">
         Things you said you’d do <em className="life">someday.</em>
       </h1>
-      {waiting && <DidItHappen waiting={waiting} answer={answer} />}
+      {waiting && <DidItHappen waiting={waiting} answer={(one, happened) => answer(one, happened, true)} />}
       {items.length === 0 && (
         <>
           <p className="muted">
@@ -64,10 +67,15 @@ export function LifeScreen() {
       )}
       {bucket.length > 0 && (
         <ul className="tickets fits">
-          {bucket.map(({ item, number }) => (
+          {shown.map(({ item, number }) => (
             <Ticket key={item.id} item={item} number={number} idea={idea?.item.id === item.id ? idea : null} onAdd={add} />
           ))}
         </ul>
+      )}
+      {done.length > 1 && (
+        <button className="soft-link more-stamps" onClick={() => nav.open({ name: 'passport' })}>
+          {done.length - 1} more in your passport
+        </button>
       )}
       {resolutions.length > 0 && (
         <section>

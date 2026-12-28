@@ -140,7 +140,7 @@ export function leanOn(room: number, height: number, beside: number): number {
 
 // ---- The stones
 
-export const CAIRN = { width: 352, height: 150 };
+export const CAIRN = { width: 352, height: 190 };
 
 export interface Stone {
   x: number;
@@ -151,7 +151,10 @@ export interface Stone {
   turn: number;
   tone: number;
   path: string;
-  done: boolean;
+  /** A pale line across some of them. */
+  vein: string | null;
+  /** From 0, still to come, to 1, set down. Between them when a stone stands for several times. */
+  full: number;
 }
 
 /** Piles of up to five stones, each smaller than the one below it. `each` is how much one stone stands for. */
@@ -159,27 +162,28 @@ export function cairnStones(item: LifeItem): { stones: Stone[]; each: number } {
   const { count } = item.target!;
   const each = Math.ceil(count / MOST_STONES);
   const total = Math.ceil(count / each);
-  const done = Math.floor(item.progress / each);
   const piles = Math.ceil(total / 5);
   const roll = seeded(item.id);
-  const wide = Math.min(118, CAIRN.width / piles);
+  const wide = Math.min(150, CAIRN.width / piles);
   const stones: Stone[] = [];
+  let tone = -1;
   for (let pile = 0; pile < piles; pile++) {
     const size = Math.floor(total / piles) + (pile < total % piles ? 1 : 0);
     const middle = CAIRN.width / 2 + (pile - (piles - 1) / 2) * wide;
     let up = 0;
     for (let i = 0; i < size; i++) {
       const width = wide * (0.9 - i * 0.135) * (0.94 + roll() * 0.1);
-      const height = Math.min(27 - i * 1.6, width * 0.62) * (0.9 + roll() * 0.18);
+      const height = Math.min(33 - i * 2, width * 0.62) * (0.9 + roll() * 0.18);
       stones.push({
         x: middle + (roll() - 0.5) * wide * 0.08,
         up: up + height / 2,
         width,
         height,
         turn: (roll() - 0.5) * 5,
-        tone: Math.floor(roll() * 4),
+        tone: (tone = (tone + 1 + Math.floor(roll() * 3)) % 4),
         path: pebble(width, height, roll),
-        done: stones.length < done,
+        vein: roll() < 0.7 ? vein(width, height, roll) : null,
+        full: Math.max(0, Math.min(1, item.progress / each - stones.length)),
       });
       up += height - 1;
     }
@@ -193,6 +197,13 @@ function pebble(width: number, height: number, roll: () => number): string {
   const [a, b, c] = [roll() * 0.14, roll() * 0.14, (roll() - 0.5) * 0.3];
   const at = (x: number, y: number) => `${(x * w).toFixed(1)} ${(y * h).toFixed(1)}`;
   return `M${at(-1, 0.15)}C${at(-1, -0.55 - a)} ${at(-0.62 + c, -1)} ${at(c, -1)}C${at(0.6 + c, -1)} ${at(1, -0.6 - b)} ${at(1, 0.1)}C${at(1, 0.75)} ${at(0.7, 1)} ${at(0.35, 1)}L${at(-0.4, 1)}C${at(-0.75, 1)} ${at(-1, 0.75)} ${at(-1, 0.15)}Z`;
+}
+
+/** Goes around the stone, from one side to the other. */
+function vein(width: number, height: number, roll: () => number): string {
+  const x = (width * 0.485).toFixed(1);
+  const [left, right] = [roll(), roll()].map((n) => ((n * 0.2 - 0.04) * height).toFixed(1));
+  return `M-${x} ${left}Q${((roll() - 0.5) * width * 0.5).toFixed(1)} ${(height * (0.2 + roll() * 0.18)).toFixed(1)} ${x} ${right}`;
 }
 
 // ---- The words above them

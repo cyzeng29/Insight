@@ -81,16 +81,31 @@ export function Shelf({ item, added }: Props) {
 /** Stones piled along a path, and the outlines of those to come. */
 export function Cairn({ item, added }: Props) {
   const { stones } = cairnStones(item);
-  const newest = stones.findLastIndex(({ done }) => done);
+  const newest = stones.findLastIndex(({ full }) => full > 0);
   const top = Math.max(...stones.map(({ up, height }) => up + height / 2));
   return (
     <svg className="cairn" viewBox={`0 ${CAIRN.height - top - 14} ${CAIRN.width} ${top + 18}`} aria-hidden="true">
       <path className="ground" d={`M6 ${CAIRN.height}Q${CAIRN.width / 2} ${CAIRN.height - 3} ${CAIRN.width - 6} ${CAIRN.height}`} />
       {stones.map((stone, i) => (
         <g key={i} transform={`translate(${stone.x} ${CAIRN.height - 1 - stone.up}) rotate(${stone.turn})`}>
-          <path className={stone.done ? (i === newest && added ? 'stone is-new' : 'stone') : 'stone-gap'} data-tone={stone.tone} d={stone.path} />
+          {stone.full < 1 && <path className="stone-gap" d={stone.path} />}
+          {stone.full > 0 && (
+            <g className={i === newest && added ? 'stone is-new' : 'stone'} data-tone={stone.tone}>
+              <g transform={stone.full < 1 ? partly(stone.full, stone.height) : undefined}>
+              <path d={stone.path} />
+              {stone.vein && <path className="stone-vein" d={stone.vein} />}
+              <path className="stone-light" d={`M${-stone.width * 0.3} ${-stone.height * 0.32}Q${-stone.width * 0.1} ${-stone.height * 0.44} ${stone.width * 0.16} ${-stone.height * 0.38}`} />
+              </g>
+            </g>
+          )}
         </g>
       ))}
     </svg>
   );
 }
+
+/** A smaller stone on the same spot, which grows into its outline. */
+const partly = (full: number, height: number) => {
+  const size = 0.25 + 0.7 * Math.sqrt(full);
+  return `translate(0 ${((1 - size) * height) / 2}) scale(${size})`;
+};

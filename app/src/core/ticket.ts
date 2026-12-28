@@ -16,7 +16,7 @@ export function beforeLine({ date, end }: Suggestion, planned: Occurrence[]): st
   const next = planned
     .filter((one) => one.date === date && !one.allDay && one.start >= end)
     .sort((a, b) => a.start - b.start)[0];
-  return next ? `Before ${next.title} at ${shortTime(next.start)}` : 'Nothing planned after it';
+  return next ? `Before ${next.title} at ${shortTime(next.start)}` : 'Nothing after it';
 }
 
 /** How far a stub is pulled before it comes off. */

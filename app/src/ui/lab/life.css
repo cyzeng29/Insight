@@ -217,6 +217,10 @@
   justify-self: end;
   margin-right: -0.625rem;
 }
+/* The book needs the room more than the words above it. */
+.passport-screen > h1 {
+  margin-top: -0.375rem;
+}
 .passport-hold {
   display: flex;
   flex-direction: column;
@@ -360,11 +364,13 @@
   font-family: var(--serif);
 }
 .stamp-small {
-  font: 600 1em 'DM Sans', sans-serif;
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 600;
   letter-spacing: 0.13em;
 }
 .stamp-note {
-  font: 500 1em 'DM Sans', sans-serif;
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 500;
 }
 .stamp-line,
 .stamp-thin,
@@ -412,9 +418,15 @@
   62% { filter: brightness(0.6); }
   100% { opacity: 1; mask-position: 0 0; filter: none; }
 }
-.stamper {
+.stamper-place {
   position: absolute;
   z-index: 2;
+  width: 50%;
+  height: 33.333%;
+  pointer-events: none;
+}
+.stamper {
+  position: absolute;
   inset: 0;
   overflow: visible;
   pointer-events: none;
@@ -664,8 +676,10 @@
   fill: color-mix(in srgb, var(--work) 55%, var(--bg));
 }
 
-.stone {
+.stone > g > :first-child {
   fill: var(--rock);
+}
+.stone {
   --rock: color-mix(in srgb, var(--work) 78%, var(--bg));
 }
 .stone[data-tone='1'] {
@@ -676,6 +690,21 @@
 }
 .stone[data-tone='3'] {
   --rock: color-mix(in srgb, var(--muted) 72%, var(--bg));
+}
+/* A pale vein, as in a stone worth picking up. */
+.stone-vein {
+  fill: none;
+  stroke: color-mix(in srgb, var(--rock) 70%, var(--text));
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+.stone-light {
+  fill: none;
+  stroke: color-mix(in srgb, var(--rock) 72%, #fff);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  opacity: 0.55;
 }
 .stone.is-new {
   animation: set-down 0.8s both;
@@ -712,4 +741,17 @@
   .bookshelf > g {
     transition: none;
   }
+}
+
+/* The message must not lie on the stamp that is just coming down. */
+body:has(.passport:not(.is-stacked)) .toast.is-high {
+  top: calc(env(safe-area-inset-top) + 0.375rem);
+  bottom: auto;
+  padding: 0.375rem 1rem;
+  font-size: 0.875rem;
+}
+
+.more-stamps {
+  align-self: flex-start;
+  margin: -0.875rem 0 -1rem;
 }

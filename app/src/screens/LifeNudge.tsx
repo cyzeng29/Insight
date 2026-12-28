@@ -4,6 +4,7 @@ import { addDays, formatDate, localDate } from '../core/dates.ts';
 import type { LifeItem, Waiting } from '../core/life.ts';
 import { suggest, type Suggestion } from '../core/suggest.ts';
 import { formatTime } from '../core/words.ts';
+import { inkNext } from '../ui/freshInk.ts';
 import { PrintedTicket } from '../ui/PrintedTicket.tsx';
 
 /**
@@ -11,7 +12,7 @@ import { PrintedTicket } from '../ui/PrintedTicket.tsx';
  * Ideas can be kept to one type of item.
  */
 export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type']) {
-  const { agenda, clock, events, life } = useApp();
+  const { agenda, clock, events, life, settings } = useApp();
   const nav = useNav();
   const { run } = useAction();
   const date = useDate();
@@ -33,9 +34,15 @@ export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type'])
 
   const changed = () => Promise.all([reload(), onChange()]);
 
-  async function answer(waiting: Waiting, happened: boolean) {
+  /** With `stamp`, something from the bucket list that happened goes into the passport. Not on a hard day. */
+  async function answer(waiting: Waiting, happened: boolean, stamp = false) {
     const undo = await life.answer(waiting, happened);
-    nav.say(happened ? `${waiting.title}: counted` : 'Noted', undo);
+    const inked = happened && stamp && data?.bucket.includes(waiting.itemId) && (await settings.get('supportDate').catch(() => null)) !== date;
+    if (inked) {
+      inkNext(waiting.itemId);
+      nav.open({ name: 'passport' });
+    }
+    nav.say(happened ? `${waiting.title}: counted` : 'Noted', undo, inked);
     await changed();
   }
 
@@ -68,7 +75,7 @@ export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type'])
   }
   return {
     ...data,
-    answer: (waiting: Waiting, happened: boolean) => run(() => answer(waiting, happened)),
+    answer: (waiting: Waiting, happened: boolean, stamp?: boolean) => run(() => answer(waiting, happened, stamp)),
     add: (idea: Suggestion, gone?: Promise<void>) => run(() => add(idea, gone)),
     skip: (idea: Suggestion) => run(() => skip(idea)),
   };

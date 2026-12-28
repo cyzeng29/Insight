@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { formatDate } from '../core/dates.ts';
-import { guilloche, stampLook, type Place } from '../core/passport.ts';
+import { guilloche, PER_PAGE, stampLook, type Place } from '../core/passport.ts';
 import { outline, Stamp, wornRubber } from './Stamp.tsx';
 import { BackIcon } from './icons.tsx';
 
@@ -45,7 +45,7 @@ export function PassportBook({ pages, fresh, onStamped, onOpen }: Props) {
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
   // With very large text the places stand in one column, and there is nothing to turn.
   useEffect(() => {
-    const measure = () => setStacked(book.current!.clientWidth / parseFloat(getComputedStyle(document.documentElement).fontSize) < 15);
+    const measure = () => book.current && setStacked(book.current.clientWidth / parseFloat(getComputedStyle(document.documentElement).fontSize) < 15);
     const watch = new ResizeObserver(measure);
     watch.observe(book.current!);
     measure();
@@ -121,9 +121,10 @@ export function PassportBook({ pages, fresh, onStamped, onOpen }: Props) {
   }
 
   const page = (index: number, live: boolean) => (
-    <Leaf places={pages[index] ?? []} number={index + 1} last={index >= pages.length} live={live} fresh={fresh} onStamped={onStamped} onOpen={(id) => !dragged.current && onOpen(id)} />
+    <Leaf places={pages[index] ?? []} number={index + 1} live={live} fresh={fresh} onOpen={(id) => !dragged.current && onOpen(id)} />
   );
   const resting = turning === null;
+  const row = pages[start]!.findIndex(({ item }) => item.id === fresh);
   return (
     <div
       className={`passport-hold${fresh ? ' is-pressed' : ''}`}
@@ -140,6 +141,12 @@ export function PassportBook({ pages, fresh, onStamped, onOpen }: Props) {
               <div>{page(base * 2 + 1, resting)}</div>
               <div className="passport-back">{base + 1 < spreads && page(base * 2 + 2, false)}</div>
             </div>
+            {/* Above the whole book, because the hand that holds it is. */}
+            {fresh && (
+              <div className="stamper-place" style={{ left: `${(start % 2) * 50}%`, top: `${(row / PER_PAGE) * 100}%` }}>
+                <Stamper itemId={fresh} onDone={onStamped} />
+              </div>
+            )}
           </>
         )}
       </div>
@@ -163,15 +170,13 @@ export function PassportBook({ pages, fresh, onStamped, onOpen }: Props) {
 interface LeafProps {
   places: Place[];
   number: number;
-  last: boolean;
   /** False for a page that is turning or lies below. */
   live: boolean;
   fresh: string | null;
-  onStamped: () => void;
   onOpen: (itemId: string) => void;
 }
 
-function Leaf({ places, number, live, fresh, onStamped, onOpen }: LeafProps) {
+function Leaf({ places, number, live, fresh, onOpen }: LeafProps) {
   const waves = useMemo(() => guilloche(178, 430), []);
   return (
     <div className="passport-page" inert={!live}>
@@ -192,7 +197,6 @@ function Leaf({ places, number, live, fresh, onStamped, onOpen }: LeafProps) {
                   <Stamp item={item} />
                 </span>
               </button>
-              {live && fresh === item.id && <Stamper itemId={item.id} onDone={onStamped} />}
             </li>
           );
         })}
