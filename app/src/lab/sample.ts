@@ -124,14 +124,21 @@ export async function fillSample(db: Db, now: Date): Promise<void> {
     item('l-lights', 'bucket', 'See the northern lights', null, null, null),
     item('l-half', 'bucket', 'Run a half marathon', null, null, null),
     item('l-dumplings', 'bucket', 'Learn Grandma’s dumplings', 180, null, null, addDays(today, -20)),
+    item('l-stories', 'bucket', 'Write down Grandma’s stories', 120, null, null, addDays(today, -5)),
+    item('l-train', 'bucket', 'Take the slow train home', null, null, null, addDays(today, -6)),
     item('l-run', 'resolution', 'Run', 45, 2, 'week'),
     item('l-read', 'resolution', 'Read a book', null, 24, 'year'),
+    item('l-call', 'resolution', 'Call Grandma', 40, 4, 'month'),
   );
   ENTRIES.forEach(([ago, , , kind], i) => {
     if (kind === 'run') statements.push(insert('life_progress', { id: `p-${i}`, item_id: 'l-run', date: addDays(today, -ago), amount: 1, event_id: null }));
   });
   for (let i = 0; i < 9; i++) {
     statements.push(insert('life_progress', { id: `b-${i}`, item_id: 'l-read', date: addDays(today, -i * 7 - 2), amount: 1, event_id: null }));
+  }
+
+  for (const ago of [5, 27, 48, 66]) {
+    statements.push(insert('life_progress', { id: `c-${ago}`, item_id: 'l-call', date: addDays(today, -ago), amount: 1, event_id: null }));
   }
 
   const event = (id: string, title: string, kind: string, from: string, to: string, days: string[], ago = 70, life: string | null = null) =>

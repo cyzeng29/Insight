@@ -1,0 +1,715 @@
+/* Life: the ticket that is printed, the passport, and resolutions as things. */
+
+:root {
+  /* Ink on paper, which is light in every theme. */
+  --ink-1: #2c6442;
+  --ink-2: #a03f2d;
+  --ink-3: #37587f;
+  --ink-4: #72406c;
+}
+
+.life-doors {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.life-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+.life-heading + .resolutions {
+  margin-top: 0.25rem;
+}
+
+/* The printed ticket */
+
+.printer-body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding: 0.625rem 1rem 0.875rem;
+  border-radius: 0.875rem;
+  background: color-mix(in srgb, var(--life) 11%, var(--bg));
+}
+/* The mouth the ticket comes out of. */
+.printer-body::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 11.25rem;
+  height: 0.375rem;
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, var(--bg) 55%, #000);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--life) 55%, transparent);
+  transform: translateX(-50%);
+}
+.printed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9.75rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: -0.1875rem;
+}
+.printed-side {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+/* Nothing shows above the mouth. */
+.printed-out {
+  position: relative;
+  z-index: 1;
+  clip-path: inset(0 -100vw -100vh);
+}
+.printed-ticket {
+  transform: translateY(-102%);
+  filter: drop-shadow(0 0.5rem 0.75rem rgb(0 0 0 / 0.22));
+}
+.printed[data-seen] .printed-ticket {
+  animation: print 1.15s linear both;
+}
+/* A printer pulls the paper line by line. */
+@keyframes print {
+  0% { transform: translateY(-102%); }
+  12%, 18% { transform: translateY(-84%); }
+  30%, 36% { transform: translateY(-62%); }
+  50%, 55% { transform: translateY(-34%); }
+  72%, 77% { transform: translateY(-12%); }
+  92% { transform: translateY(1.5%); }
+  100% { transform: none; }
+}
+/* The holes of the perforation are half in the ticket and half in the stub. */
+.printed-main,
+.printed-stub {
+  --hole: 0.09rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  border: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.printed-main {
+  gap: 0.375rem;
+  padding: 1rem 0.75rem 1rem;
+  background: var(--paper);
+  color: var(--ink);
+  mask:
+    radial-gradient(circle at 0 100%, #0000 0.4375rem, #000 0.47rem) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 100%, #0000 0.4375rem, #000 0.47rem) 100% 0 / 51% 100% no-repeat;
+}
+.printed-main .muted,
+.printed-main .eyebrow {
+  color: var(--ink-muted);
+}
+.printed-main .small {
+  font-size: 0.75rem;
+}
+.printed-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  font: 400 1.25rem/1.22 var(--serif);
+}
+.printed-stub {
+  position: relative;
+  gap: 0.125rem;
+  min-height: 4.5rem;
+  padding: 0.8125rem 0.5rem 0.75rem;
+  border-radius: 0 0 0.375rem 0.375rem;
+  background: var(--life);
+  color: var(--on-life);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  mask:
+    radial-gradient(circle at 0 0, #0000 0.4375rem, #000 0.47rem) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 0, #0000 0.4375rem, #000 0.47rem) 100% 0 / 51% 100% no-repeat;
+}
+.printed-main::after,
+.printed-stub::before {
+  content: '';
+  position: absolute;
+  right: 0.75rem;
+  left: 0.75rem;
+  height: 0.1875rem;
+  background: radial-gradient(circle at 50% 50%, var(--hole-ink) 0.0625rem, #0000 0.08rem) 0 0 / 0.375rem 0.1875rem repeat-x;
+}
+.printed-main {
+  position: relative;
+  --hole-ink: color-mix(in srgb, var(--ink) 60%, transparent);
+}
+.printed-stub {
+  --hole-ink: color-mix(in srgb, var(--on-life) 65%, transparent);
+}
+.printed-main::after {
+  bottom: -0.0938rem;
+}
+.printed-stub::before {
+  top: -0.0938rem;
+}
+.printed-time {
+  display: flex;
+  flex-direction: column;
+  font: 400 1.375rem/1.25 var(--serif);
+}
+.printed-time small {
+  font: 500 0.75rem/1.3 'DM Sans', sans-serif;
+}
+.printed-stub b {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.printed-stub:focus-visible {
+  outline-color: var(--on-life);
+  outline-offset: -5px;
+}
+.printed-stub[data-torn='off'],
+.free-stub[data-torn='off'] {
+  z-index: 3;
+  cursor: grabbing;
+}
+
+/* The stub of a ticket in the list tears to the right. */
+.free-stub {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.free-stub .stub-main {
+  white-space: nowrap;
+}
+.ticket:has(> .free-stub) .stub {
+  padding-inline: 0;
+}
+/* A stub on its way out must not make the page wider. */
+.screen:has(.free-stub, .printed) {
+  overflow-x: clip;
+}
+
+@container (max-width: 16rem) {
+  .free-stub .stub-main {
+    white-space: normal;
+  }
+}
+
+/* The passport */
+
+.passport-screen {
+  overflow-x: clip;
+}
+.passport-add {
+  grid-column: 3;
+  justify-self: end;
+  margin-right: -0.625rem;
+}
+.passport-hold {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.passport {
+  --turn: 0;
+  position: relative;
+  aspect-ratio: 352 / 423;
+  width: 100%;
+  max-width: 26rem;
+  margin: 0 auto;
+  perspective: 90rem;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* The rest of the book, below the open pages. */
+.passport::before {
+  content: '';
+  position: absolute;
+  inset: 0.1875rem -0.125rem -0.25rem;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--paper) 62%, var(--ink));
+  box-shadow: 0 0.875rem 1.75rem rgb(0 0 0 / 0.3);
+}
+.passport-left,
+.passport-right,
+.passport-leaf {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+}
+.passport-left {
+  left: 0;
+}
+.passport-right,
+.passport-leaf {
+  right: 0;
+}
+.passport-leaf {
+  transform: rotateY(calc(var(--turn) * -180deg));
+  transform-origin: 0 50%;
+  transform-style: preserve-3d;
+}
+.passport-leaf > div {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.passport-back {
+  transform: rotateY(180deg);
+}
+.passport-page {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+}
+.passport-left > .passport-page,
+.passport-back > .passport-page {
+  border-radius: 0.625rem 0 0 0.625rem;
+}
+.passport-right > .passport-page,
+.passport-leaf > :first-child > .passport-page {
+  border-radius: 0 0.625rem 0.625rem 0;
+}
+/* The paper bends into the fold. */
+.passport-page::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, color-mix(in srgb, var(--ink) 24%, transparent), color-mix(in srgb, var(--ink) 6%, transparent) 5%, transparent 16%);
+  pointer-events: none;
+}
+.passport-left > .passport-page::after,
+.passport-back > .passport-page::after {
+  transform: scaleX(-1);
+}
+.passport-waves {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: color-mix(in srgb, var(--work) 62%, var(--paper));
+  stroke-width: 0.55;
+  opacity: 0.55;
+}
+.passport-page ul {
+  position: relative;
+  display: grid;
+  grid-template-rows: repeat(3, 1fr);
+  height: 100%;
+  padding: 0;
+  list-style: none;
+}
+.passport-page li {
+  position: relative;
+  min-height: 0;
+}
+.passport-page li button {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.passport-page :focus-visible {
+  outline-color: var(--ink);
+  outline-offset: -4px;
+}
+.passport-page li svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.passport-number {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.25rem;
+  color: var(--ink-muted);
+  font: 400 0.6875rem/1.4 var(--serif);
+}
+.passport-left .passport-number,
+.passport-back .passport-number {
+  right: auto;
+  left: 0.5rem;
+}
+
+.ink {
+  display: block;
+  height: 100%;
+}
+.stamp-title {
+  font-family: var(--serif);
+}
+.stamp-small {
+  font: 600 1em 'DM Sans', sans-serif;
+  letter-spacing: 0.13em;
+}
+.stamp-note {
+  font: 500 1em 'DM Sans', sans-serif;
+}
+.stamp-line,
+.stamp-thin,
+.stamp-dashes {
+  fill: none;
+  stroke: currentColor;
+}
+.stamp-line {
+  stroke-width: 2.1;
+}
+.stamp-thin {
+  stroke-width: 0.8;
+}
+.stamp-dashes {
+  stroke-width: 1.1;
+  stroke-dasharray: 4 3.4;
+}
+.passport-page svg text {
+  fill: currentColor;
+}
+.is-open {
+  color: var(--ink-muted);
+}
+.is-planned {
+  color: var(--ink-1);
+}
+.is-ink {
+  color: var(--on);
+}
+/* Ink never covers the paper evenly. */
+.is-ink .ink {
+  mask: var(--worn) var(--wear) / 256px 256px repeat;
+  mix-blend-mode: multiply;
+}
+
+/* A stamp comes down: the wood, then the ink that it leaves, darker while it is wet. */
+.is-fresh svg {
+  animation: ink-dry 1.5s ease-out both;
+  mask: linear-gradient(105deg, #000 40%, rgb(0 0 0 / 0.3) 52%, #0000 60%) 0 0 / 260% 100% no-repeat;
+}
+@keyframes ink-dry {
+  0%, 27% { opacity: 0; mask-position: 100% 0; filter: brightness(0.55); }
+  28% { opacity: 1; mask-position: 78% 0; filter: brightness(0.55); }
+  44% { mask-position: 0 0; }
+  62% { filter: brightness(0.6); }
+  100% { opacity: 1; mask-position: 0 0; filter: none; }
+}
+.stamper {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+  animation: press 1.5s both;
+}
+@keyframes press {
+  0% { transform: translate(34%, -46%) scale(1.75) rotate(9deg); opacity: 0; filter: drop-shadow(26px 44px 18px rgb(0 0 0 / 0.28)); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); }
+  8% { opacity: 1; }
+  27% { transform: none; opacity: 1; filter: drop-shadow(1px 2px 1px rgb(0 0 0 / 0.4)); animation-timing-function: ease-in-out; }
+  33% { transform: perspective(400px) rotateY(-9deg) scale(0.985); }
+  40% { transform: perspective(400px) rotateY(9deg) scale(0.985); }
+  46% { transform: none; opacity: 1; filter: drop-shadow(1px 2px 1px rgb(0 0 0 / 0.4)); animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1); }
+  66% { opacity: 1; }
+  78%, 100% { transform: translate(52%, -64%) scale(1.7) rotate(13deg); opacity: 0; filter: drop-shadow(30px 50px 20px rgb(0 0 0 / 0.2)); }
+}
+.stamper-block {
+  fill: #b98d5c;
+  stroke: #8a6238;
+}
+.stamper-edge {
+  fill: none;
+  stroke: #d2ab7c;
+  stroke-width: 1.5;
+}
+.stamper-knob {
+  fill: #7d4b2a;
+  filter: drop-shadow(3px 5px 3px rgb(0 0 0 / 0.35));
+}
+.stamper-top {
+  fill: #a9693d;
+  opacity: 0.55;
+}
+/* The whole book gives way under it. */
+.is-pressed .passport {
+  animation: give 1.5s;
+}
+@keyframes give {
+  0%, 26% { transform: none; }
+  29% { transform: translateY(3px) scale(0.99); }
+  46% { transform: translateY(1px) scale(0.996); }
+  58%, 100% { transform: none; }
+}
+
+.passport-turn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+.passport-turn .icon-button:disabled {
+  opacity: 0.3;
+}
+.passport-turn .flip svg {
+  transform: scaleX(-1);
+}
+
+/* Very large text: one place below the other. */
+.passport.is-stacked {
+  aspect-ratio: auto;
+}
+.is-stacked .passport-page ul {
+  display: block;
+}
+.is-stacked li {
+  aspect-ratio: 176 / 141;
+}
+.is-stacked .passport-page {
+  border-radius: 0.625rem;
+}
+.is-stacked .passport-page::after,
+.is-stacked .passport-number {
+  display: none;
+}
+
+.next-ink {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--life) 11%, var(--bg));
+}
+.next-ink p {
+  flex: 1 1 9rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.next-ink span,
+.next-ink b {
+  display: block;
+}
+.next-ink .life {
+  color: var(--life);
+}
+.next-ink b {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.next-ink .soft-link {
+  font-weight: 600;
+}
+
+/* Resolutions as things */
+
+.objects {
+  display: flex;
+  flex-direction: column;
+  gap: 2.25rem;
+  padding: 0;
+  list-style: none;
+}
+.object-thing {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.object-thing svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.object-words {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.625rem;
+}
+.object-words p {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.object-words b {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.object-words .icon-button {
+  color: var(--life);
+}
+.track {
+  position: relative;
+  display: block;
+}
+.lap {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 11%, var(--bg));
+}
+.lap.is-now {
+  stroke: color-mix(in srgb, var(--life) 26%, var(--bg));
+}
+.lap.is-before {
+  stroke: color-mix(in srgb, var(--text) 6%, var(--bg));
+}
+.lap.is-full {
+  stroke: var(--life);
+}
+.track-line {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+.runner {
+  fill: var(--text);
+  opacity: 0;
+  animation: lap-round 1.3s cubic-bezier(0.45, 0, 0.3, 1);
+}
+@keyframes lap-round {
+  0% { offset-distance: 0%; opacity: 1; }
+  80% { opacity: 1; }
+  100% { offset-distance: var(--end); opacity: 0; }
+}
+.lap.is-new {
+  animation: lap-fill 0.45s 0.95s ease-out both;
+}
+@keyframes lap-fill {
+  from { stroke-dasharray: 0 2000; }
+  to { stroke-dasharray: var(--long) 2000; }
+}
+.track-words {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.track-words b {
+  font: 400 1.875rem/1.25 var(--serif);
+}
+.track-words .life {
+  color: var(--life);
+}
+
+.bookshelf > g {
+  transition: transform 0.5s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.book rect {
+  fill: var(--cover);
+}
+.book path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--cover) 45%, #000);
+  stroke-width: 1.2;
+}
+.book {
+  --cover: var(--life);
+}
+.book[data-cover='1'] {
+  --cover: var(--work);
+}
+.book[data-cover='2'] {
+  --cover: color-mix(in srgb, var(--paper) 94%, var(--ink));
+}
+.book[data-cover='3'] {
+  --cover: #a54a38;
+}
+.book[data-cover='4'] {
+  --cover: #426389;
+}
+.book.is-new {
+  animation: put-back 0.75s cubic-bezier(0.3, 0, 0.4, 1) both;
+}
+@keyframes put-back {
+  0% { transform: translate(14px, -46px) rotate(16deg); opacity: 0; }
+  30% { opacity: 1; }
+  62% { transform: translate(5px, 0) rotate(13deg); animation-timing-function: ease-in; }
+  84% { transform: rotate(-1.4deg); }
+  92% { transform: rotate(0.8deg); }
+  100% { transform: none; }
+}
+.book-gap,
+.stone-gap {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 30%, var(--bg));
+  stroke-width: 1;
+  stroke-dasharray: 3 3.2;
+}
+.board {
+  fill: color-mix(in srgb, var(--work) 55%, var(--bg));
+}
+
+.stone {
+  fill: var(--rock);
+  --rock: color-mix(in srgb, var(--work) 78%, var(--bg));
+}
+.stone[data-tone='1'] {
+  --rock: color-mix(in srgb, var(--text) 62%, var(--bg));
+}
+.stone[data-tone='2'] {
+  --rock: color-mix(in srgb, var(--life) 62%, var(--bg));
+}
+.stone[data-tone='3'] {
+  --rock: color-mix(in srgb, var(--muted) 72%, var(--bg));
+}
+.stone.is-new {
+  animation: set-down 0.8s both;
+}
+@keyframes set-down {
+  0% { transform: translateY(-46px) rotate(-7deg); opacity: 0; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  30% { opacity: 1; }
+  48% { transform: rotate(4deg); animation-timing-function: ease-in-out; }
+  66% { transform: rotate(-2.6deg); animation-timing-function: ease-in-out; }
+  84% { transform: rotate(1.2deg); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+.ground {
+  fill: none;
+  stroke: color-mix(in srgb, var(--work) 45%, var(--bg));
+  stroke-width: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .printed .printed-ticket,
+  .printed[data-seen] .printed-ticket,
+  .is-fresh svg,
+  .is-pressed .passport,
+  .lap.is-new,
+  .book.is-new,
+  .stone.is-new {
+    transform: none;
+    animation: none;
+  }
+  .stamper,
+  .runner {
+    display: none;
+  }
+  .bookshelf > g {
+    transition: none;
+  }
+}

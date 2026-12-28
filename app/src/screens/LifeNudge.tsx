@@ -1,8 +1,10 @@
 import { useAction, useApp, useDate, useLoad, useNav, useOnReturn } from '../app.ts';
+import { needsSupport } from '../core/care.ts';
 import { addDays, formatDate, localDate } from '../core/dates.ts';
 import type { LifeItem, Waiting } from '../core/life.ts';
 import { suggest, type Suggestion } from '../core/suggest.ts';
 import { formatTime } from '../core/words.ts';
+import { PrintedTicket } from '../ui/PrintedTicket.tsx';
 
 /**
  * The next thing to ask about Life: whether a planned thing happened, or an idea for free time.
@@ -16,11 +18,15 @@ export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type'])
   const [data, reload] = useLoad(async () => {
     const now = clock();
     const today = localDate(now);
-    const items = (await life.list()).filter((item) => !type || item.type === type);
+    // Words of danger in a name are never suggested.
+    const all = await life.list();
+    const items = all.filter((item) => (!type || item.type === type) && !needsSupport(item.title));
     const planned = await agenda.between(today, addDays(today, 7));
     return {
-      waiting: (await life.waiting())[0],
+      waiting: (await life.waiting()).find(({ title }) => !needsSupport(title)),
       idea: suggest(items, planned, today, now.getHours() * 60 + now.getMinutes()),
+      planned,
+      bucket: all.filter((item) => item.type === 'bucket').map(({ id }) => id),
     };
   }, [date, nav.changes]);
   useOnReturn(reload);
@@ -33,7 +39,8 @@ export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type'])
     await changed();
   }
 
-  async function add({ item, date, start, end }: Suggestion) {
+  /** `gone` is when the torn ticket is out of sight. It is saved long before. */
+  async function add({ item, date, start, end }: Suggestion, gone?: Promise<void>) {
     const time = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
     const ids = await events.add([
       {
@@ -50,6 +57,7 @@ export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type'])
       },
     ]);
     nav.say('Added to your week', () => events.remove(ids));
+    await gone;
     await changed();
   }
 
@@ -61,7 +69,7 @@ export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type'])
   return {
     ...data,
     answer: (waiting: Waiting, happened: boolean) => run(() => answer(waiting, happened)),
-    add: (idea: Suggestion) => run(() => add(idea)),
+    add: (idea: Suggestion, gone?: Promise<void>) => run(() => add(idea, gone)),
     skip: (idea: Suggestion) => run(() => skip(idea)),
   };
 }
@@ -75,19 +83,23 @@ export function LifeNudge({ onChange }: { onChange: () => Promise<void> }) {
   const { idea } = nudge;
   if (!idea) return null;
   return (
-    <section className="offer" aria-label="An idea for your free time">
-      <p className="serif">You have room {relativeDay(idea.date, clock())}.</p>
-      <p className="muted small">
-        {idea.item.title}, {formatTime(idea.start)} to {formatTime(idea.end)}?
-      </p>
-      <div className="offer-buttons">
-        <button className="button life-button" onClick={() => nudge.add(idea)}>
-          Add it
-        </button>
+    <section className="printer" aria-label="An idea for your free time">
+      <div className="printer-body">
+        <p className="serif">You have room {relativeDay(idea.date, clock())}.</p>
+        <p className="hidden">
+          {idea.item.title}, {formatTime(idea.start)} to {formatTime(idea.end)}?
+        </p>
         <button className="soft-link life" onClick={() => nudge.skip(idea)}>
           Not this week
         </button>
       </div>
+      <PrintedTicket
+        key={`${idea.item.id} ${idea.date} ${idea.start}`}
+        idea={idea}
+        number={nudge.bucket!.indexOf(idea.item.id) + 1 || null}
+        planned={nudge.planned!}
+        onTake={(gone) => nudge.add(idea, gone)}
+      />
     </section>
   );
 }

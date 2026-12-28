@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useAction, useApp, useLoad, useNav } from '../app.ts';
 import { needsSupport } from '../core/care.ts';
+import { localDate } from '../core/dates.ts';
 import { lifeProblem, type LifeInput, type LifeItem, type Period } from '../core/life.ts';
 import { DEFAULT_ESTIMATE } from '../core/suggest.ts';
 import { Confirm, useConfirm } from '../ui/Confirm.tsx';
+import { inkNext } from '../ui/freshInk.ts';
 import { Choice } from '../ui/EventFields.tsx';
 import { TargetFields } from '../ui/TargetFields.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
@@ -22,7 +24,7 @@ export function LifeItemPage({ itemId }: { itemId?: string }) {
 }
 
 function LifeForm({ item }: { item: LifeItem | null }) {
-  const { life } = useApp();
+  const { clock, life, settings } = useApp();
   const nav = useNav();
   const confirm = useConfirm();
   const { run } = useAction();
@@ -46,6 +48,20 @@ function LifeForm({ item }: { item: LifeItem | null }) {
     nav.back();
     nav.say(message);
   };
+
+  /** The stamp comes down in the passport, once it is saved. Not on a hard day. */
+  async function setDone(item: LifeItem) {
+    if (item.doneOn) {
+      await life.setDone(item.id, false);
+      return done('Back on the list');
+    }
+    await life.setDone(item.id, true);
+    const hard = needsSupport(input.title) || (await settings.get('supportDate').catch(() => null)) === localDate(clock());
+    if (hard) return done('Done');
+    inkNext(item.id);
+    nav.swap({ name: 'passport' });
+    nav.say('Done. Well lived.', () => life.setDone(item.id, false));
+  }
 
   return (
     <main className="screen plain">
@@ -98,12 +114,7 @@ function LifeForm({ item }: { item: LifeItem | null }) {
       {item?.type === 'bucket' && (
         <button
           className="button quiet"
-          onClick={() =>
-            save(async () => {
-              await life.setDone(item.id, !item.doneOn);
-              done(item.doneOn ? 'Back on the list' : 'Done. Well lived.');
-            })
-          }
+          onClick={() => save(() => setDone(item))}
         >
           {item.doneOn ? 'Not done after all' : 'I did it'}
         </button>

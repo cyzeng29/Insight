@@ -1,14 +1,13 @@
 import type { ReactNode } from 'react';
 import { useAction, useApp, useLoad, useNav, useOnReturn } from '../app.ts';
 import { formatDate, localDate } from '../core/dates.ts';
-import { goalName, type LifeItem, type Period, type Target } from '../core/life.ts';
+import { goalName, PERIOD_NAMES, type LifeItem, type Target } from '../core/life.ts';
 import type { Suggestion } from '../core/suggest.ts';
 import { aboutSpan, shortTime } from '../core/words.ts';
 import { useLanding } from '../ui/focus.ts';
 import { PlusIcon } from '../ui/icons.tsx';
+import { useTear } from '../ui/useTear.ts';
 import { DidItHappen, useNudge } from './LifeNudge.tsx';
-
-const PERIOD_NAMES: Record<Period, string> = { week: 'this week', month: 'this month', year: 'this year' };
 
 export function LifeScreen() {
   const { life } = useApp();
@@ -37,9 +36,16 @@ export function LifeScreen() {
     <main className="screen">
       <header className="top">
         <p className="eyebrow">Life · Outside of work</p>
-        <button className="icon-button" aria-label="Add to Life" onClick={() => nav.open({ name: 'life-item' })}>
-          <PlusIcon />
-        </button>
+        <span className="life-doors">
+          {bucket.length > 0 && (
+            <button className="soft-link" onClick={() => nav.open({ name: 'passport' })}>
+              Passport
+            </button>
+          )}
+          <button className="icon-button" aria-label="Add to Life" onClick={() => nav.open({ name: 'life-item' })}>
+            <PlusIcon />
+          </button>
+        </span>
       </header>
       <h1 className="life-title">
         Things you said you’d do <em className="life">someday.</em>
@@ -65,7 +71,12 @@ export function LifeScreen() {
       )}
       {resolutions.length > 0 && (
         <section>
-          <h2>Resolutions</h2>
+          <div className="life-heading">
+            <h2>Resolutions</h2>
+            <button className="soft-link" onClick={() => nav.open({ name: 'resolutions' })}>
+              See them take shape
+            </button>
+          </div>
           <ul className="resolutions">
             {resolutions.map((item) => (
               <li key={item.id}>
@@ -92,7 +103,7 @@ interface TicketProps {
   item: LifeItem;
   number: number;
   idea: Suggestion | null;
-  onAdd: (idea: Suggestion) => void;
+  onAdd: (idea: Suggestion, gone: Promise<void>) => Promise<void>;
 }
 
 function Ticket({ item, number, idea, onAdd }: TicketProps) {
@@ -116,23 +127,31 @@ function Ticket({ item, number, idea, onAdd }: TicketProps) {
           <b className="stamp">Done</b>
         </Stub>
       ) : idea ? (
-        <button
-          className="stub free-stub"
-          aria-label={`Add ${item.title} on ${formatDate(idea.date, { weekday: 'long' })} at ${shortTime(idea.start)}`}
-          onClick={() => onAdd(idea)}
-        >
-          <span className="eyebrow">Free</span>
-          <span className="stub-main">
-            {formatDate(idea.date, { weekday: 'short' })} {shortTime(idea.start)}
-          </span>
-          <span className="tiny">tap to book</span>
-        </button>
+        <FreeStub key={`${idea.date} ${idea.start}`} idea={idea} onAdd={onAdd} />
       ) : item.plannedFor ? (
         <Stub top="Planned" main={day(item.plannedFor)} />
       ) : (
         <Stub top="Someday" main={about ?? 'any day'} />
       )}
     </li>
+  );
+}
+
+/** The free time a ticket fits. A tap books it, and so does tearing it off. */
+function FreeStub({ idea, onAdd }: { idea: Suggestion; onAdd: TicketProps['onAdd'] }) {
+  const tear = useTear('right', (gone) => onAdd(idea, gone));
+  return (
+    <button
+      className="stub free-stub"
+      aria-label={`Add ${idea.item.title} on ${formatDate(idea.date, { weekday: 'long' })} at ${shortTime(idea.start)}`}
+      {...tear}
+    >
+      <span className="eyebrow">Free</span>
+      <span className="stub-main">
+        {formatDate(idea.date, { weekday: 'short' })} {shortTime(idea.start)}
+      </span>
+      <span className="tiny">tap to book</span>
+    </button>
   );
 }
 
