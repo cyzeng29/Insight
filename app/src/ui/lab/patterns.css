@@ -49,6 +49,12 @@
   outline-offset: 0.375rem;
   border-radius: 0.25rem;
 }
+.strand-when {
+  margin-bottom: -0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: right;
+}
 .strand {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--gutter);

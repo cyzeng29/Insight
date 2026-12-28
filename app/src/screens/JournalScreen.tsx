@@ -1,12 +1,15 @@
+import { useState } from 'react';
 import { useAction, useApp, useDate, useLoad, useNav, useNow } from '../app.ts';
 import { formatDate } from '../core/dates.ts';
 import { hasPast } from '../core/firstDay.ts';
-import { entryDate, type Unfinished } from '../core/journal.ts';
-import { forPictures, themes } from '../core/patterns.ts';
+import { entryDate, tagsToShow, type Unfinished } from '../core/journal.ts';
+import { forPictures, themes, type Place } from '../core/patterns.ts';
+import { clip } from '../core/quote.ts';
 import { listenAhead, waveOf } from '../core/wave.ts';
 import { useLanding } from '../ui/focus.ts';
 import { CloseIcon } from '../ui/icons.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
+import { Pieces } from '../ui/Similar.tsx';
 import { WavePanel } from '../ui/WavePanel.tsx';
 import { EVENING, showsSupport } from './CheckInCard.tsx';
 import { QuestionPage } from './QuestionCard.tsx';
@@ -34,7 +37,6 @@ export function JournalScreen() {
         entries,
         // Not on a hard day.
         wave: support ? null : waveOf(pictured, today, measures, rated, themes(pictured, THEMES)),
-        streak: await journal.streak(),
         unfinished: await journal.unfinished(),
         support,
         measures,
@@ -51,20 +53,11 @@ export function JournalScreen() {
         <p className="eyebrow">
           {formatDate(today, { weekday: 'long' })} · {formatDate(today, { month: 'short', day: 'numeric' })}
         </p>
-        {!!data?.streak && !data.support && (
-          <p className="streak">
-            <span aria-hidden="true">
-              {Array.from({ length: 7 }, (_, i) => (
-                <i key={i} className={i < data.streak ? 'on' : undefined} />
-              ))}
-            </span>
-            {data.streak}-day streak
-          </p>
-        )}
       </header>
       <h1>Journal</h1>
-      <QuestionPage />
+      {/* First, or a page that was left would hide below the dock. */}
       {!!data?.unfinished.length && <UnfinishedPages pages={data.unfinished} onChange={reload} />}
+      <QuestionPage />
       {!!data?.wave?.moments.length && <WavePanel wave={data.wave} onOpen={(entryId) => nav.open({ name: 'entry', entryId })} />}
       <section aria-labelledby="earlier">
         <div className="top">
@@ -146,30 +139,53 @@ function UnfinishedPages({ pages, onChange }: { pages: Unfinished[]; onChange: (
 const slipDate = (date: string) =>
   `${formatDate(date, { weekday: 'short' })} · ${formatDate(date, { month: 'short', day: 'numeric' })}`;
 
+const plain = (text: string) => text.toLowerCase().replace(/[’‘]/g, "'");
+
+/** Where these words stand in a text. Null if one of them is missing. */
+function find(text: string, words: string[]): Place[] | null {
+  const small = plain(text);
+  const places = words.map((word) => ({ start: small.indexOf(word), end: small.indexOf(word) + word.length, negated: false }));
+  return places.every(({ start }) => start >= 0) ? places.sort((a, b) => a.start - b.start) : null;
+}
+
 export function EntriesPage() {
   const { journal } = useApp();
   const nav = useNav();
   const [entries] = useLoad(() => journal.list());
+  const [search, setSearch] = useState('');
   const thisYear = useDate().slice(0, 4);
+  const words = plain(search).split(/\s+/).filter(Boolean);
+  const found = entries?.flatMap((entry) => {
+    const places = find(entry.text, words);
+    // "November" finds what was written then.
+    const day = places ?? find(formatDate(entryDate(entry), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }), words);
+    return day ? [{ entry, pieces: words.length > 0 && places ? clip(entry.text, places) : [] }] : [];
+  });
   return (
     <main className="screen plain">
       <PageBar label="Journal" />
       <h1>All entries</h1>
-      <div>
-        {entries?.map((entry) => {
+      {!!entries?.length && (
+        <label className="field search">
+          <span className="hidden">Search</span>
+          <input type="search" placeholder="Search" enterKeyHint="search" autoCorrect="off" value={search} onChange={(event) => setSearch(event.target.value)} />
+        </label>
+      )}
+      <p className={words.length > 0 && found?.length === 0 ? 'muted' : 'hidden'} role="status">
+        {words.length === 0 || !found ? '' : found.length === 0 ? 'Nothing found.' : `${found.length} found`}
+      </p>
+      <div className="entry-list">
+        {found?.map(({ entry, pieces }) => {
           const date = entryDate(entry);
           return (
             <button key={entry.id} className="entry-row" onClick={() => nav.open({ name: 'entry', entryId: entry.id })}>
               <span className="eyebrow">
-                {formatDate(date, {
-                  weekday: 'short',
-                  month: 'short',
-                  day: 'numeric',
-                  year: date.startsWith(thisYear) ? undefined : 'numeric',
-                })}
-                {entry.tags.length > 0 && ` · ${entry.tags.join(', ')}`}
+                {[
+                  formatDate(date, { weekday: 'short', month: 'short', day: 'numeric', year: date.startsWith(thisYear) ? undefined : 'numeric' }),
+                  ...tagsToShow(entry),
+                ].join(' · ')}
               </span>
-              <p>{entry.text}</p>
+              <p>{pieces.length > 0 ? <Pieces pieces={pieces} /> : entry.text}</p>
             </button>
           );
         })}

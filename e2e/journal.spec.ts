@@ -142,17 +142,24 @@ test('source dates open their entry', async ({ page }) => {
   await expect(page.getByLabel('Your entry')).toHaveValue('Half an answer');
 });
 
-test('the journal shows the streak and lists all entries', async ({ page }) => {
+test('the journal lists all entries, and finds words and months in them', async ({ page }) => {
   await fakeServer(page);
   await setUp(page);
   await page.getByRole('button', { name: 'Journal', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Journal', exact: true })).toBeVisible();
-  await expect(page.getByText('1-day streak')).toBeVisible();
   await page.getByRole('button', { name: 'Write', exact: true }).click();
   await expect(page.getByPlaceholder('Start writing…')).toBeFocused();
   await page.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: 'See all' }).click();
-  await shown(page, 'whether to change majors').click();
+  await expect(shown(page, /reflection/i)).toHaveCount(0);
+  const search = page.getByRole('searchbox', { name: 'Search' });
+  await search.fill('pottery');
+  await expect(shown(page, 'Nothing found.')).toBeVisible();
+  await search.fill('december');
+  await expect(page.locator('.entry-row')).toHaveCount(1);
+  await search.fill('MAJORS change');
+  await expect(page.locator('.entry-row mark')).toHaveText(['change', 'majors']);
+  await page.locator('.entry-row').click();
   await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible();
 });
 
@@ -208,6 +215,43 @@ for (const width of [375, 440]) {
     await check();
   });
 }
+
+test('an answered question shows the answer, and offers to write more or another question', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await page.getByRole('button', { name: 'Journal', exact: true }).click();
+  await page.getByRole('button', { name: 'Write', exact: true }).click();
+  await write(page, 'I would keep the piano.');
+  const today = page.getByRole('region', { name: 'Today’s page' });
+  await expect(today.getByRole('button', { name: 'Your answer I would keep the piano.' })).toBeVisible();
+  await expect(today.getByText('Start writing…')).toHaveCount(0);
+  await today.getByRole('button', { name: 'Write more' }).click();
+  await page.keyboard.type(' And the river.');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(today.getByText('I would keep the piano. And the river.')).toBeVisible();
+  await today.getByRole('button', { name: 'Another question' }).click();
+  await expect(today.getByText(/Question number [23]\?/)).toBeVisible();
+  await expect(today.getByText('Start writing…')).toBeVisible();
+});
+
+test('an old entry shows the plans and the ratings of its day', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await page.getByRole('button', { name: 'Add something' }).click();
+  await page.getByLabel('What').fill('Choir');
+  await page.getByLabel('From').fill('18:00');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Today', exact: true }).click();
+  await page.getByRole('button', { name: 'Rate today' }).click();
+  await page.getByRole('slider', { name: 'Sleep' }).press('7');
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Journal', exact: true }).click();
+  await page.locator('.slip').click();
+  const day = page.getByRole('region', { name: 'That day' });
+  await expect(day).toContainText(/Choir.*Sleep 7/);
+  await day.getByRole('button', { name: /Choir/ }).click();
+  await expect(page.getByRole('button', { name: /^Choir, 6:00 PM/ })).toBeVisible();
+});
 
 test('a question can be swapped twice', async ({ page }) => {
   await fakeServer(page);

@@ -34,7 +34,9 @@ function useQuestion() {
       today.state === 'ready' &&
       today.replacementsLeft > 0 &&
       (await journal.list()).some((entry) => !needsSupport(entry.text));
-    return { date, today, canAsk, past: today.state !== 'support' && (await questions.past()).length > 0 };
+    const entries = today.state === 'ready' ? await journal.list() : [];
+    const answer = today.state === 'ready' ? entries.find(({ questionId }) => questionId === today.question.id) : undefined;
+    return { date, today, canAsk, answer, past: today.state !== 'support' && (await questions.past()).length > 0 };
   }, [date]);
   useOnReturn(reload);
 
@@ -51,6 +53,8 @@ function useQuestion() {
     // Yesterday's question does not stay under today's date.
     today: data?.date === date ? data.today : undefined,
     canAsk: data?.canAsk,
+    /** The newest answer to it. */
+    answer: data?.answer,
     past: data?.past,
     busy,
     replace: () => run(replace, 'That did not work. Please try again.'),
@@ -61,7 +65,7 @@ function useQuestion() {
 /** The question on Today: below the dial. `onSupport` lets Today put the support card at its top. */
 export function QuestionCard({ onSupport }: { onSupport: () => void }) {
   const nav = useNav();
-  const { today, past, busy, retry } = useQuestion();
+  const { today, answer, past, busy, retry } = useQuestion();
   const support = today?.state === 'support';
   useEffect(() => {
     if (support) onSupport();
@@ -76,7 +80,7 @@ export function QuestionCard({ onSupport }: { onSupport: () => void }) {
         </p>
       )}
       {today?.state === 'ready' && (
-        <button className="question whole" onClick={() => nav.open({ name: 'write', questionId: today.question.id })}>
+        <button className="question whole" onClick={() => nav.open(answer ? { name: 'entry', entryId: answer.id } : { name: 'write', questionId: today.question.id })}>
           {today.question.text}
         </button>
       )}
@@ -105,6 +109,7 @@ export function QuestionCard({ onSupport }: { onSupport: () => void }) {
           </button>
         </>
       )}
+      {answer && <p className="muted small">You answered this.</p>}
       {today && past && (
         <button className="soft-link" onClick={() => nav.open({ name: 'past-questions' })}>
           Past questions
@@ -137,7 +142,7 @@ export function Sources({ sources }: { sources: Source[] }) {
 /** The question in the journal: a page, ready to be written on. */
 export function QuestionPage() {
   const nav = useNav();
-  const { today, canAsk, past, busy, replace } = useQuestion();
+  const { today, canAsk, answer, past, busy, replace } = useQuestion();
   const { way } = useVoice();
   if (!today) {
     return (
@@ -164,14 +169,26 @@ export function QuestionPage() {
         question={ready?.question.text}
       >
         {ready && <Sources sources={ready.sources} />}
-        <button className="placeholder" onClick={write}>
-          Start writing…
-        </button>
-        <div className="page-foot">
-          <button className="button" onClick={write}>
-            Write
+        {answer ? (
+          <button className="your-answer" onClick={() => nav.open({ name: 'entry', entryId: answer.id })}>
+            <span className="eyebrow">Your answer</span>
+            <span>{answer.text}</span>
           </button>
-          {way && (
+        ) : (
+          <button className="placeholder" onClick={write}>
+            Start writing…
+          </button>
+        )}
+        <div className="page-foot">
+          <button className="button" onClick={answer ? () => nav.open({ name: 'edit', entryId: answer.id }) : write}>
+            {answer ? 'Write more' : 'Write'}
+          </button>
+          {answer && canAsk && (
+            <button className="talk" disabled={busy} onClick={replace}>
+              {busy ? 'Thinking…' : 'Another question'}
+            </button>
+          )}
+          {way && !answer && (
             <button className="talk" onClick={talk}>
               <MicIcon /> Talk
             </button>
@@ -180,7 +197,7 @@ export function QuestionPage() {
       </Notebook>
       {(ready || past) && (
         <div className="under">
-          {ready && canAsk && (
+          {ready && canAsk && !answer && (
             <button className="soft-link" disabled={busy} onClick={replace}>
               {busy ? 'Thinking…' : `Ask me something else (${ready.replacementsLeft} left)`}
             </button>

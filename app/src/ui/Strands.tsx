@@ -31,6 +31,9 @@ export function Strands({ measures, dates, numbers, day, onDay }: Props) {
   const gesture = useRef<{ pointer: number; x: number; y: number; before: string | null } | null>(null);
   const last = dates.length - 1;
   const at = day === null ? -1 : dates.indexOf(day);
+  /** Until a day is chosen, all numbers are from the last one that was rated. Never from different days. */
+  const newest = useMemo(() => dates.findLastIndex((date) => measures.some(({ id }) => numbers.get(id)?.has(date))), [dates, measures, numbers]);
+  const from = at < 0 ? newest : at;
   const share = (i: number) => (PAD + (i / last) * (WIDTH - 2 * PAD)) / WIDTH;
 
   function dayAt(event: PointerEvent): string {
@@ -78,13 +81,16 @@ export function Strands({ measures, dates, numbers, day, onDay }: Props) {
         aria-valuetext={said(dates[at < 0 ? last : at]!)}
         onChange={(event) => onDay(dates[Number(event.target.value)]!)}
       />
+      {from >= 0 && (
+        <p className="strand-when">{from === last ? 'Today' : formatDate(dates[from]!, { weekday: 'short', month: 'short', day: 'numeric' })}</p>
+      )}
       {measures.map((measure) => (
         <Strand
           key={measure.id}
           measure={measure}
           dates={dates}
           byDate={numbers.get(measure.id) ?? NONE}
-          at={at}
+          at={from}
           large={large === measure.id}
           onSize={() => setLarge((now) => (now === measure.id ? undefined : measure.id))}
         />
@@ -115,7 +121,7 @@ interface StrandProps {
   measure: Measure;
   dates: string[];
   byDate: Map<string, number>;
-  /** The index of the chosen day, or -1. */
+  /** The index of the day whose number is shown, or -1. */
   at: number;
   large: boolean;
   onSize: () => void;
@@ -123,11 +129,11 @@ interface StrandProps {
 
 function Strand({ measure, dates, byDate, at, large, onSize }: StrandProps) {
   const height = large ? LARGE : SMALL;
-  const { mean, newest } = useMemo(() => {
-    const rated = dates.flatMap((date, i) => (byDate.has(date) ? [{ i, value: byDate.get(date)! }] : []));
-    return { mean: rated.length >= ENOUGH ? average(rated.map(({ value }) => value)) : null, newest: rated.at(-1) };
+  const mean = useMemo(() => {
+    const rated = dates.flatMap((date) => byDate.get(date) ?? []);
+    return rated.length >= ENOUGH ? average(rated) : null;
   }, [dates, byDate]);
-  const value = at < 0 ? newest?.value : byDate.get(dates[at]!);
+  const value = at < 0 ? undefined : byDate.get(dates[at]!);
   const ink = color(measure);
 
   return (
@@ -142,7 +148,7 @@ function Strand({ measure, dates, byDate, at, large, onSize }: StrandProps) {
         <Picture name={measure.name} dates={dates} byDate={byDate} height={height} mean={mean} />
         {value !== undefined && (
           <svg className="strand-now" viewBox={`0 0 ${WIDTH} ${height}`} aria-hidden="true">
-            <circle cx={xOf(at < 0 ? newest!.i : at, dates.length)} cy={yOf(value, height)} r="4.5" className="strand-point" />
+            <circle cx={xOf(at, dates.length)} cy={yOf(value, height)} r="4.5" className="strand-point" />
           </svg>
         )}
         {large && (

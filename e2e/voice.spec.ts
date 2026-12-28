@@ -179,7 +179,8 @@ test('a microphone that never starts says so, and typing and another try are pos
   await page.getByLabel('Your plans').fill('Gym');
   await button(page, 'Try again').click();
   await expect.poll(() => starts(page)).toBe(2);
-  await page.clock.runFor(61_000);
+  await page.clock.fastForward(8100);
+  await page.clock.fastForward(53_000);
   await expect(shown(page, 'The microphone did not start. You can type instead.')).toBeVisible();
   await expect(page.getByLabel('Your plans')).toHaveValue('Gym');
 });

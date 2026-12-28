@@ -394,3 +394,106 @@ body:has([data-newest]) .toast.is-high {
 .screen:has(> .similar) {
   overflow-x: clip;
 }
+
+/* The answer to today's question, in its place */
+.your-answer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0.75rem 0 1rem;
+  padding: 0.875rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+.your-answer > :last-child {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  font: 400 1.0625rem/1.55 var(--serif);
+  overflow-wrap: anywhere;
+}
+
+/* A page that was left: one row of glass above the question */
+.unfinished {
+  padding: 0 1rem;
+  border-radius: var(--glass-round);
+  background: var(--glass);
+  box-shadow: var(--glass-edge);
+}
+
+/* While writing, the question steps back and the words have the page. */
+.writing .notebook .question {
+  font-size: min(1.125rem, 7vw);
+  line-height: 1.4;
+}
+.writing .notebook {
+  padding-top: 1rem;
+}
+.writing .notebook .ruled {
+  margin-top: 0;
+  padding-bottom: 1rem;
+}
+.writing .ruled textarea {
+  -webkit-mask: linear-gradient(transparent, black 0.5rem calc(100% - 0.75rem), transparent);
+  mask: linear-gradient(transparent, black 0.5rem calc(100% - 0.75rem), transparent);
+  padding-block: 0.5rem;
+}
+
+/* The day of an entry */
+.that-day {
+  overflow: hidden;
+}
+.that-day > button {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: baseline;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.6875rem 1.25rem;
+  border: 0;
+  background: none;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-align: left;
+  overflow-wrap: anywhere;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+.that-day > button + button {
+  border-top: 1px solid var(--line);
+}
+.one-rating {
+  display: inline-block;
+  margin-right: 0.875rem;
+  color: var(--muted);
+}
+.one-rating b {
+  color: var(--text);
+  font-weight: 600;
+}
+.soft-link.delete-entry {
+  align-self: center;
+  color: var(--alert);
+}
+
+/* All entries */
+.search {
+  margin-top: -0.5rem;
+}
+.search input {
+  border-radius: 1.5rem;
+  padding-inline: 1.125rem;
+}
+.entry-list {
+  min-height: 60dvh;
+}
+.entry-row:first-child {
+  border-top: 0;
+  padding-top: 0.25rem;
+}

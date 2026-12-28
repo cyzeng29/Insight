@@ -31,6 +31,19 @@ test('an average needs seven rated days', async ({ page }) => {
   await expect(page.getByText('average 3.0')).toBeVisible();
 });
 
+test('the large numbers are all from one day, and it is named', async ({ page }) => {
+  await rateDays(page, 2);
+  await page.getByRole('button', { name: 'Back' }).click();
+  // Newer than the rest, and only one of them.
+  for (let i = 0; i < 2 && (await page.getByRole('button', { name: 'Next day' }).isEnabled()); i++) await page.getByRole('button', { name: 'Next day' }).click();
+  await slider(page, 'Sleep').press('9');
+  await page.getByRole('button', { name: 'See patterns' }).click();
+  await expect(page.locator('.strand-when')).toHaveText('Today');
+  await expect(page.locator('.strand-number').first()).toHaveText('9');
+  await page.getByRole('slider', { name: 'Day' }).press('ArrowLeft');
+  await expect(page.locator('.strand-when')).toHaveText('Sat, Dec 26');
+});
+
 test('a second finger does not move the day, and the page of the day covers no line', async ({ page }) => {
   await rateDays(page, 2);
   const plot = (await page.locator('.strand-plot').nth(1).boundingBox())!;

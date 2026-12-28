@@ -362,9 +362,9 @@ interface AskProps {
 /** A question about what was left open: likely answers for one tap, and a field for all others. */
 function Ask({ label, type, value, onChange, children }: AskProps) {
   return (
-    <div className="ask" role="group" aria-label={label}>
+    <div className="ask">
       <span aria-hidden="true">{label}</span>
-      <div className="ideas">
+      <div className="ideas" role="group" aria-label="Likely answers">
         {children}
         <input type={type} aria-label={label} data-empty={!value || undefined} value={value ?? ''} onChange={(event) => onChange(event.target.value || null)} />
       </div>

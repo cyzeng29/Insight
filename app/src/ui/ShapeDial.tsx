@@ -108,11 +108,15 @@ function Dial({ label, night, measures, values, usual, onRate, active, pull, onC
   const goalOf = ({ id }: Measure) => (pull?.id === id ? pull.at : (values.get(id) ?? Math.round(usual.get(id) ?? TOP / 2)));
   const numberOf = (id: string) => (pull?.id === id ? Math.round(pull.at) : values.get(id));
   const goals = measures.map(goalOf);
+  /** Only what is rated has an outline. Read on every frame, so it is always the latest. */
+  const rated = useRef<boolean[]>([]);
+  rated.current = measures.map(({ id }) => numberOf(id) !== undefined);
   const now = useSpring(goals, pull ? indexOf(pull.id) : -1, paint);
 
   /** Moves everything that hangs on the numbers, outside of React: this runs on every frame. */
   function paint(at: number[]) {
-    const d = around(at);
+    const shown = at.map((value, i) => (rated.current[i] ? value : undefined));
+    const d = shown.filter((one) => one !== undefined).length > 2 ? around(shown) : '';
     root.current!.querySelectorAll('[data-shape]').forEach((one) => one.setAttribute('d', d));
     const spots = at.map((value, i) => cornerOf(i, count, value));
     root.current!.querySelectorAll<HTMLElement>('.knob').forEach((one, i) => {
@@ -191,7 +195,6 @@ function Dial({ label, night, measures, values, usual, onRate, active, pull, onC
       className={pull ? 'dial is-pulled' : 'dial'}
       role="group"
       aria-label={`${label}, from 0 to 10`}
-      data-empty={values.size === 0 || undefined}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { useAction, useApp, useLoad, useNav, type Nav, type Tab } from '../app.ts';
 import { needsSupport } from '../core/care.ts';
 import { localDate } from '../core/dates.ts';
@@ -103,6 +103,12 @@ function Editor({ title, heading, question, sources = [], before, draftKey, draf
   // Nothing is unfinished once the page is empty or back to what was saved.
   const keep = (next: string) => void (next.trim() && next !== saved ? journal.saveDraft(draftKey, next) : journal.removeDraft(draftKey));
   const talk = useTalk({ text, onText: setText, onKeep: keep });
+  // Writing goes on where it stopped.
+  useLayoutEffect(() => {
+    const field = talk.field.ref.current;
+    field?.setSelectionRange(text.length, text.length);
+    if (field) field.scrollTop = field.scrollHeight;
+  }, []);
 
   async function save() {
     talk.close();
@@ -122,7 +128,7 @@ function Editor({ title, heading, question, sources = [], before, draftKey, draf
           Save
         </button>
       </PageBar>
-      <h1>{title}</h1>
+      <h1 className="hidden">{title}</h1>
       <Notebook label={title} heading={heading} question={question}>
         {before ? <Before entry={before} /> : <Sources sources={sources} />}
         <textarea aria-label="Your entry" placeholder="Start writing…" value={text} {...talk.field} />
