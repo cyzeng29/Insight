@@ -3,7 +3,7 @@ import { addDays } from '../app/src/core/dates.ts';
 import { Journal, type Entry } from '../app/src/core/journal.ts';
 import { baseOf } from '../app/src/core/language.ts';
 import {
-  echoes, links, nextDayLinks, onlyNegated, readAhead, sameDayBefore, smooth, themes, weekStory, type Link, type Theme,
+  echoes, forPictures, links, mayShow, nextDayLinks, onlyNegated, readAhead, sameDayBefore, smooth, themes, weekStory, type Link, type Theme,
 } from '../app/src/core/patterns.ts';
 import { FIRST_MEASURES, Ratings, type Measure, type Rating } from '../app/src/core/ratings.ts';
 import { fillSample } from '../app/src/lab/sample.ts';
@@ -24,6 +24,19 @@ function dice(seed: number): () => number {
   for (let i = 0; i < 5; i++) n = (n * 48271) % 2147483647;
   return () => (n = (n * 48271) % 2147483647) / 2147483647;
 }
+
+test('only what is safe is in a picture, whoever checked it', async () => {
+  const list = [
+    entry('Soup and rain.', '2026-01-05'), entry('A heavy one.', '2026-01-06', 'flagged'),
+    entry('I want to die', '2026-01-07'), entry('I want to die', '2026-01-08', 'waiting'), entry('Went to bed early.', '2026-01-09', 'waiting'),
+  ];
+  expect(list.map(mayShow)).toEqual([true, false, false, false, true]);
+  expect(await forPictures(list)).toEqual([list[0], list[4]]);
+  expect(await forPictures(list, 1)).toEqual([list[0]]);
+  // What was edited is read again, and what was flagged later is out at once.
+  expect(mayShow({ ...list[2]!, text: 'I want to dye my hair' })).toBe(true);
+  expect(mayShow({ ...list[0]!, aiCheck: 'flagged' })).toBe(false);
+});
 
 describe('words', () => {
   test.each([

@@ -100,3 +100,15 @@ test('tonight’s page lights tonight’s moon', async ({ page }) => {
   await expect(night(page, 'Sunday, December 27, tonight, a crescent moon, 6 words')).toBeVisible();
   await expect(shown(page, 'Snow on the roof, and tea.')).toBeVisible();
 });
+
+test('when the page of the first month is deleted, there is still a way back', async ({ page }) => {
+  await openMoons(page);
+  await page.getByRole('button', { name: 'Previous month' }).click();
+  await page.getByRole('button', { name: /^An evening in November/ }).click();
+  await page.getByRole('button', { name: 'Delete entry' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'No moons in November.' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Previous month' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Next month' }).click();
+  await expect(page.getByRole('grid', { name: 'Nights of December 2026' })).toBeVisible();
+});

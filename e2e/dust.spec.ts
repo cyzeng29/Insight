@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { breakStorage, fakeServer, openWriting, setUp, shown, write } from './helpers.ts';
+import { breakStorage, doubleTap, fakeServer, openWriting, setUp, shown, write } from './helpers.ts';
 
 const dust = (page: Page) => page.locator('canvas.dust');
 const strand = (page: Page) => page.getByRole('button', { name: /^Your sky/ });
@@ -150,4 +150,16 @@ test('after writing, the day can be rated, and then lies pressed in the page', a
   await flower.click();
   await expect(page.getByText('One petal for each thing you rated.')).toBeVisible();
   await expect(page.locator('.pressed-list')).toHaveText(/Sleep\s*10/);
+});
+
+test('turning the phone ends the dust, and a double tap saves once', async ({ page }) => {
+  await start(page);
+  await openWriting(page);
+  await page.getByLabel('Your entry').fill('A long evening. '.repeat(2000));
+  await doubleTap(page.getByRole('button', { name: 'Save' }));
+  await expect(dust(page)).toHaveCount(2);
+  await page.setViewportSize({ width: 660, height: 393 });
+  await expect(dust(page)).toHaveCount(0, { timeout: 700 });
+  // This one, and the one from the welcome.
+  await expect(page.locator('.slip-text')).toHaveCount(2);
 });

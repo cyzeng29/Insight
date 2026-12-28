@@ -3,7 +3,7 @@ import { useApp, useLoad, useNav } from '../app.ts';
 import { formatDate } from '../core/dates.ts';
 import { times } from '../core/headlines.ts';
 import type { Entry } from '../core/journal.ts';
-import { phrase, placesOf, readAhead, themeOf } from '../core/patterns.ts';
+import { forPictures, phrase, placesOf, themeOf } from '../core/patterns.ts';
 import type { Measure } from '../core/ratings.ts';
 import { across, clip, hang, type Piece } from '../core/thread.ts';
 import { Headline } from '../ui/Notebook.tsx';
@@ -26,8 +26,7 @@ export function WordPage({ theme: id, measureId }: { theme: string; measureId?: 
   const { journal, ratings } = useApp();
   const nav = useNav();
   const [data] = useLoad(async () => {
-    const entries = await journal.list();
-    await readAhead(entries);
+    const entries = await forPictures(await journal.list());
     const theme = themeOf(id, entries);
     const byId = new Map(entries.map((entry) => [entry.id, entry]));
     const told = (theme?.entryIds ?? []).map((entryId): Told => {
@@ -43,7 +42,7 @@ export function WordPage({ theme: id, measureId }: { theme: string; measureId?: 
   return (
     <main className="screen plain word-page">
       <PageBar label="A thread" />
-      {data && (data.told.length > 0 ? <Told {...data} first={measureId} /> : <Headline lead="No page is about" accent="this any more." tone="work" />)}
+      {data && (data.told.length > 0 ? <Told {...data} first={measureId} /> : <Headline lead="Nothing is tied" accent="to this thread any more." tone="work" />)}
     </main>
   );
 }
@@ -114,7 +113,8 @@ function Told({ about, told, numbers, measures, first }: ToldProps) {
           })}
         </ol>
         <div className="word-more">
-          <Pin at={0.72} />
+          {/* Below the last pin, so that the thread falls beside the words. */}
+          <Pin at={Math.max(0.06, Math.min(0.94, hung.at(-1)!.pin))} />
           <section className="paper notebook" aria-label="Write about it">
             <p className="question">Is there more to say about {about}?</p>
             <button className="button" onClick={() => nav.open({ name: 'write', about })}>

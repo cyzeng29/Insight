@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useApp, useDate, useLoad, useNav } from '../app.ts';
 import { formatDate } from '../core/dates.ts';
 import { monthFrom, monthWeeks, moonName, moonsLine, nights, type Look, type Night } from '../core/moons.ts';
+import { forPictures } from '../core/patterns.ts';
 import type { Measure } from '../core/ratings.ts';
 import { formatTime } from '../core/words.ts';
 import { color } from '../ui/Flower.tsx';
@@ -23,8 +24,13 @@ export function MoonsPage() {
     for (const { measureId, date, value } of await ratings.between()) {
       byMeasure.set(measureId, (byMeasure.get(measureId) ?? new Map()).set(date, value));
     }
+    const entries = await journal.list();
+    const shown = await forPictures(entries);
+    const all = nights(shown);
     return {
-      nights: nights(await journal.list()),
+      nights: all,
+      // Written, but kept out of every picture.
+      kept: new Set(entries.map(({ date }) => date).filter((date) => !all.has(date))),
       measures: (await ratings.measures()).filter(({ id }) => byMeasure.has(id)),
       ratings: byMeasure,
     };
@@ -45,7 +51,8 @@ export function MoonsPage() {
   const chosen = picked && inMonth(picked) ? picked : (latest ?? (inMonth(today) ? today : null));
   const look = (away: -1 | 0 | 1): Look | null => {
     const start = monthFrom(month, away);
-    if (away !== 0 && (start < first || start > today)) return null;
+    // There is always a way back to now, also when the first page was just deleted.
+    if ((away === -1 && start < first) || (away === 1 && start > today)) return null;
     return { weeks: monthWeeks(start), nights: data.nights, today, values: measure && data.ratings.get(measure.id) };
   };
   const go = (away: -1 | 1) => {
@@ -77,7 +84,7 @@ export function MoonsPage() {
         </div>
       </PageBar>
       <p className="hidden" role="status">{name}</p>
-      <Headline {...moonsLine(month, data.nights, today)} tone="work" />
+      <Headline {...moonsLine(month, data.nights, today, data.kept)} tone="work" />
       <MonthOfMoons
         label={`Nights of ${name}`}
         look={look}
@@ -104,7 +111,7 @@ export function MoonsPage() {
         </div>
       )}
       {chosen && (
-        <NightSlip key={chosen} date={chosen} night={data.nights.get(chosen)} rated={rated(chosen)} today={today} />
+        <NightSlip key={chosen} date={chosen} night={data.nights.get(chosen)} kept={data.kept.has(chosen)} rated={rated(chosen)} today={today} />
       )}
       {inMonth(today) && (
         <button className="button" onClick={() => nav.open({ name: 'write' })}>
@@ -120,12 +127,14 @@ const ringSays = ({ name, high }: Measure) => `The ring is ${name}. A closed one
 interface SlipProps {
   date: string;
   night?: Night;
+  /** Something was written that no picture shows. */
+  kept: boolean;
   rated: { one: Measure; value?: number }[];
   today: string;
 }
 
 /** What was written that night, taped below the moons. */
-function NightSlip({ date, night, rated, today }: SlipProps) {
+function NightSlip({ date, night, kept, rated, today }: SlipProps) {
   const nav = useNav();
   const day = `${formatDate(date, { weekday: 'short' })} · ${formatDate(date, { month: 'short', day: 'numeric' })}`;
   const numbers = rated.length > 0 && (
@@ -142,7 +151,7 @@ function NightSlip({ date, night, rated, today }: SlipProps) {
     return (
       <section className="moon-slip is-dark" aria-label={longDate(date)}>
         <p className="eyebrow">{day}, {date === today ? 'tonight' : 'a dark moon'}</p>
-        {date === today ? <p className="question">Tonight is still open.</p> : !numbers && <p className="question">No page from this night.</p>}
+        {kept ? <p className="question">What you wrote is in your journal.</p> : date === today ? <p className="question">Tonight is still open.</p> : !numbers && <p className="question">No page from this night.</p>}
         {numbers}
       </section>
     );

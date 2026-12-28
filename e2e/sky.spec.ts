@@ -100,7 +100,7 @@ test('entries become moons, and a tap on one shows its slip, which opens it', as
 test('what was flagged for care is in no arrangement and not in the list', async ({ page }) => {
   await openSky(page);
   await page.getByRole('button', { name: 'Sleep', exact: true }).click();
-  await expect(page.getByRole('img', { name: '2 entries as small moons, placed by Sleep from 0, Barely slept, to 10, Slept deeply. 1 of them are from rated days. Your average is 8.0.' })).toBeVisible();
+  await expect(page.getByRole('img', { name: '2 entries as small moons, placed by Sleep from 0, Barely slept, to 10, Slept deeply. 1 of them are from rated days.' })).toBeVisible();
   await page.getByRole('button', { name: 'List' }).click();
   await expect(page.getByRole('heading', { name: 'Sleep 8' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Not rated' })).toBeVisible();

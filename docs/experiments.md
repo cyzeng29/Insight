@@ -49,6 +49,7 @@ The app already has one strong picture: time is a wheel, and writing is paper. T
 | Ratings and measures | `app/src/core/ratings.ts` |
 | Themes in the words, and what goes with what | `app/src/core/patterns.ts` |
 | Rings of the week and the season, and what a day left behind | `app/src/core/record.ts` |
+| The entries that may be in a picture (`forPictures`, `mayShow`). Every picture gets its entries here: flagged pages stay out, and so does danger that was never checked | `app/src/core/patterns.ts` |
 | How a theme reads in a sentence (`phrase`), and where it stands in a text | `app/src/core/patterns.ts` |
 | Slips on a thread, and how it hangs | `app/src/core/thread.ts`, `app/src/core/rope.ts`, `app/src/ui/Thread.tsx` |
 | Colors of measures, `--m1` to `--m6` | `app/src/ui/themes.css` |

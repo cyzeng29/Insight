@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useApp, useDate, useLoad, useNav, useOnReturn } from '../app.ts';
 import { needsSupport } from '../core/care.ts';
 import { addDays, formatDate } from '../core/dates.ts';
+import { readAhead } from '../core/patterns.ts';
 import type { Measure } from '../core/ratings.ts';
 import { memoryOf } from '../core/record.ts';
 import { dayPlan } from '../core/schedule.ts';
@@ -19,6 +20,7 @@ export function useMemory(): Memory | undefined {
     const support =
       (await settings.get('supportDate')) === date || entries.some((entry) => entry.aiCheck === 'waiting' && needsSupport(entry.text));
     if (support) return undefined;
+    await readAhead(entries);
     const rated = await ratings.between();
     return { days: memoryOf(entries, rated), ratings: rated, measures: await ratings.measures() };
   }, [date, nav.changes]);
@@ -76,7 +78,7 @@ export function DaySlip({ date, memory }: { date: string; memory: Memory }) {
     );
   }
 
-  const { pages = [], values = new Map<string, number>() } = memory.days.get(date) ?? {};
+  const { pages = [], kept, values = new Map<string, number>() } = memory.days.get(date) ?? {};
   const rated = memory.measures.filter(({ id }) => values.has(id));
   const rate = () => nav.open({ name: 'check-in', date });
   return (
@@ -89,7 +91,7 @@ export function DaySlip({ date, memory }: { date: string; memory: Memory }) {
             {at !== undefined && <small>written at {formatTime(at)}</small>}
           </button>
         ))}
-        {pages.length === 0 && <p className="question muted">{date === today ? 'Nothing written yet.' : 'No page from this day.'}</p>}
+        {pages.length === 0 && <p className="question muted">{kept ? 'What you wrote is in your journal.' : date === today ? 'Nothing written yet.' : 'No page from this day.'}</p>}
       </div>
       {rated.length > 0 ? (
         <button className="turned-day-flower" onClick={rate} aria-label={`Ratings: ${rated.map((one) => `${one.name} ${values.get(one.id)}`).join(', ')}`}>

@@ -101,19 +101,33 @@ function readPage(text: string): Page {
  * Everything else here works without it.
  */
 export async function readAhead(entries: Entry[]): Promise<void> {
+  await forPictures(entries);
+}
+
+/** Whether an entry may be in a picture. Also danger that was never checked, as in an old backup, stays out. */
+export const mayShow = (entry: Entry): boolean => pageOf(entry).safe;
+
+/**
+ * The entries for a picture, in the same order. Every picture gets its entries from here, so that a hard page
+ * never comes up by itself. `most` stops at so many, for a screen that only needs the first ones.
+ */
+export async function forPictures(entries: Entry[], most = Infinity): Promise<Entry[]> {
+  const found: Entry[] = [];
   let start = performance.now();
   for (const entry of entries) {
-    pageOf(entry);
+    if (found.length >= most) break;
+    if (mayShow(entry)) found.push(entry);
     if (performance.now() - start < 8) continue;
     await new Promise((resolve) => setTimeout(resolve));
     start = performance.now();
   }
+  return found;
 }
 
 const inOrder = (a: Entry, b: Entry) => compare(a.date, b.date) || compare(a.createdAt, b.createdAt) || compare(a.id, b.id);
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 /** Entries that may be shown in a pattern, oldest first. */
-const shown = (entries: Entry[]) => entries.filter((entry) => pageOf(entry).safe).sort(inOrder);
+const shown = (entries: Entry[]) => entries.filter(mayShow).sort(inOrder);
 
 // Themes
 

@@ -47,6 +47,9 @@ test('the title says only what is true', () => {
   expect(line(entry(5, '2026-12-01'))).toBe('One night left a light.');
   expect(line()).toBe('Tonight is still open.');
   expect(text(moonsLine('2026-11-01', nights([]), today))).toBe('No moons in November.');
+  // Something was written, but no picture shows it.
+  expect(text(moonsLine('2026-12-01', nights([]), today, new Set(['2026-12-27'])))).toBe('The nights of December.');
+  expect(text(moonsLine('2026-11-01', nights([]), today, new Set(['2026-12-27'])))).toBe('No moons in November.');
 });
 
 test('moons are drawn from the right', () => {

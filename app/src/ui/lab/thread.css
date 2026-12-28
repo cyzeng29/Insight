@@ -2,6 +2,8 @@
 
 .thread {
   position: relative;
+  isolation: isolate;
+  container-type: inline-size;
 }
 .thread ol {
   display: flex;
@@ -135,6 +137,19 @@
   color: var(--ink-muted);
   font-size: 0.75rem;
   line-height: 1.4;
+}
+
+/* With very large text, a slip needs the whole width. The thread then goes behind it, and not over its words. */
+@container (max-width: 14rem) {
+  .thread-slip,
+  .thread-slip[data-side] {
+    width: 100%;
+    margin-left: 0 !important;
+    padding: 1.75rem 1rem 0.875rem;
+  }
+  .thread-line {
+    z-index: -1;
+  }
 }
 
 /* A word that can be followed */

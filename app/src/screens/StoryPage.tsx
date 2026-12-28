@@ -199,7 +199,7 @@ function Player({ story: { panels, quiet } }: { story: Story }) {
               Open the page
             </button>
           ) : panel.kind === 'end' ? (
-            <button className={quiet ? 'button quiet' : 'button'} onClick={() => nav.swap({ name: 'write' })}>
+            <button className={quiet ? 'button quiet' : 'button'} onClick={() => nav.swap({ name: 'write', about: 'the week', ask: quiet ? undefined : `${lead} ${accent}`, then: 'journal' })}>
               Write about it
             </button>
           ) : (

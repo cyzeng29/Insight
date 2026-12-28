@@ -1,6 +1,7 @@
 import { useAction, useApp, useLoad, useNav } from '../app.ts';
 import { formatDate, localDate } from '../core/dates.ts';
 import { entryDate } from '../core/journal.ts';
+import { mayShow } from '../core/patterns.ts';
 import { Confirm, useConfirm } from '../ui/Confirm.tsx';
 import { Echoes, Followable } from '../ui/Echoes.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
@@ -21,7 +22,7 @@ export function EntryPage({ entryId }: { entryId: string }) {
       question: entry.questionId ? await questions.get(entry.questionId) : null,
       measures: await ratings.measures(),
       // Nothing is added to a hard page, or on a hard day.
-      values: support || entry.aiCheck === 'flagged' ? new Map<string, number>() : await ratings.on(entryDate(entry)),
+      values: support || !mayShow(entry) ? new Map<string, number>() : await ratings.on(entryDate(entry)),
     };
   }, [entryId]);
   if (!data) return null;
