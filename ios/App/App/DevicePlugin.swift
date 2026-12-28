@@ -101,6 +101,7 @@ public class DevicePlugin: CAPInstancePlugin, CAPBridgedPlugin {
             call.reject("Could not update the widget", nil, error)
         }
     }
+
     /// Resolves once the microphone is on. What is heard follows as "speech" events.
     @objc func startListening(_ call: CAPPluginCall) {
         let id = call.getInt("id") ?? 0
@@ -132,7 +133,7 @@ final class SpeechListener {
     /// The events for app/src/platform/speech.ts: "guess", "phrase", "level" and "end".
     var onEvent: (([String: Any]) -> Void)?
 
-    private let engine = AVAudioEngine()
+    private var engine = AVAudioEngine()
     private var recognizer: SFSpeechRecognizer?
     private var task: SFSpeechRecognitionTask?
     private var observers: [NSObjectProtocol] = []
@@ -222,7 +223,7 @@ final class SpeechListener {
         closeMicrophone()
         running = false
         stopping = false
-        observers.forEach(NotificationCenter.default.removeObserver)
+        observers.forEach { NotificationCenter.default.removeObserver($0) }
         observers = []
         UIApplication.shared.isIdleTimerDisabled = false
     }
@@ -258,6 +259,8 @@ final class SpeechListener {
                         let pause = result.speechRecognitionMetadata != nil
                         self.onEvent?(["id": id, "kind": "guess", "text": text, "pause": pause])
                         if error == nil { return }
+                        // It broke off. What was heard is kept, or the next stretch would replace it.
+                        self.onEvent?(["id": id, "kind": "phrase", "text": ""])
                     } else {
                         self.onEvent?(["id": id, "kind": "phrase", "text": text])
                     }
@@ -280,13 +283,14 @@ final class SpeechListener {
 
     private func openMicrophone() throws {
         let session = AVAudioSession.sharedInstance()
+        // From here on there is something to close, also when the rest fails.
+        opened = true
         try session.setCategory(.record, mode: .measurement, options: .duckOthers)
         try session.setActive(true, options: .notifyOthersOnDeactivation)
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         // A tap without a microphone would crash the app.
         guard format.sampleRate > 0, format.channelCount > 0 else { throw CocoaError(.featureUnsupported) }
-        opened = true
         input.removeTap(onBus: 0)
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in self?.hear(buffer) }
         engine.prepare()
@@ -332,7 +336,11 @@ final class SpeechListener {
             let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
             if type == AVAudioSession.InterruptionType.began.rawValue { self?.end(id, reason: "interrupted") }
         }
-        on(AVAudioSession.mediaServicesWereResetNotification) { [weak self] _ in self?.end(id, reason: "lost") }
+        on(AVAudioSession.mediaServicesWereResetNotification) { [weak self] _ in
+            self?.end(id, reason: "lost")
+            // After a reset, the old engine never works again.
+            self?.engine = AVAudioEngine()
+        }
         on(UIApplication.didEnterBackgroundNotification) { [weak self] _ in self?.end(id, reason: "interrupted") }
         on(.AVAudioEngineConfigurationChange) { [weak self] _ in
             guard let self = self, self.id == id, self.running, !self.stopping, !self.engine.isRunning else { return }
