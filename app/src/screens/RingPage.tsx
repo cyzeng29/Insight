@@ -2,23 +2,20 @@ import { useAction, useApp, useDate, useLoad, useNav, useNow, useOnReturn } from
 import { needsSupport } from '../core/care.ts';
 import { addDays, formatDate } from '../core/dates.ts';
 import type { LifeItem } from '../core/life.ts';
-import { countAnswers, countLine, movedStart, passed, ringLine, type Answer, type LivedState } from '../core/lived.ts';
-import { mayShow } from '../core/patterns.ts';
+import { countAnswers, countLine, movedStart, passed, type Answer, type LivedState } from '../core/lived.ts';
 import { dayPlan, type Occurrence } from '../core/schedule.ts';
 import { suggest, type Suggestion } from '../core/suggest.ts';
-import { clockTime, formatBlock, formatTime } from '../core/words.ts';
-import { ClosingRing } from '../ui/ClosingRing.tsx';
-import { Headline } from '../ui/Notebook.tsx';
+import { formatBlock, formatTime } from '../core/words.ts';
 import { PageBar } from '../ui/PageBar.tsx';
 import { showsSupport } from './CheckInCard.tsx';
 
-const STATES: Record<LivedState, string> = { kept: 'Kept', moved: 'Moved', slipped: 'Slipped' };
+const STATES: Record<LivedState, string> = { kept: 'Happened', moved: 'Moved', slipped: 'Didn’t happen' };
 const time = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 
-/** A day looked back on: the ring that was planned, and the ring that was lived. */
+/** A day looked back on: what became of everything that was planned. */
 export function RingPage({ date }: { date: string }) {
   const app = useApp();
-  const { agenda, events, journal, lived } = app;
+  const { agenda, events, lived } = app;
   const nav = useNav();
   const { run } = useAction();
   const today = useDate();
@@ -31,13 +28,11 @@ export function RingPage({ date }: { date: string }) {
     const all = plan.blocks.filter((one) => one.date === date);
     const own = { ...plan, blocks: all.filter((one) => !needsSupport(one.title)) };
     const answers = await lived.on(date);
-    const pages = (await journal.list()).filter((entry) => entry.date === date && mayShow(entry));
     // Nothing cheerful and no question on a hard day, or beside words of danger.
     const quiet = own.blocks.length < all.length || (await showsSupport(app, today));
     const missed = own.blocks.find((one) => one.kind === 'life' && answers.get(one.eventId)?.state === 'slipped');
     return {
       plan: own, answers, quiet,
-      pages: pages.map(({ createdAt }) => new Date(createdAt)).map((at) => at.getHours() * 60 + at.getMinutes()),
       room: missed && !quiet ? await roomFor(missed) : null,
     };
   }, [date, today, nav.changes]);
@@ -56,7 +51,7 @@ export function RingPage({ date }: { date: string }) {
     return suggest([item], planned, from, 0);
   }
 
-  const { plan, answers, pages, quiet, room } = data;
+  const { plan, answers, quiet, room } = data;
   const asked = passed(plan, date, today, minutes);
   const count = countAnswers(asked, answers);
   const closed = asked.length > 0 && count.open === 0;
@@ -86,32 +81,23 @@ export function RingPage({ date }: { date: string }) {
   const slipped = asked.filter((one) => answers.get(one.eventId)?.state === 'slipped');
   const about = slipped.length === 1 ? slipped[0]!.title : null;
   return (
-    <main className="screen plain ring-page">
+    <main className="screen plain went-page">
       <PageBar label={`${formatDate(date, { weekday: 'long' })} · ${formatDate(date, { month: 'short', day: 'numeric' })}`} />
-      {asked.length > 0 ? <Headline {...(closed && quiet ? { lead: 'The ring', accent: 'is closed.' } : ringLine(asked, answers))} tone="work" /> : <Headline lead="Nothing to look" accent="back on yet." tone="work" />}
-      <div className="dial">
-        <ClosingRing plan={plan} asked={asked} answers={answers} pages={pages} closed={closed} onMove={(one, start) => answer(one, 'moved', start)} />
-        <div className="dial-center">
-          <p className="dial-now">{date === today ? clockTime(minutes) : formatDate(date, { weekday: 'short' })}</p>
-          <p className="dial-next" role="status">{asked.length > 0 ? countLine(count).replace(/(\d) /g, '$1\u00a0') : ''}</p>
-        </div>
+      <div>
+        <h1>How it went</h1>
+        <p className="muted small" role="status">{asked.length > 0 ? countLine(count) : 'Nothing has passed yet.'}</p>
       </div>
-      <p className="ring-key muted" aria-hidden="true">
-        <span>planned</span>
-        <span>lived</span>
-      </p>
-
       {asked.length > 0 && (
-        <ul className="ring-list" aria-label="What was planned">
+        <ul className="went-list" aria-label="What was planned">
           {asked.map((one) => {
             const now = answers.get(one.eventId);
             return (
-              <li key={one.eventId}>
+              <li key={one.eventId} className={`glass ${one.kind}${now?.state === 'slipped' ? ' is-off' : ''}`}>
                 <p>
-                  <b className={one.kind}>{one.title}</b>
+                  <b>{one.title}</b>
                   <span className="muted small">{formatBlock(one)}</span>
                 </p>
-                <div className="ring-states" role="group" aria-label={`What became of ${one.title}`}>
+                <div className="went-states" role="group" aria-label={`What became of ${one.title}`}>
                   {(Object.keys(STATES) as LivedState[]).map((state) => (
                     <button key={state} aria-pressed={now?.state === state} onClick={() => answer(one, now?.state === state ? null : state)}>
                       {STATES[state]}
@@ -125,34 +111,31 @@ export function RingPage({ date }: { date: string }) {
         </ul>
       )}
       {count.open > 1 && (
-        <button className="soft-link" onClick={keepAll}>
-          {count.open === asked.length ? 'It all went as planned' : 'The rest went as planned'}
+        <button className="glass pill" onClick={keepAll}>
+          {count.open === asked.length ? 'All of it happened' : 'The rest happened'}
         </button>
       )}
       {closed && !quiet && (
-        <section className="paper note ring-ask" aria-label="A question about the day">
-          <p className="question">{about ? `What took the place of “${about}”?` : slipped.length > 0 ? 'What did the day make room for instead?' : 'What would you like to remember of this day?'}</p>
-          <div>
-            <button className="link" onClick={() => nav.open({ name: 'write', about: about ? `what took the place of “${about}”` : formatDate(date, { weekday: 'long' }) })}>
-              Write about it
+        <div className="went-next">
+          <button className="glass pill" onClick={() => nav.open({ name: 'write', about: about ? `what took the place of “${about}”` : formatDate(date, { weekday: 'long' }) })}>
+            Write about it
+          </button>
+          {room && (
+            <button className="glass pill life" onClick={() => move(room)} aria-label={`Plan ${room.item.title} again on ${formatDate(room.date, { weekday: 'long' })}, ${formatTime(room.start)}`}>
+              Plan it again, {formatDate(room.date, { weekday: 'short' })} {formatTime(room.start)}
             </button>
-            {room && (
-              <button className="link" onClick={() => move(room)} aria-label={`Move ${room.item.title} to ${formatDate(room.date, { weekday: 'long' })}, ${formatTime(room.start)}`}>
-                Move it to {formatDate(room.date, { weekday: 'short' })}, {formatTime(room.start)}
-              </button>
-            )}
-          </div>
-        </section>
+          )}
+        </div>
       )}
     </main>
   );
 }
 
-/** When it really was. Dragging its piece of the ring does the same. */
+/** When it really was. */
 function Began({ one, now, onChange }: { one: Occurrence; now: Answer; onChange: (start: number) => void }) {
   const start = now.start ?? one.start;
   return (
-    <div className="ring-began">
+    <div className="went-began">
       <span className="muted small">It began at</span>
       <button className="icon-button" aria-label={`${one.title}, 15 minutes earlier`} disabled={start <= 0} onClick={() => onChange(start - 15)}>
         −

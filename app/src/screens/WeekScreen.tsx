@@ -117,11 +117,11 @@ export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
       const event = await events.get(one.eventId);
       // A repeat that is already on that weekday cannot be there twice, so only this date moves.
       if (event && one.repeats && movedSeries(event, one.date, to)) setDraft({ ...next, state: 'asking' });
-      else await save(next, false);
+      else await save(next, false, one.repeats);
     }).catch(() => {});
   }
 
-  async function save({ one, to }: Draft, every: boolean) {
+  async function save({ one, to }: Draft, every: boolean, alone = false) {
     setDraft({ one, to, state: 'saving' });
     try {
       const event = await events.get(one.eventId);
@@ -138,7 +138,7 @@ export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
         await events.change(id, next.input, next.skips);
         undo = () => events.change(id, before, skips);
       }
-      nav.say(`${movedLine(placeOf(one), to)}${one.repeats ? (every ? ', every time' : ', only this day') : ''}`, undo);
+      nav.say(`${movedLine(placeOf(one), to)}${alone ? ', this time only' : ''}`, undo);
       await reload();
       // The idea for free time may have lost its room.
       nav.refresh();

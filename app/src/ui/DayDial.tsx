@@ -148,12 +148,3 @@ export function DayDial({ plan, now }: { plan: DayPlan; now: number }) {
     </div>
   );
 }
-
-export function MiniDial({ plan }: { plan: DayPlan }) {
-  return (
-    <svg viewBox="-140 -140 280 280" aria-hidden="true">
-      <circle r={RING.middle} fill="none" stroke="var(--ring)" strokeWidth="38" />
-      <Blocks blocks={plan.blocks} width={38} />
-    </svg>
-  );
-}

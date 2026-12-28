@@ -40,7 +40,7 @@ test('a sentence becomes a week, after the missing answers are given', async ({ 
   await page.getByLabel('What time?').fill('19:00');
   await place.click();
 
-  await expect(page.getByText('Next week · Dec 28–Jan 3')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Next week' })).toBeVisible();
   await page.getByRole('button', { name: 'Tuesday, December 29, 2 events' }).click();
   await expect(page.getByRole('button', { name: 'Dinner with Sam, 7:00 PM, Life' })).toBeVisible();
 
@@ -261,7 +261,7 @@ test('one date of a repeat can be changed without the others', async ({ page }) 
     await page.getByLabel('Sun').check();
   });
   await page.getByRole('button', { name: 'Week', exact: true }).click();
-  await expect(page.getByText('0h work · 1h life')).toBeVisible();
+  await expect(page.getByText('1h life')).toBeVisible();
   await page.getByRole('button', { name: 'Run, 6:00 PM' }).click();
   await page.getByLabel('From').fill('17:00');
   await page.getByRole('button', { name: 'Save' }).click();

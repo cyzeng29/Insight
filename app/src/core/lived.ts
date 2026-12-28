@@ -1,7 +1,6 @@
 import type { Db, Statement } from '../platform/db.ts';
 import { needsSupport } from './care.ts';
 import { localDate, type Clock } from './dates.ts';
-import type { Headline } from './headlines.ts';
 import { DAY, minutesOf, type DayPlan, type Occurrence } from './schedule.ts';
 
 /** What became of something planned. "Slipped" is a fact like the others. */
@@ -91,19 +90,8 @@ export function mayClose(plan: DayPlan, date: string, now: Date): boolean {
   return (date < today || (date === today && minutes >= CLOSING)) && passed(plan, date, today, minutes).length > 0;
 }
 
-/** Where something lies on the lived ring. Null if it is not there. It is as long as it was planned. */
-export function livedSpan(one: Occurrence, answer: Answer | undefined): { start: number; end: number } | null {
-  if (!answer || answer.state === 'slipped') return null;
-  const start = answer.start ?? one.start;
-  return { start, end: Math.min(DAY, start + one.end - one.start) };
-}
-
 /** A new start in steps of a quarter of an hour, within the day. */
 export const movedStart = (start: number): number => Math.max(0, Math.min(DAY - 15, Math.round(start / 15) * 15));
-
-const NUMBERS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
-const number = (n: number) => NUMBERS[n] ?? String(n);
-const big = (text: string) => text[0]!.toUpperCase() + text.slice(1);
 
 export interface Count {
   kept: number;
@@ -118,21 +106,6 @@ export function countAnswers(asked: Occurrence[], answers: Map<string, Answer>):
 }
 
 export const countLine = ({ kept, moved, slipped, open }: Count): string =>
-  [kept && `${kept} kept`, moved && `${moved} moved`, slipped && `${slipped} slipped`, open && open + kept + moved + slipped > open && `${open} open`]
+  [kept && `${kept} happened`, moved && `${moved} moved`, slipped && `${slipped} didn’t happen`, open && open + kept + moved + slipped > open && `${open} open`]
     .filter(Boolean)
-    .join(', ') || 'Nothing said yet';
-
-/** Says what became of the day, without a judgment. */
-export function ringLine(asked: Occurrence[], answers: Map<string, Answer>): Headline {
-  const { kept, moved, slipped, open } = countAnswers(asked, answers);
-  if (open > 0) return open === asked.length ? { lead: 'That was the plan.', accent: 'And the day?' } : { lead: 'Closing the ring,', accent: `${number(open)} to go.` };
-  const only = (state: LivedState) => asked.find(({ eventId }) => answers.get(eventId)?.state === state)!.title;
-  const short = (title: string) => title.length <= 18;
-  if (slipped === 0 && moved === 0) return { lead: 'The day went', accent: 'as planned.' };
-  if (slipped === 0) {
-    return moved === 1 && short(only('moved')) ? { lead: `${only('moved')}`, accent: 'found another time.' } : { lead: 'It all happened,', accent: `${number(moved)} at another time.` };
-  }
-  if (slipped === asked.length) return { lead: 'It turned into', accent: 'another day.' };
-  if (slipped === 1 && short(only('slipped'))) return { lead: `${only('slipped')} slipped.`, accent: `${big(number(kept + moved))} ${kept + moved === 1 ? 'thing' : 'things'} happened.` };
-  return { lead: `${big(number(kept + moved))} happened,`, accent: `${number(slipped)} slipped.` };
-}
+    .join(', ') || 'What became of your plans?';

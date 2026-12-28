@@ -115,12 +115,13 @@ export function DayTimeline(props: Props) {
     );
   };
 
-  const rest = free && idea ? (idea.start - free.start >= free.end - idea.end ? { start: free.start, end: idea.start } : { start: idea.end, end: free.end }) : free;
+  const inside = free && idea && idea.start >= free.start && idea.end <= free.end;
+  const rest = inside ? (idea.start - free.start >= free.end - idea.end ? { start: free.start, end: idea.start } : { start: idea.end, end: free.end }) : free;
   return (
     <div className={`day-lanes${carried || draft ? ' is-carrying' : ''}`}>
       <p className="eyebrow work">Work</p>
       <p className="eyebrow life">Life</p>
-      <div ref={timeline} className="day-line" style={{ height: tall(hours.end - hours.start) }}>
+      <div ref={timeline} className="day-scale" style={{ height: tall(hours.end - hours.start) }}>
         {(['work', 'life'] as const).map((kind) => (
           <div key={kind} className={`lane ${kind}${here?.kind === kind ? ' is-aim' : ''}`} onClick={(event) => addAt(event, kind)} />
         ))}
@@ -168,7 +169,7 @@ export function DayTimeline(props: Props) {
           <div
             ref={float}
             className={`event is-float ${carried.to.kind}${carried.over ? ' is-over' : ''}${carried.to.end - carried.to.start < 45 ? ' is-short' : ''}`}
-            style={{ height: tall(Math.min(carried.from.end, hours.end) - carried.from.start) }}
+            style={{ height: tall(Math.min(carried.from.end, hours.end) - carried.from.start), '--at': 0, '--of': 1 } as CSSProperties}
             aria-hidden="true"
           >
             <i />
