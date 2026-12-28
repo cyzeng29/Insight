@@ -440,3 +440,15 @@
   padding: 0;
   color: inherit;
 }
+
+/* On the first day the strand is only a picture. */
+div.sky-link {
+  cursor: default;
+}
+
+/* The way to the settings, on the paper of Today. */
+.paper.taped > .soft-link {
+  align-self: flex-start;
+  color: inherit;
+  text-decoration: underline;
+}

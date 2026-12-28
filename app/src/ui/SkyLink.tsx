@@ -6,8 +6,8 @@ import { dustState, watchDust } from './dust.ts';
 export const MOST = 11;
 const VIEW = { width: 236, height: 44 };
 
-/** The way to the sky: the last entries that may be in a picture, newest first, as small moons on a thread, as full as they are long. */
-export function SkyLink({ entries, onOpen }: { entries: Entry[]; onOpen: () => void }) {
+/** The way to the sky: the last entries that may be in a picture, newest first, as small moons on a thread, as full as they are long. On the first day it leads nowhere yet. */
+export function SkyLink({ entries, onOpen }: { entries: Entry[]; onOpen: (() => void) | null }) {
   const { coming, landed } = useSyncExternalStore(watchDust, dustState);
   const last = entries.slice(0, MOST).reverse();
   if (last.length === 0) return null;
@@ -19,8 +19,8 @@ export function SkyLink({ entries, onOpen }: { entries: Entry[]; onOpen: () => v
   // A thread that hangs a little.
   const y = (at: number) => 14 + 15 * Math.sin((at / VIEW.width) * Math.PI) ** 2 + 3 * Math.sin(at / 19);
   const thread = Array.from({ length: 60 }, (_, i) => x(0) + ((VIEW.width - x(0)) * i) / 59);
-  return (
-    <button className="sky-link" aria-label="Your sky, all entries as moons" onClick={onOpen}>
+  const strand = (
+    <>
       <svg viewBox={`0 0 ${VIEW.width} ${VIEW.height}`} aria-hidden="true">
         <path className="thread" d={`M ${thread.map((at) => `${at.toFixed(1)} ${y(at).toFixed(1)}`).join(' L ')}`} />
         {last.map(({ id }, i) => (
@@ -38,7 +38,14 @@ export function SkyLink({ entries, onOpen }: { entries: Entry[]; onOpen: () => v
         ))}
       </svg>
       <span>Your sky</span>
+    </>
+  );
+  return onOpen ? (
+    <button className="sky-link" aria-label="Your sky, all entries as moons" onClick={onOpen}>
+      {strand}
     </button>
+  ) : (
+    <div className="sky-link">{strand}</div>
   );
 }
 

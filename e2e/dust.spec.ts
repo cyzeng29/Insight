@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { breakStorage, doubleTap, fakeServer, openWriting, setUp, shown, write } from './helpers.ts';
 
 const dust = (page: Page) => page.locator('canvas.dust');
-const strand = (page: Page) => page.getByRole('button', { name: /^Your sky/ });
+/** On the first day it is only a picture, and leads nowhere yet. */
+const strand = (page: Page) => page.locator('.sky-link');
 /** The newest moon on the strand. */
 const newest = (page: Page) => page.locator('.sky-link [data-moon]').last();
 

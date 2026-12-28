@@ -31,7 +31,7 @@ async function start(page: Page, sql: string[], at?: string) {
 async function openRing(page: Page, day: RegExp) {
   await tab(page, 'Week');
   await page.getByRole('button', { name: day }).click();
-  await page.getByRole('button', { name: 'Close the ring' }).click();
+  await page.getByRole('button', { name: 'How it really went' }).click();
 }
 
 const DAY = '2026-12-24';
@@ -93,7 +93,7 @@ test('closing the ring counts in Life and is taken back, also with double taps',
   await page.getByRole('button', { name: /^Run, 6:30/ }).click();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
-  await page.getByRole('button', { name: 'Close the ring' }).click();
+  await page.getByRole('button', { name: 'How it really went' }).click();
   await expect(page.getByRole('group', { name: /^What became of/ })).toHaveCount(1);
   expect(errors).toEqual([]);
 });
@@ -159,13 +159,13 @@ async function tour(page: Page, see: (name: string) => Promise<void>) {
   await see('Today');
   await door('Check-in', page.getByRole('region', { name: 'Check-in' }).getByRole('button'));
   await door('Story', by('Your week, in a minute'));
-  await door('Ring', by('Close the ring'));
+  await door('Ring', by('How it really went'));
   await tab(page, 'Week');
   await see('Week');
   await door('Mobile', by('The week as a mobile'));
   await door('Story from Week', by('Your week, in a minute'));
   await page.getByRole('button', { name: /^Thursday, December 24/ }).click();
-  await door('Ring of Thursday', by('Close the ring'));
+  await door('Ring of Thursday', by('How it really went'));
   await tab(page, 'Journal');
   await see('Journal');
   await door('Sky', by(/^Your sky/));

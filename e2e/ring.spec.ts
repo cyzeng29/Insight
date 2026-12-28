@@ -14,9 +14,9 @@ async function openRing(page: Page, more: string[] = []) {
   await expect(page.getByText('Question number 1?')).toBeVisible();
   await change(page, [...PLANS, ...more].join('\n'));
   await page.getByRole('button', { name: 'Week', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Close the ring' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'How it really went' })).toHaveCount(0);
   await page.getByRole('button', { name: /^Thursday, December 24/ }).click();
-  await page.getByRole('button', { name: 'Close the ring' }).click();
+  await page.getByRole('button', { name: 'How it really went' }).click();
 }
 const became = (page: Page, title: string, state: string) => page.getByRole('group', { name: `What became of ${title}` }).getByRole('button', { name: state });
 
@@ -45,7 +45,7 @@ test('one tap says what became of each plan, and what slipped can find another d
   await became(page, 'Standup', 'Kept').click();
   await expect(page.getByRole('heading', { name: 'Closing the ring, one to go.' })).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).click();
-  await page.getByRole('button', { name: 'Close the ring' }).click();
+  await page.getByRole('button', { name: 'How it really went' }).click();
   await expect(became(page, 'Slides', 'Moved')).toHaveAttribute('aria-pressed', 'true');
   await expect(became(page, 'Standup', 'Kept')).toHaveAttribute('aria-pressed', 'false');
 });

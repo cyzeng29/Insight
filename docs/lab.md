@@ -16,10 +16,11 @@ To make the page again: `npm run build:lab`. Publish everything in `dist-lab/`: 
 
 It becomes a second app, **Insight Lab**, next to the normal one. You need the same things as in [the release checklist, part A](release-checklist.md#a-run-it-on-your-own-iphone-free).
 
-1. On the Mac, in the `Insight` folder, on the branch with the lab: `npm ci`, then `npm run ios:lab`. Xcode opens the project in `ios-lab/`.
+1. On the Mac, in the `Insight` folder, on the branch with the lab, with Node 24 or newer: `npm ci`, then `npm run ios:lab`. Xcode opens the project in `ios-lab/`.
 2. Click **App**, then **Signing & Capabilities**, and choose your team for the targets **App** and **InsightWidget**.
 3. If Xcode says the identifier is not available, close the project and run `npm run ios:lab -- --id com.yourname.insightlab`.
 4. Choose your iPhone and press **Run**.
+5. At the first start, choose **No, keep AI off**. The lab has no server, so with “yes” Today only says that no question could be fetched.
 
 Run `npm run ios:lab` again after every change. It keeps your team and identifier.
 
@@ -39,6 +40,21 @@ It starts **empty**, for your own writing, and without AI. For the made-up weeks
 **With a free Apple account:** the lab counts as one of the 3 apps on the phone, uses 2 more of the 10 app identifiers, and stops opening after 7 days, like the normal app.
 
 **Not tried yet:** the project was made and checked by a script, not on a Mac. Compiling, signing, app groups on a free account, and both apps side by side on an iPhone still need a check.
+
+## What to try
+
+Use the made-up weeks. Without them, the pictures of many days appear from the second day on.
+
+1. **Spin the day.** Today: drag the ring, then tap Hours, Day, Week and Season below it.
+2. **Rate a day.** Today > **How was today?**: pull a dot outward.
+3. **Find what goes together.** Journal > **Patterns**: read the top card, then slide a finger over the lines.
+4. **Follow a word.** In Patterns or in an entry, tap an underlined word, such as Grandma. Then choose a rating.
+5. **Turn a page to dust.** Journal > **Write**: type a line and tap Save.
+6. **Look at your sky.** Journal > **Your sky**, below the entries: tap Themes, or play.
+7. **See a month of moons.** Journal > **Moons**: tap a night, then Sleep.
+8. **Blow at the week.** Week > **See the balance**: pull a disc, or swipe through the empty space to blow.
+9. **Look back on a day.** Week, a past day > **How it really went**: choose Kept, Moved or Slipped. On Sunday and Monday, also try **Your week, in a minute** on Today.
+10. **Tear a ticket.** Life: pull the green end to the right. Then open **Passport** and **See them take shape**.
 
 ## Throw it away
 

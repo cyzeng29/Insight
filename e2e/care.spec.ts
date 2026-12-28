@@ -64,7 +64,7 @@ test('the day on the wheel says where a page is that it does not show', async ({
 });
 
 test('with nothing else in the journal, no picture says that nothing was written', async ({ page }) => {
-  await settle(page, `DELETE FROM entries; ${addEntry('hard', '2026-12-27', HARD)}`);
+  await settle(page, `DELETE FROM entries; ${addEntry('hard', '2026-12-27', HARD)} ${RATED}`);
   await tab(page, 'Journal');
   await expect(page.locator('.slip')).toHaveCount(1);
   await expect(page.getByRole('button', { name: /^Your sky/ })).toHaveCount(0);

@@ -19,7 +19,7 @@ export function MeasuresPage() {
 
   async function bringBack({ id, name }: Measure) {
     await ratings.bringBack(id);
-    nav.say(`${name} is back`, () => ratings.hide(id));
+    nav.say(`Brought back “${name}”`, () => ratings.hide(id));
     await reload();
   }
 
@@ -150,7 +150,7 @@ function MeasureForm({ measure }: { measure: Measure | null }) {
           onClick={() =>
             run(async () => {
               await ratings.hide(measure.id);
-              done(`${measure.name} is no longer asked`, () => ratings.bringBack(measure.id));
+              done(`Stopped asking about “${measure.name}”`, () => ratings.bringBack(measure.id));
             })
           }
         >

@@ -4,6 +4,7 @@ import { addDays, formatDate } from '../core/dates.ts';
 import { weekLine } from '../core/headlines.ts';
 import { dayPlan, longest, freeGaps, weekDates, weekStart, weekTotals, type DayPlan, type Occurrence, type Totals } from '../core/schedule.ts';
 import { DEFAULT_LIFE_GOAL } from '../core/settings.ts';
+import { hasPast } from '../core/firstDay.ts';
 import { hasStory } from '../core/story.ts';
 import type { Suggestion } from '../core/suggest.ts';
 import { aboutSpan, clockTime, formatBlock, formatSpan, formatTime, shortSpan, WAKING } from '../core/words.ts';
@@ -37,13 +38,15 @@ export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
   const [data, reload] = useLoad(
     async () => {
       const support = await showsSupport(app, today);
+      const entries = await journal.list();
+      const rated = await ratings.between();
       return {
         monday,
         support,
         all: await agenda.between(monday, dates[6]!),
         totals: weekTotals(await events.list(), monday),
         goal: (await settings.get('lifeGoal')) ?? DEFAULT_LIFE_GOAL,
-        story: hasStory(await journal.list(), await ratings.between(monday, dates[6]), monday, today) && !support,
+        story: hasPast([...entries, ...rated], today) && hasStory(entries, rated, monday, today) && !support,
       };
     },
     [monday, today, nav.changes],
@@ -57,6 +60,8 @@ export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
   const plan = plans.get(selected)!;
   const line = weekLine(plans, today);
   const { idea, add } = nudge;
+  // Without anything on it, the mobile is only a bare wire.
+  const hangs = data.totals.work + data.totals.life > 0 || (!!idea && weekStart(idea.date) === monday);
   const range = `${formatDate(monday, { month: 'short', day: 'numeric' })}–${formatDate(dates[6]!, {
     month: monday.slice(5, 7) === dates[6]!.slice(5, 7) ? undefined : 'short',
     day: 'numeric',
@@ -68,9 +73,11 @@ export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
           {monday === weekStart(today) ? 'This week' : monday === weekStart(addDays(today, 7)) ? 'Next week' : 'Week'} · {range}
         </p>
         <span className="arrows">
-          <button className="icon-button" aria-label="The week as a mobile" onClick={() => nav.open({ name: 'mobile', monday })}>
-            <MobileIcon />
-          </button>
+          {hangs && (
+            <button className="icon-button" aria-label="The week as a mobile" onClick={() => nav.open({ name: 'mobile', monday })}>
+              <MobileIcon />
+            </button>
+          )}
           <button className="icon-button" aria-label="Previous week" onClick={() => onDate(addDays(selected, -7))}>
             <BackIcon />
           </button>
@@ -123,14 +130,14 @@ export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
         <button className="soft-link" onClick={() => nav.open({ name: 'new-event', date: selected })}>
           Add something
         </button>
-        {!data.support && (
+        {hangs && !data.support && (
           <button className="soft-link" onClick={() => nav.open({ name: 'mobile', monday })}>
-            See how it hangs
+            See the balance
           </button>
         )}
         {mayClose(plan, selected, now) && (
           <button className="soft-link" onClick={() => nav.open({ name: 'ring', date: selected })}>
-            Close the ring
+            How it really went
           </button>
         )}
       </div>

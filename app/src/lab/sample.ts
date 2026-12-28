@@ -122,7 +122,7 @@ export async function fillSample(db: Db, now: Date): Promise<void> {
   statements.push(
     item('l-pottery', 'bucket', 'Throw a pottery bowl', 120, null, null),
     item('l-lights', 'bucket', 'See the northern lights', null, null, null),
-    item('l-half', 'bucket', 'Run a half marathon', null, null, null),
+    item('l-half', 'bucket', 'Run a half marathon', 180, null, null),
     item('l-dumplings', 'bucket', 'Learn Grandma’s dumplings', 180, null, null, addDays(today, -20)),
     item('l-stories', 'bucket', 'Write down Grandma’s stories', 120, null, null, addDays(today, -5)),
     item('l-train', 'bucket', 'Take the slow train home', null, null, null, addDays(today, -6)),

@@ -124,7 +124,8 @@ test('the journal grows again, by hand and by itself', async ({ page }) => {
 });
 
 test('works with one entry and no ratings', async ({ page }) => {
-  await openSky(page, '');
+  // From yesterday: on the first day the sky is not offered yet.
+  await openSky(page, "UPDATE entries SET date = '2026-12-26', created_at = '2026-12-26T17:00:00.000Z'");
   await expect(page.getByRole('heading', { name: '1 entry, one thread.' })).toBeVisible();
   await page.getByRole('button', { name: 'Themes' }).click();
   await expect(page.getByText('No word has come back often enough yet.')).toBeVisible();
