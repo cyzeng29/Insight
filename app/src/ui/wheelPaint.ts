@@ -5,7 +5,7 @@ import {
   angleAt, clamp, clockOf, dayOf, inDay, mix, placeNames, pointAt, pointerAngle, ringAt, smooth, windowStart,
   type Block, type PlacedName, type View,
 } from '../core/wheel.ts';
-import { EDGE, fit, FREE_INSET, LINE, NIGHT, shorten, VIEW, widthOf } from './DayDial.tsx';
+import { EDGE, fit, FREE_INSET, LINE, NIGHT, SHEEN, shorten, VIEW, widthOf } from './DayDial.tsx';
 import { barkAt, needleAngle, paintPetals, paintSeason, paintWeek, seasonTurn, type Season, type Soft } from './wheelRecord.ts';
 
 /**
@@ -124,7 +124,7 @@ function gloss(pen: CanvasRenderingContext2D, ring: { y: number; outer: number; 
   const light = pen.createLinearGradient(-0.7 * reach, top + 0.1 * reach, 0.7 * reach, half < 3 ? top + 1.2 * reach : ring.y + 0.9 * ring.outer);
   for (const [stop, alpha] of [[0, 1], [0.45, 0.12], [1, 0.4]] as const) light.addColorStop(stop, `rgb(255 255 255 / ${alpha})`);
   pen.strokeStyle = light;
-  for (const [radius, width, alpha] of [[ring.outer - 0.5, 1, 1], [ring.inner + 0.5, 1, 0.5], [ring.outer - 5, 8, 0.28]] as const) {
+  for (const [radius, width, alpha] of [[ring.outer - 0.5, 1, 1], [ring.inner + 0.5, 1, 0.5], ...SHEEN.map((width) => [ring.outer - width / 2, width, 0.07] as const)] as const) {
     pen.globalAlpha = alpha * strength;
     pen.lineWidth = width;
     pen.beginPath();

@@ -2,9 +2,9 @@
 
 :root {
   /* How much light the glass catches: at the top left, in the middle, and at the bottom right. */
-  --lit: 15%;
-  --dim: 6%;
-  --low: 9%;
+  --lit: 12%;
+  --dim: 5%;
+  --low: 7%;
   --glass: linear-gradient(
     150deg,
     color-mix(in srgb, var(--sheen) var(--lit), transparent),
@@ -53,9 +53,9 @@ body::before {
   inset: 0;
   z-index: -1;
   background:
-    radial-gradient(30rem 24rem at 100% -4%, color-mix(in srgb, var(--glow-a) 38%, transparent), transparent),
-    radial-gradient(28rem 30rem at -14% 44%, color-mix(in srgb, var(--glow-b) 38%, transparent), transparent),
-    radial-gradient(30rem 24rem at 96% 104%, color-mix(in srgb, var(--glow-c) 38%, transparent), transparent);
+    radial-gradient(30rem 24rem at 100% -4%, color-mix(in srgb, var(--glow-a) 30%, transparent), transparent),
+    radial-gradient(28rem 30rem at -14% 44%, color-mix(in srgb, var(--glow-b) 30%, transparent), transparent),
+    radial-gradient(30rem 24rem at 96% 104%, color-mix(in srgb, var(--glow-c) 30%, transparent), transparent);
   pointer-events: none;
   will-change: transform;
 }

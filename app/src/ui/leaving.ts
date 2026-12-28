@@ -5,7 +5,7 @@ let leaving: HTMLElement | undefined;
 
 /** The styles of the app once more, for the copy. Made once. */
 let styles: CSSStyleSheet | undefined;
-function sameStyles(): CSSStyleSheet {
+export function sameStyles(): CSSStyleSheet {
   if (styles) return styles;
   styles = new CSSStyleSheet();
   const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).filter((rule) => !(rule instanceof CSSFontFaceRule));
@@ -19,7 +19,6 @@ function sameStyles(): CSSStyleSheet {
  */
 export function leaveBehind(way: Way): boolean {
   leaving?.remove();
-  leaving = undefined;
   if (document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
   // A page that turns to dust leaves in its own way.
   if (document.querySelector('.dust-veil')) return false;
@@ -32,11 +31,13 @@ export function leaveBehind(way: Way): boolean {
   veil.dataset.way = way;
   veil.inert = true;
   veil.setAttribute('aria-hidden', 'true');
+  document.body.append(veil);
+  leaving = veil;
+  // Where 0, 0 is. That is not always the corner of the window.
+  const corner = veil.getBoundingClientRect();
   if (getComputedStyle(screen).position !== 'fixed') {
-    // In the frame of the lab, the phone is not in the corner of the window.
-    const phone = document.documentElement.hasAttribute('data-frame') ? document.body.getBoundingClientRect() : { left: 0, top: 0 };
     const { left, top, width } = screen.getBoundingClientRect();
-    Object.assign(copy.style, { position: 'absolute', left: `${left - phone.left}px`, top: `${top - phone.top}px`, width: `${width}px`, margin: 0 });
+    Object.assign(copy.style, { position: 'absolute', left: `${left - corner.left}px`, top: `${top - corner.top}px`, width: `${width}px`, margin: 0 });
     // A bar that stays at the top would forget in the copy how far that was.
     const bar = screen.querySelector<HTMLElement>(':scope > .bar');
     const moved = bar && bar.offsetTop - parseFloat(getComputedStyle(screen).paddingTop);
@@ -56,12 +57,10 @@ export function leaveBehind(way: Way): boolean {
   const shadow = veil.attachShadow({ mode: 'closed' });
   shadow.adoptedStyleSheets = [sameStyles()];
   shadow.append(inside);
-  document.body.append(veil);
   const strips = copy.querySelectorAll('.strip');
   screen.querySelectorAll('.strip').forEach((strip, i) => (strips[i]!.scrollLeft = strip.scrollLeft));
   const done = () => veil.remove();
   veil.addEventListener('animationend', done);
   setTimeout(done, 600);
-  leaving = veil;
   return true;
 }

@@ -5,7 +5,7 @@ import { linkedQuestion } from '../core/widget.ts';
 import { onLink } from '../platform/device.ts';
 import { stopDust } from '../ui/dust.ts';
 import { JournalIcon, LifeIcon, MicIcon, TodayIcon, WeekIcon } from '../ui/icons.tsx';
-import { leaveBehind, type Way } from '../ui/leaving.ts';
+import { leaveBehind, sameStyles, type Way } from '../ui/leaving.ts';
 import { TopEdge } from '../ui/TopEdge.tsx';
 import { CheckInPage } from './CheckInPage.tsx';
 import { EntryPage } from './EntryPage.tsx';
@@ -80,7 +80,13 @@ function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: bool
   /** The same for the tabs that are not in front. */
   const tabScrolls = useRef<Partial<Record<Tab, number>>>({});
   function show(next: Page[], from: Way) {
-    setWay(leaveBehind(from) ? from : undefined);
+    try {
+      setWay(leaveBehind(from) ? from : undefined);
+    } catch (error) {
+      // Only decoration. The next screen comes in any case.
+      console.error('The screen could not leave softly', error);
+      setWay(undefined);
+    }
     // Whoever moves on, or needs the support card, does not wait for dust to settle.
     stopDust();
     stack.current = next;
@@ -136,6 +142,9 @@ function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: bool
   useEffect(() => {
     // The first entry goes out with the request for today's question.
     if (!firstLaunch) catchUp();
+    // Ready before the first change of screens needs them.
+    const timer = setTimeout(sameStyles, 800);
+    return () => clearTimeout(timer);
   }, []);
   useOnReturn(() => {
     void widget.update();

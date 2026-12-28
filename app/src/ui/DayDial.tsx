@@ -119,6 +119,9 @@ export function freeLine(plan: DayPlan, now: number): Span | null {
   return longest && longest.end - longest.start >= 60 ? longest : null;
 }
 
+/** Bands on top of each other, from the outer edge, so that the light fades out inward. */
+export const SHEEN = [3, 6, 9, 12, 15];
+
 /** Soft light on the glass of the ring, from the top left. The canvas has the same: `gloss` in wheelPaint.ts. */
 function Gloss() {
   return (
@@ -132,7 +135,9 @@ function Gloss() {
       </defs>
       <circle r={RING.outer - 0.5} stroke="url(#ring-light)" />
       <circle r={RING.inner + 0.5} stroke="url(#ring-light)" opacity="0.5" />
-      <circle r={RING.outer - 5} stroke="url(#ring-light)" strokeWidth="8" opacity="0.28" />
+      {SHEEN.map((width) => (
+        <circle key={width} r={RING.outer - width / 2} stroke="url(#ring-light)" strokeWidth={width} opacity="0.07" />
+      ))}
     </g>
   );
 }

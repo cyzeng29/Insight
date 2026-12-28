@@ -41,3 +41,38 @@ test.each(THEMES)('%s colors of measures stand out on every background', (theme)
   expect(measures.flatMap((one) => [contrast(one, palette.bg!), contrast(one, palette.card!)]).filter((ratio) => !(ratio >= 3))).toEqual([]);
   expect(new Set(measures).size).toBe(6);
 });
+
+const glass = readFileSync('app/src/ui/lab/glass.css', 'utf8');
+const isLight = (theme: string) => theme === 'light' || theme === 'beach';
+/** A number from the glass: that of the light themes, or that of all. */
+function part(name: string, theme: string): number {
+  const [all, light] = [...glass.matchAll(new RegExp(`--${name}: ([\\d.]+)%;`, 'g'))].map((m) => Number(m[1]) / 100);
+  return isLight(theme) ? light! : all!;
+}
+const over = (top: string, below: string, alpha: number): string =>
+  `#${[1, 3, 5].map((i) => Math.round(parseInt(top.slice(i, i + 2), 16) * alpha + parseInt(below.slice(i, i + 2), 16) * (1 - alpha)).toString(16).padStart(2, '0')).join('')}`;
+
+/** The page where each light is strongest, and every part of a sheet of glass on it. */
+function surfaces(theme: string): Record<string, string> {
+  const palette = colors(theme);
+  const glow = isLight(theme) ? 1 : Number(glass.match(/var\(--glow-a\) (\d+)%/)![1]) / 100;
+  const pages = { bg: palette.bg!, ...Object.fromEntries(['glow-a', 'glow-b', 'glow-c'].map((one) => [one, over(palette[one]!, palette.bg!, glow)])) };
+  const sheen = isLight(theme) ? '#ffffff' : palette.text!;
+  return Object.fromEntries(
+    Object.entries(pages).flatMap(([name, page]) => [[name, page], ...['lit', 'dim', 'low'].map((one) => [`${one} glass on ${name}`, over(sheen, page, part(one, theme))])]),
+  );
+}
+
+test.each(THEMES)('%s text is readable on glass, wherever the light falls', (theme) => {
+  const palette = colors(theme);
+  const weak = Object.entries(surfaces(theme)).flatMap(([where, color]) =>
+    ['text', 'muted', 'work', 'life', 'alert'].map((ink) => ({ ink, where, ratio: Number(contrast(palette[ink]!, color).toFixed(2)) })).filter(({ ratio }) => ratio < 4.5),
+  );
+  expect(weak).toEqual([]);
+});
+
+test.each(THEMES)('%s buttons are readable where the light falls on them', (theme) => {
+  const palette = colors(theme);
+  const light = Number(glass.match(/white (\d+)%, var\(--fill/)![1]) / 100;
+  for (const kind of ['work', 'life']) expect(contrast(palette[`on-${kind}`]!, over('#ffffff', palette[kind]!, light))).toBeGreaterThanOrEqual(4.5);
+});
