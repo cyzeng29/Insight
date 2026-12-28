@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { fakeServer, setUp, shown, write } from './helpers.ts';
+import { ask } from './saved.ts';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).filter({ visible: true });
 
@@ -14,6 +15,8 @@ async function twoDaysLater(page: Page, answer = 'I like the building part.') {
   await button(page, 'Write').click();
   await write(page, answer);
   await expect(shown(page, answer).first()).toBeVisible();
+  // The question for the next day is fetched quietly after saving. Leaving before it is there would lose it.
+  await expect.poll(() => ask(page, 'SELECT COUNT(*) FROM questions')).toBe(2);
   await page.clock.setSystemTime(new Date('2026-12-29T20:00:00-05:00'));
   await page.reload();
 }
@@ -48,6 +51,8 @@ test('the cards turn with the buttons and the keys', async ({ page }) => {
   await button(page, 'Journal').click();
   // Two questions more that stay without an answer. The one for the day between was never answered either.
   for (const left of [2, 1]) await page.getByRole('button', { name: `Ask me something else (${left} left)` }).click();
+  // The last one has to be here before the cards are opened. On a slow machine that takes a moment.
+  await expect(page.getByRole('button', { name: /^(Ask me something else|Thinking…)/ })).toHaveCount(0);
   await button(page, 'Past questions').click();
   await expect(shown(page, '1 of 4')).toBeVisible();
   await expect(button(page, 'Previous question')).toBeDisabled();

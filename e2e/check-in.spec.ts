@@ -1,9 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fakeServer, setUp, shown, stored, write } from './helpers.ts';
+import { fakeServer, setUp, shown, still, stored, write } from './helpers.ts';
 
 const card = (page: Page) => page.getByRole('region', { name: 'Check-in' });
 const slider = (page: Page, name: string) => page.getByRole('slider', { name, exact: true });
-const openCheckIn = (page: Page) => card(page).getByRole('button').click();
+async function openCheckIn(page: Page) {
+  await card(page).getByRole('button').click();
+  await still(page);
+}
 
 /** Where a number is on the line of a corner, on the screen. */
 async function cornerPoint(page: Page, i: number, value: number, count = 6) {
@@ -259,7 +262,8 @@ test('sleep says which night, and a long name stays inside the screen', async ({
   expect(name.x).toBeGreaterThanOrEqual(0);
   for (const button of ['Clear', `${long}: one less`]) {
     const box = (await page.getByRole('button', { name: new RegExp(`^${button}`) }).boundingBox())!;
-    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    // Browsers count in parts of a pixel.
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(43.5);
   }
   const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   await fits();

@@ -2,8 +2,8 @@ import type { Page } from '@playwright/test';
 import initSqlJs from 'sql.js';
 import { stored } from './helpers.ts';
 
-/** Changes the saved database behind the app's back, and starts the app again. */
-export async function change(page: Page, sql: string) {
+/** A copy of the saved database. */
+async function saved(page: Page) {
   await stored(page);
   const bytes = await page.evaluate(
     () =>
@@ -16,7 +16,15 @@ export async function change(page: Page, sql: string) {
       }),
   );
   const SQL = await initSqlJs();
-  const db = new SQL.Database(new Uint8Array(bytes));
+  return new SQL.Database(new Uint8Array(bytes));
+}
+
+/** The first number that a query finds in what is saved. */
+export const ask = async (page: Page, sql: string) => Number((await saved(page)).exec(sql)[0]?.values[0]?.[0]);
+
+/** Changes the saved database behind the app's back, and starts the app again. */
+export async function change(page: Page, sql: string) {
+  const db = await saved(page);
   db.exec(sql);
   await page.evaluate(
     (next) =>
