@@ -177,6 +177,20 @@ describe('links', () => {
     expect(links(entries, MEASURES.map((one) => ({ ...one, name: 'Pottery' })), ratings)).toEqual([]);
   });
 
+  test('sleep goes with what was written before the night, never with the day after it', () => {
+    const roll = dice(11);
+    const entries = Array.from({ length: 80 }, (_, i) => entry(roll() < 0.3 ? 'Pottery tonight' : 'Nothing much', addDays(START, i)));
+    const measures = [{ ...MEASURES[0]!, id: 'sleep', name: 'Rest' }];
+    const pottery = new Set(entries.filter((one) => one.text.includes('Pottery')).map((one) => one.date));
+    const rate = (high: (date: string) => boolean) =>
+      entries.map((one, i): Rating => ({ measureId: 'sleep', date: one.date, value: (high(one.date) ? 8 : 4) + (i % 2) }));
+    // A good night before a day with pottery: the pottery came later.
+    expect(links(entries, measures, rate((date) => pottery.has(date)))).toEqual([]);
+    const [link] = links(entries, measures, rate((date) => pottery.has(addDays(date, -1))));
+    expect(link).toMatchObject({ theme: { id: 'pottery' }, when: 'next day' });
+    expect(link!.withTheme).toBeGreaterThan(link!.without + 3);
+  });
+
   test('finds most planted differences among bad weeks and other themes', () => {
     const journals = Array.from({ length: 120 }, (_, seed) => planted(seed, 3)).filter((one) => one.enough);
     const found = journals.filter((one) => about(links(one.entries, MEASURES, one.ratings)).includes('pottery energy'));

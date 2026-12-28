@@ -22,6 +22,9 @@ export const color = (measure: Pick<Measure, 'slot'>): string => `var(--m${measu
 export const PETAL = 'M 0 0 C -0.34 -0.18 -1.12 -0.52 -0.94 -0.78 C -0.8 -0.96 -0.3 -1 0 -1 C 0.3 -1 0.8 -0.96 0.94 -0.78 C 1.12 -0.52 0.34 -0.18 0 0 Z';
 const VEINS = 'M 0 -0.06 L 0 -0.86 M 0 -0.3 Q -0.3 -0.45 -0.48 -0.68 M 0 -0.3 Q 0.3 -0.45 0.48 -0.68';
 
+/** A short petal is narrow too, or a low number would look like a squashed stub. */
+export const petalWidth = (length: number): number => Math.min(30, 6 + length * 0.26, length * 0.42);
+
 interface PetalProps {
   angle: number;
   /** Undefined is a closed bud. */
@@ -31,9 +34,8 @@ interface PetalProps {
 
 export function Petal({ angle, value, measure }: PetalProps) {
   const length = Math.max(value ?? 0, 0.001) * STEP;
-  const width = Math.min(30, 6 + length * 0.26);
   return (
-    <g className="petal" style={{ transform: `rotate(${angle}deg) translateY(${-HUB}px) scale(${width}, ${length})` }} fill={color(measure)}>
+    <g className="petal" style={{ transform: `rotate(${angle}deg) translateY(${-HUB}px) scale(${petalWidth(length)}, ${length})` }} fill={color(measure)}>
       <path d={PETAL} />
       <path d={VEINS} className="veins" />
     </g>

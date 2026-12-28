@@ -214,3 +214,45 @@ test('the pages fit at 375px, also with text twice as large', async ({ page }) =
   await page.getByRole('button', { name: 'Back' }).click();
   await fits('Today');
 });
+
+test('at midnight an open check-in stays with its day, and says so', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await openCheckIn(page);
+  await slider(page, 'Stress').press('6');
+  await expect(page.getByText('This is for Sunday.')).toHaveCount(0);
+  await page.clock.fastForward('15:00:00');
+  await expect(shown(page, 'This is for Sunday.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'How was yesterday?' })).toBeVisible();
+  await expect(slider(page, 'Stress')).toHaveAttribute('aria-valuetext', '6 of 10');
+  await slider(page, 'Stress').press('4');
+  await page.getByRole('button', { name: 'Next day' }).click();
+  await expect(slider(page, 'Stress')).toHaveAttribute('aria-valuetext', 'Not rated');
+  await expect(page.getByText('This is for Sunday.')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Previous day' }).click();
+  await expect(slider(page, 'Stress')).toHaveAttribute('aria-valuetext', '4 of 10');
+});
+
+test('sleep says which night, and long names stay on their part of the rim', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await fakeServer(page);
+  await setUp(page);
+  await openCheckIn(page);
+  await expect(shown(page, 'last night').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Previous day' }).click();
+  await expect(shown(page, 'the night before').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Choose what you rate' }).click();
+  await page.getByRole('button', { name: 'Add something' }).click();
+  await page.getByLabel('Name').fill('W'.repeat(22));
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await slider(page, 'W'.repeat(22)).press('9');
+  await page.evaluate(() => document.fonts.ready);
+  // The text has to be shorter than the line it runs along.
+  const over = () => page.locator('.rim text').evaluateAll((all) =>
+    all.map((text) => (text as SVGTextElement).getComputedTextLength() - (text.previousElementSibling as SVGPathElement).getTotalLength()));
+  for (const extra of await over()) expect(extra).toBeLessThanOrEqual(0);
+  const clear = (await page.getByRole('button', { name: /^Clear/ }).boundingBox())!;
+  expect(Math.min(clear.width, clear.height)).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});

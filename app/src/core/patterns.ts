@@ -26,7 +26,12 @@ export interface Link {
   /** How many rated days each average rests on. Days without an entry are on neither side. */
   days: number;
   otherDays: number;
+  /** Whether the averages are of the day itself or of the day after. The words have to say so. */
+  when: 'same day' | 'next day';
 }
+
+/** Whether a number is about the night before its day. That night came before anything written on the day. */
+export const ofNight = ({ id }: Pick<Measure, 'id'>): boolean => id === 'sleep';
 
 /** A theme comes back on at least this many days. */
 const THEME_DAYS = 3;
@@ -275,22 +280,18 @@ function isNegated({ words, terms }: Page, term: string): boolean {
 /**
  * Differences large and steady enough to mention, clearest first.
  * A day that only says "didn't run" is neither a day with running nor one without a word about it, so it is not counted.
+ * Sleep is compared with what was written before that night, see `nextDayLinks`. All of them share one limit for chance.
  */
 export function links(entries: Entry[], measures: Measure[], ratings: Rating[]): Link[] {
-  return compareDays(entries, measures, ratings, 0);
-}
-
-/** The averages are of the day after. `when` keeps a screen from showing it as the same day. */
-export interface NextDayLink extends Link {
-  when: 'next day';
+  return compareDays(entries, measures, ratings, (measure) => (ofNight(measure) ? 1 : 0));
 }
 
 /**
  * How the day after a day with the theme differs from the day after any other day with an entry.
  * Days that have the theme themselves are left out on both sides, or this would only repeat `links`.
  */
-export function nextDayLinks(entries: Entry[], measures: Measure[], ratings: Rating[]): NextDayLink[] {
-  return compareDays(entries, measures, ratings, 1).map((link) => ({ ...link, when: 'next day' }));
+export function nextDayLinks(entries: Entry[], measures: Measure[], ratings: Rating[]): Link[] {
+  return compareDays(entries, measures, ratings, () => 1);
 }
 
 /** Days since 1970, so that days can be counted without a calendar. */
@@ -303,7 +304,7 @@ interface Finding {
   on: Set<number>;
 }
 
-function compareDays(entries: Entry[], measures: Measure[], ratings: Rating[], later: 0 | 1): Link[] {
+function compareDays(entries: Entry[], measures: Measure[], ratings: Rating[], daysLater: (measure: Measure) => 0 | 1): Link[] {
   const byMeasure = new Map<string, Map<number, number>>();
   for (const { measureId, date, value } of ratings) {
     if (!byMeasure.has(measureId)) byMeasure.set(measureId, new Map());
@@ -328,6 +329,7 @@ function compareDays(entries: Entry[], measures: Measure[], ratings: Rating[], l
       // "Slept badly" and a low number for sleep are the same thing said twice.
       const name = wordsOf(measure.name).map((word) => word.base);
       if (theme.id.split(' ').every((part) => name.includes(part))) continue;
+      const later = daysLater(measure);
       const days: number[] = [];
       const values: number[] = [];
       const on: boolean[] = [];
@@ -349,7 +351,7 @@ function compareDays(entries: Entry[], measures: Measure[], ratings: Rating[], l
       const without = mean(values.filter((_, i) => !on[i]));
       if (Math.abs(withTheme - without) < LINK_POINTS) continue;
       findings.push({
-        link: { theme, measure, withTheme, without, days: count, otherDays: others },
+        link: { theme, measure, withTheme, without, days: count, otherDays: others, when: later ? 'next day' : 'same day' },
         // The trend can turn a difference around. Then it is not clear enough either.
         chance: chanceOf(days, on.map(Number), values, withTheme > without),
         size: Math.abs(withTheme - without),

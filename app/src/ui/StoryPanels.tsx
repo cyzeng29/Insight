@@ -3,7 +3,7 @@ import { formatDate } from '../core/dates.ts';
 import { moonPath } from '../core/moons.ts';
 import { chance, moonGrain, smoothstep } from '../core/sky.ts';
 import { penStrokes, penTime, shapeAt, turned, type Panel } from '../core/story.ts';
-import { angleOf, color, HUB, place, PETAL, STEP } from './Flower.tsx';
+import { angleOf, color, HUB, place, PETAL, petalWidth, STEP } from './Flower.tsx';
 import { paintRecord, penFor, RECORD, recordColors } from './record.ts';
 import { ink } from './skyEngine.ts';
 
@@ -78,7 +78,7 @@ export function FlowerPanel({ panel: { measures, shapes }, stage, part }: Props<
   const day = useRef<HTMLParagraphElement>(null);
   const petal = (id: string, i: number, at: number) => {
     const length = Math.max(shapeAt(shapes, id, at), 0.001) * STEP;
-    return `rotate(${angleOf(i, measures.length)}) translate(0 ${-HUB}) scale(${Math.min(30, 6 + length * 0.26)} ${length})`;
+    return `rotate(${angleOf(i, measures.length)}) translate(0 ${-HUB}) scale(${petalWidth(length)} ${length})`;
   };
   useDraw(stage, part, (now) => {
     // It opens on the first day.
