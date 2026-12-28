@@ -28,11 +28,12 @@ export function RingPage({ date }: { date: string }) {
   const [data, reload] = useLoad(async () => {
     const plan = dayPlan(await agenda.between(date, date), date);
     // What ran over from the night before belongs to that day.
-    const own = { ...plan, blocks: plan.blocks.filter((one) => one.date === date) };
+    const all = plan.blocks.filter((one) => one.date === date);
+    const own = { ...plan, blocks: all.filter((one) => !needsSupport(one.title)) };
     const answers = await lived.on(date);
     const pages = (await journal.list()).filter((entry) => entry.date === date && mayShow(entry));
     // Nothing cheerful and no question on a hard day, or beside words of danger.
-    const quiet = own.blocks.some((one) => needsSupport(one.title)) || (await showsSupport(app, today));
+    const quiet = own.blocks.length < all.length || (await showsSupport(app, today));
     const missed = own.blocks.find((one) => one.kind === 'life' && answers.get(one.eventId)?.state === 'slipped');
     return {
       plan: own, answers, quiet,

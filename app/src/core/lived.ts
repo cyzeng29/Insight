@@ -1,4 +1,5 @@
 import type { Db, Statement } from '../platform/db.ts';
+import { needsSupport } from './care.ts';
 import { localDate, type Clock } from './dates.ts';
 import type { Headline } from './headlines.ts';
 import { DAY, minutesOf, type DayPlan, type Occurrence } from './schedule.ts';
@@ -78,10 +79,10 @@ export class Lived {
 /** From when on today can be looked back on. */
 export const CLOSING = 20 * 60;
 
-/** What can be asked about: it has begun and ended, and it is not from the iPhone's calendar. */
+/** What can be asked about: it has begun and ended, and it is not from the iPhone's calendar. Never about words of danger. */
 export function passed({ blocks }: DayPlan, date: string, today: string, minutes: number): Occurrence[] {
   if (date > today) return [];
-  return blocks.filter((one) => one.kind !== 'phone' && one.date === date && (date < today || one.end <= minutes));
+  return blocks.filter((one) => one.kind !== 'phone' && one.date === date && !needsSupport(one.title) && (date < today || one.end <= minutes));
 }
 
 /** Whether a day has a ring to close: a past one with plans, or this one in the evening. */

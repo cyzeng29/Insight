@@ -116,8 +116,8 @@ test('words of danger in a plan are in no question, headline, disc or offer', as
     goal('r', 'Hurt myself', 2, 'week'),
   ]);
   await openRing(page, /^Thursday, December 24/);
-  await became(page, 'Kill myself', 'Slipped').click();
-  await became(page, 'Slides', 'Kept').click();
+  await expect(shown(page, /Kill myself/)).toHaveCount(0);
+  await became(page, 'Slides', 'Slipped').click();
   await expect(page.getByRole('heading', { name: 'The ring is closed.' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'A question about the day' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Move/ }).filter({ hasNotText: 'Moved' })).toHaveCount(0);
@@ -229,7 +229,7 @@ test('on a hard day, no screen quotes what is dangerous or offers anything cheer
     addEvent('x', 'Kill myself', 'life', DAY, '21:00', '22:00'), addItem('kx', 'Kill myself', 60), addItem('pot', 'Pottery', 60), goal('r', 'Hurt myself', 2, 'week'),
   ], '2026-12-27T20:30:00-05:00');
   const seen: string[] = [];
-  const PLANS = ['Week', 'Ring of Thursday', 'Life'];
+  const PLANS = ['Week', 'Life'];
   await tour(page, async (name) => {
     seen.push(name);
     await page.waitForTimeout(600);
