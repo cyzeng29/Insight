@@ -63,6 +63,10 @@
   transform: scale(0);
   transition: transform 0.5s var(--glide);
 }
+/* Life is not green there, and a leaf is. */
+[data-theme='fiery'] .shape-leaf {
+  fill: #a5cf8c;
+}
 .shape-leaf[data-on] {
   transform: none;
 }
