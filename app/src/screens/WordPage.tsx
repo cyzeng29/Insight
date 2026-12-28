@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useApp, useLoad, useNav } from '../app.ts';
 import { formatDate } from '../core/dates.ts';
-import { times } from '../core/headlines.ts';
 import { forPictures, phrase, placesOf, themeOf } from '../core/patterns.ts';
 import { clip } from '../core/quote.ts';
+import { times } from '../core/words.ts';
 import { PageBar } from '../ui/PageBar.tsx';
 import { Pieces } from '../ui/Similar.tsx';
 

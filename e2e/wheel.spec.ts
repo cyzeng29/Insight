@@ -426,7 +426,7 @@ test('on a hard day, support comes first on Today, and nothing is counted or ask
   const [line, dock, wheelBox] = await Promise.all([call, page.locator('.dock').last(), page.locator('.wheel')].map((one) => one.boundingBox()));
   expect(line!.y + line!.height).toBeLessThan(dock!.y);
   expect(line!.y).toBeLessThan(wheelBox!.y);
-  await expect(page.locator('.headline').filter({ visible: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: /Colin/ })).toHaveCount(0);
   await expect(page.getByRole('region', { name: /Check-in|Looking back|Question of the day|An idea/ })).toHaveCount(0);
 });
 

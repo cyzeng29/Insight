@@ -1,5 +1,5 @@
 import { needsSupport } from './care.ts';
-import { addDays, isDate } from './dates.ts';
+import { addDays } from './dates.ts';
 import type { Entry } from './journal.ts';
 import { baseOf, ingOf, isPhrase, wordsOf, type Word } from './language.ts';
 import type { Measure, Rating } from './ratings.ts';
@@ -278,12 +278,6 @@ export function phrase(theme: Theme, entries: Entry[]): string {
   return label;
 }
 
-/** The entries of a theme that only say it did not happen, such as "Didn't run" or "skipped the run". */
-export function onlyNegated(theme: Theme, entries: Entry[]): string[] {
-  const ids = new Set(theme.entryIds);
-  return entries.filter((entry) => ids.has(entry.id) && isNegated(pageOf(entry), theme.id)).sort(inOrder).map((entry) => entry.id);
-}
-
 function isNegated({ words, terms }: Page, term: string): boolean {
   const places = terms.get(term) ?? [];
   return places.length > 0 && places.every((at) => words[at]!.negated);
@@ -495,31 +489,6 @@ export function smooth(dates: string[], byDate: Map<string, number>, span = 7): 
 }
 
 // Looking back
-
-export interface Before {
-  /** 1, 12, 24 and so on. */
-  months: number;
-  date: string;
-  /** Oldest first. */
-  entries: Entry[];
-}
-
-/** What was written on this day one month ago, and one or more years ago. Nearest first. */
-export function sameDayBefore(entries: Entry[], date: string): Before[] {
-  const byDate = new Map<string, Entry[]>();
-  for (const entry of entries) if (entry.date < date) byDate.set(entry.date, [...(byDate.get(entry.date) ?? []), entry]);
-  const [year, month, day] = date.split('-').map(Number) as [number, number, number];
-  const first = Math.min(year, ...[...byDate.keys()].map((one) => +one.slice(0, 4)));
-  const agos = [1, ...Array.from({ length: year - first }, (_, i) => (i + 1) * 12)];
-  return agos.flatMap((months) => {
-    const total = year * 12 + month - 1 - months;
-    const pad = (n: number, length: number) => String(n).padStart(length, '0');
-    const before = `${pad(Math.floor(total / 12), 4)}-${pad((total % 12) + 1, 2)}-${pad(day, 2)}`;
-    // March 31 has no day a month before.
-    const found = isDate(before) ? shown(byDate.get(before) ?? []) : [];
-    return found.length > 0 ? [{ months, date: before, entries: found }] : [];
-  });
-}
 
 /** How a measure was in a week, next to the weeks before. */
 export interface Change {

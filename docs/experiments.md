@@ -6,11 +6,11 @@
 
 ## The idea
 
-The app already has one strong picture: time is a wheel, and writing is paper. The experiments keep to that, and add a third: **what you wrote and how you were, seen together.** Everything is made from the user's own words and numbers. Nothing is scored, compared with others, or turned into a target.
+The app already has one strong picture: time is a wheel. The experiments keep to that, and add a second: **what you wrote and how you were, seen together.** Everything is made from the user's own words and numbers. Nothing is scored, compared with others, or turned into a target.
 
 ## Rules for every experiment
 
-1. **It looks like Insight+.** Lora for what is said, DM Sans for labels, warm paper on near-black, thin lines, quiet motion. The Figma "Prototype v2" (all three rows) is the reference. No dashboard look, no gradients for decoration, no emoji.
+1. **It looks like Insight+.** Lora for what is said, DM Sans for labels, boxes of glass (`app/src/ui/lab/glass.css`), short plain titles, quiet motion. No paper, tape, pins or ruled lines. The Figma "Prototype v2" (all three rows) is the reference. No dashboard look, no gradients for decoration, no emoji.
 2. **Touch first.** 393 px wide phone. Targets of at least 44 px. Anything dragged can also be done with buttons or keys. Vertical scrolling must still work when a finger starts on a picture.
 3. **It moves for a reason,** at 60 frames a second on a phone, and stops when nothing changes or when the page is hidden. With `prefers-reduced-motion`, show the end state.
 4. **Everybody can use it.** VoiceOver labels say what the picture says. Charts have a list or table view. Color is never the only sign. All six themes work.
@@ -94,9 +94,6 @@ Speech becomes text in the first of these ways that works: on the iPhone itself;
 | The sentence around a word | `app/src/core/quote.ts` |
 | Colors of the theme, for a canvas | `app/src/ui/colors.ts` |
 | Colors of measures, `--m1` to `--m6` | `app/src/ui/themes.css` |
-| Stamps and passport pages | `app/src/core/passport.ts`, `app/src/ui/PassportBook.tsx` |
-| Track, shelf and stones | `app/src/core/objects.ts`, `app/src/ui/Objects.tsx` |
-| Tearing a ticket | `app/src/core/ticket.ts`, `app/src/ui/useTear.ts` |
 | Speech to text, in three ways | `app/src/platform/speech.ts`, `ios/App/App/DevicePlugin.swift` |
 | Spoken words in a text that is typed in at the same time | `app/src/core/dictation.ts`, `useTalk` in `app/src/ui/Talk.tsx` |
 | The bar of a resolution | `app/src/ui/GoalBar.tsx` |

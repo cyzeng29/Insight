@@ -74,3 +74,8 @@ export function splitLine(text: string): [what: string, when: string] {
   const found = /^(.+) ((?:in|until) \d.*)$/.exec(text);
   return found ? [found[1]!, found[2]!] : [text, ''];
 }
+
+const NUMBERS = ['nothing', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const number = (n: number) => NUMBERS[n] ?? String(n);
+/** "once", "twice", "three times". */
+export const times = (n: number): string => (n === 1 ? 'once' : n === 2 ? 'twice' : `${number(n)} times`);

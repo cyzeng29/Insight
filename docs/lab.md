@@ -48,12 +48,12 @@ It starts **empty**, for your own writing, and without AI. For the made-up weeks
 Use the made-up weeks. Without them, the pictures of many days appear from the second day on.
 
 1. **Spin the day.** Today: drag the ring, then tap Hours, Day, Week and Season below it.
-2. **Rate a day.** Today > **How was today?**: pull a dot outward.
-3. **Find what goes together.** Journal > **Patterns**: read the top card, then slide a finger over the lines.
-4. **Follow a word.** In Patterns or in an entry, tap an underlined word, such as Grandma. Then choose a rating.
+2. **Rate a day.** Today > **Rate today**: pull a corner outward.
+3. **Find what goes together.** Journal > **Patterns**: slide a finger over the lines, then read what goes together.
+4. **Follow a word.** In Patterns or in an entry, tap an underlined word, such as Grandma.
 5. **Turn a page to dust.** Journal > **Write**: type a line and tap Save.
-6. **Look at your sky.** Journal > **Your sky**, below the entries: tap Themes, or play.
-7. **See a month of moons.** Journal > **Moons**: tap a night, then Sleep.
+6. **Touch your writing.** Journal > **Your writing**: move a finger over the wave, then tap a day.
+7. **Find similar days.** Open an older entry and swipe the cards below it.
 8. **Move your week.** Week: hold an event until it lifts, then drag it to another time, to the other side, or onto a day at the top. Then tap **Balance**.
 9. **Look back on a day.** Week, a past day > **How it went**: choose Happened, Moved or Didn’t happen. On Sunday and Monday, also try **Your week, in a minute** on Today.
 10. **Tap a resolution.** Life: tap a bar, or slide a finger along it. Then pull the ticket below it.

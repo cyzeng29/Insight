@@ -35,7 +35,7 @@ export function WritePage({ questionId, about, ask, then }: { questionId?: strin
 
   async function save(text: string) {
     const entry = await journal.create({ text, questionId: data?.question?.id, draftKey });
-    // Lab: the page turns to dust, which becomes tonight's moon. Not on a hard day.
+    // Lab: the page turns to dust, which becomes the newest part of the wave. Not on a hard day.
     const crumble = data?.support || data?.before || needsSupport(text) ? null : liftPage(entry.id);
     // Answered before: straight to the page that shows both.
     if (data?.before) nav.swap({ name: 'entry', entryId: entry.id });

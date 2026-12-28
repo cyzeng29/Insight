@@ -10,7 +10,6 @@ import './ui/lab/wheel.css';
 import './ui/lab/check-in.css';
 import './ui/lab/record.css';
 import './ui/lab/patterns.css';
-import './ui/lab/sky.css';
 import './ui/lab/story.css';
 import './ui/lab/stage.css';
 import './ui/lab/life.css';

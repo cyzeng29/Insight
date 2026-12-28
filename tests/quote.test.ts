@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { times } from '../app/src/core/headlines.ts';
+import { times } from '../app/src/core/words.ts';
 import { addDays } from '../app/src/core/dates.ts';
 import { Journal, type Entry } from '../app/src/core/journal.ts';
 import { ingOf } from '../app/src/core/language.ts';

@@ -3,7 +3,7 @@ import { addDays } from '../app/src/core/dates.ts';
 import { Journal, type Entry } from '../app/src/core/journal.ts';
 import { baseOf } from '../app/src/core/language.ts';
 import {
-  echoes, forPictures, links, mayShow, nextDayLinks, onlyNegated, readAhead, sameDayBefore, smooth, themes, weekStory, type Link, type Theme,
+  echoes, forPictures, links, mayShow, nextDayLinks, placesOf, readAhead, smooth, themes, weekStory, type Link, type Theme,
 } from '../app/src/core/patterns.ts';
 import { FIRST_MEASURES, Ratings, type Measure, type Rating } from '../app/src/core/ratings.ts';
 import { fillSample } from '../app/src/lab/sample.ts';
@@ -101,7 +101,7 @@ describe('themes', () => {
     const entries = daily('Ran far.', "Didn't run.", 'Skipped the run again', 'I did not sleep. Ran anyway.');
     const [run] = themes(entries);
     expect(run!.entryIds).toHaveLength(4);
-    expect(onlyNegated(run!, entries)).toEqual([entries[1]!.id, entries[2]!.id]);
+    expect(entries.map((one) => placesOf(one, run!.id)[0]!.negated)).toEqual([false, true, true, false]);
   });
 
   test('leaves out flagged entries, and danger that nobody has checked yet', () => {
@@ -288,19 +288,6 @@ describe('smooth', () => {
 });
 
 describe('looking back', () => {
-  test('finds the same day one month and some years before', () => {
-    const [month, year, other, flagged] = [
-      entry('A', '2026-11-27'), entry('B', '2024-12-27'), entry('C', '2026-11-26'), entry('D', '2025-12-27', 'flagged'),
-    ];
-    expect(sameDayBefore([other, year, flagged, month], '2026-12-27')).toEqual([
-      { months: 1, date: '2026-11-27', entries: [month] },
-      { months: 24, date: '2024-12-27', entries: [year] },
-    ]);
-    expect(sameDayBefore([entry('E', '2025-12-31')], '2026-01-31')).toHaveLength(1);
-    expect(sameDayBefore([entry('F', '2026-02-28'), entry('G', '2026-03-03')], '2026-03-31')).toEqual([]);
-    expect(sameDayBefore([], '2026-12-27')).toEqual([]);
-  });
-
   test('tells the story of a week', () => {
     const monday = '2026-02-02';
     const earlier = Array.from({ length: 20 }, (_, i) => addDays(monday, -1 - i));
