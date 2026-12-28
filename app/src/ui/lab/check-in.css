@@ -73,6 +73,8 @@
 }
 .day-card li {
   display: flex;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   align-items: baseline;
   gap: 0.4375rem;
   color: var(--muted);

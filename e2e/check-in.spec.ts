@@ -254,5 +254,17 @@ test('sleep says which night, and long names stay on their part of the rim', asy
   for (const extra of await over()) expect(extra).toBeLessThanOrEqual(0);
   const clear = (await page.getByRole('button', { name: /^Clear/ }).boundingBox())!;
   expect(Math.min(clear.width, clear.height)).toBeGreaterThanOrEqual(44);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await fits();
+  await page.getByRole('button', { name: 'Next day' }).click();
+  await slider(page, 'W'.repeat(22)).press('9');
+  await page.getByRole('button', { name: 'See patterns' }).click();
+  for (const view of ['Lines', 'Landscape', 'Table']) {
+    await page.getByRole('radio', { name: view }).check();
+    await fits();
+  }
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(card(page)).toContainText('WWW');
+  await fits();
 });
