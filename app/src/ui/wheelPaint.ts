@@ -78,10 +78,12 @@ export interface Scene {
 
 /** From 0 to 1, how free a place beside the words in the middle of the ring is. */
 function besideWords({ words: { clock, line }, rated }: Scene, x: number, y: number): number {
-  const digits = clock.length * 9.6;
+  // The colon is about half as wide as a digit. AM or PM stands behind the last one, a little lower.
+  const digits = (clock.length - 1) * 13 + 6;
   const boxes = [
     { left: -53, right: 53, y: -52, half: 6 },
-    { left: -digits, right: digits + 22, y: -19, half: 18 },
+    { left: -digits, right: digits, y: -19, half: 18 },
+    { left: digits, right: digits + 25, y: -10, half: 8 },
     { left: -widthOf(line) * 0.55, right: widthOf(line) * 0.55, y: 17, half: 8 },
     ...(rated.some(({ value }) => value) ? [{ left: -12, right: 12, y: -71, half: 12 }] : []),
   ];
@@ -322,8 +324,11 @@ export function paint(pen: CanvasRenderingContext2D, scene: Scene, colors: Color
     const dot = pointAt(ring, angle(now), middle);
     const line = smooth(zoom, 0.3, 0.6);
     const color = colors.text;
-    at(line, () => across(now, ring.inner - 4, ring.outer + 4, colors.bg, 4.5));
-    at(line, () => across(now, ring.inner - 4, ring.outer + 4, color, 1.75));
+    // Close up it is a mark at both edges of the ring. What is planned has its name in between.
+    for (const [from, to] of [[ring.inner - 4, ring.inner + 9], [ring.outer - 9, ring.outer + 4]] as const) {
+      at(line, () => across(now, from, to, colors.bg, 4.5));
+      at(line, () => across(now, from, to, color, 1.75));
+    }
     const spot = line > 0 ? pointAt(ring, angle(now), mix(middle, ring.inner - 4, line)) : dot;
     pen.fillStyle = color;
     for (const [size, alpha] of [[mix(11, 8, line), 0.25], [mix(5.5, 4, line), 1]] as const) {

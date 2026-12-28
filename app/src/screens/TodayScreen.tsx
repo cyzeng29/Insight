@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useApp, useLoad, useNav, useNow, useOnReturn, useSetting } from '../app.ts';
 import { addDays, formatDate, greeting, localDate } from '../core/dates.ts';
 import { mayClose } from '../core/lived.ts';
@@ -14,7 +14,8 @@ import { QuestionCard } from './QuestionCard.tsx';
 import { StoryCard } from './StoryCard.tsx';
 import { SupportCard } from './SupportCard.tsx';
 
-export function TodayScreen() {
+/** `turns` goes up whenever the user leaves for another tab. */
+export function TodayScreen({ turns = 0 }: { turns?: number }) {
   const app = useApp();
   const { agenda, settings } = app;
   const nav = useNav();
@@ -43,6 +44,18 @@ export function TodayScreen() {
   /** Away from today, the cards of today make room for what the other day left behind. */
   const away = memory && !list && (visit.day !== 0 || onSeason);
 
+  const day = useRef<HTMLElement>(null);
+  const [switched, setSwitched] = useState(false);
+  function show(next: 'list' | 'dial') {
+    setSwitched(true);
+    void setView(next);
+  }
+  // The button is below the cards, and what it changes may be out of sight above.
+  useLayoutEffect(() => {
+    if (!switched || !day.current || day.current.getBoundingClientRect().top >= 0) return;
+    window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [list]);
+
   return (
     <main className="screen">
       <header className="top">
@@ -70,12 +83,12 @@ export function TodayScreen() {
         </div>
       )}
       {data && view !== undefined && (
-        <section aria-label="Your day">
+        <section ref={day} aria-label="Your day" key={view} className={switched ? 'day-switched' : undefined}>
           {list ? (
             <DayList plan={data.plan} now={minutes} />
           ) : (
             <>
-              <Wheel date={date} plan={data.plan} now={minutes} memory={memory} measure={measure} onVisit={setVisit} />
+              <Wheel date={date} plan={data.plan} now={minutes} memory={memory} measure={measure} onVisit={setVisit} turns={turns} />
               {data.plan.allDay.length > 0 && (
                 <p className="center muted small">All day: {data.plan.allDay.map((one) => one.title).join(', ')}</p>
               )}
@@ -95,7 +108,7 @@ export function TodayScreen() {
             </>
           )}
           <div className="under">
-            <button className="soft-link" onClick={() => setView(list ? 'dial' : 'list')}>
+            <button className="soft-link" onClick={() => show(list ? 'dial' : 'list')}>
               {list ? 'Show the day as a dial' : 'Show the day as a list'}
             </button>
             <button className="soft-link" onClick={() => nav.open({ name: 'new-event', date })}>

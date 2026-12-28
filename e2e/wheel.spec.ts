@@ -473,3 +473,25 @@ test('a new touch starts fresh when the end of the last one was lost', async ({ 
   await says(page, /^Today, 1:4[05] PM/);
   await sees(page, 'day');
 });
+
+test('coming back from another tab, the wheel stands on now, and from a page it stays', async ({ page }) => {
+  await closer(page, 'Evening');
+  await says(page, /7:30 PM/);
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await says(page, /7:30 PM/);
+  await level(page, 'Day');
+  await wheel(page).press('ArrowLeft');
+  await expect(page.getByRole('button', { name: 'Back to now' })).toBeVisible();
+  const dock = page.locator('.dock');
+  await dock.getByRole('button', { name: 'Life' }).click();
+  // In the same moment as the tap, before anything is shown.
+  const untouched = await dock.getByRole('button', { name: 'Today' }).evaluate(async (button: HTMLElement) => {
+    button.click();
+    await new Promise(requestAnimationFrame);
+    return !document.querySelector('.wheel')!.hasAttribute('data-awake');
+  });
+  expect(untouched).toBe(true);
+  await says(page, /^Now, 9:41 AM/);
+  await expect(page.getByRole('button', { name: 'Back to now' })).toHaveCount(0);
+});

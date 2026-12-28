@@ -1,0 +1,14 @@
+/* Today: the ring and the list come in where the other one was. */
+.day-switched {
+  animation: day-switch 0.25s ease-out;
+}
+@keyframes day-switch {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .day-switched {
+    animation: none;
+  }
+}

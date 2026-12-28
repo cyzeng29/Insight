@@ -98,3 +98,26 @@ test('names beside the wheel use two lines before they are cut', async ({ page }
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.locator('.dial-name', { hasText: 'Study' }).locator('tspan')).toHaveText(['Study', 'group']);
 });
+
+test('one screen is gone before the next one can be read', async ({ page }) => {
+  await begin(page);
+  const times = await tab(page, 'Journal').evaluate(async (button: HTMLElement) => {
+    button.click();
+    await new Promise(requestAnimationFrame);
+    const of = (name: string) => document.getAnimations().find((one) => (one as CSSAnimation).animationName === name)!.effect!.getComputedTiming();
+    return { gone: Number(of('leave').endTime), begins: Number(of('arrive').delay), ends: Number(of('arrive').endTime) };
+  });
+  expect(times.begins).toBeGreaterThanOrEqual(times.gone);
+  expect(times.ends).toBeLessThanOrEqual(250);
+});
+
+test('the list of the day comes into sight when it is asked for from below', async ({ page }) => {
+  await begin(page);
+  await page.getByRole('button', { name: 'Show the day as a list' }).scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.getByRole('button', { name: 'Show the day as a list' }).click();
+  await expect(page.getByText(/^Now 9:41 AM/)).toBeInViewport();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.getByRole('button', { name: 'Show the day as a dial' }).click();
+  await expect(page.getByRole('img', { name: /^Now 9:41 AM/ })).toBeInViewport();
+});

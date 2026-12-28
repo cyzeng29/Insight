@@ -74,6 +74,8 @@ function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: bool
   const [weekDate, setWeekDate] = useState<string>();
   const [newEvents, setNewEvents] = useState<string[]>([]);
   const [changes, setChanges] = useState(0);
+  /** How often Today was left for another tab. */
+  const [turns, setTurns] = useState(0);
   const [message, setMessage] = useState<Message>();
   /** How far the tab and each page above it were scrolled when they were covered. */
   const scrolls = useRef<number[]>([]);
@@ -114,6 +116,7 @@ function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: bool
         scrolls.current = [top];
         setWeekDate(date);
         setNewEvents(planned);
+        if (front.current === 'today' && !here) setTurns((n) => n + 1);
         front.current = next;
         setTab(next);
         setVisited((all) => (all.includes(next) ? all : [...all, next]));
@@ -179,7 +182,7 @@ function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: bool
       {visited.map((one) => (
         <Activity key={one} mode={one === tab && pages.length === 0 ? 'visible' : 'hidden'}>
           <div className="view" data-from={way}>
-            <TabView tab={one} weekDate={weekDate} newEvents={newEvents} onWeekDate={setWeekDate} />
+            <TabView tab={one} turns={turns} weekDate={weekDate} newEvents={newEvents} onWeekDate={setWeekDate} />
           </div>
         </Activity>
       ))}
@@ -234,15 +237,16 @@ function Toast({ text, undo, high }: Message) {
 
 interface TabViewProps {
   tab: Tab;
+  turns: number;
   weekDate?: string;
   newEvents: string[];
   onWeekDate: (date: string) => void;
 }
 
-function TabView({ tab, weekDate, newEvents, onWeekDate }: TabViewProps) {
+function TabView({ tab, turns, weekDate, newEvents, onWeekDate }: TabViewProps) {
   switch (tab) {
     case 'today':
-      return <TodayScreen />;
+      return <TodayScreen turns={turns} />;
     case 'week':
       return <WeekScreen date={weekDate} newEvents={newEvents} onDate={onWeekDate} />;
     case 'journal':

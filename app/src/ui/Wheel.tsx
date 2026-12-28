@@ -79,6 +79,8 @@ interface Props {
   /** The rating that the season shows. */
   measure?: Measure;
   onVisit?: (visit: Visit) => void;
+  /** Goes up when the user leaves Today for another tab. The next time, the wheel stands on now again. */
+  turns?: number;
 }
 export interface Memory {
   days: Map<string, DayMemory>;
@@ -102,7 +104,7 @@ const LEVEL_ZOOMS: Record<Level, number> = { hours: PERIOD_ZOOM, day: 0, week: W
  * dragged, thrown, pinched and tapped, and goes on into other days. Farther out it is a record of seven days,
  * and then a season.
  */
-export function Wheel({ date, plan, now, memory, measure, onVisit }: Props) {
+export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: Props) {
   const { agenda } = useApp();
   const nav = useNav();
   const root = useRef<HTMLDivElement>(null);
@@ -697,6 +699,18 @@ export function Wheel({ date, plan, now, memory, measure, onVisit }: Props) {
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, []);
+  // Before anything of it can be seen again.
+  const seen = useRef(turns);
+  useLayoutEffect(() => {
+    if (seen.current === turns) return;
+    seen.current = turns;
+    const s = state.current;
+    if (!s.awake) return;
+    cancelAnimationFrame(s.frame);
+    Object.assign(s, { frame: 0, motion: undefined, time: now, home: now, zoom: 0, live: 0, follows: true });
+    loadAround(0);
+    sleep();
+  }, [turns]);
   // What was loaded, and the clock, change the picture too.
   const today = useRef(date);
   const before = useRef(now);
