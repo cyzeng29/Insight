@@ -11,6 +11,8 @@ export interface Suggestion {
 }
 
 const DAYS = 7;
+/** Starts are on the quarter hour, or at least on five minutes, wherever one fits. */
+const STEPS = [15, 5];
 /** Free time wanted before and after. */
 const MARGIN = 15;
 export const DEFAULT_ESTIMATE = 60;
@@ -49,6 +51,15 @@ function bestSlot(planned: Occurrence[], date: string, now: number, minutes: num
   if (from >= WAKING.end) return null;
   const starts = freeGaps(dayPlan(planned, date).blocks, from, WAKING.end)
     .filter((gap) => gap.end - gap.start >= minutes + 2 * MARGIN)
-    .map((gap) => Math.min(Math.max(pleasant, gap.start + MARGIN), gap.end - MARGIN - minutes));
+    .map((gap) => tidy(pleasant, gap.start + MARGIN, gap.end - MARGIN - minutes));
   return starts.length > 0 ? starts.reduce((a, b) => (Math.abs(b - pleasant) < Math.abs(a - pleasant) ? b : a)) : null;
+}
+
+/** The time closest to `wish` from `first` to `last` that is easy to read on a clock. */
+function tidy(wish: number, first: number, last: number): number {
+  for (const step of STEPS) {
+    const [low, high] = [Math.ceil(first / step) * step, Math.floor(last / step) * step];
+    if (low <= high) return Math.min(Math.max(wish, low), high);
+  }
+  return Math.min(Math.max(wish, first), last);
 }

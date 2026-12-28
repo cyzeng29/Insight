@@ -94,6 +94,11 @@ export class Events {
         params: [columns.date!, id, id],
       },
       {
+        sql: `UPDATE OR IGNORE lived SET date = ? WHERE event_id = ? AND state <> 'slipped'
+              AND date = (SELECT date FROM events WHERE id = ? AND repeat_days = '[]')`,
+        params: [columns.date!, id, id],
+      },
+      {
         sql: `UPDATE events SET ${Object.keys(columns).map((name) => `${name} = ?`).join(', ')} WHERE id = ?`,
         params: [...Object.values(columns), id],
       },
@@ -109,6 +114,11 @@ export class Events {
       {
         // The answer to "Did it happen?" goes along. Only a "no" is asked again on another date.
         sql: 'UPDATE life_progress SET event_id = ?, date = ? WHERE event_id = ? AND date = ? AND (amount > 0 OR date = ?)',
+        params: [newId, input.date, id, date, input.date],
+      },
+      {
+        // So does the answer from closing the ring.
+        sql: "UPDATE lived SET event_id = ?, date = ? WHERE event_id = ? AND date = ? AND (state <> 'slipped' OR date = ?)",
         params: [newId, input.date, id, date, input.date],
       },
     ]);
