@@ -124,7 +124,7 @@ function Form({ title, input, onSave, children }: FormProps) {
   }
   return (
     <main className="screen plain">
-      <PageBar label="Work and life">
+      <PageBar label="Plan">
         <button className="button" onClick={save}>
           Save
         </button>

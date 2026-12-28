@@ -1,0 +1,108 @@
+/* The looks of Today, the questions, settings, planning and the slip of another day, in glass. */
+
+.today-head {
+  margin-top: -1.125rem;
+}
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding: 1.375rem 1.25rem;
+}
+.day-card {
+  padding: 0.875rem 1.25rem 0.875rem 0.875rem;
+}
+.paper.note {
+  margin-top: 0;
+}
+/* The row of steps below the wheel: one piece of glass, as the dock */
+.wheel-levels {
+  flex-wrap: nowrap;
+  gap: 0;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0.625rem auto 0;
+  padding: 0.1875rem;
+  border-radius: 1.5rem;
+  background: var(--glass);
+  box-shadow: var(--glass-edge);
+}
+.wheel-levels button {
+  min-height: 2.25rem;
+  border-radius: 1.3125rem;
+}
+/* Touches count a little beyond the row. */
+.wheel-levels button::before {
+  content: '';
+  position: absolute;
+  inset: -0.3125rem 0;
+}
+.wheel-levels [aria-pressed='true'] {
+  background: color-mix(in srgb, var(--sheen) 15%, transparent);
+  box-shadow: var(--glass-edge);
+}
+.wheel-levels [aria-pressed='true']::after {
+  content: none;
+}
+.wheel-back span,
+.wheel-act.quiet {
+  border: 0;
+  background: var(--glass), var(--bg);
+  box-shadow: var(--glass-edge);
+}
+/* A day that is still to come */
+.is-ahead {
+  padding: 1.125rem 1.25rem 0.5rem;
+  border: 0;
+  border-radius: var(--glass-round);
+  background: var(--glass);
+  box-shadow: var(--glass-edge), var(--glass-shadow);
+}
+.season-names [aria-pressed='true']::before {
+  background: var(--glass);
+  box-shadow: var(--glass-edge);
+}
+
+/* The times of the day need more width */
+.wheel-levels:has(.wheel-out) button {
+  padding: 0 min(0.6875rem, 2.4vw);
+}
+
+/* Planning */
+.heard {
+  border: 0;
+  border-radius: var(--glass-round);
+  padding: 1rem;
+  background: var(--glass);
+  box-shadow: var(--glass-edge), var(--glass-shadow);
+}
+.chip {
+  border-radius: 0.875rem;
+  background: color-mix(in srgb, var(--kind) 20%, transparent);
+  box-shadow: var(--glass-edge);
+}
+.heard .field input,
+.heard .field select {
+  background: color-mix(in srgb, var(--sheen) 7%, transparent);
+}
+.days span {
+  border: 0;
+  background: var(--glass);
+  box-shadow: var(--glass-edge);
+}
+.days :checked + span {
+  background: linear-gradient(170deg, color-mix(in srgb, white 14%, var(--work)), var(--work) 60%);
+}
+.event-row {
+  border: 0;
+  border-radius: 1rem;
+  background: linear-gradient(var(--kind), var(--kind)) 0.625rem 50% / 0.1875rem calc(100% - 1.25rem) no-repeat, var(--glass);
+  padding-left: 1.375rem;
+}
+.licence {
+  border-color: var(--line);
+}
+
+.story {
+  background: none;
+}

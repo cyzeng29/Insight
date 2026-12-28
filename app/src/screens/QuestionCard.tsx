@@ -66,10 +66,10 @@ export function QuestionCard({ onSupport }: { onSupport: () => void }) {
   if (support) return <SupportCard />;
   return (
     <section className="paper note" aria-label="Question of the day">
-      <p className="eyebrow">{today?.state === 'off' ? 'Tonight’s page' : 'A question for tonight'}</p>
+      <p className="eyebrow">{today?.state === 'off' ? 'Today’s page' : 'Today’s question'}</p>
       {!today && (
         <p className="question muted" role="status">
-          Reading your pages…
+          Finding a question…
         </p>
       )}
       {today?.state === 'ready' && (
@@ -108,7 +108,7 @@ export function QuestionCard({ onSupport }: { onSupport: () => void }) {
 
 /** The label above a question on a page. */
 export const questionHeading = ({ length }: Source[]): string =>
-  length === 0 ? 'A question for tonight' : length === 1 ? 'A question from one entry' : `A question from ${length} entries`;
+  length === 0 ? 'Today’s question' : length === 1 ? 'A question from one entry' : `A question from ${length} entries`;
 
 /** The dates of the entries a question came from. */
 export function Sources({ sources }: { sources: Source[] }) {
@@ -132,9 +132,9 @@ export function QuestionPage() {
   const { today, canAsk, busy, replace } = useQuestion();
   if (!today) {
     return (
-      <Notebook label="Tonight’s page" heading="A question for tonight">
+      <Notebook label="Today’s page" heading="Today’s question">
         <p className="placeholder" role="status">
-          Reading your pages…
+          Finding a question…
         </p>
       </Notebook>
     );
@@ -145,7 +145,7 @@ export function QuestionPage() {
   return (
     <>
       <Notebook
-        label="Tonight’s page"
+        label="Today’s page"
         heading={ready ? questionHeading(ready.sources) : 'A blank page'}
         question={ready?.question.text}
       >

@@ -14,28 +14,28 @@ async function begin(page: Page, sql = FULL) {
   await expect(page.getByText('Question number 1?')).toBeVisible();
   if (sql) await change(page, sql);
 }
-const card = (page: Page) => page.getByRole('button', { name: 'Your week, in a minute' });
-const title = (page: Page, name: string) => page.getByRole('heading', { name });
+const card = (page: Page) => page.getByRole('button', { name: /^Your week/ });
+const title = (page: Page, name: string) => page.getByRole('heading', { name, exact: true });
 const story = (page: Page) => page.locator('.story');
 
 test('the week plays by itself, and ends with something to write about', async ({ page }) => {
   await begin(page);
   await card(page).click();
-  await expect(title(page, 'Seven days, one turn each.')).toBeVisible();
+  await expect(title(page, 'Your week')).toBeVisible();
   await expect(page.getByText('Pages on 3 days.', { exact: true })).toBeVisible();
   const wait = () => page.clock.runFor(12_000);
   await wait();
-  await expect(title(page, 'How the days felt.')).toBeVisible();
+  await expect(title(page, 'How it felt')).toBeVisible();
   await page.getByRole('button', { name: 'Next' }).click();
-  await expect(title(page, 'One word came back.')).toBeVisible();
+  await expect(title(page, 'On your mind')).toBeVisible();
   await expect(page.getByText('On Monday and Thursday.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Next' }).click();
-  await expect(title(page, 'You wrote this down.')).toBeVisible();
-  await page.getByRole('button', { name: 'Open the page' }).click();
+  await expect(title(page, 'You wrote')).toBeVisible();
+  await page.getByRole('button', { name: 'Open entry' }).click();
   await expect(shown(page, 'Monday, December 21, 2026')).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
-  await expect(title(page, 'What would you keep from this week?')).toBeVisible();
+  await expect(title(page, 'That was your week')).toBeVisible();
   await page.getByRole('button', { name: 'Write about it' }).click();
   // The question comes along.
   await expect(shown(page, 'About the week')).toBeVisible();
@@ -51,21 +51,21 @@ test('the week plays by itself, and ends with something to write about', async (
 test('taps go both ways, holding stops the time, and a pull down closes', async ({ page }) => {
   await begin(page);
   await card(page).click();
-  await expect(title(page, 'Seven days, one turn each.')).toBeVisible();
+  await expect(title(page, 'Your week')).toBeVisible();
   await page.mouse.click(330, 400);
-  await expect(title(page, 'How the days felt.')).toBeVisible();
+  await expect(title(page, 'How it felt')).toBeVisible();
   await page.mouse.click(40, 400);
-  await expect(title(page, 'Seven days, one turn each.')).toBeVisible();
+  await expect(title(page, 'Your week')).toBeVisible();
 
   await page.mouse.move(330, 400);
   await page.mouse.down();
   await page.clock.runFor(30_000);
   await page.mouse.up();
-  await expect(title(page, 'Seven days, one turn each.')).toBeVisible();
+  await expect(title(page, 'Your week')).toBeVisible();
 
   await page.getByRole('button', { name: 'Pause' }).click();
   await page.clock.runFor(30_000);
-  await expect(title(page, 'Seven days, one turn each.')).toBeVisible();
+  await expect(title(page, 'Your week')).toBeVisible();
   await page.getByRole('button', { name: 'Play' }).click();
 
   const pull = async (by: number) => {
@@ -85,9 +85,9 @@ test('with the keyboard it waits, and without motion it shows the end of each pi
   await begin(page);
   await card(page).click();
   await page.keyboard.press('ArrowRight');
-  await expect(title(page, 'How the days felt.')).toBeVisible();
+  await expect(title(page, 'How it felt')).toBeVisible();
   await page.clock.runFor(30_000);
-  await expect(title(page, 'How the days felt.')).toBeVisible();
+  await expect(title(page, 'How it felt')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(story(page)).toHaveCount(0);
 
@@ -96,7 +96,7 @@ test('with the keyboard it waits, and without motion it shows the end of each pi
   await expect(shown(page, 'Dec 21 – 27')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Pause' })).toHaveCount(0);
   await page.clock.runFor(30_000);
-  await expect(title(page, 'Seven days, one turn each.')).toBeVisible();
+  await expect(title(page, 'Your week')).toBeVisible();
 });
 
 test('it is offered on Sunday and Monday, and for past weeks in Week', async ({ page }) => {
@@ -134,11 +134,11 @@ test('it is not offered while the support card is there, and never shows what wa
 test('the page of a sentence can be deleted while the story is open', async ({ page }) => {
   await begin(page);
   await card(page).click();
-  for (const next of ['How the days felt.', 'One word came back.', 'You wrote this down.']) {
+  for (const next of ['How it felt', 'On your mind', 'You wrote']) {
     await page.keyboard.press('ArrowRight');
     await expect(title(page, next)).toBeVisible();
   }
-  await page.getByRole('button', { name: 'Open the page' }).click();
+  await page.getByRole('button', { name: 'Open entry' }).click();
   await page.getByRole('button', { name: 'Delete entry' }).click();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(story(page)).toBeVisible();
@@ -151,9 +151,9 @@ test('a hard week is not asked anything, also not on the page after it', async (
   await begin(page, `DELETE FROM entries; ${addEntry('a', '2026-12-22', 'Tea and snow.')} ${addMeasure('sleep', 'Sleep', 'high', 1)} ${addRating('sleep', '2026-12-22', 1)} ${addRating('sleep', '2026-12-24', 2)}`);
   await card(page).click();
   await page.keyboard.press('ArrowRight');
-  await expect(title(page, 'How the days felt.')).toBeVisible();
+  await expect(title(page, 'How it felt')).toBeVisible();
   await page.keyboard.press('ArrowRight');
-  await expect(title(page, 'That was the week. You can put it down here.')).toBeVisible();
+  await expect(title(page, 'That was your week')).toBeVisible();
   await page.getByRole('button', { name: 'Write about it' }).click();
   await expect(shown(page, 'About the week')).toBeVisible();
   await expect(page.locator('.writing .question')).toHaveCount(0);

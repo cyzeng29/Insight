@@ -4,7 +4,7 @@ import {
   aroundRing, gapAt, grooveAt, grown, halfLine, mondayOf, opened, placeInWeek, RECORD, seasonAngle, weekOf, type SeasonWeek,
 } from '../core/record.ts';
 import { angleAt, clamp, dayOf, mix, placeNames, pointerAngle, smooth, windowStart, wrap, type Ring, type View } from '../core/wheel.ts';
-import { EDGE, NIGHT, shorten, widthOf } from './DayDial.tsx';
+import { EDGE, fit, LINE, NIGHT, widthOf } from './DayDial.tsx';
 import type { Colors, Scene } from './wheelPaint.ts';
 
 /** Draws the week as seven rings, and the season as the rings of a tree. See core/record.ts. */
@@ -198,14 +198,15 @@ export function paintWeek(pen: CanvasRenderingContext2D, scene: Scene, colors: C
       ...(spoke ? [{ key: 'spoke', text: `${clockTime(spoke.at)} ${spoke.title}`, color: spoke.kind, angle: angle(spoke.at) }] : []),
       ...HOURS.map(([text, at]) => ({ key: text, text, color: 'muted', angle: angle(at) })),
     ],
-    rim, EDGE, 1, needleAngle(view, weekday), widthOf, shorten,
+    rim, EDGE, 1, needleAngle(view, weekday), widthOf, fit,
   );
   for (const { key, text, color, left, width, y } of placed) {
     names.set(`week ${key}`, (alpha) => {
       pen.font = `${key === 'spoke' ? 600 : 400} ${key === 'spoke' ? 11.5 : 10.5}px 'DM Sans', sans-serif`;
       pen.fillStyle = colors[color as 'muted'];
       pen.globalAlpha = alpha * words;
-      pen.fillText(text, left + width / 2, clamp(y, -154, 154));
+      const lines = text.split('\n');
+      lines.forEach((line, i) => pen.fillText(line, left + width / 2, clamp(y, -154, 154) + (i - (lines.length - 1) / 2) * LINE));
       pen.globalAlpha = 1;
     });
   }

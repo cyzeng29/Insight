@@ -23,6 +23,7 @@
   padding: calc(env(safe-area-inset-top) + 0.25rem) var(--gap) calc(env(safe-area-inset-bottom) + 1.25rem);
   overflow: hidden auto;
   overscroll-behavior: none;
+  /* Its own light, because the tab lies below it. */
   background: var(--bg);
   transition:
     transform 0.3s cubic-bezier(0.2, 0.8, 0.3, 1),
@@ -33,22 +34,30 @@
   position: relative;
   z-index: 2;
 }
-.story .bar > :last-child:not(.story-moons) {
+.story .bar > :last-child:not(.story-bars) {
   justify-self: end;
   margin-right: -0.625rem;
   color: var(--muted);
 }
-.story-moons {
-  overflow: visible;
+.story-bars {
+  display: flex;
+  gap: 0.25rem;
+  width: min(9rem, 40vw);
 }
-.story-moons circle {
-  fill: var(--moondark);
+.story-bars i {
+  flex: 1;
+  height: 0.1875rem;
+  overflow: hidden;
+  border-radius: 0.125rem;
+  background: color-mix(in srgb, var(--text) 18%, transparent);
 }
-.story-moons path {
-  fill: var(--moonlight);
-}
-.is-quiet .story-moons path {
-  fill: var(--muted);
+.story-bars b {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text);
+  transform: scaleX(0);
+  transform-origin: 0 0;
 }
 
 .story-stage {
@@ -93,16 +102,6 @@
   from {
     opacity: 0;
   }
-}
-.story-panel > .headline {
-  max-width: 20rem;
-  min-height: 2.36em;
-}
-.story-panel > .headline em {
-  display: block;
-}
-.is-quiet h1 .work {
-  color: var(--muted);
 }
 .story-picture {
   display: flex;
@@ -185,7 +184,7 @@
   background: var(--life);
 }
 .story-key .page {
-  background: var(--moonlight);
+  background: var(--page);
 }
 .story-key b {
   min-width: 1.1em;
@@ -241,74 +240,31 @@
 }
 
 .story-line {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
   width: 100%;
   min-height: 13.5rem;
-  padding: 2.25rem 1.5rem 1.25rem;
-  gap: 1.5rem;
-  transform: rotate(-1.2deg);
+  padding: 1.75rem 1.5rem 1.25rem;
 }
 .story-line .question {
   flex: 1;
-  font-size: min(1.8125rem, 8vw);
+  font-size: min(1.625rem, 7.4vw);
   line-height: 1.42;
 }
-.story-line .question i {
-  font-style: inherit;
+.story-line span {
+  display: inline-block;
   white-space: pre-wrap;
-  transition: text-shadow 0.6s;
 }
-.story-line .question .is-wet {
-  text-shadow: 0 0 1px color-mix(in srgb, var(--ink) 45%, transparent);
-}
-.story-pen {
-  position: absolute;
-  bottom: auto;
-  top: -90px;
-  left: 0;
-  pointer-events: none;
-}
-.story-pen path {
-  fill: color-mix(in srgb, var(--ink) 88%, var(--paper));
-}
-.story-pen path:last-child {
-  stroke: var(--work);
-  stroke-width: 1.6;
-}
-
-.story-moon {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: min(100%, 22rem, 50dvh);
-  aspect-ratio: 1;
-}
-.story-moon svg {
-  overflow: visible;
-  position: absolute;
-  inset: 0;
-}
-.story-moon circle {
-  fill: color-mix(in srgb, var(--text) 4%, var(--bg));
-  stroke: var(--work);
-  stroke-width: 1.5;
-}
-.story-moon circle:first-child {
-  fill: none;
-  stroke-width: 7;
-  opacity: 0.12;
-}
-.story-moon path {
-  fill: var(--moonlight);
-}
-.is-quiet .story-moon path {
-  opacity: 0.6;
-}
-.story-moon h1 {
-  position: relative;
-  max-width: min(13.5rem, 78%);
-  font-size: min(1.75rem, 7.6vw);
+.story-end {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
   text-align: center;
   text-wrap: balance;
+}
+.story-end .question {
+  text-align: center;
 }
 
 @media (prefers-reduced-motion: reduce) {

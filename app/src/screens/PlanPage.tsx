@@ -58,10 +58,10 @@ export function PlanPage() {
   if (saved === undefined || allowed === undefined) return null;
   return (
     <main className="screen plain talk-page">
-      <PageBar label={allowed ? 'Type or talk' : 'Plan'} close live={allowed ?? false} />
+      <PageBar label="Plan" close live={allowed ?? false} />
       {allowed ? (
         <>
-          <h1 className="hidden">What’s coming up?</h1>
+          <h1 className="hidden">Plan</h1>
           <textarea
             className="say"
             aria-label="Your plans"
@@ -83,7 +83,7 @@ export function PlanPage() {
         </>
       ) : (
         <>
-          <h1>What’s coming up?</h1>
+          <h1>Plan</h1>
           <p className="muted">Planning from a sentence needs AI, which is off. You can add things by hand.</p>
           <button className="button" onClick={byHand}>
             Add by hand
@@ -139,10 +139,10 @@ function Heard({ text, drafts, onChange }: HeardProps) {
     nav.say(drafts.length === 1 ? 'Added' : `${drafts.length} added`, undo);
   }
 
-  const week = drafts.some((draft) => draft.placed) ? 'on my week' : 'in Life';
+  const week = drafts.some((draft) => draft.placed) ? 'my week' : 'Life';
   return (
     <main className="screen plain talk-page">
-      <PageBar label="Check it" close live onBack={() => onChange(undefined)} />
+      <PageBar label="Plan" close live onBack={() => onChange(undefined)} />
       <p className="say">
         {markWords(text.trim(), drafts.map(({ input }) => input)).map(({ text: words, kind }, i) =>
           kind ? (
@@ -155,7 +155,7 @@ function Heard({ text, drafts, onChange }: HeardProps) {
         )}
       </p>
       <section>
-        <h1 className="eyebrow">What I heard</h1>
+        <h1 className="eyebrow">Your plans</h1>
         <div className="stack fits">
           {drafts.map((draft) => (
             <Card
@@ -174,7 +174,7 @@ function Heard({ text, drafts, onChange }: HeardProps) {
       </section>
       {open > 0 && <p className="muted small center">{open === 1 ? 'One answer is' : `${open} answers are`} still missing above.</p>}
       <button className="button place" disabled={open > 0} onClick={confirm}>
-        {drafts.length === 1 ? `Place it ${week}` : `Place all ${drafts.length} ${week}`}
+        {drafts.length === 1 ? `Add to ${week}` : `Add all ${drafts.length} to ${week}`}
       </button>
       <button className="soft-link center" onClick={() => setChanging(!changing)}>
         {changing ? 'Done changing' : 'Change something'}
@@ -234,7 +234,7 @@ function Card({ draft, planned, changing, onChange, onRemove }: CardProps) {
         <ArrowIcon />
         <Chip input={input} placed={placed} />
       </div>
-      {names.length > 0 && <p className="alert small">At the same time as {names.join(', ')}. You can still place it.</p>}
+      {names.length > 0 && <p className="alert small">At the same time as {names.join(', ')}. You can still add it.</p>}
       {placed && !changing && asked.includes('date') && (
         <label className="field ask">
           <span>What day?</span>

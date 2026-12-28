@@ -73,7 +73,8 @@ export function shorten(text: string, room: number): string {
 /** A name in the room beside the ring: on two lines before anything is cut off. */
 export function fit(text: string, room: number): string {
   if (widthOf(text) <= room) return text;
-  const words = text.split(' ');
+  // A dot between two words is not needed between two lines.
+  const words = text.replace(' · ', ' ').split(' ');
   const ways = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')].map((line) => shorten(line, room)).join('\n'));
   const whole = ways.filter((way) => !way.includes('…')).sort((a, b) => widthOf(a) - widthOf(b))[0];
   return whole ?? ways.find((way) => !way.split('\n')[0]!.includes('…')) ?? shorten(text, room);
@@ -85,12 +86,13 @@ export function labels(names: { text: string; color: string; at: number; keep?: 
   for (const { text, color, at, keep } of names) {
     const [far, beside] = point(at, RING.outer + 14);
     // The free time is always named, even where the edge of the screen is close.
-    const edge = EDGE - widthOf(text);
-    const x = keep ? Math.max(-edge, Math.min(edge, far)) : far;
     const side = Math.sin((at / DAY) * 2 * Math.PI);
     const anchor = side > 0.25 ? 'start' : side < -0.25 ? 'end' : 'middle';
-    const room = anchor === 'middle' ? 110 : EDGE - Math.abs(x);
-    const short = keep ? text : fit(text, room);
+    const room = anchor === 'middle' ? 110 : EDGE - Math.abs(far);
+    const near = fit(text, room);
+    const short = keep && near.includes('…') ? text : near;
+    const edge = EDGE - widthOf(short);
+    const x = keep ? Math.max(-edge, Math.min(edge, far)) : far;
     const two = short.includes('\n');
     // Two lines need a little more distance above and below the ring.
     const y = beside + (two ? 7 * Math.sign(beside) * (beside / (RING.outer + 14)) ** 2 : 0);

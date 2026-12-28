@@ -136,13 +136,13 @@ test('"start running again" becomes a resolution, shown before it is saved', asy
   await expect(page.getByText('+ added to Life: Run twice a week')).toBeVisible();
   await page.getByRole('button', { name: 'Change something' }).click();
   await page.getByLabel('Resolution', { exact: true }).fill('');
-  await page.getByRole('button', { name: 'Place it in Life' }).click();
+  await page.getByRole('button', { name: 'Add to Life' }).click();
   await expect(page.getByText('Give it a name first.')).toBeVisible();
   await page.getByLabel('Resolution', { exact: true }).fill('Jog');
   await page.getByLabel('How many times').fill('3');
   await page.getByLabel('Every').selectOption('month');
   await expect(page.getByText('+ added to Life: Jog three times a month')).toBeVisible();
-  await page.getByRole('button', { name: 'Place it in Life' }).click();
+  await page.getByRole('button', { name: 'Add to Life' }).click();
   await expect(page.getByText('0 of 3 this month')).toBeVisible();
 });
 

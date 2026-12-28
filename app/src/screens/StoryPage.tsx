@@ -1,13 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { useApp, useLoad, useNav } from '../app.ts';
 import { addDays, localDate } from '../core/dates.ts';
-import { moonPath } from '../core/moons.ts';
 import { readAhead } from '../core/patterns.ts';
 import { dayPlan, weekDates } from '../core/schedule.ts';
 import { tellWeek, type Panel, type Story } from '../core/story.ts';
 import { useLanding } from '../ui/focus.ts';
 import { CloseIcon } from '../ui/icons.tsx';
-import { EndPanel, FlowerPanel, LinePanel, WheelPanel, WordPanel, type Draw } from '../ui/StoryPanels.tsx';
+import { FlowerPanel, LinePanel, WheelPanel, WordPanel, type Draw } from '../ui/StoryPanels.tsx';
 
 /** The story of a week: a few pictures, one after the other. */
 export function StoryPage({ monday }: { monday: string }) {
@@ -49,7 +48,7 @@ function Player({ story: { panels, quiet } }: { story: Story }) {
   const last = index === panels.length - 1;
 
   const page = useRef<HTMLElement>(null);
-  const moons = useRef<SVGSVGElement>(null);
+  const bars = useRef<HTMLDivElement>(null);
   const draw = useRef<Draw | null>(null);
   /** Seconds into this picture. */
   const time = useRef(0);
@@ -70,10 +69,10 @@ function Player({ story: { panels, quiet } }: { story: Story }) {
   function show() {
     draw.current?.(part());
     const played = still() ? 1 : Math.min(1, time.current / panel.seconds);
-    moons.current?.querySelectorAll('path').forEach((moon, i) => moon.setAttribute('d', moonPath(4, i < index ? 1 : i > index ? 0 : Math.max(0.12, played))));
+    bars.current?.querySelectorAll('b').forEach((bar, i) => (bar.style.transform = `scaleX(${i < index ? 1 : i > index ? 0 : played})`));
   }
 
-  // One clock for the picture, the moons at the top and the way to the next picture. It stops when nothing moves.
+  // One clock for the picture, the bars at the top and the way to the next picture. It stops when nothing moves.
   useLayoutEffect(() => {
     show();
     if (paused || still()) return;
@@ -145,26 +144,19 @@ function Player({ story: { panels, quiet } }: { story: Story }) {
     return () => document.removeEventListener('keydown', key);
   });
 
-  const { lead, accent } = panel.line;
-  const words = (
-    <h1 key={index} className="headline">
-      {lead} <em className="work">{accent}</em>
-    </h1>
-  );
   return (
     <main ref={page} className={quiet ? 'story is-quiet' : 'story'}>
       <header className="bar">
         <button className="icon-button round" aria-label="Close" onClick={nav.back}>
           <CloseIcon />
         </button>
-        <svg ref={moons} className="story-moons" viewBox={`0 0 ${panels.length * 16} 10`} width={panels.length * 16} role="img" aria-label={`${index + 1} of ${panels.length}`}>
+        <div ref={bars} className="story-bars" role="img" aria-label={`${index + 1} of ${panels.length}`}>
           {panels.map((_, i) => (
-            <g key={i} transform={`translate(${i * 16 + 8} 5)`}>
-              <circle r="4" />
-              <path />
-            </g>
+            <i key={i}>
+              <b />
+            </i>
           ))}
-        </svg>
+        </div>
         {!still() && !last && (
           <button className="icon-button" aria-label={paused ? 'Play' : 'Pause'} onClick={() => setPaused(!paused)}>
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -174,11 +166,11 @@ function Player({ story: { panels, quiet } }: { story: Story }) {
         )}
       </header>
       <div className="story-stage" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onContextMenu={(event) => event.preventDefault()}>
-        <p className="hidden" role="status">{`${lead} ${accent} ${panel.detail} ${says(panel)}`}</p>
+        <p className="hidden" role="status">{`${panel.title}. ${panel.detail} ${says(panel)}`}</p>
         <button className="story-tap back" aria-label="Back" aria-disabled={index === 0} onClick={(event) => tap(index - 1, event.detail > 0)} />
         <button className="story-tap" aria-label="Next" aria-disabled={last} onClick={(event) => tap(index + 1, event.detail > 0)} />
         <section key={index} className="story-panel">
-          {panel.kind !== 'end' && words}
+          {panel.kind !== 'end' && <h1>{panel.title}</h1>}
           <div className="story-picture">
             {panel.kind === 'wheel' && <WheelPanel panel={panel} stage={draw} part={part} />}
             {panel.kind === 'flower' && <FlowerPanel panel={panel} stage={draw} part={part} />}
@@ -189,17 +181,18 @@ function Player({ story: { panels, quiet } }: { story: Story }) {
               </LinePanel>
             )}
             {panel.kind === 'end' && (
-              <EndPanel stage={draw} part={part}>
-                {words}
-              </EndPanel>
+              <div className="story-end">
+                <h1>{panel.title}</h1>
+                {panel.ask && <p className="question muted">{panel.ask}</p>}
+              </div>
             )}
           </div>
           {panel.kind === 'line' ? (
             <button className="soft-link" onClick={() => nav.open({ name: 'entry', entryId: panel.entryId })}>
-              Open the page
+              Open entry
             </button>
           ) : panel.kind === 'end' ? (
-            <button className={quiet ? 'button quiet' : 'button'} onClick={() => nav.swap({ name: 'write', about: 'the week', ask: quiet ? undefined : `${lead} ${accent}`, then: 'journal' })}>
+            <button className={quiet ? 'button quiet' : 'button'} onClick={() => nav.swap({ name: 'write', about: 'the week', ask: panel.ask, then: 'journal' })}>
               Write about it
             </button>
           ) : (

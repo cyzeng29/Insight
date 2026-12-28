@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useApp, useDate, useLoad, useNav } from '../app.ts';
 import { addDays, formatDate } from '../core/dates.ts';
 import { hasPast } from '../core/firstDay.ts';
-import { nights } from '../core/moons.ts';
+import { mayShow } from '../core/patterns.ts';
 import { dayPlan, weekDates } from '../core/schedule.ts';
 import { hasStory, weekToTell, type Turn } from '../core/story.ts';
 import { paintRecord, penFor, RECORD, recordColors } from '../ui/record.ts';
@@ -24,11 +24,11 @@ export function StoryCard({ otherwise }: { otherwise?: ReactNode }) {
     const ratings = await app.ratings.between();
     if (!hasPast([...entries, ...ratings], today) || !hasStory(entries, ratings, monday, today)) return null;
     const all = await app.agenda.between(monday, sunday);
-    const written = nights(entries.filter(({ date }) => date >= monday && date <= sunday));
+    const written = entries.filter(mayShow);
     return weekDates(monday).map((date) => ({
       date,
       blocks: dayPlan(all, date).blocks,
-      pages: (written.get(date)?.entries ?? []).map(({ createdAt }) => new Date(createdAt)).map((at) => at.getHours() * 60 + at.getMinutes()),
+      pages: written.filter((entry) => entry.date === date).map(({ createdAt }) => new Date(createdAt)).map((at) => at.getHours() * 60 + at.getMinutes()),
     }));
   }, [today, nav.changes]);
   const picture = useRef<HTMLCanvasElement>(null);
@@ -43,7 +43,7 @@ export function StoryCard({ otherwise }: { otherwise?: ReactNode }) {
       <canvas ref={picture} aria-hidden="true" />
       <div>
         <button className="day-card-title whole" onClick={() => nav.open({ name: 'story', monday })}>
-          Your week, in a minute
+          Your week
         </button>
         <p className="muted small">{range}</p>
       </div>

@@ -185,7 +185,7 @@ for (const width of [375, 440]) {
     const check = async () => {
       for (const size of ['100%', '125%', '150%', '175%', '200%']) {
         await page.evaluate((next) => (document.documentElement.style.fontSize = next), size);
-        const words = await shown(page, /^(Journal|Work and life)$/).and(page.locator('.bar p')).evaluateAll((all) =>
+        const words = await shown(page, /^(Journal|Plan)$/).and(page.locator('.bar p')).evaluateAll((all) =>
           all.map((element) => {
             const range = document.createRange();
             range.selectNodeContents(element);
@@ -310,10 +310,10 @@ test('a question whose entries were deleted is not called a blank page', async (
   await page.getByRole('button', { name: 'Delete entry' }).click();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(shown(page, 'Your entries will be kept on this page.')).toBeVisible();
-  await expect(shown(page, 'A question for tonight')).toBeVisible();
+  await expect(shown(page, 'Today’s question')).toBeVisible();
   await page.getByRole('button', { name: 'Write', exact: true }).click();
   await expect(shown(page, 'Question number 1?')).toBeVisible();
-  await expect(shown(page, 'A question for tonight')).toBeVisible();
+  await expect(shown(page, 'Today’s question')).toBeVisible();
 });
 
 test('a name is kept when the page closes while it is being typed', async ({ page }) => {

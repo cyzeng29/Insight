@@ -63,8 +63,8 @@ export function TodayScreen() {
         </>
       )}
       {data && !data.support && (
-        // While the wheel is turned, it has the stage. The headline keeps its place, and lends it to the key of the season.
-        <div className="today-head" data-back={list ? undefined : onSeason ? 'gone' : visit.awake ? 'small' : undefined}>
+        // The title keeps its place, and lends it to the key of the season.
+        <div className="today-head" data-back={(!list && onSeason) || undefined}>
           <h1>{[greeting(now), data.name].filter(Boolean).join(', ')}</h1>
           {onSeason && !list && <SeasonKey measures={rated} chosen={measure} onChoose={setMeasureId} />}
         </div>
@@ -110,6 +110,11 @@ export function TodayScreen() {
         </div>
         {away && (
           <div className="days-other">
+            {onSeason && measure && (
+              <p className="muted small center">
+                Each ring is a week, the newest outside. Thicker means {(measure.high || 'a high number').toLowerCase()}.
+              </p>
+            )}
             <DaySlip date={addDays(date, visit.day)} memory={memory} />
           </div>
         )}

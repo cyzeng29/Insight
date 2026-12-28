@@ -342,9 +342,6 @@
 .season-names {
   isolation: isolate;
 }
-.season-key em {
-  font-family: var(--serif);
-}
 
 @media (prefers-reduced-motion: reduce) {
   .days-today {

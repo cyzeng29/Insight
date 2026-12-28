@@ -1,8 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { formatDate } from '../core/dates.ts';
-import { moonPath } from '../core/moons.ts';
-import { chance, moonGrain, smoothstep } from '../core/sky.ts';
-import { penStrokes, penTime, shapeAt, turned, type Panel } from '../core/story.ts';
+import { chance, smoothstep } from '../core/sky.ts';
+import { shapeAt, turned, type Panel } from '../core/story.ts';
 import { angleOf, color, HUB, place, PETAL, petalWidth, STEP } from './Flower.tsx';
 import { paintRecord, penFor, RECORD, recordColors } from './record.ts';
 import { ink } from './skyEngine.ts';
@@ -63,7 +62,7 @@ export function WheelPanel({ panel: { turns }, stage, part }: Props<'wheel'>) {
         ))}
         {turns.some(({ pages }) => pages.length > 0) && (
           <li>
-            <i className="page" /> A page
+            <i className="page" /> Journal
           </li>
         )}
       </ul>
@@ -228,9 +227,9 @@ function dustFor(word: string, lit: number[]): Dust {
   const dust: Dust = { from: new Float32Array(count * 2), to: new Float32Array(count * 2), leave: new Float32Array(count), size };
   for (let i = 0; i < count; i++) {
     const turn = i % lit.length;
-    const { x, y } = moonGrain(Math.floor(i / lit.length), Math.ceil(count / lit.length), turn);
-    const reach = Math.min(1, 1 / Math.max(1, Math.hypot(x, y)));
-    dust.from.set([dayX(lit[turn]!) + x * reach * DISC, WORD.row + y * reach * DISC], i * 2);
+    // Anywhere on the disc of its day.
+    const [way, reach] = [chance(i + 7.9) * 2 * Math.PI, Math.sqrt(chance(i + 9.2)) * DISC];
+    dust.from.set([dayX(lit[turn]!) + Math.cos(way) * reach, WORD.row + Math.sin(way) * reach], i * 2);
     const [tx, ty] = inside[Math.floor(chance(i + 3.7) * inside.length)]!;
     // A few stay around the word.
     const loose = i % 14 === 0 ? 34 : 1;
@@ -240,65 +239,26 @@ function dustFor(word: string, lit: number[]): Dust {
   return dust;
 }
 
-/** One sentence of the user's own, being written. */
+/** One sentence of the user's own, word by word. */
 export function LinePanel({ panel: { text }, stage, part, children }: Props<'line'> & { children: ReactNode }) {
-  const paper = useRef<HTMLDivElement>(null);
-  const nib = useRef<SVGSVGElement>(null);
-  const strokes = penStrokes(text);
-  const speed = penTime(text) / (strokes.at(-1)! + 0.2);
+  const words = useRef<HTMLParagraphElement>(null);
   useDraw(stage, part, (now) => {
-    // The pen comes in, writes, and leaves.
-    const whole = penTime(text) + 0.6;
-    const time = (now >= 1 ? whole + 9 : now * whole - 0.35) / speed;
-    let last: HTMLElement | undefined;
-    const letters = paper.current!.querySelectorAll<HTMLElement>('i');
-    letters.forEach((letter, i) => {
-      const wet = time - strokes[i]!;
-      letter.style.opacity = `${Math.max(0, Math.min(1, wet / 0.09))}`;
-      letter.classList.toggle('is-wet', wet > 0 && wet < 0.7);
-      if (wet > 0) last = letter;
-    });
-    const at = last ?? letters[0]!;
-    const i = [...letters].indexOf(at);
-    const into = last ? Math.max(0, Math.min(1, (time - strokes[i]!) / 0.06)) : 0;
-    const x = at.offsetLeft + at.offsetWidth * into;
-    const lifted = at.textContent === ' ' ? 5 : 0;
-    const y = at.offsetTop + at.offsetHeight * 0.72 - lifted - (last ? 4 * Math.abs(Math.sin(time * 19)) : 14);
-    nib.current!.style.transform = `translate(${x}px, ${y}px)`;
-    nib.current!.style.opacity = `${Math.min(1, now * 12) * (1 - smoothstep(0.95, 1, now))}`;
+    const all = words.current!.children;
+    const at = now * (all.length + 3);
+    for (let i = 0; i < all.length; i++) {
+      const seen = smoothstep(i, i + 3, at);
+      (all[i] as HTMLElement).style.opacity = `${seen}`;
+      (all[i] as HTMLElement).style.transform = seen < 1 ? `translateY(${(1 - seen) * 0.4}em)` : '';
+    }
   });
   return (
-    <div className="paper note story-line" ref={paper}>
-      <p className="question" aria-hidden="true">
-        {[...text].map((letter, i) => (
-          <i key={i}>{letter}</i>
+    <div className="glass story-line">
+      <p ref={words} className="question" aria-hidden="true">
+        {text.split(' ').map((word, i) => (
+          <span key={i}>{word} </span>
         ))}
       </p>
       {children}
-      <svg ref={nib} className="story-pen" viewBox="0 0 60 90" width="60" height="90" aria-hidden="true">
-        <path d="M0 90 L3.5 77 L10.5 81.5 Z" />
-        <path d="M3.5 77 L44 12 A4.2 4.2 0 0 1 51 16.5 L10.5 81.5 Z" />
-        <path d="M33 29.6 L40 34.1" />
-      </svg>
     </div>
   );
 }
-
-const MOON = 150;
-
-/** The next moon, still dark, with something to take along. */
-export function EndPanel({ stage, part, children }: Omit<Props<'end'>, 'panel'> & { children: ReactNode }) {
-  const light = useRef<SVGPathElement>(null);
-  useDraw(stage, part, (now) => light.current!.setAttribute('d', moonPath(MOON, 0.075 * (1 - (1 - now) ** 3))));
-  return (
-    <div className="story-moon">
-      <svg viewBox="-158 -158 316 316" aria-hidden="true">
-        <circle r={MOON + 5} />
-        <circle r={MOON} />
-        <path ref={light} />
-      </svg>
-      {children}
-    </div>
-  );
-}
-

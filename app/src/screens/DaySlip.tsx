@@ -115,7 +115,7 @@ export function DaySlip({ date, memory }: { date: string; memory: Memory }) {
   );
 }
 
-/** Which rating the rings of the season show, and how to read them. */
+/** Which rating the rings of the season show. */
 export function SeasonKey({ measures, chosen, onChoose }: { measures: Measure[]; chosen?: Measure; onChoose: (id: string) => void }) {
   if (!chosen) return null;
   return (
@@ -128,10 +128,6 @@ export function SeasonKey({ measures, chosen, onChoose }: { measures: Measure[];
           </button>
         ))}
       </div>
-      <p className="muted small">
-        Each ring is a week, the newest outside.
-        <br />A thicker line: <em>{(chosen.high || 'a high number').toLowerCase()}</em>.
-      </p>
     </section>
   );
 }

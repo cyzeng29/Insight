@@ -66,11 +66,9 @@ function ThemeSetting() {
   const [saved, save] = useSetting('theme');
   const current = saved ?? 'dark';
   return (
-    <fieldset className="group" style={{ border: 0, padding: 0 }}>
-      <legend style={{ marginBottom: '0.75rem' }}>
-        <h2>Theme</h2>
-      </legend>
-      <div className="themes">
+    <section className="group">
+      <h2 id="theme">Theme</h2>
+      <div className="themes" role="radiogroup" aria-labelledby="theme">
         {THEMES.map((theme) => (
           <label key={theme} className="theme" data-theme={theme}>
             <input
@@ -87,7 +85,7 @@ function ThemeSetting() {
           </label>
         ))}
       </div>
-    </fieldset>
+    </section>
   );
 }
 
@@ -114,7 +112,7 @@ function GoalSetting() {
   const goal = saved ?? DEFAULT_LIFE_GOAL;
   return (
     <section className="group">
-      <h2>Room for life</h2>
+      <h2>Time for life</h2>
       <label className="field">
         <span>{goal > 0 ? `Goal: ${goal}% of planned hours for life` : 'No goal'}</span>
         <input type="range" min={0} max={80} step={5} value={goal} onChange={(event) => save(Number(event.target.value))} />

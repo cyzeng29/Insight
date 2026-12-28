@@ -1,5 +1,4 @@
 import { addDays, formatDate } from './dates.ts';
-import type { Headline } from './headlines.ts';
 import type { Entry } from './journal.ts';
 import { mayShow, weekStory, type WeekStory } from './patterns.ts';
 import { TOP, type Measure, type Rating } from './ratings.ts';
@@ -22,8 +21,8 @@ export interface Shape {
 }
 
 interface Telling {
-  line: Headline;
-  /** The facts below the line. */
+  title: string;
+  /** The facts below it. */
   detail: string;
   /** How long it takes, and how much of that the picture moves. */
   seconds: number;
@@ -36,7 +35,8 @@ export type Panel = Telling &
     | { kind: 'flower'; measures: Measure[]; shapes: Shape[] }
     | { kind: 'word'; word: string; dates: string[]; week: string[] }
     | { kind: 'line'; text: string; entryId: string; date: string }
-    | { kind: 'end' }
+    /** With something to write about, but not after a hard week. */
+    | { kind: 'end'; ask?: string }
   );
 
 export interface Story {
@@ -116,21 +116,21 @@ export function tellWeek(week: Week): Story {
     const days = [...new Set(own.filter(({ id }) => ids.has(id)).map(({ date }) => date))].sort();
     panels.push({
       kind: 'word', word: found.theme.label, dates: days, week: dates,
-      line: { lead: 'One word', accent: 'came back.' },
+      title: 'On your mind',
       detail: `On ${listed(days.map((date) => formatDate(date, { weekday: 'long' })))}.`,
       seconds: 7.5, moving: 5,
     });
   }
   if (found.quote) {
-    const writing = penTime(found.quote.text);
+    const reading = readTime(found.quote.text);
     panels.push({
       kind: 'line', ...found.quote,
-      line: { lead: 'You wrote', accent: 'this down.' },
+      title: 'You wrote',
       detail: formatDate(found.quote.date, { weekday: 'long', month: 'long', day: 'numeric' }),
-      seconds: writing + 3.2, moving: writing + 0.6,
+      seconds: reading + 3, moving: reading,
     });
   }
-  panels.push({ kind: 'end', line: lastWords(own.length, quiet), detail: '', seconds: 5, moving: 5 });
+  panels.push({ kind: 'end', title: 'That was your week', ask: quiet ? undefined : own.length > 0 ? 'What would you keep from this week?' : 'What did the numbers leave out?', detail: '', seconds: 5, moving: 0.6 });
   return { panels: quiet ? panels.map((one) => ({ ...one, seconds: one.seconds * 1.2, moving: one.moving * 1.2 })) : panels, quiet };
 }
 
@@ -147,11 +147,11 @@ function wheelPanel(turns: Turn[], quiet: boolean): Panel {
   const fullest = busy[1]!.minutes > 0 && busy[0]!.minutes >= busy[1]!.minutes * 1.2 ? busy[0]!.date : null;
   const planned = [work > 0 && `${hours(work)} of work`, life > 0 && `${hours(life)} of life`].filter(Boolean).join(' and ');
   const pages = written > 0 && `${written === 1 ? 'a page on one day' : `pages on ${written} days`}`;
-  const detail = [planned && `${planned} planned`, pages].filter(Boolean).join(', ');
+  const facts = [planned && `${planned} planned`, pages].filter(Boolean).join(', ');
   return {
     kind: 'wheel', turns,
-    line: quiet || !fullest ? { lead: 'Seven days,', accent: 'one turn each.' } : { lead: `${formatDate(fullest, { weekday: 'long' })} was`, accent: 'the full one.' },
-    detail: detail ? `${detail[0]!.toUpperCase()}${detail.slice(1)}.` : '',
+    title: 'Your week',
+    detail: [facts && `${facts[0]!.toUpperCase()}${facts.slice(1)}.`, fullest && !quiet && `${formatDate(fullest, { weekday: 'long' })} was the fullest.`].filter(Boolean).join(' '),
     seconds: 11, moving: 8.5,
   };
 }
@@ -162,34 +162,16 @@ function flowerPanel(measures: Measure[], shapes: Shape[], { higher, lower }: We
   const told = most && !quiet;
   return {
     kind: 'flower', measures, shapes,
-    line: told ? { lead: `${most.measure.name},`, accent: most.week > most.usual ? 'higher than usual.' : 'lower than usual.' } : { lead: 'How the days', accent: 'felt.' },
-    detail: told ? `${most.week.toFixed(1)} on average. In the weeks before, ${most.usual.toFixed(1)}.` : `From the ${shapes.length} days you rated.`,
+    title: 'How it felt',
+    detail: told ? `${most.measure.name}: ${most.week.toFixed(1)} on average, ${most.usual.toFixed(1)} in the weeks before.` : `From the ${shapes.length} days you rated.`,
     seconds: moving + 2.6, moving,
   };
 }
 
-/** Something to take along. A hard week is not asked for anything. */
-function lastWords(pages: number, quiet: boolean): Headline {
-  if (quiet) return { lead: 'That was the week.', accent: 'You can put it down here.' };
-  if (pages === 0) return { lead: 'What did the numbers', accent: 'leave out?' };
-  return { lead: 'What would you keep', accent: 'from this week?' };
-}
-
 const listed = (words: string[]) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`);
 
-// The pen
-
-/** When each letter is written, in seconds. The pen slows down at the end of a word, and rests after a comma or a full stop. */
-export function penStrokes(text: string): number[] {
-  let at = 0;
-  return [...text].map((letter) => {
-    const start = at;
-    at += letter === ' ' ? 0.075 : /[,;:]/.test(letter) ? 0.24 : /[.!?…]/.test(letter) ? 0.36 : 0.047;
-    return start;
-  });
-}
-/** Long sentences are not written slower than people like to wait. */
-export const penTime = (text: string): number => Math.min(6.5, (penStrokes(text).at(-1) ?? 0) + 0.2);
+/** How long a sentence takes to appear, word by word. */
+export const readTime = (text: string): number => Math.min(4, 0.6 + text.split(' ').length * 0.14);
 
 /** How far the wheel has turned after this part of the time, in days. Each day starts and ends gently. */
 export function turned(part: number, days = 7): number {

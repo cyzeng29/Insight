@@ -289,14 +289,14 @@ export function placeNames(
   const mark = pointAt(ring, pointer, ring.outer + 8);
   for (const name of names) {
     const { x: far, y: beside } = pointAt(ring, name.angle, radius);
-    const limit = edge - widthOf(name.text);
-    const x = name.keep ? clamp(far, -limit, limit) : far;
     const side = Math.sin(name.angle);
     const still = side > 0.25 ? 0 : side < -0.25 ? 1 : 0.5;
     const before = mix(still, 1 - smooth(side, -0.25, 0.25), live);
-    const room = Math.min((edge - x) / (1 - before), (edge + x) / before, still === 0.5 ? 110 : Infinity);
-    const text = name.keep ? name.text : shorten(name.text, room);
+    const room = Math.min((edge - far) / (1 - before), (edge + far) / before, still === 0.5 ? 110 : Infinity);
+    const near = shorten(name.text, room);
+    const text = name.keep && near.includes('…') ? name.text : near;
     const width = widthOf(text);
+    const x = name.keep ? clamp(far, width - edge, edge - width) : far;
     const left = x - width * before;
     // A name on two lines is taller, and needs a little more distance above and below the ring.
     const taller = (one: string) => (one.includes('\n') ? 7 : 0);

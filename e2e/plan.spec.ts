@@ -12,7 +12,7 @@ async function readPlans(page: Page, text = message) {
   await page.getByRole('button', { name: 'Plan' }).click();
   await page.getByLabel('Your plans').fill(text);
   await page.getByRole('button', { name: 'Read my plans' }).click();
-  await expect(page.getByRole('heading', { name: 'What I heard' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your plans' })).toBeVisible();
 }
 
 async function addByHand(page: Page, title: string, from: string, to: string, change: () => Promise<void> = async () => {}) {
@@ -34,7 +34,7 @@ test('a sentence becomes a week, after the missing answers are given', async ({ 
 
   await expect(page.getByRole('region', { name: 'CS midterm' })).toContainText(/Work · no end time.*Thu.*2:00 PM/);
   await expect(page.getByRole('region', { name: 'Standup' })).toContainText(/Work · weekly · to 9:15 AM.*M–F.*9:00 AM/);
-  const place = page.getByRole('button', { name: 'Place all 3 on my week' });
+  const place = page.getByRole('button', { name: 'Add all 3 to my week' });
   await expect(place).toBeDisabled();
   await page.getByLabel('What day?').fill('2026-12-29');
   await page.getByLabel('What time?').fill('19:00');
@@ -102,7 +102,7 @@ test('a card can be corrected or removed, and points out a clash', async ({ page
   await midterm.getByLabel('From').fill('15:00');
   await expect(midterm.getByText('At the same time')).toHaveCount(0);
   await page.getByRole('region', { name: 'Standup' }).getByRole('button', { name: 'Remove' }).click();
-  await page.getByRole('button', { name: 'Place it on my week' }).click();
+  await page.getByRole('button', { name: 'Add to my week' }).click();
   await expect(page.getByRole('button', { name: 'CS midterm, 3:00 PM, Work, new' })).toContainText('new · from your message');
   // It is only new until the user goes somewhere else.
   await page.getByRole('button', { name: 'Today' }).click();
@@ -137,7 +137,7 @@ test('two quick taps place a plan once, and add an event once', async ({ page })
   await page.getByLabel('From').fill('18:00');
   await doubleTap(page.getByRole('button', { name: 'Save' }));
   await readPlans(page);
-  await doubleTap(page.getByRole('button', { name: 'Place it on my week' }));
+  await doubleTap(page.getByRole('button', { name: 'Add to my week' }));
   await expect(page.getByRole('button', { name: 'Thursday, December 31, 1 event', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Previous week' }).click();
   await expect(page.getByRole('button', { name: 'Sunday, December 27, 1 event', exact: true })).toBeVisible();
@@ -181,7 +181,7 @@ test('the sentence cannot be changed while it is being read', async ({ page }) =
   await expect(page.getByRole('button', { name: 'Reading…' })).toBeVisible();
   await expect(page.getByLabel('Your plans')).not.toBeEditable();
   release();
-  await expect(page.getByRole('heading', { name: 'What I heard' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your plans' })).toBeVisible();
 });
 
 test('the support page gives back the plan it covered', async ({ page }) => {
@@ -211,7 +211,7 @@ test('a last date that was not understood is asked about', async ({ page }) => {
   server.plan = { items: [planItem({ title: 'Physio', kind: 'life', sourceText: 'physio every Monday at 9 until the end of February', startTime: '09:00', repeatDays: ['mon'], repeatUntil: '2027-02-29' })] };
   await setUp(page);
   await readPlans(page, 'physio every Monday at 9 until the end of February');
-  const place = page.getByRole('button', { name: 'Place it on my week' });
+  const place = page.getByRole('button', { name: 'Add to my week' });
   await expect(place).toBeDisabled();
   await page.getByRole('switch', { name: 'No end' }).check();
   await expect(place).toBeEnabled();
