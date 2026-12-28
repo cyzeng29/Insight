@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useApp, useLoad, useNav } from '../app.ts';
 import { formatDate } from '../core/dates.ts';
 import type { PastQuestion } from '../core/questions.ts';
@@ -40,6 +40,8 @@ function Cards({ all }: { all: PastQuestion[] }) {
   const [at, setAt] = useState(0);
   /** Where the arrows are heading, so that quick presses add up. */
   const goal = useRef<number | null>(null);
+  /** The arrow keys were pressed on a card. */
+  const byKey = useRef(false);
   const last = all.length - 1;
 
   /** From the middle of one card to the next. */
@@ -58,8 +60,13 @@ function Cards({ all }: { all: PastQuestion[] }) {
     const to = { ArrowRight: from() + 1, ArrowLeft: from() - 1, Home: 0, End: last }[event.key];
     if (to === undefined) return;
     event.preventDefault();
+    byKey.current = strip.current!.contains(event.target as Node);
     go(to);
   }
+  // The card with the focus is not in front any more, and cannot keep it.
+  useLayoutEffect(() => {
+    if (byKey.current) strip.current!.querySelector<HTMLElement>('li:not([inert]) button')?.focus({ preventScroll: true });
+  }, [at]);
   // Answering again brings a question to the front, and the cards show their start.
   useEffect(() => {
     const element = strip.current!;

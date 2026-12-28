@@ -59,6 +59,8 @@ export function useCarry(options: Options) {
   const frame = useRef(0);
   const at = useRef<{ x: number; y: number; scale: number } | null>(null);
   const dropped = useRef(false);
+  /** Saves what was let go of and is still gliding to its place. */
+  const landing = useRef<(() => void) | null>(null);
 
   const show = (next: Carried | null) => {
     const before = shown.current;
@@ -161,10 +163,12 @@ export function useCarry(options: Options) {
     const card = float.current;
     const { timeline, hours, date } = latest.current;
     const end = () => {
-      if (shown.current !== now) return;
+      if (landing.current !== end) return;
+      landing.current = null;
       show(null);
       if (!samePlace(to, now.from)) latest.current.onDrop(now.one, now.from, to);
     };
+    landing.current = end;
     if (!card || !timeline.current || !at.current || still.matches) return end();
     const lane = timeline.current.getBoundingClientRect();
     if (to.date !== date) at.current = { ...at.current, scale: 0.2 };
@@ -238,6 +242,8 @@ export function useCarry(options: Options) {
       window.removeEventListener('contextmenu', onMenu);
       clearTimeout(press.current?.timer);
       cancelAnimationFrame(frame.current);
+      // Another tab was chosen before it had landed.
+      landing.current?.();
       press.current = null;
       shown.current = null;
       setCarried(null);

@@ -147,6 +147,22 @@ test('it comes back after the phone took the graphics away', async ({ page }) =>
   await expect.poll(async () => (await drawn(page, 200)).filled).toBeGreaterThan(500);
 });
 
+test('it also comes back when that happened while another tab was open', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Today', exact: true }).click();
+  await expect(page.locator('.wave')).toBeHidden();
+  await page.evaluate(() => {
+    const extension = document.querySelector<HTMLCanvasElement>('.wave-stage canvas')!.getContext('webgl')!.getExtension('WEBGL_lose_context')!;
+    Object.assign(window, { extension });
+    extension.loseContext();
+  });
+  await page.waitForTimeout(200);
+  await page.getByRole('button', { name: 'Journal', exact: true }).click();
+  await expect(page.locator('.wave')).toBeVisible();
+  await page.evaluate(() => (window as unknown as { extension: WEBGL_lose_context }).extension.restoreContext());
+  await expect.poll(async () => (await drawn(page, 200)).filled).toBeGreaterThan(500);
+});
+
 test('similar days are cards: a swipe shows the next one, and the shared words are lit in both', async ({ page }) => {
   await open(page);
   await page.locator('.slip', { hasText: 'Dinner at home' }).click();
@@ -167,6 +183,11 @@ test('similar days are cards: a swipe shows the next one, and the shared words a
   expect(await front.innerText()).not.toBe(before);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await similar.getByRole('button', { name: 'Next similar day' }).click();
+  await expect(similar.getByText('1 of 2')).toBeVisible();
+  // The arrow keys go on from card to card.
+  await front.getByRole('button').press('ArrowRight');
+  await expect(front.getByRole('button')).toBeFocused();
+  await page.keyboard.press('ArrowRight');
   await expect(similar.getByText('1 of 2')).toBeVisible();
   await front.getByRole('button').click();
   await expect(written(page)).not.toContainText('Dinner at home');

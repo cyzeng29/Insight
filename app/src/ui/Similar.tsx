@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { useApp, useDate, useLoad, useNav } from '../app.ts';
 import { formatDate } from '../core/dates.ts';
 import type { Entry } from '../core/journal.ts';
@@ -51,6 +51,13 @@ export function Similar({ found, front, onFront }: { found: Alike[]; front: numb
   const [gone, setGone] = useState<{ card: number; way: number } | null>(null);
   const from = useRef<{ x: number; id: number; moved: boolean } | null>(null);
   const swiped = useRef(false);
+  const deck = useRef<HTMLOListElement>(null);
+  const byKey = useRef(false);
+  // The card with the focus went to the back, where it cannot have it.
+  useLayoutEffect(() => {
+    if (byKey.current) deck.current?.querySelector<HTMLElement>('li:not([inert]) button')?.focus({ preventScroll: true });
+    byKey.current = false;
+  }, [front]);
   const count = found.length;
   if (count === 0) return null;
 
@@ -86,7 +93,9 @@ export function Similar({ found, front, onFront }: { found: Alike[]; front: numb
   };
   const keys = (event: KeyboardEvent) => {
     const by = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-    if (by) step(by);
+    if (!by) return;
+    byKey.current = true;
+    step(by);
   };
 
   return (
@@ -107,7 +116,7 @@ export function Similar({ found, front, onFront }: { found: Alike[]; front: numb
           </div>
         )}
       </header>
-      <ol className="deck" style={{ '--count': count } as CSSProperties} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={keys}>
+      <ol ref={deck} className="deck" style={{ '--count': count } as CSSProperties} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={keys}>
         {found.map(({ entry, pieces, shared }, i) => {
           const at = (i - front + count) % count;
           const leaves = gone?.card === i;

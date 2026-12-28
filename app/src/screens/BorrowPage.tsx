@@ -38,7 +38,8 @@ export function BorrowButton({ date }: { date: string }) {
   const today = useDate();
   // A new object each time, so that the button is drawn again.
   useLoad(async () => {
-    const some = date > today && daysFor(await recentDays(app, today), await app.agenda.between(date, date), date).length > 0;
+    // The support card may have come within these seconds.
+    const some = date > today && !(await showsSupport(app, today)) && daysFor(await recentDays(app, today), await app.agenda.between(date, date), date).length > 0;
     known.set(date, some);
     return { some };
   }, [date, today, nav.changes]);

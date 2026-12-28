@@ -77,10 +77,7 @@ export class WaveEngine {
     this.prepare();
     const { signal } = this.stop;
     // An iPhone can take the graphics away while the app is in the background, and give them back later.
-    parts.canvas.addEventListener('webglcontextlost', (event) => {
-      event.preventDefault();
-      this.painter = null;
-    }, { signal });
+    parts.canvas.addEventListener('webglcontextlost', () => (this.painter = null), { signal });
     parts.canvas.addEventListener('webglcontextrestored', () => {
       this.prepare();
       this.touch();

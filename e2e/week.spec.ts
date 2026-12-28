@@ -102,6 +102,27 @@ test('it can be dropped on another day, and its lower edge changes the length', 
   await expect(event(page, 'Run, 5:00 PM to 6:30 PM, Life')).toBeVisible();
 });
 
+test('an event that was just let go is saved, also when another tab is chosen at once', async ({ page }) => {
+  await openWeek(page, PLANS);
+  const { x, y, hour } = await middleOf(page, /^Slides/);
+  const journal = (await page.getByRole('button', { name: 'Journal', exact: true }).boundingBox())!;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + hour, { steps: 6 });
+  await expect(page.locator('.mark')).toHaveText(['2:00', '4:00']);
+  await page.mouse.up();
+  await page.mouse.click(journal.x + 20, journal.y + 20);
+  await expect(page.getByRole('heading', { name: 'Journal', exact: true })).toBeVisible();
+  await expect(shown(page, 'Moved to 2:00 PM')).toBeVisible();
+  await page.getByRole('button', { name: 'Week', exact: true }).click();
+  await expect(event(page, 'Slides, 2:00 PM to 4:00 PM, Work')).toBeVisible();
+  // Nothing is left hanging, so the next one can be moved.
+  await event(page, /^Run/).focus();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(shown(page, 'Moved to 5:15 PM')).toBeVisible();
+});
+
 test('near the edge the page scrolls by itself', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await openWeek(page, PLANS);

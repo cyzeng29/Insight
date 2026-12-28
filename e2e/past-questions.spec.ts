@@ -58,6 +58,13 @@ test('the cards turn with the buttons and the keys', async ({ page }) => {
   await expect(shown(page, '3 of 4')).toBeVisible();
   await button(page, 'Next question').press('Home');
   await expect(shown(page, '1 of 4')).toBeVisible();
+  // Pressed on a card, the keys go on with the card that comes to the front.
+  const answer = page.locator('li[data-on]').getByRole('button');
+  await answer.press('ArrowRight');
+  await expect(shown(page, '2 of 4')).toBeVisible();
+  await expect(answer).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(shown(page, '3 of 4')).toBeVisible();
   await expect(page.getByPlaceholder('Search')).toHaveCount(0);
 });
 

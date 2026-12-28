@@ -47,8 +47,15 @@ void main() {
 /** How wide a grain is, in CSS pixels. */
 export const grainSize = (count: number) => (count > 3500 ? 1.75 : 2);
 
+/**
+ * A browser only gives a lost context back to a page that says so. It stays for as long as the canvas does, because
+ * graphics are also taken while the screen with the canvas is covered.
+ */
+const waitForIt = (event: Event) => event.preventDefault();
+
 /** Null if this phone cannot give a WebGL context now. With `glow`, from 0 to 1, grains on top of each other add up to light. */
 export function webglPainter(canvas: HTMLCanvasElement, glow = 0): GrainPainter | null {
+  canvas.addEventListener('webglcontextlost', waitForIt);
   const gl = canvas.getContext('webgl', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true });
   if (!gl || gl.isContextLost()) return null;
   const program = gl.createProgram();
