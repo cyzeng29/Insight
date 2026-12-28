@@ -132,6 +132,9 @@
   text-align: left;
   cursor: pointer;
 }
+.wave-day > span:not(.eyebrow) {
+  font-size: 0.9375rem;
+}
 .wave-day > span {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -203,9 +206,7 @@
   }
 }
 .lit.not {
-  text-decoration: line-through;
-  text-decoration-thickness: 1px;
-  background: none;
+  background: color-mix(in srgb, var(--work) 13%, transparent);
 }
 
 /* Similar days: cards behind each other */

@@ -168,8 +168,6 @@ async function tour(page: Page, see: (name: string) => Promise<void>) {
   await door('Ring of Thursday', by('How it really went'));
   await tab(page, 'Journal');
   await see('Journal');
-  await door('Sky', by(/^Your sky/));
-  await door('Moons', by('Moons'));
   await door('Patterns', by('Patterns'));
   await tab(page, 'Life');
   await see('Life');
@@ -213,7 +211,7 @@ for (const theme of ['dark', 'beach']) {
       await page.evaluate(() => (document.documentElement.style.fontSize = ''));
     });
     console.log(seen.join(', '));
-    expect(seen).toHaveLength(16);
+    expect(seen).toHaveLength(14);
     expect(restless).toEqual([]);
     expect(errors).toEqual([]);
     expect(sent.filter((one) => one !== '/v1/question')).toEqual([]);
@@ -244,9 +242,9 @@ test('on a hard day, no screen quotes what is dangerous or offers anything cheer
   expect(sent).toEqual([]);
 });
 
-test('dust, then at once the sky, the moons and a word', async ({ page }) => {
+test('dust, then at once another page', async ({ page }) => {
   const { errors } = await start(page, [addEntry('a', '2026-12-20', 'The river was loud.'), addEntry('b', '2026-12-22', 'Sat by the river.')]);
-  for (const door of [/^Your sky/, /^Moons$/]) {
+  for (const door of ['Patterns', 'See all']) {
     await tab(page, 'Journal');
     await page.getByRole('button', { name: /^(Blank page|Write)$/ }).last().click();
     await page.getByLabel('Your entry').fill('Back at the river, with tea.');

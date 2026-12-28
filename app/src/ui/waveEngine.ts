@@ -22,7 +22,7 @@ const HIGH = 0.52;
 /** Without WebGL, every grain costs more. */
 const FEW = { rows: 11, count: 1500 };
 /** After this many seconds without a touch, the breathing comes to rest. */
-const CALM = 40;
+const CALM = 13;
 /** At rest, at most this many pictures a second. */
 const SLOW = 1 / 30;
 
@@ -86,6 +86,8 @@ export class WaveEngine {
       this.touch();
     }, { signal });
     document.addEventListener('visibilitychange', () => this.touch(), { signal });
+    // It breathes again when the page moves.
+    window.addEventListener('scroll', () => this.touch(), { passive: true, signal });
     this.seen = new IntersectionObserver(([entry]) => {
       this.onScreen = entry!.isIntersecting;
       this.touch();
@@ -249,7 +251,7 @@ export class WaveEngine {
     this.last = now;
     this.time += dt;
     const calm = this.time - this.touchedAt;
-    if (!still.matches) this.breath += dt * (1 - smoothstep(CALM - 8, CALM, calm));
+    if (!still.matches) this.breath += dt * (1 - smoothstep(CALM - 6, CALM, calm));
     this.grown = Math.min(1, this.grown + dt / 1.1);
 
     finger.force += ((finger.on && !still.matches ? 1 : 0) - finger.force) * Math.min(1, dt * (finger.on ? 14 : 7));

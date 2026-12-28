@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { airTime, DUST, flight, gustAt, letsGo, moonAt, moonPlace, noise, pull, wrapLines } from '../app/src/core/dust.ts';
+import { airTime, cloudAt, DUST, flight, gustAt, letsGo, noise, pull, wrapLines } from '../app/src/core/dust.ts';
 import { byDay } from '../app/src/core/ratings.ts';
 
 /** Every letter is one wide. */
@@ -30,37 +30,34 @@ test('noise is smooth and stays between 0 and 1', () => {
   }
 });
 
-test('the page goes from the top to the bottom, and everything lands before the moon settles', () => {
+test('the page goes from the top to the bottom, and everything lands before the end', () => {
   const times = Array.from({ length: 3000 }, (_, i) => ({ y: (i % 100) / 99, at: letsGo((i % 37) / 36, (i % 100) / 99, i), air: airTime(i) }));
   const mean = (all: typeof times) => all.reduce((sum, { at }) => sum + at, 0) / all.length;
   expect(mean(times.filter(({ y }) => y < 0.25)) + 0.3).toBeLessThan(mean(times.filter(({ y }) => y > 0.75)));
   for (const { at, air } of times) {
     expect(at).toBeGreaterThanOrEqual(DUST.crumbles[0]);
-    expect(at + air).toBeLessThanOrEqual(DUST.settles[0] + 0.02);
+    expect(at + air).toBeLessThanOrEqual(DUST.ends);
   }
   expect(DUST.ends).toBeLessThanOrEqual(2.2);
 });
 
-test('a grain starts where the ink was and ends at its place in the moon, without a jump', () => {
-  const [from, moon, place] = [{ x: 80, y: 200 }, { x: 230, y: 640 }, { x: 5, y: -8 }];
+test('a grain starts where the ink was and ends at its place, without a jump', () => {
+  const [from, goal, place] = [{ x: 80, y: 200 }, { x: 230, y: 640 }, { x: 5, y: -8 }];
   const gust = gustAt(from);
-  expect(flight(from, gust, moon, place, 0)).toEqual(from);
-  expect(flight(from, gust, moon, place, 1)).toEqual({ x: 235, y: 632 });
+  expect(flight(from, gust, goal, place, 0)).toEqual(from);
+  expect(flight(from, gust, goal, place, 1)).toEqual({ x: 235, y: 632 });
   let before = from;
   for (let part = 0.01; part <= 1.001; part += 0.01) {
-    const now = flight(from, gust, moon, place, part);
+    const now = flight(from, gust, goal, place, part);
     expect(Math.hypot(now.x - before.x, now.y - before.y)).toBeLessThan(25);
     before = now;
   }
   expect([pull(0), pull(1)]).toEqual([0, 1]);
 });
 
-test('the moon ends with the size of the one on the thread', () => {
-  expect(moonAt(1.2, 7).radius).toBeGreaterThan(20);
-  expect(moonAt(DUST.ends, 7)).toEqual({ radius: 7, above: 0 });
-  const lit = (full: number) => Array.from({ length: 800 }, (_, i) => moonPlace(i, 800, 2, full)).filter(({ light }) => light > 0.5).length;
-  expect(lit(1)).toBeGreaterThan(lit(0.5));
-  expect(lit(0.5)).toBeGreaterThan(lit(0.2));
+test('the cloud above the dock ends as small as the icon', () => {
+  expect(cloudAt(1.2, 5)).toBeGreaterThan(20);
+  expect(cloudAt(DUST.ends, 5)).toBe(5);
 });
 
 test('ratings are put together by day', () => {

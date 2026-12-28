@@ -48,6 +48,17 @@ const MUCH = 0.5;
 const LITTLE = 0.18;
 const WEEK = 7;
 
+/** Reads the pages in short steps, so that a large journal does not stop the screen. `waveOf` works without it. */
+export async function listenAhead(entries: Entry[]): Promise<void> {
+  let start = performance.now();
+  for (const { text } of entries) {
+    soundOf(text);
+    if (performance.now() - start < 8) continue;
+    await new Promise((resolve) => setTimeout(resolve));
+    start = performance.now();
+  }
+}
+
 /** `entries` are the ones that may be in a picture, see `forPictures`. */
 export function waveOf(entries: Entry[], today: string, measures: Measure[] = [], ratings: Rating[] = [], themes: Theme[] = []): Wave {
   const byDate = new Map<string, Entry[]>();

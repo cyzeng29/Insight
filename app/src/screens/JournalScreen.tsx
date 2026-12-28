@@ -3,7 +3,7 @@ import { formatDate } from '../core/dates.ts';
 import { hasPast } from '../core/firstDay.ts';
 import { entryDate, type Unfinished } from '../core/journal.ts';
 import { forPictures, themes } from '../core/patterns.ts';
-import { waveOf } from '../core/wave.ts';
+import { listenAhead, waveOf } from '../core/wave.ts';
 import { useLanding } from '../ui/focus.ts';
 import { CloseIcon } from '../ui/icons.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
@@ -29,6 +29,7 @@ export function JournalScreen() {
       const measures = await ratings.measures();
       const support = await showsSupport(app, today);
       const pictured = support ? [] : await forPictures(entries);
+      await listenAhead(pictured);
       return {
         entries,
         // Not on a hard day.
