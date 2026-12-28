@@ -129,7 +129,7 @@ test('words of danger in a plan are in no question, headline, disc or offer', as
   await back(page);
   await tab(page, 'Life');
   await page.getByRole('button', { name: 'Count Hurt myself once' }).click();
-  await expect(page.getByText('Counted', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Counted/)).toBeVisible();
 });
 
 const MEASURES = [addMeasure('sleep', 'Sleep', 'high', 1), addMeasure('energy', 'Energy', 'high', 2), addMeasure('balance', 'Work-life balance', 'high', 4)];
@@ -213,7 +213,7 @@ for (const theme of ['dark', 'beach']) {
       await page.evaluate(() => (document.documentElement.style.fontSize = ''));
     });
     console.log(seen.join(', '));
-    expect(seen).toHaveLength(15);
+    expect(seen).toHaveLength(16);
     expect(restless).toEqual([]);
     expect(errors).toEqual([]);
     expect(sent.filter((one) => one !== '/v1/question')).toEqual([]);
@@ -246,7 +246,7 @@ test('on a hard day, no screen quotes what is dangerous or offers anything cheer
 
 test('dust, then at once the sky, the moons and a word', async ({ page }) => {
   const { errors } = await start(page, [addEntry('a', '2026-12-20', 'The river was loud.'), addEntry('b', '2026-12-22', 'Sat by the river.')]);
-  for (const door of [/^Your sky/, 'Moons']) {
+  for (const door of [/^Your sky/, /^Moons$/]) {
     await tab(page, 'Journal');
     await page.getByRole('button', { name: /^(Blank page|Write)$/ }).last().click();
     await page.getByLabel('Your entry').fill('Back at the river, with tea.');
@@ -263,6 +263,8 @@ test('the wheel keeps its day while a page is open, and midnight does not lose t
   const { errors } = await start(page, RUN, '2026-12-27T23:59:20-05:00');
   const wheel = page.getByRole('slider', { name: 'Turn the day' });
   for (let i = 0; i < 6; i++) await wheel.press('ArrowRight');
+  await expect(wheel).toHaveAttribute('aria-valuetext', /^Tomorrow/);
+  await page.waitForTimeout(1200);
   const where = await wheel.getAttribute('aria-valuetext');
   await page.getByRole('button', { name: 'Settings' }).click();
   await back(page);

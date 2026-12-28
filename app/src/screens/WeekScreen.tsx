@@ -35,13 +35,17 @@ export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
   const dates = weekDates(monday);
 
   const [data, reload] = useLoad(
-    async () => ({
-      monday,
-      all: await agenda.between(monday, dates[6]!),
-      totals: weekTotals(await events.list(), monday),
-      goal: (await settings.get('lifeGoal')) ?? DEFAULT_LIFE_GOAL,
-      story: hasStory(await journal.list(), await ratings.between(monday, dates[6]), monday, today) && !(await showsSupport(app, today)),
-    }),
+    async () => {
+      const support = await showsSupport(app, today);
+      return {
+        monday,
+        support,
+        all: await agenda.between(monday, dates[6]!),
+        totals: weekTotals(await events.list(), monday),
+        goal: (await settings.get('lifeGoal')) ?? DEFAULT_LIFE_GOAL,
+        story: hasStory(await journal.list(), await ratings.between(monday, dates[6]), monday, today) && !support,
+      };
+    },
     [monday, today, nav.changes],
   );
   useOnReturn(reload);
@@ -119,9 +123,11 @@ export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
         <button className="soft-link" onClick={() => nav.open({ name: 'new-event', date: selected })}>
           Add something
         </button>
-        <button className="soft-link" onClick={() => nav.open({ name: 'mobile', monday })}>
-          See how it hangs
-        </button>
+        {!data.support && (
+          <button className="soft-link" onClick={() => nav.open({ name: 'mobile', monday })}>
+            See how it hangs
+          </button>
+        )}
         {mayClose(plan, selected, now) && (
           <button className="soft-link" onClick={() => nav.open({ name: 'ring', date: selected })}>
             Close the ring

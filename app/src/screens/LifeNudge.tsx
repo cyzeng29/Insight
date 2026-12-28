@@ -6,14 +6,15 @@ import { suggest, type Suggestion } from '../core/suggest.ts';
 import { formatTime } from '../core/words.ts';
 import { inkNext } from '../ui/freshInk.ts';
 import { PrintedTicket } from '../ui/PrintedTicket.tsx';
-import { EVENING } from './CheckInCard.tsx';
+import { EVENING, showsSupport } from './CheckInCard.tsx';
 
 /**
  * The next thing to ask about Life: whether a planned thing happened, or an idea for free time.
  * Ideas can be kept to one type of item, and the question to plans of the last few days.
  */
 export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type'], askBack?: number) {
-  const { agenda, clock, events, life, settings } = useApp();
+  const app = useApp();
+  const { agenda, clock, events, life, settings } = app;
   const nav = useNav();
   const { run } = useAction();
   const date = useDate();
@@ -26,7 +27,8 @@ export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type'],
     const planned = await agenda.between(today, addDays(today, 7));
     return {
       waiting: (await life.waiting(askBack)).find(({ title }) => !needsSupport(title)),
-      idea: suggest(items, planned, today, now.getHours() * 60 + now.getMinutes()),
+      // A hard day asks for nothing more.
+      idea: (await showsSupport(app, today)) ? null : suggest(items, planned, today, now.getHours() * 60 + now.getMinutes()),
       planned,
       bucket: all.filter((item) => item.type === 'bucket').map(({ id }) => id),
     };
