@@ -12,7 +12,7 @@ import { ApiError, type ApiErrorCode } from '../platform/api.ts';
 import { EventFields } from '../ui/EventFields.tsx';
 import { ArrowIcon } from '../ui/icons.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
-import { TalkBar, useTalk } from '../ui/Talk.tsx';
+import { TalkBar, useTalk, useVoice } from '../ui/Talk.tsx';
 import { TargetFields } from '../ui/TargetFields.tsx';
 import { PROBLEMS } from './EventPage.tsx';
 import { LIFE_PROBLEMS } from './LifeItemPage.tsx';
@@ -35,6 +35,7 @@ export function PlanPage() {
   const [typed, setTyped] = useState<string>();
   const [drafts, setDrafts] = useState<Draft[]>();
   const { run, busy } = useAction();
+  const { on } = useVoice();
   const text = typed ?? saved ?? '';
 
   async function read() {
@@ -55,7 +56,7 @@ export function PlanPage() {
   if (saved === undefined || allowed === undefined) return null;
   return (
     <main className="screen plain talk-page">
-      <PageBar label={allowed ? 'Type or talk' : 'Plan'} close live={allowed ?? false} />
+      <PageBar label="Plan" close live={on === 'listening'} />
       {allowed ? (
         <>
           <h1 className="hidden">What’s coming up?</h1>
@@ -163,7 +164,7 @@ function Heard({ text, drafts, onChange }: HeardProps) {
   const week = drafts.some((draft) => draft.placed) ? 'on my week' : 'in Life';
   return (
     <main className="screen plain talk-page">
-      <PageBar label="Check it" close live onBack={() => onChange(undefined)} />
+      <PageBar label="Plan" close onBack={() => onChange(undefined)} />
       <p className="say">
         {markWords(text.trim(), drafts.map(({ input }) => input)).map(({ text: words, kind }, i) =>
           kind ? (

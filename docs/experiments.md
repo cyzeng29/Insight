@@ -62,6 +62,16 @@ On a day with the support card there is no stamping and no cheerful headline. Ti
 
 The physics is in `app/src/core/mobile.ts`: real torque and real inertia, one step at a time. Answers are in `app/src/core/lived.ts` and the table `lived`.
 
+## Round 4: talking, and old questions
+
+| Experiment | Where | What it does |
+| --- | --- | --- |
+| Talk | The microphone in the dock, and below every text field for plans and entries | One press listens, one press stops. The words appear at the cursor while speaking, and the draft is saved meanwhile |
+| Face down | Next to Talk when writing | A dark screen that listens. The iPhone app starts when the phone is turned on its face. Turning it back, a tap or the space bar ends it, and the words wait on the page to be read and saved |
+| Past questions | Below the question in the Journal and on Today | Every question that was once asked, as cards to flip through. “Answer again” ties a new entry to the old question, and the entry shows both answers, “Then” and “Now” |
+
+Speech becomes text in the first of these ways that works: on the iPhone itself; with Claude's dictation in a page on claude.ai; or with the browser's own recognition, which may send the sound to its maker. The page says which one it is. If an iPhone cannot do it alone, the app asks before it uses Apple's servers. This is the one exception to rule 5.
+
 ## Shared pieces
 
 | Piece | File |
@@ -76,6 +86,8 @@ The physics is in `app/src/core/mobile.ts`: real torque and real inertia, one st
 | Stamps and passport pages | `app/src/core/passport.ts`, `app/src/ui/PassportBook.tsx` |
 | Track, shelf and stones | `app/src/core/objects.ts`, `app/src/ui/Objects.tsx` |
 | Tearing a ticket | `app/src/core/ticket.ts`, `app/src/ui/useTear.ts` |
+| Speech to text, in three ways | `app/src/platform/speech.ts`, `ios/App/App/DevicePlugin.swift` |
+| Spoken words in a text that is typed in at the same time | `app/src/core/dictation.ts`, `useTalk` in `app/src/ui/Talk.tsx` |
 | Ten made-up weeks | `app/src/lab/sample.ts` |
 
 Run it with `npm run lab`, at http://localhost:5180. It starts filled with the made-up weeks and never calls a server. To open it from a link or put it on an iPhone, see [lab.md](lab.md).

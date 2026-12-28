@@ -12,6 +12,8 @@ Works on a phone or a computer. On a wide screen the app sits in a phone-sized c
 
 To make the page again: `npm run build:lab`. Publish everything in `dist-lab/`: `index.html`, `app.js` and `style.css`. It is one plain script with the fonts inside the style sheet, because the page around it allows very little.
 
+For the microphone, the published page must declare the capabilities `dictation` and `speech`. Without them Talk says that it does not work there. `motion` lets “Face down” feel that a phone is turned back; without it a tap ends it. A page that declares these may not be allowed to be shared with everyone.
+
 ## 2. Put it on your iPhone
 
 It becomes a second app, **Insight Lab**, next to the normal one. You need the same things as in [the release checklist, part A](release-checklist.md#a-run-it-on-your-own-iphone-free).

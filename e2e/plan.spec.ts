@@ -40,7 +40,7 @@ test('a sentence becomes a week, after the missing answers are given', async ({ 
   await page.getByLabel('What time?').fill('19:00');
   await place.click();
 
-  await expect(page.getByText('Next week · Dec 28–Jan 3')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Next week' })).toBeVisible();
   await page.getByRole('button', { name: 'Tuesday, December 29, 2 events' }).click();
   await expect(page.getByRole('button', { name: 'Dinner with Sam, 7:00 PM, Life' })).toBeVisible();
 

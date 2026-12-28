@@ -47,7 +47,7 @@ export function EntryPage({ entryId }: { entryId: string }) {
       <h1 className="hidden">Entry</h1>
       <Notebook
         label="Entry"
-        heading={formatDate(entryDate(entry), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+        heading={other ? 'Then and now' : formatDate(entryDate(entry), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
         question={question?.text}
       >
         <ThenAndNow entry={entry} other={other}>
