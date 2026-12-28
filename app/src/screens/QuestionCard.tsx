@@ -4,8 +4,10 @@ import { needsSupport } from '../core/care.ts';
 import { formatDate } from '../core/dates.ts';
 import type { Source } from '../core/questions.ts';
 import { ApiError, type ApiErrorCode } from '../platform/api.ts';
+import { voice } from '../platform/speech.ts';
 import { MicIcon } from '../ui/icons.tsx';
 import { Notebook } from '../ui/Notebook.tsx';
+import { useVoice } from '../ui/Talk.tsx';
 import { SupportCard } from './SupportCard.tsx';
 
 /** What to tell people when a question could not be fetched. */
@@ -32,7 +34,7 @@ function useQuestion() {
       today.state === 'ready' &&
       today.replacementsLeft > 0 &&
       (await journal.list()).some((entry) => !needsSupport(entry.text));
-    return { date, today, canAsk };
+    return { date, today, canAsk, past: today.state !== 'support' && (await questions.past()).length > 0 };
   }, [date]);
   useOnReturn(reload);
 
@@ -49,6 +51,7 @@ function useQuestion() {
     // Yesterday's question does not stay under today's date.
     today: data?.date === date ? data.today : undefined,
     canAsk: data?.canAsk,
+    past: data?.past,
     busy,
     replace: () => run(replace, 'That did not work. Please try again.'),
     retry: () => run(reload),
@@ -58,7 +61,7 @@ function useQuestion() {
 /** The question on Today: below the dial. `onSupport` lets Today put the support card at its top. */
 export function QuestionCard({ onSupport }: { onSupport: () => void }) {
   const nav = useNav();
-  const { today, busy, retry } = useQuestion();
+  const { today, past, busy, retry } = useQuestion();
   const support = today?.state === 'support';
   useEffect(() => {
     if (support) onSupport();
@@ -102,6 +105,11 @@ export function QuestionCard({ onSupport }: { onSupport: () => void }) {
           </button>
         </>
       )}
+      {today && past && (
+        <button className="soft-link" onClick={() => nav.open({ name: 'past-questions' })}>
+          Past questions
+        </button>
+      )}
     </section>
   );
 }
@@ -129,7 +137,8 @@ export function Sources({ sources }: { sources: Source[] }) {
 /** The question in the journal: a page, ready to be written on. */
 export function QuestionPage() {
   const nav = useNav();
-  const { today, canAsk, busy, replace } = useQuestion();
+  const { today, canAsk, past, busy, replace } = useQuestion();
+  const { way } = useVoice();
   if (!today) {
     return (
       <Notebook label="Today’s page" heading="Today’s question">
@@ -141,7 +150,12 @@ export function QuestionPage() {
   }
 
   const ready = today.state === 'ready' ? today : null;
-  const write = (talk?: boolean) => nav.open({ name: 'write', questionId: ready?.question.id, talk });
+  const write = () => nav.open({ name: 'write', questionId: ready?.question.id });
+  const talk = () => {
+    // It has to start inside this tap. The page takes over the words.
+    voice.start();
+    write();
+  };
   return (
     <>
       <Notebook
@@ -150,28 +164,37 @@ export function QuestionPage() {
         question={ready?.question.text}
       >
         {ready && <Sources sources={ready.sources} />}
-        <button className="placeholder" onClick={() => write()}>
+        <button className="placeholder" onClick={write}>
           Start writing…
         </button>
         <div className="page-foot">
-          <button className="button" onClick={() => write()}>
+          <button className="button" onClick={write}>
             Write
           </button>
-          <button className="talk" onClick={() => write(true)}>
-            <MicIcon /> or talk it out
-          </button>
+          {way && (
+            <button className="talk" onClick={talk}>
+              <MicIcon /> Talk
+            </button>
+          )}
         </div>
       </Notebook>
-      {ready && (
+      {(ready || past) && (
         <div className="under">
-          {canAsk && (
+          {ready && canAsk && (
             <button className="soft-link" disabled={busy} onClick={replace}>
               {busy ? 'Thinking…' : `Ask me something else (${ready.replacementsLeft} left)`}
             </button>
           )}
-          <button className="soft-link" onClick={() => nav.open({ name: 'write' })}>
-            Blank page
-          </button>
+          {past && (
+            <button className="soft-link" onClick={() => nav.open({ name: 'past-questions' })}>
+              Past questions
+            </button>
+          )}
+          {ready && (
+            <button className="soft-link" onClick={() => nav.open({ name: 'write' })}>
+              Blank page
+            </button>
+          )}
         </div>
       )}
     </>

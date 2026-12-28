@@ -19,6 +19,8 @@ import './ui/lab/glass.css';
 import './ui/lab/look.css';
 import './ui/lab/motion.css';
 import './ui/lab/journal.css';
+import './ui/lab/voice.css';
+import './ui/lab/past-questions.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { startApp } from './app.ts';

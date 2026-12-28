@@ -2,7 +2,7 @@ import { MAX_AVOID, MAX_ENTRY_CHARS, MAX_SOURCES } from '../../../shared/contrac
 import { AiOff, ApiError, type ApiErrorCode, type InsightApi } from '../platform/api.ts';
 import type { Db, Statement } from '../platform/db.ts';
 import { needsSupport } from './care.ts';
-import { readAhead } from './patterns.ts';
+import { forPictures, mayShow, readAhead } from './patterns.ts';
 import { addDays, localDate, type Clock } from './dates.ts';
 import { UNANSWERED, type AiCheck, type Entry, type Journal } from './journal.ts';
 import { setSetting, type Settings } from './settings.ts';
@@ -17,6 +17,15 @@ export interface Question {
 export interface Source {
   entryId: string;
   date: string;
+}
+
+/** A question that was once asked, with every answer to it, newest first. */
+export interface PastQuestion {
+  id: string;
+  text: string;
+  /** The day it was asked, or asked last. */
+  askedOn: string;
+  answers: Entry[];
 }
 
 export type Today =
@@ -126,10 +135,10 @@ export class Questions {
     const today = localDate(this.clock());
     if ((await this.settings.get('supportDate')) === today) return { support: false };
     if (await this.noticeDanger()) return { support: true };
-    const all = await this.journal.list();
     // The app was just opened, so a large journal is read in short steps.
-    await readAhead(all);
-    const entries = all.filter(usable);
+    await readAhead(await this.journal.list());
+    // Another check may have finished meanwhile.
+    const entries = (await this.journal.list()).filter(usable);
     const missing = entries.some((entry) => entry.date === today) && !(await this.saved(addDays(today, 1)));
     if (!missing && !entries.some(waiting)) return { support: false };
     if (this.clock().getTime() < this.limitedUntil) return { support: false };
@@ -189,6 +198,56 @@ export class Questions {
   async get(id: string): Promise<Question | null> {
     const [row] = await this.db.all<Question>('SELECT id, for_date AS forDate, text FROM questions WHERE id = ?', [id]);
     return row ?? null;
+  }
+
+  /**
+   * Every question that was once asked, the last answered first, then those without an answer. Not today's open
+   * question, which has its own place. Nothing about danger: not such an answer, and not a question made from one.
+   */
+  async past(): Promise<PastQuestion[]> {
+    const today = localDate(this.clock());
+    if ((await this.settings.get('supportDate')) === today) return [];
+    const rows = await this.db.all<{ id: string; text: string; askedOn: string; state: string }>(
+      'SELECT id, text, for_date AS askedOn, state FROM questions WHERE for_date <= ? ORDER BY for_date DESC, created_at DESC, rowid DESC',
+      [today],
+    );
+    if (rows.length === 0) return [];
+    const all = await this.journal.list();
+    const safe = new Set(await forPictures(all));
+    const hidden = new Set(all.flatMap((entry) => (safe.has(entry) ? [] : entry.id)));
+    const from = await this.db.all<{ question: string; entry: string }>('SELECT question_id AS question, entry_id AS entry FROM question_sources');
+    const unfit = new Set(from.flatMap(({ question, entry }) => (hidden.has(entry) ? question : [])));
+    for (const { id, questionId } of all) if (questionId && hidden.has(id)) unfit.add(questionId);
+
+    // The same words count as the same question.
+    const found = new Map<string, PastQuestion>();
+    for (const { id, text, askedOn, state } of rows) {
+      if (unfit.has(id) || needsSupport(text)) continue;
+      const answers = all.filter((entry) => entry.questionId === id);
+      if (askedOn === today && state === 'active' && answers.length === 0) continue;
+      const same = found.get(text);
+      if (same) same.answers.push(...answers);
+      else found.set(text, { id, text, askedOn, answers });
+    }
+    const last = ({ answers }: PastQuestion) => answers[0]?.createdAt ?? '';
+    for (const one of found.values()) one.answers.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return [...found.values()].sort((a, b) => last(b).localeCompare(last(a)));
+  }
+
+  /** The answer to compare an entry with: the one before it, or else the newest after it. Null on a hard day. */
+  async otherAnswer(entry: Entry): Promise<Entry | null> {
+    if (!entry.questionId || !mayShow(entry) || (await this.settings.get('supportDate')) === localDate(this.clock())) return null;
+    const rows = await this.db.all<{ id: string }>(
+      `SELECT entries.id FROM entries JOIN questions ON questions.id = question_id
+       WHERE questions.text = (SELECT text FROM questions WHERE id = ?) AND entries.id <> ? ORDER BY entries.created_at DESC`,
+      [entry.questionId, entry.id],
+    );
+    const others: Entry[] = [];
+    for (const { id } of rows) {
+      const one = await this.journal.get(id);
+      if (one && mayShow(one)) others.push(one);
+    }
+    return others.find((one) => one.createdAt <= entry.createdAt) ?? others[0] ?? null;
   }
 
   /** The entries a question came from, oldest first. */

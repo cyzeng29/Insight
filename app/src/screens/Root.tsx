@@ -1,8 +1,9 @@
 import { Activity, Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { AppContext, NavContext, useAction, useApp, useLoad, useNav, useOnReturn, type App, type Nav, type Page, type Tab } from '../app.ts';
+import { AppContext, NavContext, useAction, useApp, useLoad, useNav, useOnReturn, useSetting, type App, type Nav, type Page, type Tab } from '../app.ts';
 import { localDate } from '../core/dates.ts';
 import { linkedQuestion } from '../core/widget.ts';
 import { onLink } from '../platform/device.ts';
+import { voice } from '../platform/speech.ts';
 import { stopDust } from '../ui/dust.ts';
 import { JournalIcon, LifeIcon, MicIcon, TodayIcon, WeekIcon } from '../ui/icons.tsx';
 import { leaveBehind, sameStyles, type Way } from '../ui/leaving.ts';
@@ -17,6 +18,7 @@ import { LifeItemPage } from './LifeItemPage.tsx';
 import { LifeScreen } from './LifeScreen.tsx';
 import { MeasurePage, MeasuresPage } from './MeasuresPage.tsx';
 import { PassportPage } from './PassportPage.tsx';
+import { PastQuestionsPage } from './PastQuestionsPage.tsx';
 import { PatternsPage } from './PatternsPage.tsx';
 import { PlanPage } from './PlanPage.tsx';
 import { ResolutionsPage } from './ResolutionsPage.tsx';
@@ -261,9 +263,11 @@ function PageView({ page }: { page: Page }) {
     case 'event':
       return <EventPage eventId={page.eventId} date={page.date} />;
     case 'write':
-      return <WritePage questionId={page.questionId} talk={page.talk} about={page.about} ask={page.ask} then={page.then} />;
+      return <WritePage questionId={page.questionId} about={page.about} ask={page.ask} then={page.then} />;
     case 'entries':
       return <EntriesPage />;
+    case 'past-questions':
+      return <PastQuestionsPage />;
     case 'edit':
       return <EditPage entryId={page.entryId} />;
     case 'entry':
@@ -309,6 +313,12 @@ const PLACES: (Tab | 'plan')[] = ['today', 'week', 'plan', 'journal', 'life'];
 
 function Dock({ tab, covered }: { tab: Tab; covered: boolean }) {
   const nav = useNav();
+  const [allowed] = useSetting('aiConsent');
+  const plan = () => {
+    // It has to start inside this tap. The page takes over the words once it is there.
+    if (allowed) voice.start();
+    nav.open({ name: 'plan' });
+  };
   const button = (name: Tab) => {
     const { label, Icon } = TABS[name];
     return (
@@ -323,7 +333,7 @@ function Dock({ tab, covered }: { tab: Tab; covered: boolean }) {
       <i className="dock-lens" style={{ '--at': PLACES.indexOf(tab) } as CSSProperties} />
       {button('today')}
       {button('week')}
-      <button className="dock-main" aria-label="Plan" onClick={() => nav.open({ name: 'plan' })}>
+      <button className="dock-main" aria-label="Plan" onClick={plan}>
         <MicIcon />
       </button>
       {button('journal')}

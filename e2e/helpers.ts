@@ -45,8 +45,26 @@ export const planItem = (over: Record<string, unknown>) => ({
   repeatDays: [], repeatUntil: null, resolution: null, unclear: [], ...over,
 });
 
+/** A test browser has no microphone to listen with, so its own recognition always says no. Pretend ones stay. */
+const noMicrophone = (page: Page) =>
+  page.addInitScript(() => {
+    const at = window as unknown as Record<string, unknown>;
+    // A test can also have taken it away.
+    if (!/native code/.test(String(at.webkitSpeechRecognition))) return;
+    at.SpeechRecognition = at.webkitSpeechRecognition = class {
+      onerror?: (event: { error: string }) => void;
+      onend?: () => void;
+      start() {
+        this.onerror?.({ error: 'not-allowed' });
+        this.onend?.();
+      }
+      stop() {}
+    };
+  });
+
 export async function setUp(page: Page, { mind = 'whether to change majors', ai = true } = {}) {
   await page.clock.install({ time: NOW });
+  await noMicrophone(page);
   await page.goto('/');
   await page.getByLabel('What should I call you?').fill('Colin');
   await page.getByLabel('What has been on your mind?').fill(mind);

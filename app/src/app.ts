@@ -15,6 +15,7 @@ import { createApi, type InsightApi } from './platform/api.ts';
 import { phoneCalendar, type CalendarReader } from './platform/calendar.ts';
 import type { Db } from './platform/db.ts';
 import { openDb, setWidget, tokens } from './platform/device.ts';
+import { prepareVoice } from './platform/speech.ts';
 import { migrate } from './platform/schema.ts';
 
 /** Everything the screens can use. */
@@ -38,6 +39,7 @@ export async function startApp(): Promise<App> {
   // Lab: the copy for trying things out. See docs/lab.md.
   const lab = import.meta.env.MODE === 'lab' ? await import('./lab/start.ts') : null;
   if (lab) lab.prepare();
+  prepareVoice();
   const db = await openDb();
   await migrate(db);
   if (lab) await lab.begin(db, new Date());
@@ -74,8 +76,10 @@ export type Page =
   | { name: 'life-item'; itemId?: string }
   | { name: 'event'; eventId: string; date: string }
   | { name: 'entries' }
+  /** Every question that was once asked, to answer again. */
+  | { name: 'past-questions' }
   /** `about` is what the blank page is for, such as "running". `ask` is a question to go with it, and `then` where saving leads. */
-  | { name: 'write'; questionId?: string; talk?: boolean; about?: string; ask?: string; then?: Tab }
+  | { name: 'write'; questionId?: string; about?: string; ask?: string; then?: Tab }
   | { name: 'edit'; entryId: string }
   | { name: 'entry'; entryId: string }
   | { name: 'settings' }

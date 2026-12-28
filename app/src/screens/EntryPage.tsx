@@ -6,6 +6,7 @@ import { Confirm, useConfirm } from '../ui/Confirm.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
 import { Notebook } from '../ui/Notebook.tsx';
 import { Similar, useSimilar, Written } from '../ui/Similar.tsx';
+import { ThenAndNow } from './ThenAndNow.tsx';
 
 export function EntryPage({ entryId }: { entryId: string }) {
   const { journal, questions, widget } = useApp();
@@ -15,12 +16,16 @@ export function EntryPage({ entryId }: { entryId: string }) {
   const [data] = useLoad(async () => {
     const entry = await journal.get(entryId);
     if (!entry) return null;
-    return { entry, question: entry.questionId ? await questions.get(entry.questionId) : null };
+    return {
+      entry,
+      question: entry.questionId ? await questions.get(entry.questionId) : null,
+      other: await questions.otherAnswer(entry),
+    };
   }, [entryId]);
   const similar = useSimilar(data?.entry);
   const [front, setFront] = useState(0);
   if (!data) return null;
-  const { entry, question } = data;
+  const { entry, question, other } = data;
 
   async function remove() {
     await journal.remove(entry.id);
@@ -39,12 +44,14 @@ export function EntryPage({ entryId }: { entryId: string }) {
       <h1 className="hidden">Entry</h1>
       <Notebook
         label="Entry"
-        heading={formatDate(entryDate(entry), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+        heading={other ? 'Then and now' : formatDate(entryDate(entry), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
         question={question?.text}
       >
-        <p className="written">
-          <Written entry={entry} lit={similar[front]?.here ?? []} />
-        </p>
+        <ThenAndNow entry={entry} other={other}>
+          <p className="written">
+            <Written entry={entry} lit={similar[front]?.here ?? []} />
+          </p>
+        </ThenAndNow>
       </Notebook>
       <Similar found={similar} front={front} onFront={setFront} />
       <button className="button danger" onClick={confirm.open}>

@@ -12,11 +12,13 @@ import { ApiError, type ApiErrorCode } from '../platform/api.ts';
 import { EventFields } from '../ui/EventFields.tsx';
 import { ArrowIcon } from '../ui/icons.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
+import { TalkBar, useTalk, useVoice } from '../ui/Talk.tsx';
 import { TargetFields } from '../ui/TargetFields.tsx';
 import { PROBLEMS } from './EventPage.tsx';
 import { LIFE_PROBLEMS } from './LifeItemPage.tsx';
 
 const DRAFT = 'plan';
+const MOST = 1000;
 
 const AI_PROBLEMS: Partial<Record<ApiErrorCode, string>> = {
   offline: 'There is no connection right now. You can add it by hand.',
@@ -33,12 +35,8 @@ export function PlanPage() {
   const [typed, setTyped] = useState<string>();
   const [drafts, setDrafts] = useState<Draft[]>();
   const { run, busy } = useAction();
+  const { on } = useVoice();
   const text = typed ?? saved ?? '';
-
-  function type(next: string) {
-    setTyped(next);
-    void journal.saveDraft(DRAFT, next);
-  }
 
   async function read() {
     if (needsSupport(text)) return nav.open({ name: 'support' });
@@ -58,25 +56,11 @@ export function PlanPage() {
   if (saved === undefined || allowed === undefined) return null;
   return (
     <main className="screen plain talk-page">
-      <PageBar label="Plan" close live={allowed ?? false} />
+      <PageBar label="Plan" close live={on === 'listening'} />
       {allowed ? (
         <>
           <h1 className="hidden">Plan</h1>
-          <textarea
-            className="say"
-            aria-label="Your plans"
-            autoFocus
-            maxLength={1000}
-            placeholder="CS midterm Thursday at 2, standup every weekday at 9, and I want to start running again."
-            // Words added now would not be part of what is being read.
-            readOnly={busy}
-            value={text}
-            onChange={(event) => type(event.target.value)}
-          />
-          <p className="muted small">To talk, tap the microphone on your keyboard.</p>
-          <button className="button" disabled={!text.trim() || busy} onClick={() => run(read, 'That did not work. Try again, or add it by hand.')}>
-            {busy ? 'Reading…' : 'Read my plans'}
-          </button>
+          <Say text={text} busy={busy} onText={setTyped} onRead={() => run(read, 'That did not work. Try again, or add it by hand.')} />
           <button className="soft-link center" onClick={byHand}>
             Add by hand
           </button>
@@ -94,6 +78,44 @@ export function PlanPage() {
         </>
       )}
     </main>
+  );
+}
+
+interface SayProps {
+  text: string;
+  busy: boolean;
+  onText: (text: string) => void;
+  onRead: () => void;
+}
+
+/** The field for the plans, and the microphone. */
+function Say({ text, busy, onText, onRead }: SayProps) {
+  const { journal } = useApp();
+  const nav = useNav();
+  const keep = (next: string) => void journal.saveDraft(DRAFT, next);
+  const talk = useTalk({ text, onText, onKeep: keep, most: MOST, onFull: () => nav.say('That is as much as fits. Read these plans first.') });
+  function read() {
+    // Words added now would not be part of what is being read.
+    talk.close();
+    keep(text);
+    onRead();
+  }
+  return (
+    <>
+      <textarea
+        className="say"
+        aria-label="Your plans"
+        maxLength={MOST}
+        placeholder="CS midterm Thursday at 2, standup every weekday at 9, and I want to start running again."
+        readOnly={busy}
+        value={text}
+        {...talk.field}
+      />
+      {!busy && <TalkBar />}
+      <button className="button" disabled={!text.trim() || busy} onClick={read}>
+        {busy ? 'Reading…' : 'Read my plans'}
+      </button>
+    </>
   );
 }
 
@@ -142,7 +164,7 @@ function Heard({ text, drafts, onChange }: HeardProps) {
   const week = drafts.some((draft) => draft.placed) ? 'my week' : 'Life';
   return (
     <main className="screen plain talk-page">
-      <PageBar label="Plan" close live onBack={() => onChange(undefined)} />
+      <PageBar label="Plan" close onBack={() => onChange(undefined)} />
       <p className="say">
         {markWords(text.trim(), drafts.map(({ input }) => input)).map(({ text: words, kind }, i) =>
           kind ? (

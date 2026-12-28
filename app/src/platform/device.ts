@@ -1,12 +1,30 @@
 import { App } from '@capacitor/app';
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import type { TokenStore } from './api.ts';
 import type { Db } from './db.ts';
 
+export interface SpeechEvent {
+  /** Which start it belongs to. */
+  id: number;
+  kind: 'guess' | 'phrase' | 'level' | 'end';
+  text?: string;
+  /** The speaker made a pause, after which the next guess can start from nothing. */
+  pause?: boolean;
+  level?: number;
+  reason?: string;
+}
+/** Speech recognition on the iPhone. */
+export interface PhoneSpeech {
+  /** Rejects with a code: "denied", "needs-server", "unavailable" or "no-microphone". */
+  startListening(options: { id: number; server: boolean }): Promise<void>;
+  stopListening(options: { id: number }): Promise<void>;
+  addListener(name: 'speech', handler: (event: SpeechEvent) => void): Promise<PluginListenerHandle>;
+}
+
 /** The app's own small iOS plugin: ios/App/App/DevicePlugin.swift */
-interface DevicePlugin {
+interface DevicePlugin extends PhoneSpeech {
   getToken(): Promise<{ token: string | null }>;
   setToken(options: { token: string | null }): Promise<void>;
   /** Encrypts the database folder whenever the iPhone is locked. */
@@ -17,6 +35,8 @@ interface DevicePlugin {
 const Device = registerPlugin<DevicePlugin>('InsightDevice');
 
 const native = Capacitor.isNativePlatform();
+
+export const phoneSpeech: PhoneSpeech | null = native ? Device : null;
 
 export async function openDb(): Promise<Db> {
   if (native) {
