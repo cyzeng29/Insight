@@ -43,7 +43,9 @@ export function JournalScreen() {
   return (
     <main className="screen">
       <header className="top">
-        <p className="eyebrow">Journal</p>
+        <p className="eyebrow">
+          {formatDate(today, { weekday: 'long' })} · {formatDate(today, { month: 'short', day: 'numeric' })}
+        </p>
         {!!data?.streak && !data.support && (
           <p className="streak">
             <span aria-hidden="true">
@@ -55,7 +57,7 @@ export function JournalScreen() {
           </p>
         )}
       </header>
-      <h1>Tonight’s page</h1>
+      <h1>Journal</h1>
       <QuestionPage />
       {!!data?.unfinished.length && <UnfinishedPages pages={data.unfinished} onChange={reload} />}
       <section aria-labelledby="earlier">

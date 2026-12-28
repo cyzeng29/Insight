@@ -402,19 +402,9 @@ p.life,
 .paper :focus-visible {
   outline-color: var(--ink);
 }
-.paper.taped {
+.paper.note {
   gap: 0.5rem;
   margin-top: 0.25rem;
-}
-.paper.taped::before {
-  content: '';
-  position: absolute;
-  top: -0.5rem;
-  left: 50%;
-  width: 4rem;
-  height: 1.125rem;
-  background: rgb(255 255 255 / 0.38);
-  transform: translateX(-45%) rotate(3deg);
 }
 .question {
   padding: 0;

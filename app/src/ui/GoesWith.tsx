@@ -14,7 +14,7 @@ export function GoesWith({ links, entries }: { links: Link[]; entries: Entry[] }
   const [all, setAll] = useState(false);
   const shown = all ? links : links.slice(0, FIRST);
   return (
-    <section className="paper taped goes-with" aria-labelledby="goes-with">
+    <section className="paper note goes-with" aria-labelledby="goes-with">
       <h2 id="goes-with" className="eyebrow">
         What tends to go together
       </h2>

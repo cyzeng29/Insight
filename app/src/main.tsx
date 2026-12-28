@@ -19,6 +19,7 @@ import './ui/lab/stage.css';
 import './ui/lab/life.css';
 import './ui/lab/mobile.css';
 import './ui/lab/ring.css';
+import './ui/lab/glass.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { startApp } from './app.ts';

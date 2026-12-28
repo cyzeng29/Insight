@@ -162,7 +162,7 @@ function asDisc({ item, start, end }: Suggestion, groups: Group[]): Group {
 function Slip({ group, onClose }: { group: Group; onClose: () => void }) {
   const nav = useNav();
   return (
-    <section className="paper taped mobile-slip" aria-label={group.title}>
+    <section className="paper note mobile-slip" aria-label={group.title}>
       <button className="icon-button" aria-label="Close" onClick={onClose}>
         <CloseIcon />
       </button>

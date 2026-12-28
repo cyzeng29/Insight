@@ -1,7 +1,6 @@
 import { Fragment } from 'react';
 import { useApp, useDate, useLoad, useNav, useNow, useOnReturn } from '../app.ts';
 import { addDays, formatDate } from '../core/dates.ts';
-import { weekLine } from '../core/headlines.ts';
 import { dayPlan, longest, freeGaps, weekDates, weekStart, weekTotals, type DayPlan, type Occurrence, type Totals } from '../core/schedule.ts';
 import { DEFAULT_LIFE_GOAL } from '../core/settings.ts';
 import { hasPast } from '../core/firstDay.ts';
@@ -12,7 +11,6 @@ import { MiniDial } from '../ui/DayDial.tsx';
 import { EventRow, KIND_NAMES } from '../ui/DayList.tsx';
 import { BackIcon, MobileIcon } from '../ui/icons.tsx';
 import { useLanding } from '../ui/focus.ts';
-import { Headline } from '../ui/Notebook.tsx';
 import { mayClose } from '../core/lived.ts';
 import { showsSupport } from './CheckInCard.tsx';
 import { useNudge } from './LifeNudge.tsx';
@@ -58,7 +56,6 @@ export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
 
   const plans = new Map(dates.map((date) => [date, dayPlan(data.all, date)]));
   const plan = plans.get(selected)!;
-  const line = weekLine(plans, today);
   const { idea, add } = nudge;
   // Without anything on it, the mobile is only a bare wire.
   const hangs = data.totals.work + data.totals.life > 0 || (!!idea && weekStart(idea.date) === monday);
@@ -70,7 +67,7 @@ export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
     <main className="screen">
       <header className="top">
         <p className="eyebrow">
-          {monday === weekStart(today) ? 'This week' : monday === weekStart(addDays(today, 7)) ? 'Next week' : 'Week'} · {range}
+          {range}
         </p>
         <span className="arrows">
           {hangs && (
@@ -86,7 +83,7 @@ export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
           </button>
         </span>
       </header>
-      <Headline {...line} tone="work" />
+      <h1>{monday === weekStart(today) ? 'This week' : monday === weekStart(addDays(today, 7)) ? 'Next week' : 'Week'}</h1>
 
       <div className="dials">
         {dates.map((date) => {

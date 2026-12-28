@@ -39,7 +39,7 @@ export function LifeScreen() {
   return (
     <main className="screen">
       <header className="top">
-        <p className="eyebrow">Life · Outside of work</p>
+        <p className="eyebrow">Outside of work</p>
         <span className="life-doors">
           {bucket.length > 0 && (
             <button className="soft-link" onClick={() => nav.open({ name: 'passport' })}>
@@ -51,9 +51,7 @@ export function LifeScreen() {
           </button>
         </span>
       </header>
-      <h1 className="life-title">
-        Things you said you’d do <em className="life">someday.</em>
-      </h1>
+      <h1>Life</h1>
       {waiting && <DidItHappen waiting={waiting} answer={(one, happened) => answer(one, happened, true)} />}
       {items.length === 0 && (
         <>

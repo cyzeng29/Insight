@@ -52,7 +52,7 @@ test('taking back an edit or clearing a new page leaves nothing unfinished', asy
   await field.fill('Never mind');
   await field.fill('');
   await page.getByRole('button', { name: 'Back' }).click();
-  await expect(page.getByRole('heading', { name: 'Tonight’s page' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Journal', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Unfinished' })).toHaveCount(0);
 });
 
@@ -146,7 +146,7 @@ test('the journal shows the streak and lists all entries', async ({ page }) => {
   await fakeServer(page);
   await setUp(page);
   await page.getByRole('button', { name: 'Journal', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Tonight’s page' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Journal', exact: true })).toBeVisible();
   await expect(page.getByText('1-day streak')).toBeVisible();
   await page.getByRole('button', { name: 'or talk it out' }).click();
   await expect(page.getByPlaceholder('Tap the microphone on your keyboard, and talk…')).toBeFocused();
@@ -358,7 +358,7 @@ test('the focus follows the pages, without an outline after a touch', async ({ p
   await page.locator('.slip').click();
   await page.getByRole('button', { name: 'Delete entry' }).click();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Tonight’s page' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Journal', exact: true })).toBeFocused();
 });
 
 test('export, delete everything and import', async ({ page }) => {

@@ -1,13 +1,11 @@
 import { useState } from 'react';
 import { useApp, useLoad, useNav, useNow, useOnReturn, useSetting } from '../app.ts';
 import { addDays, formatDate, greeting, localDate } from '../core/dates.ts';
-import { todayLine } from '../core/headlines.ts';
 import { mayClose } from '../core/lived.ts';
 import { dayPlan } from '../core/schedule.ts';
 import { DayList } from '../ui/DayList.tsx';
 import { useLanding } from '../ui/focus.ts';
 import { SettingsIcon } from '../ui/icons.tsx';
-import { Headline } from '../ui/Notebook.tsx';
 import { Wheel, type Visit } from '../ui/Wheel.tsx';
 import { CheckInCard, showsSupport } from './CheckInCard.tsx';
 import { DaySlip, SeasonKey, useMemory } from './DaySlip.tsx';
@@ -33,7 +31,6 @@ export function TodayScreen() {
     [date, nav.changes],
   );
   useOnReturn(reload);
-  const line = data && todayLine(data.plan);
   const list = view === 'list';
   useLanding(!!data);
 
@@ -65,10 +62,10 @@ export function TodayScreen() {
           <SupportCard />
         </>
       )}
-      {line && !data.support && (
+      {data && !data.support && (
         // While the wheel is turned, it has the stage. The headline keeps its place, and lends it to the key of the season.
         <div className="today-head" data-back={list ? undefined : onSeason ? 'gone' : visit.awake ? 'small' : undefined}>
-          <Headline lead={`${greeting(now)}${data.name ? `, ${data.name}` : ''}. ${line.lead}`} accent={line.accent} tone="life" />
+          <h1>{[greeting(now), data.name].filter(Boolean).join(', ')}</h1>
           {onSeason && !list && <SeasonKey measures={rated} chosen={measure} onChoose={setMeasureId} />}
         </div>
       )}

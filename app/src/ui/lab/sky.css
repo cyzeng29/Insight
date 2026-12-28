@@ -232,18 +232,6 @@
     transform: translateY(1rem);
   }
 }
-/* The pin that the thread is tied to. */
-.sky-slip::before {
-  content: '';
-  position: absolute;
-  top: 0.5rem;
-  right: 1.25rem;
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: 50%;
-  background: var(--alert);
-  box-shadow: 0 0.125rem 0.1875rem rgb(0 0 0 / 0.35);
-}
 .sky-slip .whole {
   display: flex;
   flex-direction: column;
@@ -447,7 +435,7 @@ div.sky-link {
 }
 
 /* The way to the settings, on the paper of Today. */
-.paper.taped > .soft-link {
+.paper.note > .soft-link {
   align-self: flex-start;
   color: inherit;
   text-decoration: underline;

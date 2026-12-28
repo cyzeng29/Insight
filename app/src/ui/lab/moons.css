@@ -144,10 +144,6 @@
   min-height: 8.75rem;
   animation: laid-down 0.32s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
-.paper.moon-slip::before {
-  left: 18%;
-  transform: rotate(-3deg);
-}
 .moon-slip .question {
   width: 100%;
 }

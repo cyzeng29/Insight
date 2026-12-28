@@ -133,7 +133,7 @@ interface SlipProps {
   today: string;
 }
 
-/** What was written that night, taped below the moons. */
+/** What was written that night, below the moons. */
 function NightSlip({ date, night, kept, rated, today }: SlipProps) {
   const nav = useNav();
   const day = `${formatDate(date, { weekday: 'short' })} · ${formatDate(date, { month: 'short', day: 'numeric' })}`;
@@ -159,7 +159,7 @@ function NightSlip({ date, night, kept, rated, today }: SlipProps) {
   const { entries, words, full } = night;
   const at = new Date(entries[0]!.createdAt);
   return (
-    <section className="paper taped moon-slip" aria-label={longDate(date)}>
+    <section className="paper note moon-slip" aria-label={longDate(date)}>
       <p className="eyebrow">{day}, {moonName(full)}</p>
       {entries.map((entry) => (
         <button

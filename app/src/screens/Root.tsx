@@ -1,4 +1,4 @@
-import { Activity, Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Activity, Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { AppContext, NavContext, useAction, useApp, useLoad, useNav, useOnReturn, type App, type Nav, type Page, type Tab } from '../app.ts';
 import { localDate } from '../core/dates.ts';
 import { linkedQuestion } from '../core/widget.ts';
@@ -266,6 +266,9 @@ const TABS: Record<Tab, { label: string; Icon: () => ReactNode }> = {
   life: { label: 'Life', Icon: LifeIcon },
 };
 
+/** Where each tab is in the dock. The microphone has the middle. */
+const PLACES: (Tab | 'plan')[] = ['today', 'week', 'plan', 'journal', 'life'];
+
 function Dock({ tab }: { tab: Tab }) {
   const nav = useNav();
   const button = (name: Tab) => {
@@ -273,12 +276,13 @@ function Dock({ tab }: { tab: Tab }) {
     return (
       <button aria-label={label} aria-current={tab === name ? 'page' : undefined} onClick={() => nav.tab(name)}>
         <Icon />
-        {tab === name && label}
+        {label}
       </button>
     );
   };
   return (
     <nav className="dock">
+      <i className="dock-lens" style={{ '--at': PLACES.indexOf(tab) } as CSSProperties} />
       {button('today')}
       {button('week')}
       <button className="dock-main" aria-label="Plan" onClick={() => nav.open({ name: 'plan' })}>

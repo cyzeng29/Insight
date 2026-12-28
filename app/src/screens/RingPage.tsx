@@ -130,7 +130,7 @@ export function RingPage({ date }: { date: string }) {
         </button>
       )}
       {closed && !quiet && (
-        <section className="paper taped ring-ask" aria-label="A question about the day">
+        <section className="paper note ring-ask" aria-label="A question about the day">
           <p className="question">{about ? `What took the place of “${about}”?` : slipped.length > 0 ? 'What did the day make room for instead?' : 'What would you like to remember of this day?'}</p>
           <div>
             <button className="link" onClick={() => nav.open({ name: 'write', about: about ? `what took the place of “${about}”` : formatDate(date, { weekday: 'long' }) })}>

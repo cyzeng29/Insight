@@ -268,7 +268,7 @@ export function LinePanel({ panel: { text }, stage, part, children }: Props<'lin
     nib.current!.style.opacity = `${Math.min(1, now * 12) * (1 - smoothstep(0.95, 1, now))}`;
   });
   return (
-    <div className="paper taped story-line" ref={paper}>
+    <div className="paper note story-line" ref={paper}>
       <p className="question" aria-hidden="true">
         {[...text].map((letter, i) => (
           <i key={i}>{letter}</i>

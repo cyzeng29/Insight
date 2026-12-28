@@ -55,7 +55,7 @@ function useQuestion() {
   };
 }
 
-/** The question on Today: a note, taped below the dial. `onSupport` lets Today put the support card at its top. */
+/** The question on Today: below the dial. `onSupport` lets Today put the support card at its top. */
 export function QuestionCard({ onSupport }: { onSupport: () => void }) {
   const nav = useNav();
   const { today, busy, retry } = useQuestion();
@@ -65,7 +65,7 @@ export function QuestionCard({ onSupport }: { onSupport: () => void }) {
   }, [support]);
   if (support) return <SupportCard />;
   return (
-    <section className="paper taped" aria-label="Question of the day">
+    <section className="paper note" aria-label="Question of the day">
       <p className="eyebrow">{today?.state === 'off' ? 'Tonight’s page' : 'A question for tonight'}</p>
       {!today && (
         <p className="question muted" role="status">
