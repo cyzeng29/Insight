@@ -135,18 +135,26 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[] = []): [T | u
   const [error, setError] = useState<unknown>();
   const [turn, setTurn] = useState(0);
   const waiting = useRef<(() => void)[]>([]);
+  /** What the value on the screen was loaded for. */
+  const loaded = useRef<unknown[]>(undefined);
   useEffect(() => {
     let current = true;
-    load().then(
+    const wanted = [turn, ...deps];
+    const start = () => load().then(
       (next) => {
         if (!current) return;
+        loaded.current = wanted;
         setValue(() => next);
         for (const done of waiting.current.splice(0)) done();
       },
       (problem) => current && setError(problem ?? new Error('Could not load')),
     );
+    // A screen that comes back shows at once what it had, and loads right after.
+    const back = loaded.current?.length === wanted.length && loaded.current.every((one, i) => Object.is(one, wanted[i]));
+    const timer = back ? setTimeout(start, 32) : void start();
     return () => {
       current = false;
+      clearTimeout(timer ?? undefined);
     };
   }, [turn, ...deps]);
   if (error) throw error;

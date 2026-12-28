@@ -34,7 +34,7 @@
   pointer-events: none;
   animation: leave 0.14s ease-out forwards;
 }
-.leaving * {
+.left-behind * {
   animation: none !important;
   transition: none !important;
 }
@@ -140,4 +140,7 @@
   .top-edge::after {
     transition: none;
   }
+}
+.left-behind {
+  height: 100%;
 }

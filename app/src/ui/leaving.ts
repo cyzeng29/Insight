@@ -3,9 +3,19 @@ export type Way = 'left' | 'right' | 'up' | 'down' | 'fade';
 
 let leaving: HTMLElement | undefined;
 
+/** The styles of the app once more, for the copy. Made once. */
+let styles: CSSStyleSheet | undefined;
+function sameStyles(): CSSStyleSheet {
+  if (styles) return styles;
+  styles = new CSSStyleSheet();
+  const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).filter((rule) => !(rule instanceof CSSFontFaceRule));
+  styles.replaceSync(rules.map((rule) => rule.cssText).join('\n'));
+  return styles;
+}
+
 /**
  * Puts a still picture of the screen in front over the page, which moves off while the next screen comes in. It is a
- * plain copy: nothing in it runs, listens or can be reached. Returns false when nothing should move.
+ * plain copy in a closed shadow: nothing in it runs or listens, and nobody can find it by its text or its name. Returns false when nothing should move.
  */
 export function leaveBehind(way: Way): boolean {
   leaving?.remove();
@@ -32,15 +42,20 @@ export function leaveBehind(way: Way): boolean {
     const moved = bar && bar.offsetTop - parseFloat(getComputedStyle(screen).paddingTop);
     if (moved) Object.assign(copy.querySelector<HTMLElement>(':scope > .bar')!.style, { position: 'relative', top: `${moved}px` });
   }
-  // Radio buttons of one name know each other in the whole document.
-  for (const field of copy.querySelectorAll('[name]')) field.removeAttribute('name');
   for (const dialog of copy.querySelectorAll('dialog')) dialog.remove();
   const pictures = copy.querySelectorAll('canvas');
   screen.querySelectorAll('canvas').forEach((canvas, i) => {
     if (canvas.width && canvas.height && canvas.getClientRects().length) pictures[i]!.getContext('2d')?.drawImage(canvas, 0, 0);
   });
 
-  veil.append(copy);
+  const inside = document.createElement('div');
+  inside.className = 'left-behind';
+  // Rules for one theme look for it above the element.
+  inside.dataset.theme = document.documentElement.dataset.theme;
+  inside.append(copy);
+  const shadow = veil.attachShadow({ mode: 'closed' });
+  shadow.adoptedStyleSheets = [sameStyles()];
+  shadow.append(inside);
   document.body.append(veil);
   const strips = copy.querySelectorAll('.strip');
   screen.querySelectorAll('.strip').forEach((strip, i) => (strips[i]!.scrollLeft = strip.scrollLeft));
