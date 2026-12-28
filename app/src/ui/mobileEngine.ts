@@ -147,6 +147,8 @@ export class MobileEngine {
   };
 
   private readonly onUp = (event: PointerEvent) => {
+    // A finger belongs to its disc until the wall takes it over. That is not its end.
+    if (event.type === 'lostpointercapture' && event.target !== this.svg) return;
     if (this.breeze?.id === event.pointerId) this.breeze = null;
     const { drag } = this;
     if (drag?.id !== event.pointerId) return;
