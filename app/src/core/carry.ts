@@ -124,7 +124,7 @@ export function movedSeries(event: PlannedEvent, from: string, to: Place): { inp
 
 /** "Moved to Tuesday", or whatever changed most. */
 export function movedLine(from: Place, to: Place): string {
-  if (from.date !== to.date) return `Moved to ${formatDate(to.date, { weekday: 'long' })}`;
+  if (from.date !== to.date) return `Moved to ${formatDate(to.date, { weekday: 'long' })}${from.start === to.start ? '' : `, ${formatTime(to.start)}`}`;
   if (from.kind !== to.kind) return `Moved to ${to.kind === 'work' ? 'Work' : 'Life'}${from.start === to.start ? '' : `, ${formatTime(to.start)}`}`;
   return from.start === to.start ? `Ends at ${formatTime(to.end)}` : `Moved to ${formatTime(to.start)}`;
 }

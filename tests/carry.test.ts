@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { feltOf, hoursByDay, toGoal } from '../app/src/core/balance.ts';
+import { hoursByDay, toGoal } from '../app/src/core/balance.ts';
 import { columnsOf, hoursOf, movedInput, movedLine, movedSeries, placeOf, shiftTo, stretchTo, withMoved } from '../app/src/core/carry.ts';
 import { addDays } from '../app/src/core/dates.ts';
 import { Events } from '../app/src/core/events.ts';
@@ -86,6 +86,7 @@ test('says in a word what moved', () => {
   expect(movedLine(from, shiftTo(from, 600))).toBe('Moved to 10:00 AM');
   expect(movedLine(from, { ...from, kind: 'life' })).toBe('Moved to Life');
   expect(movedLine(from, { ...from, date: '2026-12-29' })).toBe('Moved to Tuesday');
+  expect(movedLine(from, { ...shiftTo(from, 600), date: '2026-12-29' })).toBe('Moved to Tuesday, 10:00 AM');
   expect(movedLine(from, stretchTo(from, 720))).toBe('Ends at 12:00 PM');
 });
 
@@ -135,6 +136,4 @@ test('two ways to the goal', () => {
   expect(toGoal(600, 600, 30)).toBeNull();
   expect(toGoal(600, 0, 0)).toBeNull();
   expect(toGoal(600, 0, 100)).toEqual({ add: null, swap: 600 });
-  expect(feltOf([{ value: 8, better: 'high' }, { value: 2, better: 'low' }])).toBe(8);
-  expect(feltOf([])).toBeNull();
 });

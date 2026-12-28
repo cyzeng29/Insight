@@ -25,14 +25,14 @@ export function LifeScreen() {
   const nudge = useNudge(reload, 'bucket');
   const [all, setAll] = useState(false);
   // Both at once, so that nothing moves when the free times are there.
-  const ready = !!items && !!nudge.timesFor;
+  const ready = !!items && !!nudge.times;
   useLanding(ready);
   if (!ready) return null;
   const goals = items.filter((item) => item.type === 'resolution' && item.target);
   const open = items.filter((item) => item.type === 'bucket' && !item.doneOn);
-  const times = new Map(open.map((item) => [item.id, nudge.timesFor!(item)]));
+  const times = nudge.times!;
   // The ticket is one thing that fits this week. What is planned comes next.
-  const top = open.find((item) => item.id === nudge.idea?.item.id && times.get(item.id)!.length > 0);
+  const top = open.find((item) => item.id === nudge.idea?.item.id);
   const rest = open.filter((item) => item !== top).sort((a, b) => (a.plannedFor ?? '9').localeCompare(b.plannedFor ?? '9'));
   const shown = all || rest.length <= FEW + 1 ? rest : rest.slice(0, FEW);
   const done = doneItems(items).length;
@@ -87,7 +87,7 @@ export function LifeScreen() {
         {rest.length > 0 && (
           <ul className="wishes glass">
             {shown.map((item) => (
-              <Wish key={item.id} item={item} times={times.get(item.id)!} onTake={nudge.add} onOpen={() => edit(item)} />
+              <Wish key={item.id} item={item} times={times.get(item.id)} onTake={nudge.add} onOpen={() => edit(item)} />
             ))}
             {shown.length < rest.length && (
               <li>
@@ -137,7 +137,8 @@ function First({ example, onAdd }: { example: string; onAdd: () => void }) {
 
 interface WishProps {
   item: LifeItem;
-  times: Suggestion[];
+  /** Without any, the user chooses. Undefined when nothing is to be offered. */
+  times?: Suggestion[];
   onTake: Take;
   onOpen: () => void;
 }
@@ -145,8 +146,9 @@ interface WishProps {
 /** One line for each of the others: what it is, and when it is planned or would fit. */
 function Wish({ item, times, onTake, onOpen }: WishProps) {
   const { clock } = useApp();
+  const nav = useNav();
   const sheet = useRef<HTMLDialogElement>(null);
-  const [first] = times;
+  const first = times?.[0];
   return (
     <li>
       <button className="wish-open" onClick={onOpen}>
@@ -155,8 +157,7 @@ function Wish({ item, times, onTake, onOpen }: WishProps) {
       </button>
       {item.plannedFor ? (
         <span className="wish-planned small">Planned {item.plannedFor === localDate(clock()) ? 'today' : formatDate(item.plannedFor, { month: 'short', day: 'numeric' })}</span>
-      ) : (
-        first && (
+      ) : first ? (
           <>
             <button
               className="wish-time small"
@@ -167,6 +168,11 @@ function Wish({ item, times, onTake, onOpen }: WishProps) {
             </button>
             <PlanSheet ref={sheet} times={times} onPlan={onTake} />
           </>
+      ) : (
+        times && (
+          <button className="wish-time small" aria-label={`Plan ${item.title}`} onClick={() => nav.open({ name: 'new-event', item })}>
+            Pick a time
+          </button>
         )
       )}
     </li>

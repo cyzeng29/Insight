@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { breakStorage, fakeServer, NOW, setUp, shown, stored } from './helpers.ts';
+import { breakStorage, fakeServer, NOW, setUp, shown, still, stored } from './helpers.ts';
 import { addEvent, addItem, FIGMA } from './hung.ts';
-import { addMeasure, addRating, change } from './saved.ts';
+import { change } from './saved.ts';
 
 /** Today is Sunday, December 27. Its week starts on the 21st. */
 const DAY = '2026-12-27';
@@ -223,16 +223,137 @@ test('events of the iPhone do not move, and say so', async ({ page }) => {
   await expect(shown(page, 'This is from your iPhone’s calendar. Change it there.')).toBeVisible();
 });
 
-const RATED = [...PLANS, addMeasure('sleep', 'Sleep', 'high', 1), addRating('sleep', '2026-12-22', 8)];
-test('a day in the row says how it felt', async ({ page }) => {
-  await openWeek(page, RATED);
-  await expect(page.locator('.felt path')).toHaveCount(1);
-  await expect(page.getByRole('button', { name: /^Tuesday, December 22/ })).toHaveAccessibleDescription('0h work, 0h life, felt 8 of 10');
+test('a plan says how long it is, or shows more of its name, but never half a line', async ({ page }) => {
+  await openWeek(page, [addEvent('n', 'See the northern lights', 'life', DAY, '13:00', '14:00'), addEvent('r', 'Run', 'life', DAY, '17:00', '18:00')]);
+  const parts = (name: RegExp) =>
+    event(page, name).evaluate((one) => {
+      const box = one.getBoundingClientRect();
+      // Whole inside, or out of sight altogether.
+      return [...one.querySelectorAll('.event-title, .event-more')].map((part) => {
+        const { top, bottom, left, right } = part.getBoundingClientRect();
+        return left >= box.right ? 'away' : top >= box.top && bottom <= box.bottom && right <= box.right ? 'whole' : 'cut';
+      });
+    });
+  expect(await parts(/^See the/)).toEqual(['whole', 'away']);
+  expect(await parts(/^Run/)).toEqual(['whole', 'whole']);
 });
-test('on a hard day it does not', async ({ page }) => {
-  await openWeek(page, [...RATED, `INSERT INTO settings (key, value) VALUES ('supportDate', '"${DAY}"');`]);
+
+/** Between the days at the top and the dock. */
+const inSight = (page: Page, place: string) =>
+  page.evaluate((what) => {
+    const y = document.querySelector(what)!.getBoundingClientRect().top;
+    return y > document.querySelector('.week-panel')!.getBoundingClientRect().bottom && y < document.querySelector('.dock')!.getBoundingClientRect().top;
+  }, place);
+
+test('it opens at this moment, stays where it was after a page, and opens at now again', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 659 });
+  await openWeek(page, PLANS);
+  await page.clock.setFixedTime(new Date('2026-12-27T17:20:00-05:00'));
+  await stored(page);
+  await page.reload();
+  // The first sight of it is already the right one.
+  await page.evaluate(() => {
+    const seen: number[] = [];
+    Object.assign(window, { seen });
+    const look = () => {
+      if (document.querySelector('.day-scale')) seen.push(scrollY);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await page.getByRole('button', { name: 'Week', exact: true }).click();
+  await expect.poll(() => inSight(page, '.now-line')).toBe(true);
+  await page.waitForTimeout(400);
+  const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
+  expect(seen.length).toBeGreaterThan(5);
+  expect(new Set(seen).size).toBe(1);
+
+  const start = await page.evaluate(() => scrollY);
+  await page.evaluate(() => window.scrollBy(0, -90));
+  await event(page, /^Run/).click();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(start - 90);
+  await page.getByRole('button', { name: 'Life', exact: true }).click();
+  await page.getByRole('button', { name: 'Week', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(start);
+});
+
+test('a day whose plans are out of sight brings its first one', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 659 });
+  await openWeek(page, [...PLANS, addEvent('late', 'Concert', 'life', '2026-12-26', '20:00', '22:00')]);
+  await page.getByRole('button', { name: /^Saturday, December 26/ }).click();
+  await expect.poll(() => inSight(page, '[data-event="late"]')).toBe(true);
+});
+
+test('a swipe to the side shows the next day, also of the next week, and up and down only scrolls', async ({ page }) => {
+  await openWeek(page, PLANS);
+  const hand = await finger(page);
+  const swipe = async (x: number, y: number) => {
+    await hand.down(200, 420);
+    await hand.to(200 + x, 420 + y);
+    await hand.up();
+  };
+  const day = (name: string) => expect(page.getByRole('heading', { name })).toBeVisible();
+  await swipe(130, 6);
+  await day('Saturday');
+  await swipe(-130, 6);
+  await day('Sunday');
   await expect(event(page, /^Slides/)).toBeVisible();
-  await expect(page.locator('.felt path')).toHaveCount(0);
+  await expect.poll(() => page.locator('.day-layer').evaluate((one) => getComputedStyle(one).opacity)).toBe('1');
+  await swipe(-30, 2);
+  await page.waitForTimeout(300);
+  await day('Sunday');
+  const before = await page.evaluate(() => scrollY);
+  await swipe(-20, -130);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before + 60);
+  await day('Sunday');
+  await swipe(-130, 0);
+  await day('Next week');
+  await day('Monday');
+  // Nothing was added or opened on the way.
+  await expect(page.getByLabel('What')).toHaveCount(0);
+});
+
+test('resting on a day opens it under the finger, and the time can be chosen there', async ({ page }) => {
+  await openWeek(page, [...PLANS, addEvent('d', 'Dentist', 'life', '2026-12-22', '09:00', '10:00')]);
+  const hand = await finger(page);
+  const { x, y, hour } = await middleOf(page, /^Slides/);
+  const tuesday = (await page.getByRole('button', { name: /^Tuesday, December 22/ }).boundingBox())!;
+  const lift = async () => {
+    await hand.down(x, y);
+    await page.waitForTimeout(350);
+    await hand.to(tuesday.x + tuesday.width / 2, tuesday.y + 30);
+    await expect(page.getByRole('heading', { name: 'Tuesday' })).toBeVisible();
+  };
+  await lift();
+  await expect(event(page, /^Dentist/)).toBeVisible();
+  await hand.to(x, y + hour);
+  await expect(page.locator('.mark')).toHaveText(['2:00', '4:00']);
+  await hand.up();
+  await expect(shown(page, 'Moved to Tuesday, 2:00 PM')).toBeVisible();
+  await expect(event(page, 'Slides, 2:00 PM to 4:00 PM, Work')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tuesday' })).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(event(page, /^Slides/)).toHaveCount(0);
+
+  // Taken back with Escape, the day it came from comes back too.
+  await page.getByRole('button', { name: /^Sunday, December 27/ }).click();
+  await middleOf(page, /^Slides/);
+  await lift();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('heading', { name: 'Sunday' })).toBeVisible();
+  await expect(event(page, 'Slides, 1:00 PM to 3:00 PM, Work')).toBeVisible();
+  await hand.up();
+});
+
+test('the round button stands between the two sides, never over a plan', async ({ page }) => {
+  await openWeek(page, PLANS);
+  await still(page);
+  const button = (await page.getByRole('button', { name: 'Add something' }).boundingBox())!;
+  for (const lane of await page.locator('.lane').all()) {
+    const { x, width } = (await lane.boundingBox())!;
+    expect(x + width <= button.x + 1 || x >= button.x + button.width - 1).toBe(true);
+  }
 });
 
 test('Balance says what is missing, and an idea from Life fills some of it', async ({ page }) => {

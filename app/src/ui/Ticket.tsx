@@ -6,7 +6,8 @@ import { sinceLine } from '../core/ticket.ts';
 import { aboutSpan, formatTime, shortTime } from '../core/words.ts';
 import { useTear } from './useTear.ts';
 
-export type Take = (idea: Suggestion, gone?: Promise<void>) => Promise<void>;
+/** Says whether it was saved. */
+export type Take = (idea: Suggestion, gone?: Promise<void>) => Promise<boolean>;
 
 interface Props {
   /** When it fits, the nearest first. The first one is on the stub. */
@@ -75,7 +76,7 @@ export function Ticket({ times, onTake, onOpen }: Props) {
 interface SheetProps {
   ref: Ref<HTMLDialogElement>;
   times: Suggestion[];
-  onPlan: (time: Suggestion) => void;
+  onPlan: (time: Suggestion) => unknown;
 }
 
 /** Asks when, among the times that are free. */

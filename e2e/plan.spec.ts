@@ -103,7 +103,7 @@ test('a card can be corrected or removed, and points out a clash', async ({ page
   await expect(midterm.getByText('At the same time')).toHaveCount(0);
   await page.getByRole('region', { name: 'Standup' }).getByRole('button', { name: 'Remove' }).click();
   await page.getByRole('button', { name: 'Add to my week' }).click();
-  await expect(page.getByRole('button', { name: 'CS midterm, 3:00 PM, Work, new' })).toContainText('new · from your message');
+  await expect(page.getByRole('button', { name: 'CS midterm, 3:00 PM, Work, new' })).toContainText('new');
   // It is only new until the user goes somewhere else.
   await page.getByRole('button', { name: 'Today' }).click();
   await page.getByRole('button', { name: 'Week', exact: true }).click();

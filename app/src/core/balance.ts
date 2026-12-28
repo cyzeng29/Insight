@@ -35,9 +35,3 @@ export const hoursByDay = (all: Occurrence[], dates: string[]): DayHours[] =>
     const { work, life } = sumOf(all, [date]);
     return { date, work, life };
   });
-
-/** How a day felt, from 0 to 10: the middle of its ratings, where a low number for stress counts as a high one. */
-export function feltOf(values: { value: number; better: 'high' | 'low' }[]): number | null {
-  if (values.length === 0) return null;
-  return values.reduce((sum, { value, better }) => sum + (better === 'high' ? value : 10 - value), 0) / values.length;
-}

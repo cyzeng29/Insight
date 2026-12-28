@@ -67,12 +67,52 @@ test('what is done gets its stamp, and Undo takes it away', async ({ page }) => 
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.locator('.done-grid li')).toHaveCount(1);
   await page.getByRole('button', { name: 'Kyoto, done on April 9, 2026' }).click();
+  await expect(page.getByRole('heading', { name: 'Kyoto' })).toBeAttached();
   await page.getByRole('button', { name: 'Back' }).click();
   // It is not stamped again by coming back.
   await expect(page.locator('.is-fresh')).toHaveCount(0);
   await page.getByRole('button', { name: 'Back' }).click();
   await expect(stubOf(page, 'Pottery')).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('a stamp opens a quiet page with what was written that day, and Edit is a step further', async ({ page }) => {
+  await start(page, addWish('b', 'Kyoto', 2, '2026-04-09') + addEntry('e', '2026-04-09', 'The temples were empty.') + addEntry('x', '2026-04-09', 'A hard page.', 'flagged'));
+  await page.getByRole('button', { name: 'Done 1' }).click();
+  await page.getByRole('button', { name: /^Kyoto, done on/ }).click();
+  const day = page.getByRole('region', { name: 'Written that day' });
+  await expect(day.getByRole('button')).toHaveText(['The temples were empty.']);
+  await expect(page.getByRole('button', { name: 'Delete' })).toHaveCount(0);
+  await day.getByRole('button').click();
+  await expect(page.getByText('The temples were empty.').filter({ visible: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await page.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByText('Nothing here yet.')).toBeVisible();
+});
+
+test('a torn ticket never comes back', async ({ page }) => {
+  await start(page, addWish('a', 'Pottery', 1) + addWish('b', 'Kyoto', 2));
+  const stub = page.locator('.ticket-stub').filter({ visible: true });
+  const name = (await page.locator('.ticket-title').filter({ visible: true }).textContent())!;
+  await page.evaluate((title) => {
+    const seen: boolean[] = [];
+    Object.assign(window, { seen });
+    const look = () => {
+      const ticket = [...document.querySelectorAll('.ticket')].find((one) => one.getClientRects().length > 0 && one.querySelector('.ticket-title')!.textContent === title);
+      const part = ticket?.querySelector('.ticket-stub');
+      seen.push(!!part && !(part as HTMLElement).dataset.torn && getComputedStyle(part).opacity === '1');
+      requestAnimationFrame(look);
+    };
+    look();
+  }, name);
+  await finger(page, stub, [[110, 10]]);
+  await expect(page.locator('.ticket-title').filter({ visible: true })).not.toHaveText(name);
+  await page.waitForTimeout(1800);
+  // Whole, then torn, and never whole again.
+  const changes = await page.evaluate(() => (window as unknown as { seen: boolean[] }).seen.filter((one, i, all) => one !== all[i - 1]));
+  expect(changes).toEqual([true, false]);
 });
 
 test('saying yes on Life to a wish that was planned stamps it', async ({ page }) => {

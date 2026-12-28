@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { placeOf, samePlace, shiftTo, snap, stretchTo, type Place } from '../core/carry.ts';
+import { tapHand } from '../platform/device.ts';
 import type { Occurrence, Span } from '../core/schedule.ts';
 
 /** How long a finger rests on an event before it lifts. Until then, a finger that moves scrolls the page. */
 const HOLD = 250;
+/** How long it rests on a day at the top before that day opens. */
+const REST = 480;
 const SLOP = { touch: 9, mouse: 4 };
 /** Near the edges the page scrolls by itself, up to this many pixels a frame. */
 const EDGE = { size: 64, speed: 11 };
+/** At the top it waits this long, because a finger on its way to another day only passes. */
+const PASS = 220;
 /** The size of an event over the days at the top. */
 const SMALL = 0.62;
 
@@ -29,6 +34,12 @@ interface Press {
   now: { x: number; y: number };
   grab: { x: number; y: number };
   timer?: ReturnType<typeof setTimeout>;
+  /** The day it rests on, and since when. */
+  rest?: { date: string; at: number };
+  /** It came down from the days, and has not left the edge yet, where the page would scroll. */
+  fromDays?: boolean;
+  /** Since when it has been near the top edge. */
+  edge?: number;
   live: boolean;
 }
 
@@ -40,6 +51,8 @@ interface Options {
   timeline: RefObject<HTMLDivElement | null>;
   /** The days at the top, which take an event to another day. */
   days: RefObject<HTMLDivElement | null>;
+  /** Opens another day under the finger. */
+  onDay: (date: string) => void;
   onDrop: (one: Occurrence, from: Place, to: Place) => void;
 }
 
@@ -109,8 +122,17 @@ export function useCarry(options: Options) {
     if (over) {
       const day = Math.floor(((x - top.left) / top.width) * 7);
       to = { ...from, date: dates[Math.max(0, Math.min(6, day))]! };
+      held.fromDays = true;
+      if (held.rest?.date !== to.date) held.rest = { date: to.date, at: performance.now() };
+      else if (to.date !== date && performance.now() - held.rest.at > REST) {
+        held.rest.at = Infinity;
+        tapHand();
+        latest.current.onDay(to.date);
+      }
     } else {
-      scrollNear(y, top.bottom, lane, passed);
+      held.rest = undefined;
+      if (y > top.bottom + EDGE.size) held.fromDays = false;
+      if (!held.fromDays) scrollNear(y, top.bottom, lane, passed);
       const length = from.end - from.start;
       const middle = lane.left + lane.width / 2;
       // A little past the middle, so that it does not flicker there.
@@ -145,8 +167,11 @@ export function useCarry(options: Options) {
     const up = Math.min(1, (top + EDGE.size - y) / EDGE.size);
     const down = Math.min(1, (y - dock + EDGE.size) / EDGE.size);
     const speed = (EDGE.speed * passed) / 16;
-    if (up > 0 && lane.top < top + 12) window.scrollTo(0, window.scrollY - up * speed);
-    else if (down > 0 && lane.bottom > dock - 12) window.scrollTo(0, window.scrollY + down * speed);
+    const held = press.current!;
+    held.edge = up > 0 ? (held.edge ?? performance.now()) : undefined;
+    if (up > 0) {
+      if (lane.top < top + 12 && performance.now() - held.edge! > PASS) window.scrollTo(0, window.scrollY - up * speed);
+    } else if (down > 0 && lane.bottom > dock - 12) window.scrollTo(0, window.scrollY + down * speed);
   }
 
   /** Lets go. It glides to its place first, and then it is saved. */
@@ -166,6 +191,8 @@ export function useCarry(options: Options) {
       if (landing.current !== end) return;
       landing.current = null;
       show(null);
+      // Taken back: the day it came from comes back too.
+      if (to === now.from && latest.current.date !== to.date) latest.current.onDay(to.date);
       if (!samePlace(to, now.from)) latest.current.onDrop(now.one, now.from, to);
     };
     landing.current = end;
@@ -250,5 +277,5 @@ export function useCarry(options: Options) {
     };
   }, []);
 
-  return { carried, float, onPointerDown };
+  return { carried, float, onPointerDown, isCarrying: () => !!shown.current };
 }

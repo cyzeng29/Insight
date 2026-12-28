@@ -8,7 +8,7 @@ import { shortSpan } from '../core/words.ts';
 const FULL = 9 * 60;
 
 interface Props {
-  days: (DayHours & { count: number; felt: number | null })[];
+  days: (DayHours & { count: number })[];
   totals: Totals;
   goal: number;
   selected: string;
@@ -27,7 +27,7 @@ export function WeekPanel({ days, totals, goal, selected, today, aim, carrying, 
     <div className={`week-panel${carrying ? ' is-carrying' : ''}${aim ? ' is-aimed' : ''}`}>
       <div ref={row} className="week-days">
         <i className="week-lens" style={{ '--at': lens } as CSSProperties} />
-        {days.map(({ date, work, life, count, felt }) => (
+        {days.map(({ date, work, life, count }) => (
           <button
             key={date}
             aria-pressed={date === selected}
@@ -42,9 +42,8 @@ export function WeekPanel({ days, totals, goal, selected, today, aim, carrying, 
               <Tube kind="work" minutes={work} />
               <Tube kind="life" minutes={life} />
             </span>
-            <Felt value={felt} />
             <span id={`day-${date}`} hidden>
-              {`${shortSpan(work)} work, ${shortSpan(life)} life${felt === null ? '' : `, felt ${Math.round(felt)} of 10`}`}
+              {`${shortSpan(work)} work, ${shortSpan(life)} life`}
             </span>
           </button>
         ))}
@@ -58,13 +57,6 @@ const Tube = ({ kind, minutes }: { kind: 'work' | 'life'; minutes: number }) => 
   <i className={kind}>
     <i style={{ transform: `translateY(${100 - Math.min(1, minutes / FULL) * 100}%)` }} />
   </i>
-);
-
-/** How a past day felt: a straight line, or a smile. It never frowns at a hard day. */
-export const Felt = ({ value }: { value: number | null }) => (
-  <svg className="felt" viewBox="0 0 16 7" aria-hidden="true">
-    {value !== null && <path d={`M2 1.75Q8 ${(1.75 + (Math.max(0, value - 3) / 7) * 8).toFixed(1)} 14 1.75`} />}
-  </svg>
 );
 
 /** Work grows from the left and life from the right. The mark is where they would meet at the goal. */

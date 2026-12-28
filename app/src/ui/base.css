@@ -10,6 +10,7 @@ html {
   color: var(--text);
   font: 400 1rem/1.5 'DM Sans', sans-serif;
   -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
   /* Keep a focused item clear of the dock. */
   scroll-padding-bottom: calc(env(safe-area-inset-bottom) + 7rem);
 }

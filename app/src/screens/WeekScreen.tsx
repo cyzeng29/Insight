@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAction, useApp, useDate, useLoad, useNav, useNow, useOnReturn } from '../app.ts';
-import { feltOf, hoursByDay } from '../core/balance.ts';
+import { hoursByDay } from '../core/balance.ts';
 import { hoursOf, movedInput, movedLine, movedSeries, placeOf, samePlace, timeOf, withMoved, type Place } from '../core/carry.ts';
 import { addDays, daysBetween, formatDate } from '../core/dates.ts';
 import { hasPast } from '../core/firstDay.ts';
@@ -14,6 +14,7 @@ import { EventRow } from '../ui/DayList.tsx';
 import { useLanding } from '../ui/focus.ts';
 import { BackIcon, BalanceIcon, PlusIcon } from '../ui/icons.tsx';
 import { useCarry } from '../ui/useCarry.ts';
+import { useSwipe } from '../ui/useSwipe.ts';
 import { WeekPanel } from '../ui/WeekPanel.tsx';
 import { BorrowButton } from './BorrowPage.tsx';
 import { showsSupport } from './CheckInCard.tsx';
@@ -24,6 +25,8 @@ interface Props {
   date?: string;
   /** Ids of events that were just planned from a sentence. */
   newEvents: string[];
+  /** Another number each time this tab is opened. */
+  opened: number;
   onDate: (date: string) => void;
 }
 
@@ -34,7 +37,7 @@ interface Draft {
   state: 'keys' | 'asking' | 'saving';
 }
 
-export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
+export function WeekScreen({ date: chosen, newEvents, opened, onDate }: Props) {
   const app = useApp();
   const { agenda, events, journal, ratings, settings } = app;
   const nav = useNav();
@@ -47,18 +50,8 @@ export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
     const support = await showsSupport(app, today);
     const entries = await journal.list();
     const rated = await ratings.between();
-    const measures = new Map((await ratings.measures({ hidden: true })).map((one) => [one.id, one]));
-    const felt = new Map<string, number | null>();
-    if (!support) {
-      for (const date of weekDates(wanted)) {
-        const values = rated.filter((one) => one.date === date && date <= today && measures.has(one.measureId));
-        felt.set(date, feltOf(values.map(({ measureId, value }) => ({ value, better: measures.get(measureId)!.better }))));
-      }
-    }
     return {
       monday: wanted,
-      support,
-      felt,
       all: await agenda.between(wanted, addDays(wanted, 6)),
       goal: (await settings.get('lifeGoal')) ?? DEFAULT_LIFE_GOAL,
       story: hasPast([...entries, ...rated], today) && hasStory(entries, rated, wanted, today) && !support,
@@ -68,18 +61,22 @@ export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
   const nudge = useNudge(reload);
   useLanding(!!data);
 
+  const minutes = now.getHours() * 60 + now.getMinutes();
   const [draft, setDraft] = useState<Draft | null>(null);
   const timeline = useRef<HTMLDivElement>(null);
+  const layer = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLDivElement>(null);
   const ask = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (draft?.state === 'asking' && !ask.current?.open) ask.current?.showModal();
   }, [draft]);
 
-  // Until another week is there, this one stays in sight.
+  /** The day in sight, and which opening of the tab it was for. */
+  const seen = useRef<{ day: string; opened: number }>(undefined);
+  // Until another week is there, this one stays in sight, with the same day.
   const monday = data?.monday ?? wanted;
   const dates = weekDates(monday);
-  const day = draft?.state === 'keys' ? draft.to.date : addDays(monday, daysBetween(wanted, chosen ?? today));
+  const day = draft?.state === 'keys' ? draft.to.date : monday !== wanted && seen.current ? seen.current.day : (chosen ?? today);
   const saved = data ? (draft ? withMoved(data.all, draft.one, draft.to) : data.all) : [];
   const hours = hoursOf(saved, dates);
   // An hour more at the top must not push the day down under the eyes.
@@ -92,7 +89,26 @@ export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
     }
     before.current = { monday, start: hours.start };
   }, [monday, hours.start]);
-  const { carried, float, onPointerDown } = useCarry({ date: day, dates, hours, timeline, days: row, onDrop: settle });
+  const { carried, float, onPointerDown, isCarrying } = useCarry({ date: day, dates, hours, timeline, days: row, onDay: onDate, onDrop: settle });
+  const { onPointerDown: onSwipe, enter } = useSwipe(layer, () => isCarrying() || !!draft, (by) => onDate(addDays(day, by)));
+
+  useLayoutEffect(() => {
+    if (!data || monday !== wanted) return;
+    const before = seen.current;
+    seen.current = { day, opened };
+    const { blocks } = dayPlan(data.all, day);
+    const planned = blocks.find((one) => newEvents.includes(one.eventId));
+    const isNow = day === today && !planned && minutes >= hours.start && minutes <= hours.end;
+    const minute = isNow ? minutes : (planned ?? blocks[0])?.start;
+    const look = () => minute !== undefined && showMinute(timeline.current!, (minute - hours.start) / (hours.end - hours.start), isNow ? 0.3 : 0.12, before?.opened !== opened);
+    // After the page has been put where it was, and still before anything is painted.
+    if (before?.opened !== opened) queueMicrotask(look);
+    else if (before.day !== day) {
+      enter(day > before.day ? 1 : -1);
+      // It stays where it is as long as there is something to see.
+      if (!isCarrying() && !draft && !seesEvent(layer.current!)) look();
+    }
+  }, [!!data, day, opened, monday, wanted]);
   if (!data) return null;
 
   const { idea, add } = nudge;
@@ -101,7 +117,6 @@ export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
   // The day itself keeps still under a carried event.
   const plan = dayPlan(carried?.how === 'size' ? live : saved, day);
   const totals = totalsOf(live, monday);
-  const minutes = now.getHours() * 60 + now.getMinutes();
   const free = day < today || draft || carried ? null : freeLine(plan, day === today ? minutes : 0);
   const weeks = daysBetween(weekStart(today), monday) / 7;
   const range = `${formatDate(monday, { month: 'short', day: 'numeric' })}–${formatDate(dates[6]!, {
@@ -189,7 +204,7 @@ export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
         <WeekPanel
           days={hoursByDay(live, dates).map((one) => {
             const { blocks, allDay } = dayPlan(live, one.date);
-            return { ...one, count: blocks.length + allDay.length, felt: data.felt.get(one.date) ?? null };
+            return { ...one, count: blocks.length + allDay.length };
           })}
           totals={totals}
           goal={data.goal}
@@ -226,6 +241,8 @@ export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
           idea={idea?.date === day && !draft && !carried ? idea : null}
           newEvents={newEvents}
           timeline={timeline}
+          layer={layer}
+          onSwipe={onSwipe}
           float={float}
           carried={carried}
           draft={draft}
@@ -273,4 +290,31 @@ export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
       </dialog>
     </main>
   );
+}
+
+/** Between which heights the day can be seen: below the days at the top, and above the dock. */
+function openView() {
+  const panel = document.querySelector<HTMLElement>('.week-screen .week-panel')!;
+  return { top: parseFloat(getComputedStyle(panel).top) + panel.offsetHeight, bottom: document.querySelector<HTMLElement>('.dock')!.offsetTop };
+}
+const seesEvent = (layer: HTMLElement) => {
+  const { top, bottom } = openView();
+  return [...layer.querySelectorAll('[data-event]')].some((one) => {
+    const box = one.getBoundingClientRect();
+    return box.top > top - 8 && box.top < bottom - 32;
+  });
+};
+
+/**
+ * Scrolls so that a moment of the day stands between the days at the top and the dock, `share` of the way down.
+ * At first at once, and later it glides.
+ */
+function showMinute(line: HTMLElement, part: number, share: number, first: boolean) {
+  const { top, bottom } = openView();
+  // Not where it is painted: the screen may still be coming in.
+  let y = part * line.offsetHeight;
+  for (let one: HTMLElement | null = line; one; one = one.offsetParent as HTMLElement | null) y += one.offsetTop;
+  const calm = first || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Early in the day the title can stay.
+  window.scrollTo({ top: y < bottom - 120 ? 0 : y - top - share * (bottom - top), behavior: calm ? 'instant' : 'smooth' });
 }

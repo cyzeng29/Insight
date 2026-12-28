@@ -3,13 +3,15 @@ import { comesOff, pull } from '../core/ticket.ts';
 import { tapHand } from '../platform/device.ts';
 
 const FLIGHT = 420;
+/** A torn ticket makes room for the next one long before this. */
+const AT_LAST = 1500;
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * Lets a stub be pulled off its ticket to the right. `onTear` is called at once and gets the time until the stub is
- * out of sight. If the ticket is still there afterwards, it is whole again. A tap only calls `onTap`.
+ * out of sight. It says whether that was saved: if not, the ticket is whole again. A tap only calls `onTap`.
  */
-export function useTear(onTear: (gone: Promise<void>) => Promise<void>, onTap: () => void) {
+export function useTear(onTear: (gone: Promise<void>) => Promise<boolean>, onTap: () => void) {
   const stub = useRef<HTMLButtonElement>(null);
   const held = useRef<{ id: number; x: number; y: number; grip: number; pulling: boolean; steps: number; at: number; far: number; speed: number } | null>(null);
   const dragged = useRef(false);
@@ -41,6 +43,7 @@ export function useTear(onTear: (gone: Promise<void>) => Promise<void>, onTap: (
     if (busy.current) return;
     busy.current = true;
     const button = stub.current!;
+    const rest = button.previousElementSibling!;
     let gone = Promise.resolve();
     if (!still()) {
       const from = button.style.transform || 'none';
@@ -54,14 +57,21 @@ export function useTear(onTear: (gone: Promise<void>) => Promise<void>, onTap: (
         ],
         { duration: FLIGHT, easing: 'cubic-bezier(0.4, 0, 0.7, 0.6)', fill: 'forwards' },
       );
+      // What is left of the ticket follows, so that the next one finds the place free.
+      rest.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, delay: FLIGHT - 140, fill: 'forwards' });
       gone = new Promise((done) => setTimeout(done, FLIGHT));
     }
     tapHand();
-    await onTear(gone);
+    const saved = await onTear(gone);
     await gone;
-    for (const animation of stub.current?.getAnimations() ?? []) animation.cancel();
-    restore();
-    busy.current = false;
+    const mend = () => {
+      for (const part of [button, rest]) for (const animation of part.getAnimations()) animation.cancel();
+      restore();
+      busy.current = false;
+    };
+    // The next ticket comes in a moment. Until then this one stays torn.
+    if (saved) setTimeout(mend, AT_LAST);
+    else mend();
   }
 
   // Pulling a stub must not move the page. A finger that goes up or down still scrolls it.

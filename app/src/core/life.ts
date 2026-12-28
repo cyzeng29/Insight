@@ -77,7 +77,8 @@ export function pastWeeks({ history, since }: LifeItem, today: string): number[]
   return past.slice(Math.min(Math.max(0, past.length - weeks), first < 0 ? past.length : first));
 }
 
-const ASK_BACK_DAYS = 14;
+/** An older plan is not brought up any more. */
+const ASK_BACK_DAYS = 3;
 /** For repeats, counted from today or from their first date. */
 const LOOK_AHEAD_DAYS = 60;
 const HISTORY_WEEKS = 8;
@@ -230,8 +231,8 @@ export class Life {
     return () => set(null);
   }
 
-  /** Planned things that have passed and were not answered yet, oldest first. */
-  async waiting(days = ASK_BACK_DAYS): Promise<Waiting[]> {
+  /** Planned things of the last days that have passed and were not answered yet, oldest first. */
+  async waiting(): Promise<Waiting[]> {
     const now = this.clock();
     const today = localDate(now);
     const minute = now.getHours() * 60 + now.getMinutes();
@@ -239,7 +240,7 @@ export class Life {
       'SELECT event_id, date FROM life_progress WHERE event_id IS NOT NULL',
     );
     const items = new Map((await this.list()).map((item) => [item.id, item]));
-    const from = addDays(today, -days);
+    const from = addDays(today, -ASK_BACK_DAYS);
     return (await this.events.between(from, today))
       .filter((one) => one.date >= from && (one.date < today ? one.date < addDays(today, -1) || one.end <= 1440 + minute : one.end <= minute))
       .filter((one) => one.lifeItemId && !items.get(one.lifeItemId)?.doneOn)

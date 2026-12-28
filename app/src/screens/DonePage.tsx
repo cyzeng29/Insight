@@ -27,7 +27,7 @@ export function DonePage() {
               className={fresh === item.id ? 'is-fresh' : undefined}
               aria-label={`${item.title}, done on ${formatDate(item.doneOn!, { month: 'long', day: 'numeric', year: 'numeric' })}`}
               onAnimationEnd={() => setFresh(null)}
-              onClick={() => nav.open({ name: 'life-item', itemId: item.id })}
+              onClick={() => nav.open({ name: 'memory', itemId: item.id })}
             >
               <Stamp item={item} />
             </button>

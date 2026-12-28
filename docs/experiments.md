@@ -53,8 +53,8 @@ The wave says how the writing sounds, never how the person is. Its words come fr
 | Experiment | Where | What it does |
 | --- | --- | --- |
 | Resolutions as bars | Life, first part | Each is a bar of glass in its own color. A tap adds one and the bar fills with a wave, a finger along it sets the number, and Undo takes it back. A week has a chamber for each time, a month and a year are one bar. The three dots open its page, where the number can be corrected too |
-| The ticket | Life, second part “Someday”, and Today when free time fits something from Life | One thing that fits this week is a ticket with the time on its stub. Pulling the stub off plans it. A tap asks for the time first and has others to choose. The rest are lines below it |
-| Done | From Life | What was done once, each with its stamp and date |
+| The ticket | Life, second part “Someday”, and Today when free time fits something from Life | One thing that fits this week is a ticket with the time on its stub. The evening is for short things and the weekend for those over 90 minutes. What has no length yet gets no time. Pulling the stub off plans it. A tap asks for the time first and has others to choose. The rest are lines below it |
+| Done | From Life | What was done once, each with its stamp and date. A stamp opens that memory, with what was written that day |
 | Borrow a day | Week, a coming day, and Today when the wheel stands on one | A good past day is laid over the coming one on one dial. What fits can be kept, and what is in the way is named. Good is an average of 6.5 or more with nothing rated very low. Never a day with a hard page, and never on the day of the support card |
 
 On a day with the support card no time is offered and nothing is stamped. Titles with words of danger are never on a ticket, a stamp or a borrowed day.
@@ -63,8 +63,8 @@ On a day with the support card no time is offered and nothing is stamped. Titles
 
 | Experiment | Where | What it does |
 | --- | --- | --- |
-| A week you can move | Week | The day on a true scale, work on the left and life on the right. Hold an event and drag it to another time, to the other side, or onto a day at the top. Its lower edge changes the length. The balance bar follows before anything is saved, and every move has Undo. A repeat asks "Only this day" or "Every time". The arrow keys do the same |
-| A day at a glance | The days at the top of Week | Two tubes filled with work and life hours, and a small line for how a past day felt: straight or a smile, never a frown |
+| A week you can move | Week | It opens at this moment of the day, and a swipe shows the next day. The day on a true scale, work on the left and life on the right. Hold an event and drag it to another time, to the other side, or onto a day at the top, which opens when the finger rests on it. Its lower edge changes the length. The balance bar follows before anything is saved, and every move has Undo. A repeat asks "Only this day" or "Every time". The arrow keys do the same |
+| A day at a glance | The days at the top of Week | Two tubes filled with work and life hours |
 | Balance | The button beside the title of Week | Work and life hours of the week against the goal and day by day, and what it would take to reach the goal |
 | How it went | Below a past day in Week, or today after 8 PM | Happened, moved or didn’t happen, with one tap each. The answers stay on the phone, and count in Life |
 

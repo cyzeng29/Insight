@@ -98,6 +98,8 @@ export type Page =
   | { name: 'story'; monday: string }
   /** What was done from the bucket list, as stamps. */
   | { name: 'done' }
+  /** One of them, with what was written that day. */
+  | { name: 'memory'; itemId: string }
   /** Lays the life of a good past day over a coming one. */
   | { name: 'borrow'; date: string }
   /** The work and life hours of a week, next to the goal. */
