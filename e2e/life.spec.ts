@@ -9,6 +9,12 @@ async function addToLife(page: Page, title: string, type: 'Add to Someday' | 'Ad
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Added to Life')).toBeVisible();
 }
+/** A free time is only offered once it is known how long something takes. */
+async function addAnHour(page: Page, title: string) {
+  await addToLife(page, title);
+  await change(page, "UPDATE life_items SET estimate_minutes = 60 WHERE type = 'bucket';");
+  await page.getByRole('button', { name: 'Life', exact: true }).click();
+}
 /** One of the wishes, below the ticket. */
 const wish = (page: Page, title: string) => page.getByRole('listitem').filter({ hasText: title });
 const planButton = (page: Page, title: string) => page.getByRole('button', { name: new RegExp(`^Plan ${title}, `) });
@@ -17,7 +23,7 @@ const bar = (page: Page, title: string) => page.getByRole('button', { name: new 
 test('a wish gets a time, then is asked about, then is done', async ({ page }) => {
   await fakeServer(page);
   await setUp(page);
-  await addToLife(page, 'Pottery class');
+  await addAnHour(page, 'Pottery class');
   // A tap asks for the time first.
   await page.getByRole('button', { name: 'Plan Pottery class, Sunday at 10 AM' }).click();
   const sheet = page.getByRole('dialog', { name: 'Pottery class' });
@@ -54,7 +60,7 @@ test('words of danger in the name of a wish bring support, and the wish is kept'
 test('Today offers an idea. "Not this week" hides it, and Undo brings it back', async ({ page }) => {
   await fakeServer(page);
   await setUp(page);
-  await addToLife(page, 'Museum');
+  await addAnHour(page, 'Museum');
   await change(page, addEntry('y', '2026-12-26', 'Walked home the long way.'));
   await page.getByRole('button', { name: 'Today', exact: true }).click();
   const idea = page.getByRole('region', { name: 'An idea for your free time' });
@@ -193,7 +199,7 @@ for (const width of [375, 440]) {
 test('in the evening, an idea waits until the day is rated', async ({ page }) => {
   await fakeServer(page);
   await setUp(page);
-  await addToLife(page, 'Museum');
+  await addAnHour(page, 'Museum');
   await page.clock.setFixedTime(new Date('2026-12-29T17:30:00-05:00'));
   await stored(page);
   await page.reload();
@@ -207,10 +213,10 @@ test('in the evening, an idea waits until the day is rated', async ({ page }) =>
   await expect(idea).toBeVisible();
 });
 
-test('Today asks about a plan for three days, and Life goes on asking', async ({ page }) => {
+test('a plan is asked about for three days, and then no more', async ({ page }) => {
   await fakeServer(page);
   await setUp(page);
-  await addToLife(page, 'Pottery class');
+  await addAnHour(page, 'Pottery class');
   await planButton(page, 'Pottery class').click();
   await page.getByRole('button', { name: 'Plan it' }).click();
   await expect(wish(page, 'Pottery class')).toContainText('Planned today');
@@ -225,5 +231,16 @@ test('Today asks about a plan for three days, and Life goes on asking', async ({
   await page.waitForTimeout(300);
   await expect(asked).toHaveCount(0);
   await page.getByRole('button', { name: 'Life', exact: true }).click();
-  await expect(asked).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Life' })).toBeVisible();
+  await expect(asked).toHaveCount(0);
+});
+
+test('something without a length gets no time, and one can be picked', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await addToLife(page, 'See the northern lights');
+  await expect(page.locator('.ticket')).toHaveCount(0);
+  await expect(planButton(page, 'See the northern lights')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Plan See the northern lights', exact: true }).click();
+  await expect(page.getByLabel('What')).toHaveValue('See the northern lights');
 });

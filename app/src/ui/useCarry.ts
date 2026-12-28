@@ -10,6 +10,8 @@ const REST = 480;
 const SLOP = { touch: 9, mouse: 4 };
 /** Near the edges the page scrolls by itself, up to this many pixels a frame. */
 const EDGE = { size: 64, speed: 11 };
+/** At the top it waits this long, because a finger on its way to another day only passes. */
+const PASS = 220;
 /** The size of an event over the days at the top. */
 const SMALL = 0.62;
 
@@ -36,6 +38,8 @@ interface Press {
   rest?: { date: string; at: number };
   /** It came down from the days, and has not left the edge yet, where the page would scroll. */
   fromDays?: boolean;
+  /** Since when it has been near the top edge. */
+  edge?: number;
   live: boolean;
 }
 
@@ -163,8 +167,11 @@ export function useCarry(options: Options) {
     const up = Math.min(1, (top + EDGE.size - y) / EDGE.size);
     const down = Math.min(1, (y - dock + EDGE.size) / EDGE.size);
     const speed = (EDGE.speed * passed) / 16;
-    if (up > 0 && lane.top < top + 12) window.scrollTo(0, window.scrollY - up * speed);
-    else if (down > 0 && lane.bottom > dock - 12) window.scrollTo(0, window.scrollY + down * speed);
+    const held = press.current!;
+    held.edge = up > 0 ? (held.edge ?? performance.now()) : undefined;
+    if (up > 0) {
+      if (lane.top < top + 12 && performance.now() - held.edge! > PASS) window.scrollTo(0, window.scrollY - up * speed);
+    } else if (down > 0 && lane.bottom > dock - 12) window.scrollTo(0, window.scrollY + down * speed);
   }
 
   /** Lets go. It glides to its place first, and then it is saved. */
