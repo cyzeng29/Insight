@@ -84,7 +84,7 @@ export function QuestionCard({ onSupport }: { onSupport: () => void }) {
       )}
       {today?.state === 'off' && (
         <>
-          <button className="question whole" onClick={() => nav.open({ name: 'write' })}>
+          <button className="question" onClick={() => nav.open({ name: 'write' })}>
             What do you want to keep from today?
           </button>
           <p className="muted small">Daily questions are off. They need your permission to send entries to AI.</p>

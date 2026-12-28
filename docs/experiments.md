@@ -17,7 +17,8 @@ The app already has one strong picture: time is a wheel, and writing is paper. T
 5. **On the phone only.** Ratings and patterns are never sent to the server or the AI. No new network calls, no new dependencies.
 6. **Honest words.** A pattern "tends to go with", it never "causes". Say how many days it rests on. Show nothing when there is too little. High stress is not "good": use `better`.
 7. **Care comes first.** Entries with `aiCheck === 'flagged'` never appear in a picture, a pattern or a recap. When the support card is showing today, do not add cheerful extras. No praise or blame for a rating, no streak pressure.
-8. **The old app still works.** All existing tests keep passing. Export, import and "Delete everything" cover new data.
+8. **Nothing empty on the first day.** Moons, Patterns, the sky and the story of the week are offered once something is from before today (`core/firstDay.ts`). Rating a day opens Patterns at once. The mobile needs something in the week, and the passport a first wish.
+9. **The old app still works.** All existing tests keep passing. Export, import and "Delete everything" cover new data.
 
 ## Round 1
 
@@ -57,7 +58,7 @@ On a day with the support card there is no stamping and no cheerful headline. Ti
 | Experiment | Where | What it does |
 | --- | --- | --- |
 | The mobile | The small mobile at the top of Week | The week hangs like a Calder mobile, work on one arm and life on the other. A disc weighs its hours, and the hook sits where the user's own goal for life would hang level. It can be pulled, pushed and blown at. An idea from Life hangs as an outline until it is hung up |
-| Closing the ring | Below a past day in Week, or today after 8 PM | Kept, moved or slipped, with one tap each. The thin ring is the plan, the thick ring is the day. A piece can be dragged to where it really was. The answers stay on the phone, and count in Life |
+| Closing the ring | “How it really went”, below a past day in Week, or today after 8 PM | Kept, moved or slipped, with one tap each. The thin ring is the plan, the thick ring is the day. A piece can be dragged to where it really was. The answers stay on the phone, and count in Life |
 
 The physics is in `app/src/core/mobile.ts`: real torque and real inertia, one step at a time. Answers are in `app/src/core/lived.ts` and the table `lived`.
 

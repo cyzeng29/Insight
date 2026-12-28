@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { doubleTap, fakeServer, planItem, setUp, stored } from './helpers.ts';
+import { addEntry, change } from './saved.ts';
 
 async function addToLife(page: Page, title: string, change: () => Promise<void> = async () => {}) {
   await page.getByRole('button', { name: 'Life', exact: true }).click();
@@ -45,6 +46,7 @@ test('Today offers an idea. "Not this week" hides it, and Undo brings it back', 
   await fakeServer(page);
   await setUp(page);
   await addToLife(page, 'Museum');
+  await change(page, addEntry('y', '2026-12-26', 'Walked home the long way.'));
   await page.getByRole('button', { name: 'Today' }).click();
   const idea = page.getByRole('region', { name: 'An idea for your free time' });
   // Today asks one thing at a time: on Sunday, that is the story of the week.
