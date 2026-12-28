@@ -215,7 +215,7 @@ function PageView({ page }: { page: Page }) {
     case 'event':
       return <EventPage eventId={page.eventId} date={page.date} />;
     case 'write':
-      return <WritePage questionId={page.questionId} talk={page.talk} about={page.about} />;
+      return <WritePage questionId={page.questionId} talk={page.talk} about={page.about} ask={page.ask} then={page.then} />;
     case 'entries':
       return <EntriesPage />;
     case 'edit':

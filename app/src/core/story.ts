@@ -1,8 +1,7 @@
 import { addDays, formatDate } from './dates.ts';
 import type { Headline } from './headlines.ts';
 import type { Entry } from './journal.ts';
-import { mayShow } from './moons.ts';
-import { weekStory, type WeekStory } from './patterns.ts';
+import { mayShow, weekStory, type WeekStory } from './patterns.ts';
 import { TOP, type Measure, type Rating } from './ratings.ts';
 import { weekDates, weekStart, type DayPlan, type Occurrence } from './schedule.ts';
 

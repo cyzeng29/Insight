@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useAction, useApp, useLoad, useNav, type Nav } from '../app.ts';
+import { useAction, useApp, useLoad, useNav, type Nav, type Tab } from '../app.ts';
 import { needsSupport } from '../core/care.ts';
 import { localDate } from '../core/dates.ts';
 import { editDraftKey, type Entry } from '../core/journal.ts';
@@ -17,7 +17,7 @@ function checkIn(questions: Questions, nav: Nav, entry: Entry): void {
 }
 
 /** A new entry, with or without a question. */
-export function WritePage({ questionId, talk, about }: { questionId?: string; talk?: boolean; about?: string }) {
+export function WritePage({ questionId, talk, about, ask, then }: { questionId?: string; talk?: boolean; about?: string; ask?: string; then?: Tab }) {
   const { clock, journal, questions, settings } = useApp();
   const nav = useNav();
   const draftKey = questionId ? `question:${questionId}` : 'new';
@@ -32,8 +32,9 @@ export function WritePage({ questionId, talk, about }: { questionId?: string; ta
     const entry = await journal.create({ text, questionId: data?.question?.id, draftKey });
     // Lab: the page turns to dust, which becomes tonight's moon. Not on a hard day.
     const crumble = data?.support || needsSupport(text) ? null : liftPage(entry.id);
+    if (then) nav.tab(then);
+    else nav.back();
     nav.say('Entry saved', undefined, !!crumble);
-    nav.back();
     crumble?.();
     checkIn(questions, nav, entry);
   }
@@ -42,7 +43,7 @@ export function WritePage({ questionId, talk, about }: { questionId?: string; ta
     <Editor
       title="Tonight’s page"
       heading={data.question ? questionHeading(data.sources) : about ? `About ${about}` : 'A blank page'}
-      question={data.question?.text}
+      question={data.question?.text ?? ask}
       sources={data.sources}
       placeholder={talk ? 'Tap the microphone on your keyboard, and talk…' : undefined}
       draftKey={draftKey}

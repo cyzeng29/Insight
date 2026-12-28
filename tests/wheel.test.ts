@@ -318,6 +318,8 @@ test('what a day left behind: pages at their hour, without those flagged for car
   expect(days.get('2026-12-26')!.pages.map(({ id, at }) => [id, at])).toEqual([['early', 425], ['late', 1354]]);
   expect(days.get('2026-12-24')!.pages[0]!.at).toBeUndefined();
   expect(days.get('2026-12-25')!.values.get('sleep')).toBe(4);
+  expect(days.get('2026-12-26')!.kept).toBe(true);
+  expect(days.get('2026-12-24')!.kept).toBeUndefined();
 });
 
 test('a line in the middle breaks between what and when', () => {

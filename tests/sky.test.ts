@@ -82,9 +82,9 @@ test('rings do not touch and stay inside', () => {
 });
 
 test('a higher rating is higher up, and a word sits at the average of its days', () => {
-  const list = specks(8);
-  const themes = [{ label: 'running', entries: [0, 1, 2] }, { label: 'rare', entries: [3, 4] }];
-  const { spots, labels, lines } = alongScale(list, scale([10, 9, 8, 0, 1, null, 5, 5]), themes, SIZE, 14);
+  const list = specks(12);
+  const themes = [{ label: 'running', entries: [0, 1, 2, 8, 9] }, { label: 'rare', entries: [3, 4, 6, 7] }];
+  const { spots, labels, lines } = alongScale(list, scale([10, 9, 8, 0, 1, null, 5, 5, 9, 9, null, null]), themes, SIZE, 14);
   const y = (entry: number) => spots.find((spot) => spot.entry === entry)!.y;
   expect(y(0)).toBeLessThan(y(2));
   expect(y(2)).toBeLessThan(y(6));
@@ -93,6 +93,11 @@ test('a higher rating is higher up, and a word sits at the average of its days',
   expect(labels.filter(({ kind }) => kind === 'word').map(({ text }) => text)).toEqual(['running']);
   const [top, , bottom] = lines.filter(({ kind }) => kind === 'rule').map(({ points }) => points[1]!);
   expect(lines.find(({ kind }) => kind === 'lead')!.points[1]).toBeCloseTo(bottom! + (top! - bottom!) * 0.9, 3);
+  // The words at the side say what they stand for, above the first one.
+  const said = labels.filter(({ text }) => ['average on', 'days with'].includes(text));
+  expect(said).toHaveLength(2);
+  const none = alongScale(list, scale(list.map(() => 5)), [themes[1]!], SIZE, 14).labels.map(({ text }) => text);
+  expect(none).not.toContain('average on');
 });
 
 test('a moon is as full as its entry is long', () => {

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useApp, useDate, useLoad, useNav } from '../app.ts';
 import { addDays } from '../core/dates.ts';
 import type { Entry } from '../core/journal.ts';
-import { links, readAhead } from '../core/patterns.ts';
+import { forPictures, links } from '../core/patterns.ts';
 import type { Measure, Rating } from '../core/ratings.ts';
 import { Choice } from '../ui/EventFields.tsx';
 import { Flower } from '../ui/Flower.tsx';
@@ -26,8 +26,7 @@ export function PatternsPage() {
     const all = await journal.list();
     const shown = new Set(measures.map(({ id }) => id));
     // Heavy pages stay out of every picture.
-    const entries = all.filter(({ aiCheck }) => aiCheck !== 'flagged');
-    await readAhead(entries);
+    const entries = await forPictures(all);
     return {
       measures,
       ratings: (await ratings.between()).filter(({ measureId }) => shown.has(measureId)),

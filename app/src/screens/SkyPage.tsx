@@ -2,9 +2,9 @@ import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Po
 import { useApp, useDate, useLoad, useNav } from '../app.ts';
 import { daysBetween, formatDate, toDate } from '../core/dates.ts';
 import type { Entry } from '../core/journal.ts';
-import { phrase, readAhead, themes as findThemes } from '../core/patterns.ts';
+import { forPictures, phrase, themes as findThemes } from '../core/patterns.ts';
 import type { Measure } from '../core/ratings.ts';
-import { alongScale, alongTime, aroundThemes, countWords, FEWEST_DAYS, type Arrangement, type Gathering, type Size, type Speck } from '../core/sky.ts';
+import { alongScale, alongTime, aroundThemes, countWords, FEWEST_DAYS, FEWEST_RATED, type Arrangement, type Gathering, type Size, type Speck } from '../core/sky.ts';
 import { CloseIcon } from '../ui/icons.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
 import { isLight, mix, SkyEngine, themeColors, type Color } from '../ui/skyEngine.ts';
@@ -24,6 +24,8 @@ interface Word extends Gathering {
 interface Sky {
   /** Oldest first, without those flagged for care. */
   entries: Entry[];
+  /** Whether anything was written that is not shown. */
+  kept: boolean;
   specks: Speck[];
   themes: Word[];
   /** Only those that were rated at least once. */
@@ -38,9 +40,9 @@ export function SkyPage() {
   const nav = useNav();
   const today = useDate();
   const [sky] = useLoad(async (): Promise<Sky> => {
-    const entries = (await journal.list()).filter(({ aiCheck }) => aiCheck !== 'flagged').reverse();
+    const all = await journal.list();
+    const entries = (await forPictures(all)).reverse();
     entries.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-    await readAhead(entries);
     const place = new Map(entries.map(({ id }, i) => [id, i]));
     const byMeasure = new Map<string, Map<string, number>>();
     for (const { measureId, date, value } of await ratings.between()) {
@@ -48,6 +50,7 @@ export function SkyPage() {
     }
     return {
       entries,
+      kept: all.length > entries.length,
       specks: entries.map(({ id, date, text }) => ({ id, day: daysBetween(entries[0]!.date, date), words: countWords(text) })),
       themes: findThemes(entries, MOST_THEMES).map((theme) => ({
         id: theme.id,
@@ -65,8 +68,10 @@ export function SkyPage() {
     return (
       <main className="screen plain">
         <PageBar label="Sky" />
-        <h1>Still dark</h1>
-        <p className="muted">Every entry you write becomes a small moon here. The more you write, the fuller it is.</p>
+        <h1>{sky.kept ? 'Your sky' : 'Still dark'}</h1>
+        <p className="muted">
+          {sky.kept ? 'There is nothing to draw here yet. Everything you wrote is in your journal.' : 'Every entry you write becomes a small moon here. The more you write, the fuller it is.'}
+        </p>
       </main>
     );
   }
@@ -94,7 +99,7 @@ function Picture({ sky, today }: { sky: Sky; today: string }) {
   const [size, setSize] = useState<Size>();
   const measure = measures.find(({ id }) => id === by);
   const rated = measure && sky.ratings.get(measure.id)!;
-  const average = rated ? [...rated.values()].reduce((a, b) => a + b, 0) / rated.size : null;
+  const average = rated && rated.size >= FEWEST_RATED ? [...rated.values()].reduce((a, b) => a + b, 0) / rated.size : null;
 
   const page = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -288,7 +293,7 @@ interface Told {
 }
 
 function captionFor({ by, themes, measure, average, entries }: Told): string {
-  if (measure) return `Placed by rating. Dashed: your average, ${average!.toFixed(1)}.`;
+  if (measure) return `Placed by rating.${average === null ? '' : ` Dashed: your average, ${average.toFixed(1)}.`}`;
   if (by === 'themes') {
     return themes.length > 0
       ? 'Clockwise, from your first entry to now.'
@@ -305,7 +310,7 @@ function wordSays({ entries, ratings }: Sky, { about, entries: mine }: Word, mea
   const values = [...new Set(mine.map((i) => entries[i]!.date))].flatMap((date) => byDate.get(date) ?? []);
   if (values.length < FEWEST_DAYS) return `${name} is on too few rated days to say more.`;
   const mean = values.reduce((a, b) => a + b, 0) / values.length;
-  return `${name}: ${mean.toFixed(1)} on average (${values.length} days). All days: ${average!.toFixed(1)}.`;
+  return `${name}: ${mean.toFixed(1)} on average (${values.length} days).${average === null ? '' : ` All days: ${average.toFixed(1)}.`}`;
 }
 
 /** What the picture shows, for VoiceOver. */
@@ -314,7 +319,7 @@ function summary({ entries, themes, ratings }: Sky, by: string, measure: Measure
   if (measure) {
     const byDate = ratings.get(measure.id)!;
     const rated = entries.filter(({ date }) => byDate.has(date)).length;
-    return `${all}, placed by ${measure.name} from 0, ${measure.low}, to 10, ${measure.high}. ${rated} of them are from rated days. Your average is ${average!.toFixed(1)}.`;
+    return `${all}, placed by ${measure.name} from 0, ${measure.low}, to 10, ${measure.high}. ${rated} of them are from rated days.${average === null ? '' : ` Your average is ${average.toFixed(1)}.`}`;
   }
   if (by === 'themes') {
     if (themes.length === 0) return `${all}. No theme yet.`;

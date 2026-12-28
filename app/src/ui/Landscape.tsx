@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { addDays, daysBetween, formatDate } from '../core/dates.ts';
 import type { Entry } from '../core/journal.ts';
 import { camera, depthOf, depthOfRidge, limit, makeRoom, MOST_PITCH, MOST_YAW, ridge, VIEWS, type View } from '../core/landscape.ts';
+import { mayShow } from '../core/patterns.ts';
 import type { Measure, Rating } from '../core/ratings.ts';
 import { smoothstep } from '../core/sky.ts';
 import { CloseIcon } from './icons.tsx';
@@ -30,7 +31,7 @@ function useScene({ measures, ratings, from, to, entries }: LandscapeProps) {
     });
     const lights = new Map<number, Entry[]>();
     for (const entry of entries) {
-      if (entry.aiCheck === 'flagged' || entry.date < from || entry.date > to) continue;
+      if (!mayShow(entry) || entry.date < from || entry.date > to) continue;
       const day = daysBetween(from, entry.date);
       lights.set(day, [...(lights.get(day) ?? []), entry]);
     }

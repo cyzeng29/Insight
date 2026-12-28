@@ -37,10 +37,15 @@ test('the week plays by itself, and ends with something to write about', async (
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(title(page, 'What would you keep from this week?')).toBeVisible();
   await page.getByRole('button', { name: 'Write about it' }).click();
+  // The question comes along.
+  await expect(shown(page, 'About the week')).toBeVisible();
+  await expect(page.locator('.writing .question')).toHaveText('What would you keep from this week?');
   await page.getByLabel('Your entry').fill('The river.');
   await page.getByRole('button', { name: 'Save' }).click();
-  // Back where it began, and not in the story.
-  await expect(card(page)).toBeVisible();
+  // Not back in the story, but where the page is now.
+  await expect(shown(page, 'Entry saved')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Journal', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('.slip-text').first()).toHaveText('The river.');
 });
 
 test('taps go both ways, holding stops the time, and a pull down closes', async ({ page }) => {

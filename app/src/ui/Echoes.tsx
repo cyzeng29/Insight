@@ -3,7 +3,7 @@ import { useApp, useDate, useLoad, useNav } from '../app.ts';
 import { formatDate } from '../core/dates.ts';
 import type { Entry } from '../core/journal.ts';
 import { baseOf } from '../core/language.ts';
-import { echoes, placesOf, readAhead, themes } from '../core/patterns.ts';
+import { echoes, forPictures, mayShow, placesOf, themes } from '../core/patterns.ts';
 import { clip, hang, type Piece } from '../core/thread.ts';
 import { PaperSlip, Pieces, Pin, Thread } from './Thread.tsx';
 
@@ -25,9 +25,8 @@ export function Echoes({ entry }: { entry: Entry }) {
   const today = useDate();
   const [found] = useLoad(async (): Promise<Echoed[]> => {
     // Not a day for old pages.
-    if (entry.aiCheck === 'flagged' || (await settings.get('supportDate')) === today) return [];
-    const entries = await journal.list();
-    await readAhead(entries);
+    if (!mayShow(entry) || (await settings.get('supportDate')) === today) return [];
+    const entries = await forPictures(await journal.list());
     return echoes(entry, entries, 2)
       .filter(({ likeness }) => likeness >= ALIKE)
       .map(({ entry: other, shared }) => {
@@ -74,9 +73,8 @@ export function Followable({ entry }: { entry: Entry }) {
   const { journal } = useApp();
   const nav = useNav();
   const [found] = useLoad(async () => {
-    if (entry.aiCheck === 'flagged') return [];
-    const entries = await journal.list();
-    await readAhead(entries);
+    if (!mayShow(entry)) return [];
+    const entries = await forPictures(await journal.list());
     return themes(entries, MOST_WORDS)
       .flatMap(({ id }) => placesOf(entry, id).slice(0, 1).map((place) => ({ ...place, id })))
       .sort((a, b) => a.start - b.start);

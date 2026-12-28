@@ -322,7 +322,9 @@ function rowOf(entries: number[], r: number[], width: number, y: number, x = 0, 
 }
 
 /** A theme needs this many rated days before its place on a scale is shown. */
-export const FEWEST_DAYS = 3;
+export const FEWEST_DAYS = 5;
+/** With fewer rated days than this, an average says more than is known. */
+export const FEWEST_RATED = 7;
 
 export interface Scale {
   low: string;
@@ -379,6 +381,11 @@ export function alongScale(specks: Speck[], { low, high, values, average }: Scal
   words.sort((a, b) => b.mean - a.mean);
   const gap = Math.min(21, (bottom - top + 20) / Math.max(1, words.length));
   const places = words.map(({ mean }) => heightOf(mean));
+  if (words.length > 0) {
+    // What the words at the side stand for. The first one makes room.
+    labels.push(note('average on', right + 21, top - 17, 'left', today), note('days with', right + 21, top - 4, 'left', today));
+    places[0] = Math.max(places[0]!, top + 13);
+  }
   for (let i = 1; i < places.length; i++) places[i] = Math.max(places[i]!, places[i - 1]! + gap);
   const last = places.length - 1;
   if (last >= 0) places[last] = Math.min(places[last]!, bottom + 8);

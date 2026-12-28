@@ -1,5 +1,6 @@
 import type { Entry } from './journal.ts';
 import { localDate } from './dates.ts';
+import { mayShow } from './patterns.ts';
 import { TOP, type Rating } from './ratings.ts';
 import { DAY, dayPlan, type Occurrence } from './schedule.ts';
 import { clamp, dayOf, inDay, MINUTES_PER_RADIAN, mix, smooth, type Block } from './wheel.ts';
@@ -154,11 +155,13 @@ export interface Page {
 }
 export interface DayMemory {
   pages: Page[];
+  /** Something was written that stays out of every picture. It is still in the journal. */
+  kept?: boolean;
   /** By measure. */
   values: Map<string, number>;
 }
 
-/** Everything written and rated, by date. Pages flagged for care stay out of it. */
+/** Everything written and rated, by date. Pages kept out for care are only counted as there. */
 export function memoryOf(entries: Entry[], ratings: Rating[]): Map<string, DayMemory> {
   const days = new Map<string, DayMemory>();
   const on = (date: string) => {
@@ -167,8 +170,12 @@ export function memoryOf(entries: Entry[], ratings: Rating[]): Map<string, DayMe
     return day;
   };
   for (const { measureId, date, value } of ratings) on(date).values.set(measureId, value);
-  for (const { id, text, date, createdAt, aiCheck } of [...entries].sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
-    if (aiCheck === 'flagged') continue;
+  for (const entry of [...entries].sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
+    const { id, text, date, createdAt } = entry;
+    if (!mayShow(entry)) {
+      on(date).kept = true;
+      continue;
+    }
     const at = new Date(createdAt);
     on(date).pages.push({ id, text, at: localDate(at) === date ? at.getHours() * 60 + at.getMinutes() : undefined });
   }

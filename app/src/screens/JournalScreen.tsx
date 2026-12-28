@@ -1,12 +1,13 @@
 import { useAction, useApp, useDate, useLoad, useNav, useNow } from '../app.ts';
 import { formatDate } from '../core/dates.ts';
 import { entryDate, type Unfinished } from '../core/journal.ts';
+import { forPictures } from '../core/patterns.ts';
 import { byDay } from '../core/ratings.ts';
 import { useLanding } from '../ui/focus.ts';
 import { CloseIcon } from '../ui/icons.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
 import { PressedFlower } from '../ui/PressedFlower.tsx';
-import { SkyLink } from '../ui/SkyLink.tsx';
+import { MOST, SkyLink } from '../ui/SkyLink.tsx';
 import { EVENING } from './CheckInCard.tsx';
 import { QuestionPage } from './QuestionCard.tsx';
 
@@ -19,14 +20,19 @@ export function JournalScreen() {
   const evening = useNow().getHours() >= EVENING;
   useLanding();
   const [data, reload] = useLoad(
-    async () => ({
-      entries: await journal.list(),
-      streak: await journal.streak(),
-      unfinished: await journal.unfinished(),
-      support: (await settings.get('supportDate')) === today,
-      measures: await ratings.measures(),
-      days: byDay(await ratings.between()),
-    }),
+    async () => {
+      const entries = await journal.list();
+      return {
+        entries,
+        // Enough for the slips below, and for the strand.
+        pictured: await forPictures(entries, Math.max(RECENT, MOST)),
+        streak: await journal.streak(),
+        unfinished: await journal.unfinished(),
+        support: (await settings.get('supportDate')) === today,
+        measures: await ratings.measures(),
+        days: byDay(await ratings.between()),
+      };
+    },
     [today, nav.changes],
   );
   const wroteToday = data?.entries.some((entry) => entryDate(entry) === today);
@@ -75,13 +81,13 @@ export function JournalScreen() {
             <button key={entry.id} className="slip" onClick={() => nav.open({ name: 'entry', entryId: entry.id })}>
               <span className="eyebrow">{slipDate(entryDate(entry))}</span>
               <span className="slip-text">{entry.text}</span>
-              {!data.support && entry.aiCheck !== 'flagged' && (
+              {!data.support && data.pictured.includes(entry) && (
                 <PressedFlower measures={data.measures} values={data.days.get(entryDate(entry))} date={entryDate(entry)} />
               )}
             </button>
           ))}
         </div>
-        {data && !data.support && <SkyLink entries={data.entries} onOpen={() => nav.open({ name: 'sky' })} />}
+        {data && !data.support && <SkyLink entries={data.pictured} onOpen={() => nav.open({ name: 'sky' })} />}
         {data && !data.support && wroteToday && data.measures.length > 0 && !data.days.has(today) && (
           <button className="soft-link rate-day" onClick={() => nav.open({ name: 'check-in' })}>
             {evening ? 'How was the day?' : 'How is the day so far?'} <span>Rate it</span>

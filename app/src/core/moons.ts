@@ -1,7 +1,7 @@
-import { needsSupport } from './care.ts';
 import { addDays, formatDate, localDate, toDate } from './dates.ts';
 import type { Headline } from './headlines.ts';
 import type { Entry } from './journal.ts';
+import { mayShow } from './patterns.ts';
 import { weekStart } from './schedule.ts';
 import { countWords } from './sky.ts';
 
@@ -17,9 +17,6 @@ export interface Night {
 
 /** Few words are a small moon, also in a journal of few words. */
 const LEAST_LONG = 25;
-
-/** Entries that may be in a picture. One that nobody has checked yet is checked here. */
-export const mayShow = ({ aiCheck, text }: Entry): boolean => aiCheck !== 'flagged' && !(aiCheck === 'waiting' && needsSupport(text));
 
 /** Every night with something to show, by date. A full moon is a long night by the user's own measure, not by anybody else's. */
 export function nights(entries: Entry[]): Map<string, Night> {
@@ -60,10 +57,11 @@ export function monthWeeks(date: string): (string | null)[][] {
   return weeks;
 }
 
-/** What is true about a month, said shortly. A night without a page is nothing to talk about. */
-export function moonsLine(month: string, all: Map<string, Night>, today: string): Headline {
+/** What is true about a month, said shortly. A night without a page is nothing to talk about. `kept` are nights with a page that is not shown. */
+export function moonsLine(month: string, all: Map<string, Night>, today: string, kept = new Set<string>()): Headline {
   const own = [...all].filter(([date]) => date.slice(0, 7) === month.slice(0, 7)).map(([, night]) => night);
   const full = own.filter((night) => night.full >= FULL).length;
+  if (own.length === 0 && [...kept].some((date) => date.slice(0, 7) === month.slice(0, 7))) return { lead: 'The nights', accent: `of ${formatDate(month, { month: 'long' })}.` };
   if (own.length === 0) return today.slice(0, 7) === month.slice(0, 7) ? { lead: 'Tonight', accent: 'is still open.' } : { lead: 'No moons', accent: `in ${formatDate(month, { month: 'long' })}.` };
   if (full > 1) return { lead: 'Some nights you', accent: 'filled the page.' };
   if (own.length === 1) return { lead: 'One night', accent: full ? 'you filled the page.' : 'left a light.' };

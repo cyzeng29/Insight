@@ -3,7 +3,7 @@ import { useApp, useLoad, useNav } from '../app.ts';
 import { formatDate } from '../core/dates.ts';
 import { times } from '../core/headlines.ts';
 import type { Entry } from '../core/journal.ts';
-import { phrase, placesOf, readAhead, themeOf } from '../core/patterns.ts';
+import { forPictures, phrase, placesOf, themeOf } from '../core/patterns.ts';
 import type { Measure } from '../core/ratings.ts';
 import { across, clip, hang, type Piece } from '../core/thread.ts';
 import { Headline } from '../ui/Notebook.tsx';
@@ -26,8 +26,7 @@ export function WordPage({ theme: id, measureId }: { theme: string; measureId?: 
   const { journal, ratings } = useApp();
   const nav = useNav();
   const [data] = useLoad(async () => {
-    const entries = await journal.list();
-    await readAhead(entries);
+    const entries = await forPictures(await journal.list());
     const theme = themeOf(id, entries);
     const byId = new Map(entries.map((entry) => [entry.id, entry]));
     const told = (theme?.entryIds ?? []).map((entryId): Told => {
@@ -43,7 +42,7 @@ export function WordPage({ theme: id, measureId }: { theme: string; measureId?: 
   return (
     <main className="screen plain word-page">
       <PageBar label="A thread" />
-      {data && (data.told.length > 0 ? <Told {...data} first={measureId} /> : <Headline lead="No page is about" accent="this any more." tone="work" />)}
+      {data && (data.told.length > 0 ? <Told {...data} first={measureId} /> : <Headline lead="Nothing is tied" accent="to this thread any more." tone="work" />)}
     </main>
   );
 }
