@@ -17,6 +17,8 @@ export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type'],
   const { agenda, clock, events, life, settings } = app;
   const nav = useNav();
   const { run } = useAction();
+  /** On its own, so that a ticket that is pulled off right after another answer still counts. */
+  const planning = useAction();
   const date = useDate();
   const [data, reload] = useLoad(async () => {
     const now = clock();
@@ -85,7 +87,7 @@ export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type'],
   return {
     ...data,
     answer: (waiting: Waiting, happened: boolean, stamp?: boolean) => run(() => answer(waiting, happened, stamp)),
-    add: (idea: Suggestion, gone?: Promise<void>) => run(() => add(idea, gone)),
+    add: (idea: Suggestion, gone?: Promise<void>) => planning.run(() => add(idea, gone)),
     skip: (idea: Suggestion) => run(() => skip(idea)),
   };
 }
