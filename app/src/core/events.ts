@@ -83,10 +83,14 @@ export class Events {
     return added.map(({ id }) => id);
   }
 
-  /** Changes every date of an event. `skips` replaces the dates that were taken out of a repeat. */
-  async change(id: string, input: EventInput, skips?: string[]): Promise<void> {
+  /**
+   * Changes every date of an event. `skips` replaces the dates that were taken out of a repeat. With `shift`, one of
+   * its weekdays moved: the answers for those dates go along, so that nothing is asked or counted twice.
+   */
+  async change(id: string, input: EventInput, skips?: string[], shift?: Shift): Promise<void> {
     const columns = columnsOf(input);
     await this.db.batch([
+      ...(shift ? shiftAnswers(id, shift) : []),
       {
         // Something that is known to have happened keeps its answer on its new date.
         sql: `UPDATE OR IGNORE life_progress SET date = ? WHERE event_id = ? AND amount > 0
@@ -143,6 +147,20 @@ export class Events {
     await this.db.batch(ids.map((id) => ({ sql: 'DELETE FROM events WHERE id = ?', params: [id] })));
   }
 }
+
+/** The weekday of `from` moves by some days. */
+export interface Shift {
+  from: string;
+  by: number;
+}
+
+/** Only a "no" for the date itself stays: on its new one, it is asked again. */
+const shiftAnswers = (id: string, { from, by }: Shift): Statement[] =>
+  [['life_progress', 'amount > 0'], ['lived', "state <> 'slipped'"]].map(([table, happened]) => ({
+    sql: `UPDATE OR IGNORE ${table} SET date = date(date, ? || ' days')
+          WHERE event_id = ? AND strftime('%w', date) = strftime('%w', ?) AND (date <> ? OR ${happened})`,
+    params: [by, id, from, from],
+  }));
 
 const skip = (id: string, date: string): Statement => ({
   sql: 'INSERT OR IGNORE INTO event_skips (event_id, date) VALUES (?, ?)',

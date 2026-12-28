@@ -136,8 +136,10 @@ export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
         undo = () => events.putBack(id, one.date, shown);
       } else {
         const next = every ? movedSeries(event, one.date, to)! : { input: movedInput(before, to), skips };
-        await events.change(id, next.input, next.skips);
-        undo = () => events.change(id, before, skips);
+        const by = daysBetween(one.date, to.date);
+        const shifts = every && by !== 0;
+        await events.change(id, next.input, next.skips, shifts ? { from: one.date, by } : undefined);
+        undo = () => events.change(id, before, skips, shifts ? { from: to.date, by: -by } : undefined);
       }
       nav.say(`${movedLine(placeOf(one), to)}${alone ? ', this time only' : ''}`, undo);
       await reload();

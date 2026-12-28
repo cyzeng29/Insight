@@ -1,7 +1,9 @@
 import { expect, test } from 'vitest';
 import { feltOf, hoursByDay, toGoal } from '../app/src/core/balance.ts';
 import { columnsOf, hoursOf, movedInput, movedLine, movedSeries, placeOf, shiftTo, stretchTo, withMoved } from '../app/src/core/carry.ts';
+import { addDays } from '../app/src/core/dates.ts';
 import { Events } from '../app/src/core/events.ts';
+import { Life } from '../app/src/core/life.ts';
 import { Lived } from '../app/src/core/lived.ts';
 import { occurrences, totalsOf, weekDates, type EventInput, type PlannedEvent } from '../app/src/core/schedule.ts';
 import { clockAt, freshDb } from './helpers.ts';
@@ -46,6 +48,28 @@ test('one weekday of a repeat takes the place of another', () => {
   expect(at(planned({ date: '2026-12-23', repeatDays: ['wed'], repeatUntil: '2026-12-30' }), '2026-12-30', '2026-12-28')).toEqual(['12-21', '12-28']);
 });
 
+test('every date of a repeat moves along, also in its first and its last week, and none is added', () => {
+  const dates = (event: PlannedEvent) => occurrences([event], '2026-11-30', '2027-02-14').map((one) => one.date);
+  const days = weekDates(MONDAY);
+  for (const repeatDays of [['mon'], ['tue', 'fri'], ['mon', 'wed', 'sun']] as const) {
+    for (const date of weekDates('2026-12-14')) {
+      for (const repeatUntil of [null, ...weekDates('2027-01-18')]) {
+        const first = occurrences([planned({ date, repeatDays: [...repeatDays] })], date, '2027-01-01')[0]!.date;
+        const event = planned({ date: first, repeatDays: [...repeatDays], repeatUntil, skips: ['2027-01-06', '2027-01-08'] });
+        for (const from of dates(event).filter((one) => days.includes(one))) {
+          for (const to of days) {
+            const moved = movedSeries(event, from, { ...placeOf(occurrences([event], from, from)[0]!), date: to });
+            if (!moved) continue;
+            const by = days.indexOf(to) - days.indexOf(from);
+            const wanted = dates(event).map((one) => (days.indexOf(from) === (new Date(`${one}T12:00:00`).getDay() + 6) % 7 ? addDays(one, by) : one));
+            expect(dates({ id: 'a', ...moved.input, skips: moved.skips }), `${repeatDays} from ${first} until ${repeatUntil}, ${from} to ${to}`).toEqual(wanted.filter((one) => one <= '2027-02-14').sort());
+          }
+        }
+      }
+    }
+  }
+});
+
 test('what overlaps stands side by side, also when it is only short', () => {
   expect(columnsOf([{ start: 540, end: 660 }, { start: 600, end: 610 }, { start: 620, end: 700 }, { start: 700, end: 760 }])).toEqual([
     { at: 0, of: 3 }, { at: 1, of: 3 }, { at: 2, of: 3 }, { at: 0, of: 1 },
@@ -77,6 +101,33 @@ test('one date of a repeat can go back, with its answer', async () => {
   await events.putBack(id!, MONDAY, newId);
   expect(await events.list()).toEqual(before);
   expect((await lived.on(MONDAY)).get(id!)?.state).toBe('kept');
+});
+
+test('when every date moves to another weekday, the answers go along, and nothing is asked twice', async () => {
+  const db = await freshDb();
+  const events = new Events(db);
+  const clock = clockAt('2026-12-30T21:00:00');
+  const lived = new Lived(db, clock);
+  const life = new Life(db, events, clock);
+  const run = await life.add({ type: 'resolution', title: 'Run', estimateMinutes: null, target: { count: 2, period: 'week' } });
+  const [id] = await events.add([input({ title: 'Run', kind: 'life', date: '2026-12-21', repeatDays: ['mon'], lifeItemId: run })]);
+  await lived.set({ eventId: id!, date: '2026-12-21', lifeItemId: run }, { state: 'slipped', start: null });
+  await lived.set({ eventId: id!, date: MONDAY, lifeItemId: run }, { state: 'kept', start: null });
+  const [event] = await events.list();
+  const { id: _, skips, ...before } = event!;
+  const next = movedSeries(event!, MONDAY, { ...placeOf(week(event!)[0]!), date: '2026-12-29' })!;
+  await events.change(id!, next.input, next.skips, { from: MONDAY, by: 1 });
+  expect(await life.waiting()).toEqual([]);
+  expect((await lived.on('2026-12-29')).get(id!)?.state).toBe('kept');
+  expect((await life.get(run))!.progress).toBe(1);
+  await events.change(id!, before, skips, { from: '2026-12-29', by: -1 });
+  expect(await events.list()).toEqual([event]);
+  expect((await lived.on('2026-12-21')).get(id!)?.state).toBe('slipped');
+  expect((await lived.on(MONDAY)).get(id!)?.state).toBe('kept');
+  // A "no" for the date that is moved is asked again.
+  await lived.set({ eventId: id!, date: MONDAY, lifeItemId: run }, { state: 'slipped', start: null });
+  await events.change(id!, next.input, next.skips, { from: MONDAY, by: 1 });
+  expect((await life.waiting()).map(({ date }) => date)).toEqual(['2026-12-29']);
 });
 
 test('two ways to the goal', () => {

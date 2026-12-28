@@ -96,18 +96,29 @@ export function movedSeries(event: PlannedEvent, from: string, to: Place): { inp
   const moved = { ...movedInput(input, to), date: event.date };
   const by = daysBetween(from, to.date);
   if (by === 0) return { input: moved, skips };
+  const { repeatDays, repeatUntil } = event;
   const [old, next] = [weekdayOf(from), weekdayOf(to.date)];
-  if (event.repeatDays.includes(next)) return null;
-  const alone = event.repeatDays.length === 1;
+  if (repeatDays.includes(next)) return null;
+  const alone = repeatDays.length === 1;
+  const days = WEEKDAYS.filter((day) => day === next || (day !== old && repeatDays.includes(day)));
+
+  // The first and the last one move too, also past the ends that the repeat had.
+  const nearest = (date: string, step: 1 | -1) => {
+    while (weekdayOf(date) !== old) date = addDays(date, step);
+    return addDays(date, by);
+  };
+  const [first, last] = [nearest(event.date, 1), repeatUntil && nearest(repeatUntil, -1)];
+  const start = alone || first < event.date ? first : event.date;
+  const until = last && (alone || last > repeatUntil!) ? last : repeatUntil;
+  // Near those ends, the new weekdays would also fall on dates that nothing was planned for.
+  const was = (date: string) => date >= event.date && (!repeatUntil || date <= repeatUntil) && repeatDays.includes(weekdayOf(date));
+  const extra = Array.from({ length: 14 }, (_, i) => [addDays(start, i), ...(until ? [addDays(until, -i)] : [])])
+    .flat()
+    .filter((date) => days.includes(weekdayOf(date)) && !was(weekdayOf(date) === next ? addDays(date, -by) : date));
+  const kept = skips.filter(was).map((date) => (weekdayOf(date) === old ? addDays(date, by) : date));
   return {
-    input: {
-      ...moved,
-      // The first date moves along too, unless another weekday comes before it.
-      date: weekdayOf(event.date) === old && (by < 0 || alone) ? addDays(event.date, by) : event.date,
-      repeatDays: WEEKDAYS.filter((day) => day === next || (day !== old && event.repeatDays.includes(day))),
-      repeatUntil: event.repeatUntil && alone ? addDays(event.repeatUntil, by) : event.repeatUntil,
-    },
-    skips: skips.map((date) => (weekdayOf(date) === old ? addDays(date, by) : date)),
+    input: { ...moved, date: start, repeatDays: days, repeatUntil: until },
+    skips: [...new Set([...kept, ...extra])].sort(),
   };
 }
 
