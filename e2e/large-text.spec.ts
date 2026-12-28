@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { fakeServer, openWriting, setUp } from './helpers.ts';
+import { addEvent } from './hung.ts';
 import { change } from './saved.ts';
 
 const tap = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true }).filter({ visible: true }).first().click();
@@ -59,4 +60,19 @@ test('on the smallest screen with text twice as large, words stay whole and butt
 
   await openWriting(page);
   expect.soft(await broken(page), 'New entry').toEqual([]);
+});
+
+test('a long name below the ring stays clear of the row under it', async ({ page }) => {
+  await page.setViewportSize({ width: 440, height: 800 });
+  await fakeServer(page);
+  await setUp(page);
+  await change(page, addEvent('long', 'Lecture on electrodynamics', 'work', '2026-12-27', '10:00', '14:00'));
+  await page.reload();
+  const name = page.locator('.dial-name').filter({ hasText: 'electrodynamics' });
+  await expect(name).toBeVisible();
+  for (const width of [440, 393, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    const { y, height } = (await name.boundingBox())!;
+    expect(y + height, `${width}px`).toBeLessThanOrEqual((await page.locator('.wheel-levels').boundingBox())!.y);
+  }
 });
