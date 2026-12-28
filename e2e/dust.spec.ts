@@ -39,12 +39,15 @@ test('the page that crumbles looks like the page that was written on', async ({ 
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(shown(page, 'Entry saved')).toBeVisible();
   const after = await inkOf(page, box);
-  // Half a pixel up or down does not matter.
+  // Half a pixel to any side does not matter: each machine smooths letters in its own way.
   const wide = Math.round(box.width);
-  const both = before.filter((dark, i) => dark && (after[i] || after[i - wide] || after[i + wide])).length;
+  const near = [-wide, 0, wide].flatMap((row) => [row - 1, row, row + 1]);
   const all = before.filter(Boolean).length;
+  const likeness = (away: number) => before.filter((dark, i) => dark && near.some((step) => after[i + step + away])).length / all;
   expect(all).toBeGreaterThan(300);
-  expect(both / all).toBeGreaterThan(0.85);
+  expect(likeness(0)).toBeGreaterThan(0.85);
+  // The measure does tell when the words are somewhere else.
+  expect(likeness(5 * wide + 5)).toBeLessThan(0.7);
 });
 
 /** Which pixels of the upper part of the page are dark. */
