@@ -171,6 +171,7 @@ function TwoWeeks({ measures, ratings, today }: { measures: Measure[]; ratings: 
     <section className="glass box" aria-labelledby="two-weeks">
       <h2 id="two-weeks">Last 7 days</h2>
       {measures.length > 2 ? (
+        <>
         <Stage
           label={`Averages. ${said}`}
           corners={measures.map(({ id, name }, i) => (
@@ -183,25 +184,26 @@ function TwoWeeks({ measures, ratings, today }: { measures: Measure[]; ratings: 
           <Glass d={around(measures.map(({ id }) => now.get(id)))} />
           {outline && <path d={outline} className="shape-usual" />}
         </Stage>
+        <p className="muted small shape-key">
+          <span>
+            <i className="is-now" /> Last 7 days
+          </span>
+          {before.size > 0 && (
+            <span>
+              <i /> 7 days before
+            </span>
+          )}
+        </p>
+        </>
       ) : (
         <ul className="two-weeks-list">
           {measures.map(({ id, name }) => (
             <li key={id}>
-              {name} <b>{told(now, id)}</b> {before.has(id) && <small>{told(before, id)}</small>}
+              {name} <b>{told(now, id)}</b> {before.has(id) && <small>before {told(before, id)}</small>}
             </li>
           ))}
         </ul>
       )}
-      <p className="muted small shape-key">
-        <span>
-          <i className="is-now" /> Last 7 days
-        </span>
-        {before.size > 0 && (
-          <span>
-            <i /> 7 days before
-          </span>
-        )}
-      </p>
     </section>
   );
 }

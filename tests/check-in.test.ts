@@ -89,6 +89,7 @@ test('what is better than usual is said, for stress when it is low, and never wh
   const usual = new Map([['sleep', 5], ['stress', 5], ['focus', 5]]);
   const said = (...values: number[]) => betterThanUsual([sleep, stress, focus], new Map([['sleep', values[0]!], ['stress', values[1]!], ['focus', values[2]!]]), usual);
   expect(said(7, 2, 3)).toBe('Better than usual: sleep and stress.');
+  expect(said(7, 2, 8)).toBe('Better than usual: sleep, stress and 1 more.');
   expect(said(3, 9, 5)).toBe('');
   expect(betterThanUsual([sleep], new Map([['sleep', 9]]), new Map())).toBe('');
 });

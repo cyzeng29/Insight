@@ -71,7 +71,7 @@ export function WheelPanel({ panel: { turns }, stage, part }: Props<'wheel'>) {
   );
 }
 
-/** The shape of the week. Every day it was leaves its outline. */
+/** The shape of the week, from day to day. */
 export function ShapePanel({ panel: { measures, shapes }, stage, part }: Props<'shape'>) {
   const picture = useRef<HTMLDivElement>(null);
   const count = measures.length;
@@ -80,10 +80,9 @@ export function ShapePanel({ panel: { measures, shapes }, stage, part }: Props<'
     const at = Math.max(0, now * (shapes.length + 0.4) - 0.4);
     const open = smoothstep(0, 0.4 / (shapes.length + 0.4), now);
     const today = Math.min(shapes.length - 1, Math.floor(at + 0.28));
-    const all = <T extends Element>(name: string) => picture.current!.querySelectorAll<T>(name);
+    const all = (name: string) => picture.current!.querySelectorAll(name);
     const d = around(measures.map(({ id }) => shapeAt(shapes, id, at) * open));
     all('[data-shape]').forEach((one) => one.setAttribute('d', d));
-    all<SVGElement>('.story-past').forEach((one, i) => (one.style.opacity = `${0.5 * smoothstep(i + 0.5, i + 1, at)}`));
     all('.corner b').forEach((one, i) => (one.textContent = `${shapes[today]!.values.get(measures[i]!.id) ?? '–'}`));
     all('.story-days span').forEach((one, i) => one.classList.toggle('is-now', i === today));
   });
@@ -93,9 +92,6 @@ export function ShapePanel({ panel: { measures, shapes }, stage, part }: Props<'
         <Stage corners={measures.map(({ id, name }, i) => <Corner key={id} i={i} count={count} name={name} />)}>
           <Web count={count} />
           <Glass />
-          {shapes.slice(0, -1).map(({ date, values }) => (
-            <path key={date} className="story-past" d={around(measures.map(({ id }) => values.get(id)))} />
-          ))}
         </Stage>
       ) : (
         <Shape measures={measures} values={shapes.at(-1)!.values} />

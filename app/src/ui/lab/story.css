@@ -204,11 +204,6 @@
 .story-shape > :is(.shape, .shape-small) {
   width: 100%;
 }
-.story-past {
-  fill: none;
-  stroke: var(--text);
-  stroke-linejoin: round;
-}
 .story-days {
   display: flex;
   gap: min(0.875rem, 3.5vw);

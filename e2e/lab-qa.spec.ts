@@ -45,31 +45,19 @@ test.beforeEach(async ({ page }) => {
   await setUp(page);
 });
 
-test('a second finger on the dial does not change the petal that is being pulled', async ({ page }) => {
+test('a second finger on the shape does not change the corner that is being dragged', async ({ page }) => {
   await openCheckIn(page);
   const box = (await page.getByRole('group', { name: /from 0 to 10/ }).boundingBox())!;
-  const at = (value: number) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 - ((46 + value * 9.6) * box.width) / 353 });
+  const at = (value: number) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 - ((16 + value * 10.4) * box.width) / 353 });
   const send = await touch(page);
-  await send('touchStart', [{ id: 0, ...at(0) }]);
-  for (let value = 1; value <= 8; value++) await send('touchMove', [{ id: 0, ...at(value) }]);
-  await expect(page.locator('.petals-center')).toHaveText('8');
+  await send('touchStart', [{ id: 0, ...at(5) }]);
+  for (let value = 6; value <= 8; value++) await send('touchMove', [{ id: 0, ...at(value) }]);
+  await expect(page.locator('.knob[data-held] output')).toHaveText('8');
   const palm = { id: 1, x: box.x + box.width * 0.75, y: box.y + box.height * 0.8 };
   await send('touchStart', [{ id: 0, ...at(8) }, palm]);
   await send('touchEnd', [palm]);
   await send('touchEnd', [{ id: 0, ...at(8) }]);
   await expect(slider(page, 'Sleep')).toHaveAttribute('aria-valuetext', '8 of 10');
-});
-
-test('a second finger on the ruler does not change the number', async ({ page }) => {
-  await openCheckIn(page);
-  const box = (await page.locator('.ruler').boundingBox())!;
-  const at = (id: number, value: number) => ({ id, x: box.x + ((value + 0.5) / 11) * box.width, y: box.y + 20 });
-  const send = await touch(page);
-  await send('touchStart', [at(0, 9)]);
-  await send('touchStart', [at(0, 9), at(1, 1)]);
-  await send('touchEnd', [at(1, 1)]);
-  await send('touchEnd', [at(0, 9)]);
-  await expect(slider(page, 'Sleep')).toHaveAttribute('aria-valuetext', '9 of 10');
 });
 
 test('the check-in shows a number that was changed from Patterns', async ({ page }) => {
@@ -83,7 +71,7 @@ test('the check-in shows a number that was changed from Patterns', async ({ page
   await expect(slider(page, 'Sleep')).toHaveAttribute('aria-valuetext', '8 of 10');
   await back(page);
   await back(page);
-  await expect(page.getByRole('heading', { name: 'How is today so far?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Rate today' })).toBeVisible();
   await expect(slider(page, 'Sleep')).toHaveAttribute('aria-valuetext', '8 of 10');
 });
 

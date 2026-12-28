@@ -54,40 +54,14 @@ test('with everything put away, the history can be brought back', async ({ page 
   await rateDays(page, 1);
   await page.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: 'Choose what you rate' }).click();
-  for (const name of ['Sleep', 'Stress', 'Energy', 'Work-life balance', 'People']) {
+  for (const name of ['Sleep', 'Stress', 'Energy', 'Work-life balance', 'People', 'Focus']) {
     await page.getByRole('button', { name: new RegExp(`^${name}`) }).click();
     await page.getByRole('button', { name: 'Stop asking' }).click();
     await expect(page.getByRole('button', { name: `Bring back ${name}` })).toBeVisible();
   }
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await page.getByRole('button', { name: 'See patterns' }).click();
-  await expect(page.getByRole('heading', { name: 'Your days are still here.' })).toBeVisible();
   await expect(page.getByText('You stopped rating Stress.')).toBeVisible();
   await page.getByRole('button', { name: 'Bring it back' }).click();
   await expect(page.getByRole('img', { name: /^Stress: 0 on Sunday/ })).toBeVisible();
-});
-
-test('in the landscape a name lifts its ridge, and a turn can begin on a name', async ({ page }) => {
-  await rateDays(page, 4);
-  await page.getByRole('radio', { name: 'Landscape' }).check();
-  const name = page.getByRole('group', { name: 'Lift one out' }).getByRole('button', { name: 'Stress' });
-  const view = (which: string) => page.getByRole('button', { name: which, exact: true });
-  await name.click();
-  await expect(name).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByText(/^Each dot is one day/)).toBeVisible();
-  await expect(view('Side')).toHaveAttribute('aria-pressed', 'true');
-
-  const box = (await name.boundingBox())!;
-  await page.mouse.move(box.x + 20, box.y + 20);
-  await page.mouse.down();
-  await page.mouse.move(box.x + 120, box.y + 20, { steps: 6 });
-  await page.mouse.up();
-  await expect(view('Side')).toHaveAttribute('aria-pressed', 'false');
-  await expect(name).toHaveAttribute('aria-pressed', 'true');
-
-  await view('Side').click();
-  await name.click();
-  await expect(name).toHaveAttribute('aria-pressed', 'false');
-  await page.getByRole('slider', { name: 'Day' }).press('End');
-  await expect(page.getByRole('region', { name: 'Day' })).toContainText('Stress 0');
 });

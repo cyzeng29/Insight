@@ -302,7 +302,7 @@
   border-radius: 0.75rem;
 }
 
-/* What the outline is, and what the leaves say */
+/* What the outline is, and what the leaves say. */
 /* Always two lines, so that nothing below it moves. */
 .compared {
   display: flex;
@@ -310,6 +310,9 @@
   align-items: center;
   min-height: 2.625rem;
   text-align: center;
+}
+.bars + .compared {
+  min-height: 1.3125rem;
 }
 .compared i {
   display: inline-block;

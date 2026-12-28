@@ -3,7 +3,7 @@ import { leavesOf, TOP, type Measure } from '../core/ratings.ts';
 
 /** A day as a skill chart: one corner for each measure, further out for a higher number. One unit is one pixel on a 393 px wide iPhone. */
 
-export const VIEW = { width: 353, height: 340 };
+export const VIEW = { width: 353, height: 352 };
 /** Where 0 is, and how far one point reaches. 0 is not the middle, or low corners would lie on top of each other. */
 export const HUB = 16;
 export const STEP = 10.4;
@@ -141,7 +141,8 @@ export function Corner({ i, count, name, active, children }: { i: number; count:
   const side = Math.abs(x) < 1 ? 0 : Math.sign(x);
   const above = y < 40;
   const left = Math.max(-VIEW.width / 2 + NAME, Math.min(VIEW.width / 2 - NAME, x + side * 24));
-  const top = y + (side === 0 ? 14 : 17) * (above ? -1 : 1);
+  // Room for a corner that is all the way out, with its leaves.
+  const top = above ? y - 17 : y + (side === 0 ? 20 : 22);
   const style: CSSProperties = { left: `${50 + (left / VIEW.width) * 100}%`, top: `${50 + (top / VIEW.height) * 100}%` };
   return (
     <p className="corner" style={style} data-above={above || undefined} data-active={active || undefined} data-corner={i} aria-hidden="true">
