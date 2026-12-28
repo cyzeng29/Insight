@@ -65,7 +65,11 @@ export function useTalk(options: TalkOptions) {
       guess: (heard) => show(guess(now(), heard), false),
       phrase: (heard) => show(phrase(now(), heard), true),
     });
+    // An app in the background can be closed at any time.
+    const onHide = () => document.hidden && keep();
+    document.addEventListener('visibilitychange', onHide);
     return () => {
+      document.removeEventListener('visibilitychange', onHide);
       leave();
       keep();
     };

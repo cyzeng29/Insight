@@ -99,6 +99,27 @@ test('words go in at the cursor, typing goes on, and the draft survives', async 
   await expect(page.getByRole('region', { name: 'Unfinished' })).toContainText('One. And two and a half Three. Four');
 });
 
+test('the words so far are saved as soon as the app goes to the background', async ({ page }) => {
+  await fakeBrowser(page);
+  await fakeServer(page);
+  await setUp(page);
+  await openWriting(page);
+  await button(page, 'Talk').click();
+  await page.evaluate(() => {
+    // The last words never come.
+    (window as unknown as { heard: { stop(): void } }).heard.stop = () => {};
+  });
+  await say(page, 'half a sentence');
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await stored(page);
+  await page.reload();
+  await button(page, 'Journal').click();
+  await expect(page.getByRole('region', { name: 'Unfinished' })).toContainText('Half a sentence');
+});
+
 test('leaving the page ends the listening, and saving adds nothing later', async ({ page }) => {
   await fakeBrowser(page);
   await fakeServer(page);
