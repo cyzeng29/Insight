@@ -4,6 +4,7 @@
   position: sticky;
   z-index: 1;
   bottom: calc(env(safe-area-inset-bottom) + 0.75rem);
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -111,6 +112,25 @@
 }
 .talk-note .soft-link {
   color: var(--text);
+}
+
+/* With very large text, the words matter more than the pictures. */
+@container (max-width: 16rem) {
+  .talk-glass > button:not(:only-child) {
+    flex: auto;
+    padding: 0 0.25rem;
+    font-size: 0.875rem;
+  }
+  .talk-glass:not(.is-live) > button:not(:only-child) > svg,
+  .talk-glass > button + button::before {
+    display: none;
+  }
+  /* The page is higher than the screen then, and its text runs below the note. */
+  .talk-note > * {
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.75rem;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+  }
 }
 
 /* A dark, quiet screen in every theme. Only the lines and two short texts are light. */

@@ -674,8 +674,27 @@ button.ticket-main {
   .ticket-stub::before {
     display: none;
   }
+  .life-heading h2 {
+    font-size: 1.1875rem;
+  }
+  .goal-past {
+    flex-wrap: wrap;
+  }
   .goal-bar {
-    padding-right: 2.75rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+    padding-right: 1.125rem;
+  }
+  .goal-words b {
+    padding-right: 1.25rem;
+    font-size: 1.125rem;
+  }
+  .goal-count {
+    margin-left: 0;
+  }
+  .goal-more {
+    top: 1.5rem;
   }
 }
 

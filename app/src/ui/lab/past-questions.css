@@ -9,6 +9,7 @@
   flex-direction: column;
   gap: 0.25rem;
   margin: -0.5rem calc(-1 * var(--gap));
+  container-type: inline-size;
 }
 .question-cards ol {
   --card: min(19.5rem, 100% - 3.5rem);
@@ -25,7 +26,8 @@
 }
 .question-cards li {
   display: flex;
-  flex: 0 0 var(--card);
+  /* All that the padding leaves, which is --card. */
+  flex: 0 0 100%;
   flex-direction: column;
   align-items: flex-start;
   gap: 0.875rem;
@@ -175,6 +177,16 @@
   font: 400 0.9375rem/1.55 var(--serif);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+/* With very large text, the card takes the room beside it. */
+@container (max-width: 16rem) {
+  .question-cards ol {
+    --card: calc(100% - 1.5rem);
+    max-height: none;
+  }
+  .question-cards li {
+    padding: 1.125rem 1rem;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .question-cards li,

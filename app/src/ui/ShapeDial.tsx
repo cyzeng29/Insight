@@ -46,31 +46,33 @@ export function ShapeDial({ label, isToday, measures, values, usual, onRate, chi
     <>
       {measures.length > 2 ? <Dial {...dial} /> : <Bars {...dial} />}
       {children}
-      <div className="glass reading">
-        <h2>
-          {active.name}
-          {ofNight(active) && <small> {night}</small>}
-        </h2>
-        <div className="reading-steps">
-          <button className="icon-button" aria-label={`${active.name}: one less`} disabled={saved === 0} onClick={() => step(-1)}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M6 12h12" />
-            </svg>
-          </button>
-          <output aria-hidden="true">{shown ?? '–'}</output>
-          <button className="icon-button" aria-label={`${active.name}: one more`} disabled={saved === TOP} onClick={() => step(1)}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M6 12h12M12 6v12" />
-            </svg>
+      <div className="fits">
+        <div className="glass reading">
+          <h2>
+            {active.name}
+            {ofNight(active) && <small> {night}</small>}
+          </h2>
+          <div className="reading-steps">
+            <button className="icon-button" aria-label={`${active.name}: one less`} disabled={saved === 0} onClick={() => step(-1)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 12h12" />
+              </svg>
+            </button>
+            <output aria-hidden="true">{shown ?? '–'}</output>
+            <button className="icon-button" aria-label={`${active.name}: one more`} disabled={saved === TOP} onClick={() => step(1)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 12h12M12 6v12" />
+              </svg>
+            </button>
+          </div>
+          <p className="muted small reading-ends">
+            <span>0 {active.low || 'low'}</span>
+            <span>10 {active.high || 'high'}</span>
+          </p>
+          <button className="soft-link" aria-label={`Clear ${active.name}`} disabled={saved === undefined} onClick={() => onRate(active.id, null)}>
+            Clear
           </button>
         </div>
-        <p className="muted small reading-ends">
-          <span>0 {active.low || 'low'}</span>
-          <span>10 {active.high || 'high'}</span>
-        </p>
-        <button className="soft-link" aria-label={`Clear ${active.name}`} disabled={saved === undefined} onClick={() => onRate(active.id, null)}>
-          Clear
-        </button>
       </div>
     </>
   );

@@ -334,6 +334,16 @@
   gap: 0 1rem;
   padding: 0.75rem 0.75rem 0.375rem 1.125rem;
 }
+/* With very large text, the buttons go below the name. */
+@container (max-width: 16rem) {
+  .reading {
+    grid-template-columns: minmax(0, 1fr);
+    padding-right: 1.125rem;
+  }
+  .reading-steps {
+    margin: 0.375rem -0.375rem;
+  }
+}
 .reading h2 {
   overflow-wrap: anywhere;
 }
