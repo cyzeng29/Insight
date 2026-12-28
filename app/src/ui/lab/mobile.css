@@ -20,7 +20,7 @@
   display: block;
   width: 100%;
   overflow: visible;
-  /* A finger that moves up or down on the wall scrolls the page. On a disc it pulls. */
+  /* A finger that moves up or down scrolls the page. Sideways it pulls a disc, and then it can go anywhere. */
   touch-action: pan-y;
   -webkit-user-select: none;
   user-select: none;
@@ -43,7 +43,6 @@
   fill: var(--text);
 }
 .mobile [data-disc] {
-  touch-action: none;
   outline: none;
 }
 .mobile [role='button'] {

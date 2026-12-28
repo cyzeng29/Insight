@@ -130,7 +130,9 @@ export class MobileEngine {
     if (drag?.id === event.pointerId) {
       drag.at = this.place(event);
       if (!drag.moving) {
-        if (Math.hypot(drag.at.x - drag.start.x, drag.at.y - drag.start.y) < 6) return;
+        const [dx, dy] = [Math.abs(drag.at.x - drag.start.x), Math.abs(drag.at.y - drag.start.y)];
+        // Up or down, a finger is about to scroll the page.
+        if (Math.hypot(dx, dy) < 6 || (event.pointerType === 'touch' && dx < dy)) return;
         drag.moving = true;
         this.svg.setPointerCapture(event.pointerId);
         this.svg.classList.add('is-held');
@@ -152,7 +154,7 @@ export class MobileEngine {
     this.svg.classList.remove('is-held');
     if (drag.moving) this.pulledAt = performance.now();
     // A touch alone makes it sway a little, away from the finger.
-    else this.nudge(drag.key, drag.grip.x >= 0 ? 1 : -1);
+    else if (event.type === 'pointerup') this.nudge(drag.key, drag.grip.x >= 0 ? 1 : -1);
     this.wake();
   };
 
