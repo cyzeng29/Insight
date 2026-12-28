@@ -100,9 +100,11 @@ test('going back returns to the same place in the list', async ({ page }) => {
   await setUp(page);
   await page.getByRole('button', { name: 'Journal', exact: true }).click();
   await page.getByRole('button', { name: 'See all' }).scrollIntoViewIfNeeded();
-  const place = await page.evaluate(() => window.scrollY);
-  expect(place).toBeGreaterThan(0);
+  // Playwright may scroll a little more before it clicks, so the place is taken at the click itself.
+  await page.evaluate(() => addEventListener('click', () => Object.assign(window, { place: window.scrollY }), { capture: true, once: true }));
   await page.locator('.slip').getByText('whether to change majors').click();
+  const place = await page.evaluate(() => (window as unknown as { place: number }).place);
+  expect(place).toBeGreaterThan(0);
   await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await page.getByRole('button', { name: 'Back' }).click();

@@ -141,8 +141,7 @@
 /* Below the name: all of the width, in equal parts */
 .rows > .choice {
   display: grid;
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
+  grid-template-columns: repeat(auto-fit, minmax(min(7.5rem, 100%), 1fr));
   align-self: stretch;
   margin-bottom: 0.875rem;
   border-top: 0;
@@ -293,6 +292,7 @@
 }
 .rows .days {
   clear: both;
+  grid-template-columns: repeat(auto-fit, minmax(2.25rem, 1fr));
   gap: 0;
   margin: 0 -0.25rem;
   justify-items: center;
@@ -315,7 +315,7 @@
 /* The title of a page that has no larger one */
 .bar > h1 {
   overflow: hidden;
-  font: 600 1.0625rem/1.4 'DM Sans', sans-serif;
+  font: 600 min(1.0625rem, 4.9cqw) / 1.4 'DM Sans', sans-serif;
   letter-spacing: 0;
   text-align: center;
   text-overflow: ellipsis;
@@ -342,7 +342,13 @@
 }
 .heard .field.ask input {
   width: auto;
+  /* An iPhone shows nothing in an empty one. */
+  min-width: 7.5rem;
   min-height: 2.75rem;
   padding: 0 0.875rem;
   border-radius: 1.375rem;
+}
+/* The number stays beside its name for as long as there is room. */
+.rows .row:has(> .stepper) > span:first-child {
+  flex: 1 1 7rem;
 }
