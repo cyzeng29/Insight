@@ -91,7 +91,11 @@ export type Page =
   /** The nights of a month, lit by how much was written. */
   | { name: 'moons' }
   /** A week told back in a minute. */
-  | { name: 'story'; monday: string };
+  | { name: 'story'; monday: string }
+  /** What was done from the bucket list, as stamps. */
+  | { name: 'passport' }
+  /** Resolutions as a track, a shelf and stones. */
+  | { name: 'resolutions' };
 
 export interface Nav {
   /** Shows a tab. Week can open on a chosen date, and point out events that were just planned. */

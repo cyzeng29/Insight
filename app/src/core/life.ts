@@ -54,6 +54,8 @@ interface ItemRow {
   created_at: string;
 }
 
+export const PERIOD_NAMES: Record<Period, string> = { week: 'this week', month: 'this month', year: 'this year' };
+
 const TIMES = ['', 'once', 'twice', 'three times', 'four times', 'five times'];
 /** "Run twice a week" */
 export const goalName = (title: string, { count, period }: Target): string => `${title} ${TIMES[count] ?? `${count} times`} a ${period}`;

@@ -16,6 +16,7 @@ import './ui/lab/moons.css';
 import './ui/lab/story.css';
 import './ui/lab/dust.css';
 import './ui/lab/stage.css';
+import './ui/lab/life.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { startApp } from './app.ts';
