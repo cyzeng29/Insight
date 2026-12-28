@@ -3,11 +3,12 @@ import { useAction, useApp, useLoad, useNav } from '../app.ts';
 import { needsSupport } from '../core/care.ts';
 import { localDate } from '../core/dates.ts';
 import { lifeProblem, pastWeeks, PERIOD_NAMES, type LifeInput, type LifeItem, type Period } from '../core/life.ts';
-import { DEFAULT_ESTIMATE } from '../core/suggest.ts';
+import { formatSpan } from '../core/words.ts';
 import { Confirm, useConfirm } from '../ui/Confirm.tsx';
 import { inkNext } from '../ui/freshInk.ts';
 import { Choice } from '../ui/EventFields.tsx';
 import { MinusIcon, PlusIcon } from '../ui/icons.tsx';
+import { PickOne, TitleField } from '../ui/Rows.tsx';
 import { TargetFields } from '../ui/TargetFields.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
 
@@ -16,6 +17,8 @@ export const LIFE_PROBLEMS = {
   estimate: 'The time it takes should be between 1 minute and 12 hours.',
   target: 'The goal should be a whole number from 1 to 1000.',
 };
+/** How long something can take, in minutes. */
+const LENGTHS = [15, 30, 45, 60, 90, 120, 180, 240, 360, 480, 720];
 const EMPTY: LifeInput = { type: 'bucket', title: '', estimateMinutes: null, target: null };
 
 export function LifeItemPage({ itemId, type }: { itemId?: string; type?: LifeItem['type'] }) {
@@ -36,6 +39,9 @@ function LifeForm({ item, type = 'bucket' }: { item: LifeItem | null; type?: Lif
   /** The number can be corrected while it is about the same week, month or year. */
   const counted = item?.target?.period === target.period;
   const past = item?.target?.period === 'week' ? pastWeeks(item, localDate(clock())) : [];
+
+  // One that was typed in an earlier version stays among them.
+  const lengths = [...new Set([...LENGTHS, ...(item?.estimateMinutes ? [item.estimateMinutes] : [])])].sort((a, b) => a - b);
 
   /** Saves what is in the fields, and then goes on. */
   function save(then: () => void | Promise<void>) {
@@ -71,79 +77,72 @@ function LifeForm({ item, type = 'bucket' }: { item: LifeItem | null; type?: Lif
 
   return (
     <main className="screen plain">
-      <PageBar label="Life">
+      <PageBar label={item ? 'Edit' : input.type === 'bucket' ? 'Add to Someday' : 'Add a resolution'} title>
         <button className="button" onClick={() => save(() => done(item ? 'Changed' : 'Added to Life'))}>
           Save
         </button>
       </PageBar>
-      <h1>{item ? 'Edit' : input.type === 'bucket' ? 'Add to Someday' : 'Add a resolution'}</h1>
       <div className="stack">
-        {!item && (
-          <Choice
-            label="Type"
-            options={[
-              ['bucket', 'Someday'],
-              ['resolution', 'Resolution'],
-            ]}
-            value={input.type}
-            onChange={(type) => set({ type })}
-          />
-        )}
-        <label className="field">
-          <span>What</span>
-          <input
-            maxLength={120}
-            placeholder={input.type === 'bucket' ? 'Pottery class' : 'Run'}
-            value={input.title}
-            onChange={(event) => set({ title: event.target.value })}
-          />
-        </label>
+        <div className="rows glass">
+          <TitleField label="What" placeholder="What is it?" value={input.title} onChange={(title) => set({ title })} />
+          {!item && (
+            <Choice
+              label="Type"
+              options={[
+                ['bucket', 'Someday'],
+                ['resolution', 'Resolution'],
+              ]}
+              value={input.type}
+              onChange={(type) => set({ type })}
+            />
+          )}
+        </div>
         {input.type === 'resolution' && <TargetFields value={target} onChange={(next) => set({ target: next })} />}
-        {counted && (
-          <div className="counter glass" role="group" aria-label={`Done ${PERIOD_NAMES[target.period]}`}>
-            <span>
-              Done {PERIOD_NAMES[target.period]}
-              {past.length > 0 && <span className="muted small">Weeks before: {past.join(', ')}</span>}
-            </span>
-            <button className="icon-button" aria-label="One less" disabled={count === 0} onClick={() => setCount(count - 1)}>
-              <MinusIcon />
-            </button>
-            <output>{count}</output>
-            <button className="icon-button" aria-label="One more" onClick={() => setCount(count + 1)}>
-              <PlusIcon />
-            </button>
+        <div className="rows glass">
+          {counted && (
+            <div className="row" role="group" aria-label={`Done ${PERIOD_NAMES[target.period]}`}>
+              <span>
+                Done {PERIOD_NAMES[target.period]}
+                {past.length > 0 && <span className="muted small">Weeks before: {past.join(', ')}</span>}
+              </span>
+              <span className="stepper">
+                <button className="icon-button" aria-label="One less" disabled={count === 0} onClick={() => setCount(count - 1)}>
+                  <MinusIcon />
+                </button>
+                <output>{count}</output>
+                <button className="icon-button" aria-label="One more" onClick={() => setCount(count + 1)}>
+                  <PlusIcon />
+                </button>
+              </span>
+            </div>
+          )}
+          <div className="row">
+            <span aria-hidden="true">Time it takes</span>
+            <PickOne
+              label="Time it takes"
+              options={[['', 'Not sure'], ...lengths.map((minutes): [string, string] => [String(minutes), formatSpan(minutes)])]}
+              value={String(input.estimateMinutes ?? '')}
+              onChange={(minutes) => set({ estimateMinutes: minutes ? Number(minutes) : null })}
+            />
           </div>
-        )}
-        <label className="field">
-          <span>Minutes it takes (optional)</span>
-          <input
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={720}
-            placeholder={String(DEFAULT_ESTIMATE)}
-            value={input.estimateMinutes ?? ''}
-            onChange={(event) => set({ estimateMinutes: event.target.value ? Number(event.target.value) : null })}
-          />
-        </label>
+        </div>
       </div>
-      {item && !item.doneOn && (
-        <button className="button quiet" onClick={() => save(() => nav.swap({ name: 'new-event', item: { ...item, title: input.title.trim() } }))}>
-          Pick a time
-        </button>
-      )}
-      {item?.type === 'bucket' && (
-        <button
-          className="button quiet"
-          onClick={() => save(() => setDone(item))}
-        >
-          {item.doneOn ? 'Not done after all' : 'I did it'}
-        </button>
-      )}
       {item && (
-        <button className="button danger" onClick={confirm.open}>
-          Delete
-        </button>
+        <div className="rows glass">
+          {!item.doneOn && (
+            <button className="row" onClick={() => save(() => nav.swap({ name: 'new-event', item: { ...item, ...input, title: input.title.trim() } }))}>
+              Pick a time
+            </button>
+          )}
+          {item.type === 'bucket' && (
+            <button className="row" onClick={() => save(() => setDone(item))}>
+              {item.doneOn ? 'Not done after all' : 'I did it'}
+            </button>
+          )}
+          <button className="row alert" onClick={confirm.open}>
+            Delete
+          </button>
+        </div>
       )}
       <Confirm
         control={confirm}

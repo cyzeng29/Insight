@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { breakStorage, doubleTap, fakeServer, NOW, openWriting, planItem, SERVER, setUp, stored, write } from './helpers.ts';
+import { breakStorage, doubleTap, fakeServer, NOW, openWriting, planItem, SERVER, setUp, shown, stored, write } from './helpers.ts';
 
 const message = 'CS midterm Thursday at 2, standup every weekday at 9, and dinner with Sam';
 const items = [
@@ -283,6 +283,7 @@ test('an event with something missing is not saved', async ({ page }) => {
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Give it a name first.')).toBeVisible();
   await page.getByLabel('What').fill('Trip');
+  await page.getByLabel('From').fill('');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Pick a start time')).toBeVisible();
   await page.getByRole('switch', { name: 'All day' }).check();
@@ -375,3 +376,35 @@ for (const width of [375, 440]) {
     }
   });
 }
+
+test('a new plan starts at the next hour, and its end follows until one is picked', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await page.getByRole('button', { name: 'Add something' }).click();
+  const [from, to] = [page.getByLabel('From'), page.getByLabel('To (optional)')];
+  await expect(from).toHaveValue('10:00');
+  await expect(to).toHaveValue('11:00');
+  await from.fill('23:30');
+  await expect(to).toHaveValue('00:30');
+  await to.fill('23:45');
+  await from.fill('22:00');
+  await expect(to).toHaveValue('23:45');
+  // What was picked is said in words.
+  await expect(shown(page, '10:00 PM')).toBeVisible();
+});
+
+test('no form is wider than the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await fakeServer(page);
+  await setUp(page);
+  const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await fits();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await addByHand(page, 'Run', '18:00', '19:00', () => page.getByLabel('Sun').check());
+  await page.getByRole('button', { name: 'Week', exact: true }).click();
+  await page.getByRole('button', { name: 'Run, 6:00 PM' }).click();
+  await fits();
+  await page.getByRole('radio', { name: 'All dates' }).check();
+  await fits();
+});

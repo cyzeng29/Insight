@@ -1,6 +1,7 @@
 import { showSavedTheme, useAction, useApp, useNav } from '../app.ts';
 import { canShare } from '../platform/device.ts';
 import { Confirm, useConfirm } from '../ui/Confirm.tsx';
+import { Group } from '../ui/Rows.tsx';
 import { fill, startEmpty } from './start.ts';
 
 /** The last group of the settings, in lab builds only. */
@@ -27,17 +28,20 @@ export default function LabSettings() {
   }
 
   return (
-    <section className="group">
-      <h2>Lab</h2>
-      <p className="muted small">
-        This is a copy for trying things out, with its own data. It never uses a server. With the made-up data, the AI’s
-        replies were written in advance. Without it, there is no AI here.
-        {!canShare && ' This page may forget what you change when you close it.'}
-      </p>
-      <button className="button quiet" onClick={sample.open}>
+    <Group
+      title="Lab"
+      note={
+        <>
+          This is a copy for trying things out, with its own data. It never uses a server. With the made-up data, the AI’s
+          replies were written in advance. Without it, there is no AI here.
+          {!canShare && ' This page may forget what you change when you close it.'}
+        </>
+      }
+    >
+      <button className="row" onClick={sample.open}>
         Start again with made-up data
       </button>
-      <button className="button quiet" onClick={empty.open}>
+      <button className="row" onClick={empty.open}>
         Start empty
       </button>
       <Confirm control={sample} title="Use the made-up data?" action="Replace everything here" onConfirm={() => run(useSample)}>
@@ -46,6 +50,6 @@ export default function LabSettings() {
       <Confirm control={empty} title="Start empty?" action="Remove everything here" onConfirm={() => run(useNothing)}>
         This removes everything in this copy, also what you wrote in it.
       </Confirm>
-    </section>
+    </Group>
   );
 }

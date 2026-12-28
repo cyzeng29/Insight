@@ -227,3 +227,26 @@ test('Today asks about a plan for three days, and Life goes on asking', async ({
   await page.getByRole('button', { name: 'Life', exact: true }).click();
   await expect(asked).toBeVisible();
 });
+
+test('how long something takes is chosen, and a time for it is as long', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await addToLife(page, 'Museum');
+  await page.getByRole('button', { name: 'Museum', exact: true }).click();
+  await page.getByLabel('Time it takes').selectOption('2 h');
+  await page.getByRole('button', { name: 'Pick a time' }).click();
+  await expect(page.getByLabel('From')).toHaveValue('10:00');
+  await expect(page.getByLabel('To (optional)')).toHaveValue('12:00');
+});
+
+test('how often is a number with two buttons', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await page.getByRole('button', { name: 'Life', exact: true }).click();
+  await page.getByRole('button', { name: 'Add a resolution', exact: true }).click();
+  await page.getByLabel('What').fill('Swim');
+  await page.getByRole('button', { name: 'More' }).click();
+  await page.getByLabel('Every').selectOption('month');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(bar(page, 'Swim')).toHaveAccessibleName(/^Swim, 0 of 3/);
+});

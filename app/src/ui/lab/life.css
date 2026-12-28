@@ -473,29 +473,6 @@ button.ticket-main {
   outline-offset: 2px;
 }
 
-/* How often it was done, on the page of a resolution */
-
-.counter {
-  display: flex;
-  align-items: center;
-  padding: 0.5rem 0.5rem 0.5rem 1rem;
-}
-.counter > span {
-  flex: 1;
-  min-width: 0;
-}
-.counter > span span {
-  display: block;
-}
-.counter output {
-  min-width: 2rem;
-  font: 400 1.375rem/1 var(--serif);
-  text-align: center;
-}
-.counter .icon-button:disabled {
-  opacity: 0.35;
-}
-
 /* Done */
 
 .done-grid {

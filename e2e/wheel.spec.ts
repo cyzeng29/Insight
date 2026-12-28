@@ -151,7 +151,7 @@ test('close up, a swipe along the arc spins it, and free time can be filled', as
   await page.getByLabel('What').fill('Pottery');
   await page.getByRole('button', { name: 'Save' }).click();
   // The wheel is where it was, and the new event is on it.
-  await says(page, new RegExp(`^Today, ${hour}:${minute} PM\\. Pottery\\.`));
+  await says(page, new RegExp(`^Today, ${hour}:${minute} PM\\. Pottery`));
   await page.getByRole('button', { name: 'Open Pottery' }).click();
   await expect(page.getByLabel('What')).toHaveValue('Pottery');
 });

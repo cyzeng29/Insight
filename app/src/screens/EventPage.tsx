@@ -5,7 +5,7 @@ import { formatDate, localDate } from '../core/dates.ts';
 import { problemWith, type EventProblem } from '../core/events.ts';
 import type { LifeItem } from '../core/life.ts';
 import type { Draft } from '../core/plan.ts';
-import type { EventInput, Kind } from '../core/schedule.ts';
+import { DAY, minutesOf, type EventInput, type Kind } from '../core/schedule.ts';
 import { Confirm, useConfirm } from '../ui/Confirm.tsx';
 import { Choice, EventFields } from '../ui/EventFields.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
@@ -29,18 +29,30 @@ interface NewProps {
 export function NewEventPage({ date, startTime, endTime, kind, item }: NewProps) {
   const { clock, events } = useApp();
   const nav = useNav();
+  const today = localDate(clock());
+  const day = date ?? today;
+  const start = startTime ?? firstTime(day === today ? clock() : null);
+  const long = item?.estimateMinutes ?? 60;
+  /** The end follows the start until one was picked. */
+  const [ends, setEnds] = useState(!!endTime);
   const [input, setInput] = useState<Draft['input']>({
     title: item?.title ?? '',
     kind: kind ?? (item ? 'life' : 'work'),
-    date: date ?? localDate(clock()),
-    startTime: startTime ?? null,
-    endTime: endTime ?? null,
+    date: day,
+    startTime: start,
+    endTime: endTime ?? later(start, long),
     allDay: false,
     repeatDays: [],
     repeatUntil: null,
     sourceText: null,
     lifeItemId: item?.id ?? null,
   });
+
+  function change(next: Draft['input']) {
+    const picked = ends || next.endTime !== input.endTime;
+    setEnds(picked);
+    setInput(picked ? next : { ...next, endTime: later(next.startTime, long) });
+  }
 
   async function save(event: EventInput) {
     const ids = await events.add([event]);
@@ -49,10 +61,19 @@ export function NewEventPage({ date, startTime, endTime, kind, item }: NewProps)
   }
   return (
     <Form title="Add something" input={input} onSave={save}>
-      <EventFields value={input} onChange={setInput} />
+      <EventFields value={input} onChange={change} />
     </Form>
   );
 }
+
+/** The next full hour, or on another day nine in the morning. Late in the evening there is none left. */
+function firstTime(now: Date | null): string | null {
+  const hour = now ? now.getHours() + 1 : 9;
+  return hour < 24 ? timeOf(hour * 60) : null;
+}
+/** So many minutes after a time, also past midnight. */
+const later = (start: string | null, minutes: number) => start && timeOf((minutesOf(start) + minutes) % DAY);
+const timeOf = (minutes: number) => [Math.floor(minutes / 60), minutes % 60].map((part) => String(part).padStart(2, '0')).join(':');
 
 export function EventPage({ eventId, date }: { eventId: string; date: string }) {
   const { events } = useApp();
@@ -100,9 +121,11 @@ export function EventPage({ eventId, date }: { eventId: string; date: string }) 
       )}
       <EventFields value={input} onChange={(next) => setEdits({ ...edits, [scope]: next })} repeat={!one} />
       {saved.sourceText && <p className="muted small">You wrote: “{saved.sourceText}”</p>}
-      <button className="button danger" onClick={confirm.open}>
-        {one ? `Delete ${day} only` : repeats ? 'Delete all dates' : 'Delete'}
-      </button>
+      <div className="rows glass">
+        <button className="row alert" onClick={confirm.open}>
+          {one ? `Delete ${day} only` : repeats ? 'Delete all dates' : 'Delete'}
+        </button>
+      </div>
       <Confirm control={confirm} title={`Delete “${saved.title}”?`} action="Delete" onConfirm={() => run(remove, 'This could not be deleted. Please try again.')}>
         {one ? `Only ${day} is removed. The other dates stay.` : repeats ? 'Every date of it is removed.' : 'This cannot be undone.'}
       </Confirm>
@@ -132,12 +155,11 @@ function Form({ title, input, onSave, children }: FormProps) {
   }
   return (
     <main className="screen plain">
-      <PageBar label="Plan">
+      <PageBar label={title} title>
         <button className="button" onClick={save}>
           Save
         </button>
       </PageBar>
-      <h1>{title}</h1>
       {children}
     </main>
   );

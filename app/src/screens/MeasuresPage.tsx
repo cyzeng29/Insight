@@ -6,6 +6,7 @@ import { Confirm, useConfirm } from '../ui/Confirm.tsx';
 import { Choice } from '../ui/EventFields.tsx';
 import { color } from '../ui/Shape.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
+import { TitleField } from '../ui/Rows.tsx';
 
 /** What is rated, and what is not anymore. */
 export function MeasuresPage() {
@@ -51,7 +52,7 @@ export function MeasuresPage() {
           </button>
         ))}
       {hidden.length > 0 && (
-        <section className="group" aria-labelledby="hidden-measures">
+        <section className="rows-group" aria-labelledby="hidden-measures">
           <h2 id="hidden-measures">Not asked anymore</h2>
           <ul className="glass measures">
             {hidden.map((measure) => (
@@ -108,31 +109,25 @@ function MeasureForm({ measure }: { measure: Measure | null }) {
 
   return (
     <main className="screen plain">
-      <PageBar label="What you rate">
+      <PageBar label={measure ? 'Edit' : 'Add something'} title>
         <button className="button" onClick={save}>
           Save
         </button>
       </PageBar>
-      <h1>{measure ? 'Edit' : 'Add something'}</h1>
-      <div className="stack">
-        <label className="field">
-          <span>Name</span>
-          <input maxLength={22} placeholder="Time outside" value={input.name} onChange={(event) => set({ name: event.target.value })} />
+      <div className="rows glass">
+        <TitleField label="Name" placeholder="Time outside" maxLength={22} value={input.name} onChange={(name) => set({ name })} />
+      </div>
+      <div className="rows glass">
+        <label className="row">
+          <span>What 0 means</span>
+          <input maxLength={20} placeholder="None" value={input.low} onChange={(event) => set({ low: event.target.value })} />
         </label>
-        <div className="pair">
-          <label className="field">
-            <span>What 0 means</span>
-            <input maxLength={20} placeholder="None" value={input.low} onChange={(event) => set({ low: event.target.value })} />
-          </label>
-          <label className="field">
-            <span>What 10 means</span>
-            <input maxLength={20} placeholder="All day" value={input.high} onChange={(event) => set({ high: event.target.value })} />
-          </label>
-        </div>
-        <div>
-          <p className="field-name" aria-hidden="true">
-            Which end feels better
-          </p>
+        <label className="row">
+          <span>What 10 means</span>
+          <input maxLength={20} placeholder="All day" value={input.high} onChange={(event) => set({ high: event.target.value })} />
+        </label>
+        <div className="row">
+          <span aria-hidden="true">Better</span>
           <Choice
             label="Which end feels better"
             options={[
@@ -144,23 +139,25 @@ function MeasureForm({ measure }: { measure: Measure | null }) {
           />
         </div>
       </div>
-      {measure && !measure.hidden && (
-        <button
-          className="button quiet"
-          onClick={() =>
-            run(async () => {
-              await ratings.hide(measure.id);
-              done(`Stopped asking about “${measure.name}”`, () => ratings.bringBack(measure.id));
-            })
-          }
-        >
-          Stop asking, keep its history
-        </button>
-      )}
       {measure && (
-        <button className="button danger" onClick={confirm.open}>
-          Remove
-        </button>
+        <div className="rows glass">
+          {!measure.hidden && (
+            <button
+              className="row"
+              onClick={() =>
+                run(async () => {
+                  await ratings.hide(measure.id);
+                  done(`Stopped asking about “${measure.name}”`, () => ratings.bringBack(measure.id));
+                })
+              }
+            >
+              Stop asking, keep its history
+            </button>
+          )}
+          <button className="row alert" onClick={confirm.open}>
+            Remove
+          </button>
+        </div>
       )}
       <Confirm
         control={confirm}

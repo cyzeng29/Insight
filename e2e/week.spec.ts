@@ -203,7 +203,7 @@ test('a tap on an empty place adds something there, and the round button adds it
   await expect(page.getByRole('radio', { name: 'Life' })).toBeChecked();
   await page.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: 'Add something' }).click();
-  await expect(page.getByLabel('From')).toHaveValue('');
+  await expect(page.getByLabel('From')).toHaveValue(/:00$/);
 });
 
 test('events of the iPhone do not move, and say so', async ({ page }) => {

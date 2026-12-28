@@ -5,6 +5,7 @@ import { firstDate } from '../core/events.ts';
 import { dayName } from '../core/words.ts';
 import type { Kind } from '../core/schedule.ts';
 import type { Draft } from '../core/plan.ts';
+import { Picker, SwitchRow, TitleField } from './Rows.tsx';
 
 type Input = Draft['input'];
 
@@ -22,61 +23,54 @@ export function EventFields({ value, onChange, repeat = true }: Props) {
     set({ repeatDays: WEEKDAYS.filter((one) => (one === day) !== value.repeatDays.includes(one)) });
 
   const first = repeat && value.date ? firstDate({ date: value.date, repeatDays: value.repeatDays }) : value.date;
+  const day = value.repeatDays.length > 0 && repeat ? 'Starting' : 'Day';
 
   return (
     <div className="stack">
-      <label className="field">
-        <span>What</span>
-        <input maxLength={120} value={value.title} onChange={(event) => set({ title: event.target.value })} />
-      </label>
-      <KindPicker value={value.kind} onChange={(kind) => set({ kind })} />
-      <label className="field">
-        <span>{value.repeatDays.length > 0 && repeat ? 'Starting' : 'Day'}</span>
-        <input type="date" value={value.date ?? ''} onChange={(event) => set({ date: event.target.value || null })} />
-      </label>
-      <label className="row">
-        <span>All day</span>
-        <input
-          type="checkbox"
-          role="switch"
-          className="switch"
-          checked={value.allDay}
-          onChange={(event) => set({ allDay: event.target.checked })}
-        />
-      </label>
-      {!value.allDay && (
-        <div className="pair">
-          <label className="field">
-            <span>From</span>
-            <input type="time" value={value.startTime ?? ''} onChange={(event) => set({ startTime: event.target.value || null })} />
-          </label>
-          <label className="field">
-            <span>To (optional)</span>
-            <input type="time" value={value.endTime ?? ''} onChange={(event) => set({ endTime: event.target.value || null })} />
-          </label>
+      <div className="rows glass">
+        <TitleField label="What" placeholder="What is it?" value={value.title} onChange={(title) => set({ title })} />
+        <KindPicker value={value.kind} onChange={(kind) => set({ kind })} />
+      </div>
+      <div className="rows glass">
+        <div className="row">
+          <span aria-hidden="true">{day}</span>
+          <Picker type="date" label={day} empty="Pick a day" value={value.date} onChange={(date) => set({ date })} />
         </div>
-      )}
-      {repeat && (
-        <fieldset className="plain-set">
-          <legend>Repeat every week on</legend>
-          <div className="days">
-            {WEEKDAYS.map((day) => (
-              <label key={day}>
-                <input type="checkbox" checked={value.repeatDays.includes(day)} onChange={() => toggleDay(day)} aria-label={dayName(day)} />
-                <span aria-hidden="true">{dayName(day)[0]}</span>
-              </label>
-            ))}
+        <SwitchRow label="All day" checked={value.allDay} onChange={(allDay) => set({ allDay })} />
+        {!value.allDay && (
+          <div className="row">
+            <span aria-hidden="true">Time</span>
+            <span className="from-to">
+              <Picker type="time" label="From" empty="Start" value={value.startTime} onChange={(startTime) => set({ startTime })} />
+              <span aria-hidden="true">to</span>
+              <Picker type="time" label="To (optional)" empty="End" value={value.endTime} onChange={(endTime) => set({ endTime })} />
+            </span>
           </div>
-        </fieldset>
+        )}
+      </div>
+      {repeat && (
+        <div className="rows glass">
+          <fieldset className="plain-set">
+            <legend>Repeat every week on</legend>
+            <div className="days">
+              {WEEKDAYS.map((day) => (
+                <label key={day}>
+                  <input type="checkbox" checked={value.repeatDays.includes(day)} onChange={() => toggleDay(day)} aria-label={dayName(day)} />
+                  <span aria-hidden="true">{dayName(day)[0]}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {value.repeatDays.length > 0 && (
+            <div className="row">
+              <span aria-hidden="true">Until</span>
+              <Picker type="date" label="Until (optional)" empty="No end" value={value.repeatUntil} onChange={(repeatUntil) => set({ repeatUntil })} />
+            </div>
+          )}
+        </div>
       )}
       {first && first !== value.date && (
         <p className="muted small">The first one is {formatDate(first, { weekday: 'long', month: 'short', day: 'numeric' })}.</p>
-      )}
-      {repeat && value.repeatDays.length > 0 && (
-        <label className="field">
-          <span>Until (optional)</span>
-          <input type="date" value={value.repeatUntil ?? ''} onChange={(event) => set({ repeatUntil: event.target.value || null })} />
-        </label>
       )}
     </div>
   );

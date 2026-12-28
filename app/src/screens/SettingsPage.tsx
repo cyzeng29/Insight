@@ -7,6 +7,7 @@ import { DEFAULT_LIFE_GOAL, THEMES, type Theme } from '../core/settings.ts';
 import { canShare, shareFile } from '../platform/device.ts';
 import { Confirm, useConfirm } from '../ui/Confirm.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
+import { Group, SwitchRow } from '../ui/Rows.tsx';
 
 /** Loaded this way so that other builds hold nothing of the lab. */
 const LabSettings = import.meta.env.MODE === 'lab' ? lazy(() => import('../lab/LabSettings.tsx')) : null;
@@ -33,9 +34,11 @@ export function SettingsPage() {
       <CalendarSetting />
       <WidgetSetting />
       <DataSettings />
-      <button className="soft-link" onClick={() => nav.open({ name: 'licences' })}>
-        Licenses
-      </button>
+      <div className="rows glass">
+        <button className="row to-page" onClick={() => nav.open({ name: 'licences' })}>
+          Licenses
+        </button>
+      </div>
       {LabSettings && (
         <Suspense>
           <LabSettings />
@@ -55,10 +58,12 @@ function NameSetting() {
     void save(next.trim());
   }
   return (
-    <label className="field">
-      <span>Your name</span>
-      <input maxLength={40} value={typed ?? saved ?? ''} onChange={(event) => type(event.target.value)} onBlur={() => setTyped(undefined)} />
-    </label>
+    <div className="rows glass">
+      <label className="row">
+        <span>Your name</span>
+        <input maxLength={40} placeholder="None" value={typed ?? saved ?? ''} onChange={(event) => type(event.target.value)} onBlur={() => setTyped(undefined)} />
+      </label>
+    </div>
   );
 }
 
@@ -66,8 +71,7 @@ function ThemeSetting() {
   const [saved, save] = useSetting('theme');
   const current = saved ?? 'dark';
   return (
-    <section className="group">
-      <h2 id="theme">Theme</h2>
+    <Group title="Theme" titleId="theme">
       <div className="themes" role="radiogroup" aria-labelledby="theme">
         {THEMES.map((theme) => (
           <label key={theme} className="theme" data-theme={theme}>
@@ -85,24 +89,19 @@ function ThemeSetting() {
           </label>
         ))}
       </div>
-    </section>
+    </Group>
   );
 }
 
 function AiSetting() {
   const [allowed, save] = useSetting('aiConsent');
   return (
-    <section className="group">
-      <h2>AI</h2>
-      <label className="row">
-        <span>Let AI write my questions and read my plans</span>
-        <input type="checkbox" role="switch" className="switch" checked={allowed ?? false} onChange={(event) => save(event.target.checked)} />
-      </label>
-      <p className="muted small">
-        When this is on, up to four entries at a time go through the Insight+ server to Groq. When it is off, nothing you
-        write leaves this iPhone.
-      </p>
-    </section>
+    <Group
+      title="AI"
+      note="When this is on, up to four entries at a time go through the Insight+ server to Groq. When it is off, nothing you write leaves this iPhone."
+    >
+      <SwitchRow label="Let AI write my questions and read my plans" checked={allowed ?? false} onChange={save} />
+    </Group>
   );
 }
 
@@ -111,13 +110,12 @@ function GoalSetting() {
   if (saved === undefined) return null;
   const goal = saved ?? DEFAULT_LIFE_GOAL;
   return (
-    <section className="group">
-      <h2>Time for life</h2>
+    <Group title="Time for life">
       <label className="field">
         <span>{goal > 0 ? `Goal: ${goal}% of planned hours for life` : 'No goal'}</span>
         <input type="range" min={0} max={80} step={5} value={goal} onChange={(event) => save(Number(event.target.value))} />
       </label>
-    </section>
+    </Group>
   );
 }
 
@@ -140,36 +138,28 @@ function CalendarSetting() {
   }
 
   return (
-    <section className="group">
-      <h2>iPhone calendar</h2>
-      <label className="row">
-        <span>Show events from my iPhone’s calendar</span>
-        <input type="checkbox" role="switch" className="switch" checked={!!chosen} onChange={(event) => {
-            const on = event.target.checked;
-            void run(() => toggle(on), 'The calendar could not be opened. Please try again.');
-          }}
-         />
-      </label>
-      <p className="muted small">
-        Insight+ only reads them, to show your day and find free time. They never leave this iPhone, and AI never sees them.
-      </p>
+    <Group
+      title="iPhone calendar"
+      note="Insight+ only reads them, to show your day and find free time. They never leave this iPhone, and AI never sees them."
+    >
+      <SwitchRow
+        label="Show events from my iPhone’s calendar"
+        checked={!!chosen}
+        onChange={(on) => void run(() => toggle(on), 'The calendar could not be opened. Please try again.')}
+      />
       {(refused || (chosen && found === null)) && (
         <p className="alert small">Access is off. Turn it on in the iPhone’s Settings, under Apps, insight, Calendars.</p>
       )}
       {chosen &&
         found?.map((one) => (
-          <label key={one.id} className="row">
-            <span>{one.name}</span>
-            <input
-              type="checkbox"
-              role="switch"
-              className="switch"
-              checked={chosen.includes(one.id)}
-              onChange={(event) => save(event.target.checked ? [...chosen, one.id] : chosen.filter((id) => id !== one.id))}
-            />
-          </label>
+          <SwitchRow
+            key={one.id}
+            label={one.name}
+            checked={chosen.includes(one.id)}
+            onChange={(on) => save(on ? [...chosen, one.id] : chosen.filter((id) => id !== one.id))}
+          />
         ))}
-    </section>
+    </Group>
   );
 }
 
@@ -184,14 +174,9 @@ function WidgetSetting() {
   }
 
   return (
-    <section className="group">
-      <h2>Widget</h2>
-      <label className="row">
-        <span>Hide my question on widgets</span>
-        <input type="checkbox" role="switch" className="switch" checked={hidden ?? false} onChange={(event) => toggle(event.target.checked)} />
-      </label>
-      <p className="muted small">Shows a neutral line instead. Other people can see your lock screen.</p>
-    </section>
+    <Group title="Widget" note="Shows a neutral line instead. Other people can see your lock screen.">
+      <SwitchRow label="Hide my question on widgets" checked={hidden ?? false} onChange={toggle} />
+    </Group>
   );
 }
 
@@ -235,18 +220,18 @@ function DataSettings() {
   }
 
   return (
-    <section className="group">
-      <h2>Your data</h2>
-      <p className="muted small">An export is a readable file with everything you wrote. Keep it somewhere private.</p>
-      {!canShare && <p className="muted small">This page cannot save files. Exporting works in the app on an iPhone.</p>}
-      <button className="button quiet" disabled={!canShare} onClick={() => run(share, 'The export could not be made. Please try again.')}>
+    <Group
+      title="Your data"
+      note={`An export is a readable file with everything you wrote. Keep it somewhere private.${canShare ? '' : ' This page cannot save files. Exporting works in the app on an iPhone.'}`}
+    >
+      <button className="row" disabled={!canShare} onClick={() => run(share, 'The export could not be made. Please try again.')}>
         Export everything
       </button>
-      <label className="button quiet" style={{ textAlign: 'center' }}>
+      <label className="row">
         Import a file
         <input type="file" accept=".json,application/json" onChange={choose} className="hidden-input" />
       </label>
-      <button className="button danger" onClick={first.open}>
+      <button className="row alert" onClick={first.open}>
         Delete everything
       </button>
       <Confirm control={first} title="Delete everything?" action="Continue" onConfirm={second.open}>
@@ -255,6 +240,6 @@ function DataSettings() {
       <Confirm control={second} title="Are you sure?" action="Delete everything for good" onConfirm={() => run(erase, 'Not everything could be deleted. Please try again.')}>
         This cannot be undone. Without an export, nothing can bring your journal back.
       </Confirm>
-    </section>
+    </Group>
   );
 }
