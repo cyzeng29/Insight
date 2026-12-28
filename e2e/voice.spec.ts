@@ -163,6 +163,27 @@ for (const [error, words] of [
   });
 }
 
+test('a microphone that never starts says so, and typing and another try are possible', async ({ page }) => {
+  await fakeBrowser(page);
+  await fakeServer(page);
+  await setUp(page);
+  await page.evaluate(() => {
+    // It opens, and nothing follows.
+    const at = window as unknown as { SpeechRecognition: { prototype: { start(): void } }; starts?: number };
+    at.SpeechRecognition.prototype.start = () => void (at.starts = (at.starts ?? 0) + 1);
+  });
+  await button(page, 'Plan').click();
+  await expect(shown(page, /^(Starting the microphone…|Allow the microphone if you are asked\.)$/)).toBeVisible();
+  await page.clock.runFor(8100);
+  await expect(shown(page, /The microphone (did not start|has not started)/)).toBeVisible();
+  await page.getByLabel('Your plans').fill('Gym');
+  await button(page, 'Try again').click();
+  await expect.poll(() => starts(page)).toBe(2);
+  await page.clock.runFor(61_000);
+  await expect(shown(page, 'The microphone did not start. You can type instead.')).toBeVisible();
+  await expect(page.getByLabel('Your plans')).toHaveValue('Gym');
+});
+
 test('without a way to listen there is no button, only what to do', async ({ page }) => {
   await page.addInitScript(() => {
     for (const name of ['SpeechRecognition', 'webkitSpeechRecognition']) Object.defineProperty(window, name, { value: undefined });
