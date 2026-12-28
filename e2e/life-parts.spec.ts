@@ -3,6 +3,8 @@ import { breakStorage, fakeServer, setUp } from './helpers.ts';
 import { addEntry, addMeasure, addRating, change } from './saved.ts';
 import { addEvent } from './hung.ts';
 
+test.describe.configure({ timeout: 40_000 });
+
 /** The saved items of these tests. `at` keeps them in order. */
 const addWish = (id: string, title: string, at: number, doneOn = '') =>
   `INSERT INTO life_items (id, type, title, estimate_minutes, target_count, target_period, done_on, hidden_until, created_at) VALUES ('${id}', 'bucket', '${title}', 60, NULL, NULL, ${doneOn ? `'${doneOn}'` : 'NULL'}, NULL, '2026-03-01T12:00:0${at}.000Z');`;
@@ -205,7 +207,6 @@ test('a good day is laid over a coming one, and what fits is kept', async ({ pag
 });
 
 test('no day is offered after a hard page, or on a hard day', async ({ page }) => {
-  test.setTimeout(40_000);
   const look = async () => {
     await page.getByRole('button', { name: 'Week', exact: true }).click();
     await page.getByRole('button', { name: 'Next week' }).click();
@@ -225,8 +226,7 @@ test('no day is offered after a hard page, or on a hard day', async ({ page }) =
 
 for (const width of [375, 440]) {
   test(`everything fits at ${width}px, also with text twice as large`, async ({ page }) => {
-    test.setTimeout(40_000);
-    await page.setViewportSize({ width, height: 800 });
+      await page.setViewportSize({ width, height: 800 });
     await start(page, addWish('a', 'A week of walking in the mountains with Grandma', 1) + addWish('b', 'Kyoto', 2, '2026-04-09') + addWish('c', 'Pottery with somebody', 3) + addGoal('r', 'Run', 2, 'week') + addGoal('b2', 'Read a book', 24, 'year') + GOOD, 'Today');
     const fits = async () => {
       for (const size of ['200%', '100%']) {

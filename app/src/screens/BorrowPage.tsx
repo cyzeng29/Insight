@@ -9,17 +9,23 @@ import { BorrowDial } from '../ui/BorrowDial.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
 import { showsSupport } from './CheckInCard.tsx';
 
-/** Good past days that have something for this one, or none while the support card is on Today. */
-async function findDays(app: App, date: string, today: string): Promise<GoodDay[]> {
-  const { agenda, events, journal, ratings, settings } = app;
-  if (date <= today || (await showsSupport(app, today))) return [];
+/** Good past days, or none while the support card is on Today. */
+async function findDays(app: App, today: string): Promise<GoodDay[]> {
+  const { events, journal, ratings, settings } = app;
+  if (await showsSupport(app, today)) return [];
   const rated = await ratings.between(undefined, addDays(today, -1));
   if (rated.length === 0) return [];
   const entries = await journal.list();
   await readAhead(entries);
   const past = await events.between(rated[0]!.date, addDays(today, -1));
-  const days = goodDays(await ratings.measures(), rated, entries, past, today, await settings.get('supportDate'));
-  return daysFor(days, await agenda.between(date, date), date);
+  return goodDays(await ratings.measures(), rated, entries, past, today, await settings.get('supportDate'));
+}
+
+/** For the button: read once for a few seconds, because a turning wheel asks for many days in a row. */
+let recent: { at: number; today: string; days: Promise<GoodDay[]> } | undefined;
+function recentDays(app: App, today: string): Promise<GoodDay[]> {
+  if (!recent || recent.today !== today || performance.now() - recent.at > 5000) recent = { at: performance.now(), today, days: findDays(app, today) };
+  return recent.days;
 }
 
 /** The last answers by date, so that the button is there at once when a screen is drawn again. */
@@ -31,7 +37,11 @@ export function BorrowButton({ date }: { date: string }) {
   const nav = useNav();
   const today = useDate();
   // A new object each time, so that the button is drawn again.
-  useLoad(async () => ({ some: known.set(date, (await findDays(app, date, today)).length > 0) }), [date, today, nav.changes]);
+  useLoad(async () => {
+    const some = date > today && daysFor(await recentDays(app, today), await app.agenda.between(date, date), date).length > 0;
+    known.set(date, some);
+    return { some };
+  }, [date, today, nav.changes]);
   if (!known.get(date)) return null;
   return (
     <button className="soft-link" onClick={() => nav.open({ name: 'borrow', date })}>
@@ -48,11 +58,14 @@ export function BorrowPage({ date }: { date: string }) {
   const { run, busy } = useAction();
   const today = useDate();
   const [data] = useLoad(
-    async () => ({
-      days: await findDays(app, date, today),
-      planned: await agenda.between(date, date),
-      again: new Set((await life.list()).filter(({ type }) => type === 'resolution').map(({ id }) => id)),
-    }),
+    async () => {
+      const planned = await agenda.between(date, date);
+      return {
+        days: date > today ? daysFor(await findDays(app, today), planned, date) : [],
+        planned,
+        again: new Set((await life.list()).filter(({ type }) => type === 'resolution').map(({ id }) => id)),
+      };
+    },
     [date, today, nav.changes],
   );
   const [from, setFrom] = useState<string>();
