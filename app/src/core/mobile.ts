@@ -1,3 +1,4 @@
+import { needsSupport } from './care.ts';
 import type { Headline } from './headlines.ts';
 import { dayPlan, weekDates, type Kind, type Occurrence } from './schedule.ts';
 
@@ -22,6 +23,8 @@ export interface Group {
 export const MOST_DISCS = 4;
 
 const nameOf = (title: string) => title.trim().toLocaleLowerCase('en-US');
+/** Words of danger are never put on a disc. */
+export const discName = (title: string) => (needsSupport(title) ? 'Something else' : title.trim());
 export const keyOf = (kind: Kind, title: string) => `${kind}:${nameOf(title)}`;
 
 /** The hours of a week by title, longest first. Counts the same events as `weekTotals`. */
@@ -30,8 +33,9 @@ export function groupWeek(all: Occurrence[], monday: string): Group[] {
   for (const date of weekDates(monday)) {
     for (const block of dayPlan(all, date).blocks) {
       if (block.kind === 'phone' || block.openEnded) continue;
-      const key = keyOf(block.kind, block.title);
-      const group = groups.get(key) ?? { key, kind: block.kind, title: block.title.trim(), minutes: 0, events: [], others: 0 };
+      const title = discName(block.title);
+      const key = keyOf(block.kind, title);
+      const group = groups.get(key) ?? { key, kind: block.kind, title, minutes: 0, events: [], others: 0 };
       group.minutes += block.end - block.start;
       // What runs past midnight is one event in two pieces.
       if (!group.events.some((one) => one.eventId === block.eventId && one.date === block.date)) {

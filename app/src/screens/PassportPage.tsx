@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useApp, useDate, useLoad, useNav, useOnReturn } from '../app.ts';
+import { needsSupport } from '../core/care.ts';
 import { addDays, formatDate } from '../core/dates.ts';
 import { passportLine, passportPages } from '../core/passport.ts';
 import type { Occurrence } from '../core/schedule.ts';
@@ -24,7 +25,7 @@ export function PassportPage() {
     const now = clock();
     const minute = now.getHours() * 60 + now.getMinutes();
     const next = (await events.between(today, addDays(today, LOOK_AHEAD_DAYS)))
-      .filter((one) => one.lifeItemId && open.has(one.lifeItemId) && (one.date > today || (one.date === today && one.end > minute)))
+      .filter((one) => one.lifeItemId && !needsSupport(one.title) && open.has(one.lifeItemId) && (one.date > today || (one.date === today && one.end > minute)))
       .sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start)[0];
     const quiet = (await settings.get('supportDate')) === today;
     const waiting = freshInk();

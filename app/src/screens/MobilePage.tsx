@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useApp, useDate, useLoad, useNav, useOnReturn } from '../app.ts';
 import { addDays, daysBetween, formatDate } from '../core/dates.ts';
-import { answerLine, buildMobile, gather, groupWeek, keyOf, leanOf, levelShare, mobileLine, type Group } from '../core/mobile.ts';
+import { answerLine, buildMobile, discName, gather, groupWeek, keyOf, leanOf, levelShare, mobileLine, type Group } from '../core/mobile.ts';
 import type { Suggestion } from '../core/suggest.ts';
 import { weekDates, weekStart, weekTotals } from '../core/schedule.ts';
 import { DEFAULT_LIFE_GOAL } from '../core/settings.ts';
@@ -174,7 +174,7 @@ function Slip({ group, onClose }: { group: Group; onClose: () => void }) {
         {group.events.map((one) => (
           <li key={`${one.eventId} ${one.date}`}>
             <button onClick={() => nav.open({ name: 'event', eventId: one.eventId, date: one.date })}>
-              <b>{group.others ? one.title : formatDate(one.date, { weekday: 'long' })}</b>
+              <b>{group.others ? discName(one.title) : formatDate(one.date, { weekday: 'long' })}</b>
               <span className="muted small">
                 {group.others ? `${formatDate(one.date, { weekday: 'short' })}, ` : ''}
                 {formatBlock(one)}

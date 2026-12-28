@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useAction, useApp, useLoad, useNav, useOnReturn } from '../app.ts';
+import { needsSupport } from '../core/care.ts';
 import { formatDate, localDate } from '../core/dates.ts';
 import { goalName, PERIOD_NAMES, type LifeItem, type Target } from '../core/life.ts';
 import type { Suggestion } from '../core/suggest.ts';
@@ -31,7 +32,7 @@ export function LifeScreen() {
 
   async function record(item: LifeItem) {
     const undo = await life.record(item.id);
-    nav.say(`${item.title}: counted`, undo);
+    nav.say(needsSupport(item.title) ? 'Counted' : `${item.title}: counted`, undo);
     await reload();
   }
 

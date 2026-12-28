@@ -1,3 +1,4 @@
+import { needsSupport } from './care.ts';
 import type { Entry } from './journal.ts';
 import { localDate } from './dates.ts';
 import { mayShow } from './patterns.ts';
@@ -79,7 +80,7 @@ export function spokeOf(blocks: Block[], monday: number): { title: string; at: n
     spoke.days.add(day);
     spokes.set(key, spoke);
   }
-  const [most] = [...spokes.values()].filter(({ days }) => days.size >= 3).sort((a, b) => b.days.size - a.days.size || a.at - b.at);
+  const [most] = [...spokes.values()].filter(({ title, days }) => days.size >= 3 && !needsSupport(title)).sort((a, b) => b.days.size - a.days.size || a.at - b.at);
   return most && { title: most.title, at: most.at, kind: most.kind };
 }
 

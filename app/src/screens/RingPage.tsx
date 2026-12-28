@@ -1,4 +1,5 @@
 import { useAction, useApp, useDate, useLoad, useNav, useNow, useOnReturn } from '../app.ts';
+import { needsSupport } from '../core/care.ts';
 import { addDays, formatDate } from '../core/dates.ts';
 import type { LifeItem } from '../core/life.ts';
 import { countAnswers, countLine, movedStart, passed, ringLine, type Answer, type LivedState } from '../core/lived.ts';
@@ -30,12 +31,13 @@ export function RingPage({ date }: { date: string }) {
     const own = { ...plan, blocks: plan.blocks.filter((one) => one.date === date) };
     const answers = await lived.on(date);
     const pages = (await journal.list()).filter((entry) => entry.date === date && mayShow(entry));
-    const support = await showsSupport(app, today);
+    // Nothing cheerful and no question on a hard day, or beside words of danger.
+    const quiet = own.blocks.some((one) => needsSupport(one.title)) || (await showsSupport(app, today));
     const missed = own.blocks.find((one) => one.kind === 'life' && answers.get(one.eventId)?.state === 'slipped');
     return {
-      plan: own, answers, support,
+      plan: own, answers, quiet,
       pages: pages.map(({ createdAt }) => new Date(createdAt)).map((at) => at.getHours() * 60 + at.getMinutes()),
-      room: missed && !support ? await roomFor(missed) : null,
+      room: missed && !quiet ? await roomFor(missed) : null,
     };
   }, [date, today, nav.changes]);
   useOnReturn(reload);
@@ -53,7 +55,7 @@ export function RingPage({ date }: { date: string }) {
     return suggest([item], planned, from, 0);
   }
 
-  const { plan, answers, pages, support, room } = data;
+  const { plan, answers, pages, quiet, room } = data;
   const asked = passed(plan, date, today, minutes);
   const count = countAnswers(asked, answers);
   const closed = asked.length > 0 && count.open === 0;
@@ -85,7 +87,7 @@ export function RingPage({ date }: { date: string }) {
   return (
     <main className="screen plain ring-page">
       <PageBar label={`${formatDate(date, { weekday: 'long' })} · ${formatDate(date, { month: 'short', day: 'numeric' })}`} />
-      {asked.length > 0 ? <Headline {...ringLine(asked, answers)} tone="work" /> : <Headline lead="Nothing to look" accent="back on yet." tone="work" />}
+      {asked.length > 0 ? <Headline {...(closed && quiet ? { lead: 'The ring', accent: 'is closed.' } : ringLine(asked, answers))} tone="work" /> : <Headline lead="Nothing to look" accent="back on yet." tone="work" />}
       <div className="dial">
         <ClosingRing plan={plan} asked={asked} answers={answers} pages={pages} closed={closed} onMove={(one, start) => answer(one, 'moved', start)} />
         <div className="dial-center">
@@ -126,7 +128,7 @@ export function RingPage({ date }: { date: string }) {
           {count.open === asked.length ? 'It all went as planned' : 'The rest went as planned'}
         </button>
       )}
-      {closed && !support && (
+      {closed && !quiet && (
         <section className="paper taped ring-ask" aria-label="A question about the day">
           <p className="question">{about ? `What took the place of “${about}”?` : slipped.length > 0 ? 'What did the day make room for instead?' : 'What would you like to remember of this day?'}</p>
           <div>
