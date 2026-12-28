@@ -4,7 +4,7 @@ import { needsSupport } from '../core/care.ts';
 import { MOST_MEASURES, type Measure, type NewMeasure } from '../core/ratings.ts';
 import { Confirm, useConfirm } from '../ui/Confirm.tsx';
 import { Choice } from '../ui/EventFields.tsx';
-import { color } from '../ui/Flower.tsx';
+import { color } from '../ui/Shape.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
 
 /** What is rated, and what is not anymore. */
@@ -27,7 +27,7 @@ export function MeasuresPage() {
     <main className="screen plain">
       <PageBar label="Check-in" />
       <h1>What you rate</h1>
-      <ul className="measures">
+      {shown.length > 0 && <ul className="glass measures">
         {shown.map((measure) => (
           <li key={measure.id}>
             <button onClick={() => nav.open({ name: 'measure', measureId: measure.id })}>
@@ -41,7 +41,7 @@ export function MeasuresPage() {
             </button>
           </li>
         ))}
-      </ul>
+      </ul>}
       {all &&
         (full ? (
           <p className="muted small">Six is the most at once. Stop asking for one to make room.</p>
@@ -53,7 +53,7 @@ export function MeasuresPage() {
       {hidden.length > 0 && (
         <section className="group" aria-labelledby="hidden-measures">
           <h2 id="hidden-measures">Not asked anymore</h2>
-          <ul className="measures">
+          <ul className="glass measures">
             {hidden.map((measure) => (
               <li key={measure.id}>
                 <button onClick={() => nav.open({ name: 'measure', measureId: measure.id })}>
@@ -113,7 +113,7 @@ function MeasureForm({ measure }: { measure: Measure | null }) {
           Save
         </button>
       </PageBar>
-      <h1>{measure ? 'Change it' : 'Something to notice'}</h1>
+      <h1>{measure ? 'Edit' : 'Add something'}</h1>
       <div className="stack">
         <label className="field">
           <span>Name</span>

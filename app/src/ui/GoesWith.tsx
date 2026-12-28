@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { useNav } from '../app.ts';
 import type { Entry } from '../core/journal.ts';
 import { phrase, type Link } from '../core/patterns.ts';
 import { TOP } from '../core/ratings.ts';
-import { inSentence, oneDecimal } from './series.ts';
+import { oneDecimal } from './series.ts';
 
 /** How many are there before "Show more". */
 const FIRST = 3;
@@ -14,28 +14,15 @@ export function GoesWith({ links, entries }: { links: Link[]; entries: Entry[] }
   const [all, setAll] = useState(false);
   const shown = all ? links : links.slice(0, FIRST);
   return (
-    <section className="paper note goes-with" aria-labelledby="goes-with">
-      <h2 id="goes-with" className="eyebrow">
-        What tends to go together
-      </h2>
+    <section className="glass box goes-with" aria-labelledby="goes-with">
+      <h2 id="goes-with">What goes together</h2>
       {links.length === 0 ? (
-        <p className="question">Nothing clear yet. This page fills in as you write and rate more days.</p>
+        <p className="muted small">Nothing clear yet. This fills in as you write and rate more days.</p>
       ) : (
         <>
           <ul>
             {shown.map((link) => (
-              <li key={`${link.theme.id} ${link.measure.id}`}>
-                <Sentence link={link} about={phrase(link.theme, entries)} />
-                <Pair with={link.withTheme} without={link.without} />
-                <p className="pair-key">
-                  <span>
-                    <i className="on" /> {days(link.days)} about it
-                  </span>
-                  <span>
-                    <i /> {link.otherDays} other days you wrote
-                  </span>
-                </p>
-              </li>
+              <Pair key={`${link.theme.id} ${link.measure.id}`} link={link} about={phrase(link.theme, entries)} />
             ))}
           </ul>
           {links.length > FIRST && (
@@ -43,39 +30,46 @@ export function GoesWith({ links, entries }: { links: Link[]; entries: Entry[] }
               {all ? 'Show fewer' : `Show ${links.length - FIRST} more`}
             </button>
           )}
-          <p className="muted small">They tend to come together. That does not say why.</p>
+          <p className="muted small">Averages from 0 to 10. They come together, which does not say why.</p>
         </>
       )}
     </section>
   );
 }
 
-function Sentence({ link, about }: { link: Link; about: string }) {
+/** One sentence, and both averages as bars. */
+function Pair({ link, about }: { link: Link; about: string }) {
   const nav = useNav();
   const { theme, measure, withTheme, without, when } = link;
   // The page of a word puts each entry at the number of its own day. For the night after, that would be the wrong one.
   const measureId = when === 'same day' ? measure.id : undefined;
+  const after = when === 'same day' ? '' : 'after ';
   return (
-    <p className="question">
-      {when === 'same day' ? 'On' : 'After'} days you wrote about{' '}
-      <button className="word-link" onClick={() => nav.open({ name: 'word', theme: theme.id, measureId })}>
-        {about}
-      </button>
-      , your average for {inSentence(measure.name)} was {oneDecimal(withTheme)}. {when === 'same day' ? 'On' : 'After'} other days you wrote,{' '}
-      {oneDecimal(without)}.
-    </p>
+    <li>
+      <p>
+        {measure.name} tends to be {withTheme > without ? 'higher' : 'lower'} {after || 'on '}days you wrote about{' '}
+        <button className="word-link" onClick={() => nav.open({ name: 'word', theme: theme.id, measureId })}>
+          {about}
+        </button>
+        .
+      </p>
+      <Bar value={withTheme} on>
+        {after}
+        {days(link.days)} about it
+      </Bar>
+      <Bar value={without}>
+        {after}
+        {link.otherDays} other days you wrote
+      </Bar>
+    </li>
   );
 }
 
-/** Both averages on a line from 0 to 10. The full dot is the days with the theme. */
-function Pair({ with: on, without }: { with: number; without: number }) {
-  const x = (value: number) => 6 + (value / TOP) * 288;
+function Bar({ value, on, children }: { value: number; on?: boolean; children: ReactNode }) {
   return (
-    <svg className="pair-mark" viewBox="0 0 300 14" aria-hidden="true">
-      <path d="M 6 7 H 294 M 6 4 V 10 M 150 5 V 9 M 294 4 V 10" className="pair-line" />
-      <path d={`M ${x(on)} 7 H ${x(without)}`} className="pair-between" />
-      <circle cx={x(without)} cy="7" r="4" className="pair-off" />
-      <circle cx={x(on)} cy="7" r="5" className="pair-on" />
-    </svg>
+    <p className={on ? 'pair-bar is-on' : 'pair-bar'}>
+      <span>{children}</span> <b>{oneDecimal(value)}</b>
+      <i style={{ '--part': value / TOP } as CSSProperties} />
+    </p>
   );
 }

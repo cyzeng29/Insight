@@ -1,26 +1,30 @@
 import { useRef, useState } from 'react';
-import { useApp, useDate, useLoad, useNav, useNow } from '../app.ts';
+import { useApp, useDate, useLoad, useNav } from '../app.ts';
 import { addDays, formatDate } from '../core/dates.ts';
+import { mayShow } from '../core/patterns.ts';
+import { usualOf } from '../core/ratings.ts';
 import { BackIcon } from '../ui/icons.tsx';
-import { Headline } from '../ui/Notebook.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
-import { PetalDial } from '../ui/PetalDial.tsx';
-import { EVENING } from './CheckInCard.tsx';
+import { betterThanUsual } from '../ui/series.ts';
+import { ShapeDial } from '../ui/ShapeDial.tsx';
+import { showsSupport } from './CheckInCard.tsx';
 
-/** The words above the dial. */
-function asks(date: string, today: string, evening: boolean): { lead: string; accent: string } {
-  if (date === today) return evening ? { lead: 'How was', accent: 'today?' } : { lead: 'How is today', accent: 'so far?' };
-  if (date === addDays(today, -1)) return { lead: 'How was', accent: 'yesterday?' };
-  const near = date > addDays(today, -7);
-  return { lead: 'How was', accent: `${formatDate(date, near ? { weekday: 'long' } : { month: 'long', day: 'numeric' })}?` };
+/** The title says which day it is. */
+function titleOf(date: string, today: string): string {
+  if (date === today) return 'Rate today';
+  if (date === addDays(today, -1)) return 'Rate yesterday';
+  return `Rate ${formatDate(date, date > addDays(today, -7) ? { weekday: 'long' } : { month: 'long', day: 'numeric' })}`;
 }
+
+/** Nothing is compared while the support card shows, or on a day with a page that needed care. */
+const NOTHING = new Map<string, number>();
 
 /** Rates one day. Every change is saved at once, so there is nothing to finish. */
 export function CheckInPage({ date }: { date?: string }) {
-  const { ratings } = useApp();
+  const app = useApp();
+  const { journal, ratings } = app;
   const nav = useNav();
   const today = useDate();
-  const evening = useNow().getHours() >= EVENING;
   /** The day it was opened on. At midnight the page stays with it, and says so. */
   const [opened] = useState(today);
   const [wanted, setWanted] = useState(date ?? today);
@@ -33,7 +37,13 @@ export function CheckInPage({ date }: { date?: string }) {
     // What is read after these changes were saved is newer than they are: the day may have been changed on another page.
     const known = count.current;
     await saving.current;
-    return { day, known, measures: await ratings.measures(), values: await ratings.on(day) };
+    const [measures, before] = [await ratings.measures(), await ratings.between(addDays(day, -14), day)];
+    const calm = !(await showsSupport(app, today)) && (await journal.list()).every((entry) => entry.date !== day || mayShow(entry));
+    return {
+      known, measures,
+      values: new Map(before.filter((one) => one.date === day).map((one) => [one.measureId, one.value])),
+      usual: calm ? usualOf(before, day) : NOTHING,
+    };
   }, [day, nav.changes]);
 
   const key = (id: string) => `${day} ${id}`;
@@ -75,19 +85,30 @@ export function CheckInPage({ date }: { date?: string }) {
           </button>
         </div>
       </PageBar>
-      <Headline {...asks(day, today, evening)} tone="life" />
+      <h1>{titleOf(day, today)}</h1>
       {day === opened && day < today && <p className="muted small still-for">This is for {formatDate(day, { weekday: 'long' })}.</p>}
-      {data?.day === day &&
-        (data.measures.length > 0 ? (
-          <PetalDial
+      {/* The shape stays while another day loads, and then moves over to it. */}
+      {data && data.measures.length > 0 && (
+        <>
+          <ShapeDial
             label={formatDate(day, { weekday: 'long', month: 'long', day: 'numeric' })}
             isToday={day === today}
-            measures={data.measures} values={values}
+            measures={data.measures}
+            values={values}
+            usual={data.usual}
             onRate={rate}
           />
-        ) : (
-          <p className="muted">There is nothing to rate. Add something that matters to you.</p>
-        ))}
+          <p className="muted small compared">
+            {data.usual.size > 0 && (
+              <span>
+                <i /> Your usual
+              </span>
+            )}
+            <span>{values.size === 0 ? 'Drag a corner, or tap where it should be.' : betterThanUsual(data.measures, values, data.usual)}</span>
+          </p>
+        </>
+      )}
+      {data?.measures.length === 0 && <p className="muted">There is nothing to rate yet.</p>}
       <div className="check-in-next">
         {day === today && (
           <button className="button" onClick={() => nav.open({ name: 'write' })}>

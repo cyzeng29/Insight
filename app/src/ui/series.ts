@@ -1,6 +1,6 @@
 import { addDays, daysBetween } from '../core/dates.ts';
 import { smooth } from '../core/patterns.ts';
-import type { Rating } from '../core/ratings.ts';
+import { leavesOf, type Measure, type Rating } from '../core/ratings.ts';
 
 /** The numbers behind the lines on the Patterns page. */
 
@@ -65,3 +65,11 @@ export function lineParts(dates: string[], byDate: Map<string, number>): { at: n
 
 /** A name in the middle of a sentence. Names such as "PhD" stay as they are. */
 export const inSentence = (name: string): string => (/^[A-Z][a-z-]*( |$)/.test(name) ? name[0]!.toLowerCase() + name.slice(1) : name);
+
+const listed = (words: string[]) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`);
+
+/** What the leaves say. Never what was worse. Empty when there is nothing to say. */
+export function betterThanUsual(measures: Measure[], values: Map<string, number>, usual: Map<string, number>): string {
+  const names = measures.filter((one) => leavesOf(one, values.get(one.id), usual.get(one.id)) > 0).map(({ name }) => inSentence(name));
+  return names.length > 0 ? `Better than usual: ${listed(names)}.` : '';
+}

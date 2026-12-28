@@ -7,7 +7,7 @@ import { dayPlan, weekDates } from '../core/schedule.ts';
 import { tellWeek, type Panel, type Story } from '../core/story.ts';
 import { useLanding } from '../ui/focus.ts';
 import { CloseIcon } from '../ui/icons.tsx';
-import { EndPanel, FlowerPanel, LinePanel, WheelPanel, WordPanel, type Draw } from '../ui/StoryPanels.tsx';
+import { EndPanel, LinePanel, ShapePanel, WheelPanel, WordPanel, type Draw } from '../ui/StoryPanels.tsx';
 
 /** The story of a week: a few pictures, one after the other. */
 export function StoryPage({ monday }: { monday: string }) {
@@ -181,7 +181,7 @@ function Player({ story: { panels, quiet } }: { story: Story }) {
           {panel.kind !== 'end' && words}
           <div className="story-picture">
             {panel.kind === 'wheel' && <WheelPanel panel={panel} stage={draw} part={part} />}
-            {panel.kind === 'flower' && <FlowerPanel panel={panel} stage={draw} part={part} />}
+            {panel.kind === 'shape' && <ShapePanel panel={panel} stage={draw} part={part} />}
             {panel.kind === 'word' && <WordPanel panel={panel} stage={draw} part={part} />}
             {panel.kind === 'line' && (
               <LinePanel panel={panel} stage={draw} part={part}>
@@ -215,7 +215,7 @@ function Player({ story: { panels, quiet } }: { story: Story }) {
 function says(panel: Panel): string {
   if (panel.kind === 'word') return `“${panel.word}”`;
   if (panel.kind === 'line') return `“${panel.text}”`;
-  if (panel.kind !== 'flower') return '';
+  if (panel.kind !== 'shape') return '';
   const { measures, shapes } = panel;
   return measures.map(({ id, name }) => `${name}: ${shapes.map(({ values }) => values.get(id) ?? 'not rated').join(', ')}.`).join(' ');
 }

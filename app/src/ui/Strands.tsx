@@ -1,7 +1,7 @@
 import { memo, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { formatDate } from '../core/dates.ts';
 import { TOP, type Measure } from '../core/ratings.ts';
-import { color } from './Flower.tsx';
+import { color } from './Shape.tsx';
 import { average, ENOUGH, lineParts, oneDecimal } from './series.ts';
 
 interface Props {

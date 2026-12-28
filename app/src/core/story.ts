@@ -33,7 +33,7 @@ interface Telling {
 export type Panel = Telling &
   (
     | { kind: 'wheel'; turns: Turn[] }
-    | { kind: 'flower'; measures: Measure[]; shapes: Shape[] }
+    | { kind: 'shape'; measures: Measure[]; shapes: Shape[] }
     | { kind: 'word'; word: string; dates: string[]; week: string[] }
     | { kind: 'line'; text: string; entryId: string; date: string }
     | { kind: 'end' }
@@ -109,7 +109,7 @@ export function tellWeek(week: Week): Story {
   const shapes = dates
     .map((date) => ({ date, values: new Map(ratings.filter((one) => one.date === date && shown.some(({ id }) => id === one.measureId)).map((one) => [one.measureId, one.value])) }))
     .filter(({ values }) => values.size > 0);
-  if (shapes.length > 1) panels.push(flowerPanel(shown, shapes, found, quiet));
+  if (shapes.length > 1) panels.push(shapePanel(shown, shapes, found, quiet));
 
   if (found.theme) {
     const ids = new Set(found.theme.entryIds);
@@ -156,12 +156,12 @@ function wheelPanel(turns: Turn[], quiet: boolean): Panel {
   };
 }
 
-function flowerPanel(measures: Measure[], shapes: Shape[], { higher, lower }: WeekStory, quiet: boolean): Panel {
+function shapePanel(measures: Measure[], shapes: Shape[], { higher, lower }: WeekStory, quiet: boolean): Panel {
   const most = [higher, lower].filter((one) => one !== null).sort((a, b) => Math.abs(b.week - b.usual) - Math.abs(a.week - a.usual))[0];
   const moving = shapes.length * 0.95 + 0.6;
   const told = most && !quiet;
   return {
-    kind: 'flower', measures, shapes,
+    kind: 'shape', measures, shapes,
     line: told ? { lead: `${most.measure.name},`, accent: most.week > most.usual ? 'higher than usual.' : 'lower than usual.' } : { lead: 'How the days', accent: 'felt.' },
     detail: told ? `${most.week.toFixed(1)} on average. In the weeks before, ${most.usual.toFixed(1)}.` : `From the ${shapes.length} days you rated.`,
     seconds: moving + 2.6, moving,
@@ -199,7 +199,7 @@ export function turned(part: number, days = 7): number {
   return day + into * 0.45 + 0.55 * into * into * (3 - 2 * into);
 }
 
-/** A shape between two days, for an `at` such as 2.4. Petals without a number close. */
+/** A shape between two days, for an `at` such as 2.4. A corner without a number closes. */
 export function shapeAt(shapes: Shape[], measureId: string, at: number): number {
   const i = Math.max(0, Math.min(shapes.length - 1, Math.floor(at)));
   const value = (n: number) => shapes[Math.min(shapes.length - 1, n)]?.values.get(measureId) ?? 0;

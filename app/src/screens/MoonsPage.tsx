@@ -5,7 +5,7 @@ import { monthFrom, monthWeeks, moonName, moonsLine, nights, type Look, type Nig
 import { forPictures } from '../core/patterns.ts';
 import type { Measure } from '../core/ratings.ts';
 import { formatTime } from '../core/words.ts';
-import { color } from '../ui/Flower.tsx';
+import { color } from '../ui/Shape.tsx';
 import { BackIcon } from '../ui/icons.tsx';
 import { MonthOfMoons } from '../ui/MonthOfMoons.tsx';
 import { Headline } from '../ui/Notebook.tsx';

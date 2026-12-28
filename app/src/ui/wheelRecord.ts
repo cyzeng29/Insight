@@ -15,11 +15,11 @@ export interface Soft {
   glow: number[];
   /** The weeks in sight, by number: one comes while the other goes. */
   weeks: Map<number, number>;
-  /** How long each petal above the time is, by color. */
-  petals: Map<number, number>;
+  /** How far out each corner of the shape above the time is, by measure. */
+  shape: Map<string, number>;
   trunk?: Trunk;
 }
-export const freshSoft = (): Soft => ({ glow: [], weeks: new Map(), petals: new Map() });
+export const freshSoft = (): Soft => ({ glow: [], weeks: new Map(), shape: new Map() });
 
 /** The rings of the season as they are now, on their way to `goal`. */
 interface Trunk {
@@ -399,32 +399,42 @@ function drawRings(pen: CanvasRenderingContext2D, { cells, tint }: Trunk, { edge
   }
 }
 
-/** The ratings of a day as a small flower that opens above the time, and changes from day to day. */
-export function paintPetals(pen: CanvasRenderingContext2D, { petals }: Scene, colors: Colors, soft: Soft, alpha: number, elapsed: number): boolean {
+/** The ratings of a day as a small shape above the time, which changes from day to day. */
+export function paintShape(pen: CanvasRenderingContext2D, { rated }: Scene, colors: Colors, soft: Soft, alpha: number, elapsed: number): boolean {
   let moving = false;
-  const slots = petals.map(({ slot }) => slot);
-  petals.forEach(({ slot, value }, i) => {
-    const goal = value ?? 0;
-    const was = soft.petals.get(slot) ?? 0;
-    let now = elapsed === 0 ? goal : mix(was, goal, 1 - Math.exp(-elapsed / 80));
-    if (Math.abs(now - goal) < 0.03) now = goal;
+  const at = rated.map(({ id, value = 0 }) => {
+    const was = soft.shape.get(id) ?? 0;
+    let now = elapsed === 0 ? value : mix(was, value, 1 - Math.exp(-elapsed / 80));
+    if (Math.abs(now - value) < 0.03) now = value;
     else moving = true;
-    soft.petals.set(slot, now);
-    if (now === 0 || alpha < 0.01) return;
-    const turn = (i - (slots.length - 1) / 2) * (2.3 / Math.max(4, slots.length - 1));
-    const length = 4 + now * 1.4;
-    pen.save();
-    pen.translate(0, -62);
-    pen.rotate(turn);
-    pen.beginPath();
-    pen.moveTo(0, -3);
-    pen.bezierCurveTo(-1.8, -5, -4.3, -length * 0.8, 0, -3 - length);
-    pen.bezierCurveTo(4.3, -length * 0.8, 1.8, -5, 0, -3);
-    pen.fillStyle = colors[`m${slot}` as 'm1'];
-    pen.globalAlpha = alpha * Math.min(1, now);
-    pen.fill();
-    pen.restore();
+    soft.shape.set(id, now);
+    return now;
   });
+  const most = Math.max(0, ...at);
+  if (rated.length < 3 || most === 0 || alpha < 0.01) return moving;
+  const line = (numbers: number[]) => {
+    pen.beginPath();
+    numbers.forEach((value, i) => {
+      const turn = (i * 2 * Math.PI) / numbers.length;
+      const radius = 1.5 + value * 1.05;
+      pen.lineTo(radius * Math.sin(turn), -71 - radius * Math.cos(turn));
+    });
+    pen.closePath();
+  };
+  const seen = alpha * Math.min(1, most);
+  pen.lineJoin = 'round';
+  pen.lineWidth = 1;
+  line(at.map(() => 10));
+  pen.strokeStyle = colors.text;
+  pen.globalAlpha = seen * 0.25;
+  pen.stroke();
+  line(at);
+  pen.fillStyle = colors.work;
+  pen.strokeStyle = colors.work;
+  pen.globalAlpha = seen * 0.4;
+  pen.fill();
+  pen.globalAlpha = seen;
+  pen.stroke();
+  pen.globalAlpha = 1;
   return moving;
 }
-

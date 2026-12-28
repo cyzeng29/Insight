@@ -117,6 +117,19 @@ export const VERSIONS: string[][] = [
       PRIMARY KEY (event_id, date)
     )`,
   ],
+  [
+    // Lab: a sixth thing to rate, only for those who still have the usual five just as they came.
+    `INSERT INTO measures (id, name, low, high, better, slot, hidden, created_at)
+      SELECT 'focus', 'Focus', 'Scattered', 'Absorbed', 'high', 6, 0, (SELECT MAX(created_at) FROM measures)
+      WHERE (SELECT COUNT(*) FROM measures) = 5
+        AND NOT EXISTS (SELECT 1 FROM settings WHERE key = 'measuresChosen')
+        AND NOT EXISTS (SELECT 1 FROM measures WHERE hidden = 1 OR (id, name, low, high, better) NOT IN (VALUES
+          ('sleep', 'Sleep', 'Barely slept', 'Slept deeply', 'high'),
+          ('stress', 'Stress', 'Calm', 'Stretched thin', 'low'),
+          ('energy', 'Energy', 'Empty', 'Full', 'high'),
+          ('balance', 'Work-life balance', 'All work', 'Room to live', 'high'),
+          ('people', 'People', 'Distant', 'Close', 'high')))`,
+  ],
 ];
 
 export async function migrate(db: Db, versions: string[][] = VERSIONS): Promise<void> {

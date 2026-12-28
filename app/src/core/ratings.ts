@@ -1,5 +1,5 @@
 import type { Db } from '../platform/db.ts';
-import type { Clock } from './dates.ts';
+import { addDays, type Clock } from './dates.ts';
 import { Settings, setSetting } from './settings.ts';
 
 /** Something the user rates from 0 to 10, at most once a day. */
@@ -35,6 +35,8 @@ export const FIRST_MEASURES: readonly (NewMeasure & { id: string })[] = [
   { id: 'energy', name: 'Energy', low: 'Empty', high: 'Full', better: 'high' },
   { id: 'balance', name: 'Work-life balance', low: 'All work', high: 'Room to live', better: 'high' },
   { id: 'people', name: 'People', low: 'Distant', high: 'Close', better: 'high' },
+  // A phone that already had the five above gets this one in schema.ts, unless anything was changed there.
+  { id: 'focus', name: 'Focus', low: 'Scattered', high: 'Absorbed', better: 'high' },
 ];
 
 interface MeasureRow extends Omit<Measure, 'hidden'> {
@@ -143,6 +145,24 @@ export function byDay(ratings: Rating[]): Map<string, Map<string, number>> {
   const days = new Map<string, Map<string, number>>();
   for (const { measureId, date, value } of ratings) days.set(date, (days.get(date) ?? new Map()).set(measureId, value));
   return days;
+}
+
+/** What is usual comes from the two weeks before a day, and needs a few rated days. */
+const USUAL = { days: 14, atLeast: 5 };
+
+/** The average of each measure in the two weeks before a date. */
+export function usualOf(ratings: Rating[], date: string): Map<string, number> {
+  const from = addDays(date, -USUAL.days);
+  const found = new Map<string, number[]>();
+  for (const one of ratings) if (one.date >= from && one.date < date) found.set(one.measureId, [...(found.get(one.measureId) ?? []), one.value]);
+  return new Map([...found].filter(([, all]) => all.length >= USUAL.atLeast).map(([id, all]) => [id, all.reduce((a, b) => a + b, 0) / all.length]));
+}
+
+/** How many leaves a number grows: none, unless it is clearly better than usual. For stress, lower is better. */
+export function leavesOf({ better }: Pick<Measure, 'better'>, value: number | undefined, usual: number | undefined): number {
+  if (value === undefined || usual === undefined) return 0;
+  const gain = better === 'high' ? value - usual : usual - value;
+  return gain >= 2 ? 2 : gain >= 0.5 ? 1 : 0;
 }
 
 function clean(measure: NewMeasure): NewMeasure {

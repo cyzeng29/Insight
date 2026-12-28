@@ -54,15 +54,15 @@ const ENTRIES: [number, number, string, Kind][] = [
   [1, 22, 'Looking at next semester. Before I fill it, I want to put in the runs, the calls with Grandma, and one evening that belongs to nobody.', 'mixed'],
 ];
 
-/** Sleep, stress, energy, balance and people, before a little noise. */
+/** Sleep, stress, energy, balance, people and focus, before a little noise. */
 const DAYS: Record<Kind | 'plain', number[]> = {
-  run: [8, 3, 9, 6, 5],
-  crunch: [4, 9, 4, 1, 4],
-  people: [7, 3, 6, 7, 9],
-  quiet: [7, 2, 5, 8, 4],
-  tired: [2, 7, 2, 4, 3],
-  mixed: [6, 5, 5, 5, 5],
-  plain: [6, 5, 5, 5, 5],
+  run: [8, 3, 9, 6, 5, 8],
+  crunch: [4, 9, 4, 1, 4, 6],
+  people: [7, 3, 6, 7, 9, 5],
+  quiet: [7, 2, 5, 8, 4, 7],
+  tired: [2, 7, 2, 4, 3, 2],
+  mixed: [6, 5, 5, 5, 5, 5],
+  plain: [6, 5, 5, 5, 5, 5],
 };
 
 /** The same numbers every time, so that screenshots and tests agree. */
