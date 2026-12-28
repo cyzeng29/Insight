@@ -5,7 +5,7 @@ import { formatDate, localDate } from '../core/dates.ts';
 import { problemWith, type EventProblem } from '../core/events.ts';
 import type { LifeItem } from '../core/life.ts';
 import type { Draft } from '../core/plan.ts';
-import type { EventInput } from '../core/schedule.ts';
+import type { EventInput, Kind } from '../core/schedule.ts';
 import { Confirm, useConfirm } from '../ui/Confirm.tsx';
 import { Choice, EventFields } from '../ui/EventFields.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
@@ -18,15 +18,23 @@ export const PROBLEMS: Record<EventProblem, string> = {
   until: 'The last date is before the first one.',
 };
 
-export function NewEventPage({ date, startTime, item }: { date?: string; startTime?: string; item?: LifeItem }) {
+interface NewProps {
+  date?: string;
+  startTime?: string;
+  endTime?: string;
+  kind?: Kind;
+  item?: LifeItem;
+}
+
+export function NewEventPage({ date, startTime, endTime, kind, item }: NewProps) {
   const { clock, events } = useApp();
   const nav = useNav();
   const [input, setInput] = useState<Draft['input']>({
     title: item?.title ?? '',
-    kind: item ? 'life' : 'work',
+    kind: kind ?? (item ? 'life' : 'work'),
     date: date ?? localDate(clock()),
     startTime: startTime ?? null,
-    endTime: null,
+    endTime: endTime ?? null,
     allDay: false,
     repeatDays: [],
     repeatUntil: null,

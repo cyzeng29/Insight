@@ -154,9 +154,13 @@ export interface Totals {
   uncounted: number;
 }
 
-export function weekTotals(events: PlannedEvent[], monday: string): Totals {
-  const dates = weekDates(monday);
-  const all = occurrences(events, dates[0]!, dates.at(-1)!);
+export const weekTotals = (events: PlannedEvent[], monday: string): Totals =>
+  totalsOf(occurrences(events, monday, addDays(monday, 6)), monday);
+
+/** The same for a week that was already worked out. */
+export const totalsOf = (all: Occurrence[], monday: string): Totals => sumOf(all, weekDates(monday));
+
+export function sumOf(all: Occurrence[], dates: string[]): Totals {
   const totals: Totals = { work: 0, life: 0, uncounted: 0 };
   for (const date of dates) {
     for (const block of dayPlan(all, date).blocks) {

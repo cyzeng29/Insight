@@ -17,7 +17,7 @@ import './ui/lab/story.css';
 import './ui/lab/dust.css';
 import './ui/lab/stage.css';
 import './ui/lab/life.css';
-import './ui/lab/mobile.css';
+import './ui/lab/week.css';
 import './ui/lab/ring.css';
 import './ui/lab/glass.css';
 import { StrictMode } from 'react';

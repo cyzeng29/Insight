@@ -8,6 +8,7 @@ import { Lived } from './core/lived.ts';
 import { moveOldData } from './core/oldData.ts';
 import { Questions } from './core/questions.ts';
 import { Ratings } from './core/ratings.ts';
+import type { Kind } from './core/schedule.ts';
 import { Settings, type SettingValues, type Theme } from './core/settings.ts';
 import { Widget } from './core/widget.ts';
 import { createApi, type InsightApi } from './platform/api.ts';
@@ -69,7 +70,7 @@ export const showSavedTheme = async (settings: Settings) => showTheme((await set
 export type Tab = 'today' | 'week' | 'journal' | 'life';
 export type Page =
   | { name: 'plan' }
-  | { name: 'new-event'; date?: string; startTime?: string; item?: LifeItem }
+  | { name: 'new-event'; date?: string; startTime?: string; endTime?: string; kind?: Kind; item?: LifeItem }
   | { name: 'life-item'; itemId?: string }
   | { name: 'event'; eventId: string; date: string }
   | { name: 'entries' }
@@ -99,8 +100,8 @@ export type Page =
   | { name: 'passport' }
   /** Resolutions as a track, a shelf and stones. */
   | { name: 'resolutions' }
-  /** A week that hangs from the ceiling, work on one arm and life on the other. */
-  | { name: 'mobile'; monday: string }
+  /** The work and life hours of a week, next to the goal. */
+  | { name: 'balance'; monday: string }
   /** What was planned on a day, next to what became of it. */
   | { name: 'ring'; date: string };
 

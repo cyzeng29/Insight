@@ -5,6 +5,7 @@ import { linkedQuestion } from '../core/widget.ts';
 import { onLink } from '../platform/device.ts';
 import { stopDust } from '../ui/dust.ts';
 import { JournalIcon, LifeIcon, MicIcon, TodayIcon, WeekIcon } from '../ui/icons.tsx';
+import { BalancePage } from './BalancePage.tsx';
 import { CheckInPage } from './CheckInPage.tsx';
 import { EntryPage } from './EntryPage.tsx';
 import { EventPage, NewEventPage } from './EventPage.tsx';
@@ -13,7 +14,6 @@ import { LicencesPage } from './LicencesPage.tsx';
 import { LifeItemPage } from './LifeItemPage.tsx';
 import { LifeScreen } from './LifeScreen.tsx';
 import { MeasurePage, MeasuresPage } from './MeasuresPage.tsx';
-import { MobilePage } from './MobilePage.tsx';
 import { MoonsPage } from './MoonsPage.tsx';
 import { PassportPage } from './PassportPage.tsx';
 import { PatternsPage } from './PatternsPage.tsx';
@@ -213,7 +213,7 @@ function PageView({ page }: { page: Page }) {
     case 'plan':
       return <PlanPage />;
     case 'new-event':
-      return <NewEventPage date={page.date} startTime={page.startTime} item={page.item} />;
+      return <NewEventPage date={page.date} startTime={page.startTime} endTime={page.endTime} kind={page.kind} item={page.item} />;
     case 'life-item':
       return <LifeItemPage itemId={page.itemId} />;
     case 'event':
@@ -252,8 +252,8 @@ function PageView({ page }: { page: Page }) {
       return <PassportPage />;
     case 'resolutions':
       return <ResolutionsPage />;
-    case 'mobile':
-      return <MobilePage monday={page.monday} />;
+    case 'balance':
+      return <BalancePage monday={page.monday} />;
     case 'ring':
       return <RingPage date={page.date} />;
   }
