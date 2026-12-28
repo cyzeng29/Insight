@@ -7,13 +7,14 @@ import { CloseIcon } from '../ui/icons.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
 import { PressedFlower } from '../ui/PressedFlower.tsx';
 import { SkyLink } from '../ui/SkyLink.tsx';
-import { EVENING } from './CheckInCard.tsx';
+import { EVENING, showsSupport } from './CheckInCard.tsx';
 import { QuestionPage } from './QuestionCard.tsx';
 
 const RECENT = 10;
 
 export function JournalScreen() {
-  const { journal, ratings, settings } = useApp();
+  const app = useApp();
+  const { journal, ratings } = app;
   const nav = useNav();
   const today = useDate();
   const evening = useNow().getHours() >= EVENING;
@@ -23,7 +24,7 @@ export function JournalScreen() {
       entries: await journal.list(),
       streak: await journal.streak(),
       unfinished: await journal.unfinished(),
-      support: (await settings.get('supportDate')) === today,
+      support: await showsSupport(app, today),
       measures: await ratings.measures(),
       days: byDay(await ratings.between()),
     }),
@@ -34,7 +35,7 @@ export function JournalScreen() {
     <main className="screen">
       <header className="top">
         <p className="eyebrow">Journal</p>
-        {!!data?.streak && (
+        {!!data?.streak && !data.support && (
           <p className="streak">
             <span aria-hidden="true">
               {Array.from({ length: 7 }, (_, i) => (

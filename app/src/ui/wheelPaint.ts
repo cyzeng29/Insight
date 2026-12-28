@@ -16,7 +16,7 @@ import { barkAt, needleAngle, paintPetals, paintSeason, paintWeek, seasonTurn, t
 const COLOR_NAMES = {
   ring: 'var(--card)',
   night: 'var(--night)',
-  free: 'color-mix(in srgb, var(--life) 26%, var(--bg))',
+  free: 'color-mix(in srgb, var(--life) 16%, var(--bg))',
   bg: 'var(--bg)',
   text: 'var(--text)',
   muted: 'var(--muted)',
@@ -281,7 +281,7 @@ export function paint(pen: CanvasRenderingContext2D, scene: Scene, colors: Color
     const day = dayOf(time);
     const newDay = minute === 0 && day !== 0;
     const alpha =
-      minute % 360 === 0 ? 1 : minute % 180 === 0 ? smooth(zoom, 0.12, 0.35) : minute % 60 === 0 ? smooth(zoom, 0.3, 0.5) : 0.75 * smooth(zoom, 0.8, 1);
+      minute % 360 === 0 ? 1 : minute % 180 === 0 ? smooth(zoom, 0.12, 0.35) : minute % 60 === 0 ? smooth(zoom, 0.3, 0.5) : 0.9 * smooth(zoom, 0.8, 1);
     const { x, y } = pointAt(ring, angle(time), ring.inner - mix(26, 30, lines));
     const room = mix(1, besideWords(scene, x, y), live * (1 - smooth(zoom, 0.1, 0.3)));
     const label = minute % 60 === 0 ? `${Math.floor(minute / 60) % 12 || 12}${minute < DAY / 2 ? 'a' : 'p'}` : clockTime(minute);

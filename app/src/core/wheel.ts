@@ -118,6 +118,8 @@ export const stepAt = (zoom: number) => (zoom < 0.5 ? 15 : 5);
 const COAST = 430;
 const SETTLE = 90;
 const FARTHEST = 1.5 * DAY;
+/** It would slow down forever, so it is stopped here, as a multiple of its friction. By then it moves less than half a pixel a frame. */
+const LONGEST = 4.6;
 
 export interface Glide {
   from: number;
@@ -143,10 +145,13 @@ export function letGoDays(time: number, speed: number, now: number, first: numbe
   return { from: time, to: now + Math.round((end - now) / DAY) * DAY, tau: coasts ? COAST : SETTLE * 1.5 };
 }
 
-/** Where a glide is after so many milliseconds. It slows down all the way, and ends exactly on its step. */
+/** Where a glide is after so many milliseconds. It slows down all the way, and ends exactly on its step, in at most two seconds. */
 export function glideAt({ from, to, tau }: Glide, elapsed: number): { time: number; done: boolean } {
-  const left = (from - to) * Math.exp(-elapsed / tau);
-  return Math.abs(left) < 0.2 ? { time: to, done: true } : { time: to + left, done: false };
+  const lasts = clamp(Math.log(Math.abs(to - from) / 0.4), 1, LONGEST);
+  if (elapsed >= lasts * tau) return { time: to, done: true };
+  // The little that would be left at the end is spread over the whole way.
+  const end = Math.exp(-lasts);
+  return { time: to + ((from - to) * (Math.exp(-elapsed / tau) - end)) / (1 - end), done: false };
 }
 
 /** The speed of a finger, from its last moments only: one that stopped before letting go does not throw the wheel. */

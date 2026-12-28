@@ -84,7 +84,8 @@ export function spokeOf(blocks: Block[], monday: number): { title: string; at: n
 
 /* The season: a ring for each week, all the way round from Monday to Sunday */
 
-export const SEASON = { inner: 13, outer: 140, most: 12 };
+/** The middle is kept free for the number of the day in sight. */
+export const SEASON = { inner: 35, outer: 140, most: 12 };
 export const MINUTES_PER_SEASON_RADIAN = MINUTES_PER_RADIAN * 7;
 /** Where a time is on the rings of the season, clockwise from the start of Monday. It counts on through the weeks. */
 export const seasonAngle = (time: number, weekday: number) => (time + weekday * DAY) / MINUTES_PER_SEASON_RADIAN;
@@ -119,8 +120,10 @@ export function aroundRing(values: (number | undefined)[], part: number): { valu
   return { value: mix(a ?? spare, b ?? spare, rest), there: mix(a === undefined ? 0 : 1, b === undefined ? 0 : 1, rest) };
 }
 
-/** How thick a ring is there. A day without a rating still leaves a thin one. */
-const thickness = ({ value, there }: { value: number; there: number }) => 4.5 + there * (1 + (value / TOP) * 7.5);
+/** How much room a ring has there, with the air around its line. Good room for high numbers lets the tree grow a little uneven. */
+const thickness = ({ value, there }: { value: number; there: number }) => 6 + there * (0.3 + (value / TOP) * 2.6);
+/** Half of the line that is cut into that room, from a hair to more than half of it. */
+export const halfLine = (room: number, value: number, there: number) => 0.3 + there * (0.25 + (value / TOP) ** 1.3 * room * 0.27);
 
 /** The edges of all rings, from the innermost to the bark: `edges[ring][step]`, with the last step being the first again. */
 export function seasonEdges(weeks: SeasonWeek[], steps: number): number[][] {

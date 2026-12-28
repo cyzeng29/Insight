@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
-import { useApp, useLoad, useNav, useOnReturn } from '../app.ts';
-import { addDays, formatDate, toDate } from '../core/dates.ts';
+import { useApp, useLoad, useNav } from '../app.ts';
+import { addDays, daysBetween, formatDate } from '../core/dates.ts';
 import type { Measure, Rating } from '../core/ratings.ts';
 import {
-  cellUnder, grooveUnder, grown, levelOf, mondayOf, opened, RECORD, recordTotals, SEASON_ZOOM, seasonEdges, seasonOf, spokeOf, WEEK, WEEK_ZOOM,
+  cellUnder, grooveUnder, grown, levelOf, mondayOf, opened, RECORD, recordTotals, SEASON, SEASON_ZOOM, seasonEdges, seasonOf, spokeOf, WEEK, WEEK_ZOOM,
   weekOf, type DayMemory, type Level,
 } from '../core/record.ts';
 import { DAY, dayPlan, weekdayOf, type DayPlan } from '../core/schedule.ts';
@@ -21,7 +21,6 @@ import { freshSoft, seasonTurn, type Season, type Soft } from './wheelRecord.ts'
 const AROUND = 10;
 /** How far a finger may move and still tap. */
 const SLOP = 4;
-const daysBetween = (from: string, to: string) => Math.round((toDate(to).getTime() - toDate(from).getTime()) / 86_400_000);
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 interface Finger {
@@ -37,6 +36,8 @@ interface State extends View {
   /** From 0, the untouched dial, to 1. */
   live: number;
   awake: boolean;
+  /** It stands on the present, or is on its way there, and stays with it as the minutes pass. */
+  follows: boolean;
   motion?: Motion;
   fingers: Map<number, Finger>;
   drag?: { id: number; angle: number; from: Finger; moved: boolean; began: number; samples: { at: number; time: number }[] };
@@ -88,6 +89,8 @@ export interface Memory {
 export interface Visit {
   day: number;
   level: Level;
+  /** It is being turned, or was left somewhere else than now. */
+  awake: boolean;
 }
 
 const LEVELS: Level[] = ['hours', 'day', 'week', 'season'];
@@ -110,13 +113,16 @@ export function Wheel({ date, plan, now, memory, measure, onVisit }: Props) {
     useRef<HTMLSpanElement>(null), useRef<HTMLSpanElement>(null), useRef<HTMLSpanElement>(null), useRef<HTMLSpanElement>(null),
   ];
   const weekday = WEEKDAYS.indexOf(weekdayOf(date));
+  /** The day around which is loaded. A long motion runs through many days without a new render, so it reads the ref. */
   const [anchor, setAnchor] = useState(0);
+  const anchored = useRef(0);
+  const loadAround = (day: number) => setAnchor((anchored.current = day));
   const [shown, setShown] = useState<Shown>(RESTING);
   /** Where the wheel stands still, for VoiceOver. */
   const [stop, setStop] = useState<number>();
 
-  const [all, reload] = useLoad(() => agenda.between(addDays(date, anchor - AROUND), addDays(date, anchor + AROUND)), [date, anchor, plan]);
-  useOnReturn(reload);
+  // The plan is a new one whenever Today loads again, also when the user comes back.
+  const [all] = useLoad(() => agenda.between(addDays(date, anchor - AROUND), addDays(date, anchor + AROUND)), [date, anchor, plan]);
   const content = useMemo(() => {
     const planned = all ?? [...plan.blocks, ...plan.allDay];
     const free = Array.from({ length: 2 * AROUND + 1 }, (_, i) => anchor - AROUND + i)
@@ -148,13 +154,13 @@ export function Wheel({ date, plan, now, memory, measure, onVisit }: Props) {
     if (!memory || !measure) return undefined;
     const weeks = seasonOf(memory.ratings, measure.id, (one) => daysBetween(date, one), weekday);
     if (weeks.length === 0) return undefined;
-    return { key: JSON.stringify([measure.id, weeks]), slot: measure.slot, weeks, edges: seasonEdges(weeks, 84) };
+    return { key: JSON.stringify([measure.id, weeks]), slot: measure.slot, weeks, edges: seasonEdges(weeks, 168) };
   }, [memory, measure, date, weekday]);
 
-  const latest = useRef({ date, now, weekday, memory, season, ...content, ...written });
-  latest.current = { date, now, weekday, memory, season, ...content, ...written };
+  const latest = useRef({ date, now, weekday, memory, measure, season, ...content, ...written });
+  latest.current = { date, now, weekday, memory, measure, season, ...content, ...written };
   const state = useRef<State>({
-    time: now, zoom: 0, home: now, live: 0, awake: false, fingers: new Map(), pressedRing: false, frame: 0, last: 0, fades: new Map(), soft: freshSoft(), lower: 0,
+    time: now, zoom: 0, home: now, live: 0, awake: false, follows: true, fingers: new Map(), pressedRing: false, frame: 0, last: 0, fades: new Map(), soft: freshSoft(), lower: 0,
   });
 
   /* Drawing */
@@ -209,6 +215,23 @@ export function Wheel({ date, plan, now, memory, measure, onVisit }: Props) {
     const set = (element: HTMLElement | null, text: string) => element && element.textContent !== text && (element.textContent = text);
     const group = center.current!;
     const open = opened(zoom);
+    const deep = grown(zoom);
+    if (deep > 0.5) {
+      // The heart of the tree says how the day in sight was.
+      const { memory, measure } = latest.current;
+      const day = addDays(date, dayOf(time));
+      const value = memory?.days.get(day)?.values.get(measure?.id ?? '');
+      set(dayText.current, formatDate(day, { month: 'short', day: 'numeric' }));
+      set(timeText.current, value === undefined ? '–' : String(value));
+      set(halfText.current, '');
+      set(whatText.current, value === undefined ? 'not rated' : 'of 10');
+      set(whenText.current, '');
+      group.dataset.tone = value === undefined ? 'muted' : 'text';
+      group.dataset.place = 'heart';
+      group.style.opacity = String(smooth(deep, 0.65, 1));
+      group.style.transform = '';
+      return;
+    }
     if (open > 0.4) {
       // The hub of the record.
       const week = weekOf(dayOf(time), weekday);
@@ -220,7 +243,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit }: Props) {
       set(whenText.current, '');
       group.dataset.tone = 'text';
       group.dataset.place = 'hub';
-      group.style.opacity = String(smooth(open, 0.6, 1) * (1 - smooth(grown(zoom), 0, 0.4)));
+      group.style.opacity = String(smooth(open, 0.6, 1) * (1 - smooth(deep, 0, 0.4)));
       group.style.transform = '';
       return;
     }
@@ -286,7 +309,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit }: Props) {
     s.motion = undefined;
     if (!s.awake) {
       const { now } = latest.current;
-      Object.assign(s, { awake: true, time: now, home: now, zoom: 0, live: 0, colors: undefined, last: performance.now() });
+      Object.assign(s, { awake: true, follows: true, time: now, home: now, zoom: 0, live: 0, colors: undefined, last: performance.now() });
       s.fades.clear();
       s.soft = { ...freshSoft(), trunk: s.soft.trunk };
       s.lower = 0;
@@ -312,6 +335,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit }: Props) {
     const s = state.current;
     const from = { time: s.time, zoom: s.zoom, home: s.home };
     const goal = { ...from, ...to };
+    s.follows = to.time === undefined ? s.follows : goal.time === latest.current.now;
     const far = goal.time - from.time;
     const [fromWeek, fromSeason] = [from.zoom <= -0.5 && goal.zoom > from.zoom, from.zoom <= -1.5];
     // A ring that opens or closes stays on one day. Far away, the days between are left out in the middle, where the turn is fastest.
@@ -362,11 +386,17 @@ export function Wheel({ date, plan, now, memory, measure, onVisit }: Props) {
     turnTo({ zoom, time: zoom === SEASON_ZOOM ? clamp(dayOf(time) * DAY + now, seasonStart(), now) : time });
   }
   const showLevel = (level: Level) => level !== levelOf(heading().zoom) && goTo(LEVEL_ZOOMS[level]);
+  /** The night that was chosen last: its midnight, and the day it belongs to. */
+  const night = useRef({ time: NaN, day: 0 });
   function showPeriod(name: string) {
     const { at } = PERIODS.find((one) => one.name === name)!;
     const { time, zoom } = heading();
+    // The night ends after midnight. From there, the evening before it is on the same day.
+    const chosen = night.current.time === time;
     // In the small hours, the night that is going on is meant.
-    const day = dayOf(time) - (name === 'Night' && inDay(time) < 5 * 60 ? 1 : 0);
+    const small = name === 'Night' && inDay(time) < 5 * 60;
+    const day = chosen ? night.current.day : dayOf(time) - (small ? 1 : 0);
+    if (name === 'Night' && !small) night.current = { time: day * DAY + at, day };
     turnTo({ time: day * DAY + at, zoom: Math.max(zoom, PERIOD_ZOOM) });
   }
   function showBlock({ start, end }: Block) {
@@ -398,7 +428,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit }: Props) {
         day,
       };
       // The week around the day in sight is always loaded.
-      if (Math.abs(day - anchor) >= AROUND - 6) setAnchor(day);
+      if (Math.abs(day - anchored.current) >= AROUND - 6) loadAround(day);
     }
     const text = JSON.stringify(next);
     if (text === told.current) return;
@@ -432,8 +462,14 @@ export function Wheel({ date, plan, now, memory, measure, onVisit }: Props) {
     const s = state.current;
     const finger = place(event);
     s.pressedRing = false;
+    // The first finger of a new touch: whatever is left of the one before was lost on the way.
+    if (event.isPrimary) {
+      const pinched = !!s.pinch;
+      s.fingers.clear();
+      Object.assign(s, { drag: undefined, pinch: undefined });
+      if (pinched) turnTo({ zoom: restingZoom(s.zoom) }, { ms: 260 });
+    }
     if ((event.target as Element).closest('button') || (event.pointerType === 'mouse' && event.button !== 0)) return;
-    if (event.isPrimary) s.fingers.clear();
     s.fingers.set(event.pointerId, finger);
     if (s.fingers.size === 2) return startPinch();
     if (s.fingers.size > 2 || !hitsRing(finger)) return;
@@ -477,7 +513,10 @@ export function Wheel({ date, plan, now, memory, measure, onVisit }: Props) {
       const [a, b] = [...s.fingers.values()] as [Finger, Finger];
       const { distance, zoom, time, aim, lowest, highest } = s.pinch;
       s.zoom = pinchZoom(zoom, Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)) / distance, lowest, highest);
-      if (aim !== time) s.time = mix(time, aim, smooth(s.zoom, zoom, zoom + 0.5));
+      if (aim !== time) {
+        s.follows = false;
+        s.time = mix(time, aim, smooth(s.zoom, zoom, zoom + 0.5));
+      }
       return request();
     }
     const { drag } = s;
@@ -487,6 +526,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit }: Props) {
       // The first little bit counts too, so that the ring stays right under the finger.
       drag.moved = true;
       wake();
+      s.follows = false;
     }
     const angle = angleOf(finger);
     // Close to the middle, a small move would be a large turn.
@@ -529,7 +569,10 @@ export function Wheel({ date, plan, now, memory, measure, onVisit }: Props) {
     const pace = calm() ? 0 : speed;
     const season = levelOf(s.zoom) === 'season';
     const glide = season ? letGoDays(s.time, pace, now, seasonStart()) : letGo(s.time, pace, s.zoom, now, pages.map(({ time }) => time));
-    if (calm()) return turnTo({ time: glide.to });
+    // A finger can also stop a zoom that was on its way. It ends on a whole step too.
+    const rest = restingZoom(s.zoom);
+    if (calm() || Math.abs(rest - s.zoom) > 1e-6) return turnTo({ time: glide.to, zoom: rest });
+    s.follows = glide.to === now;
     s.motion = { kind: 'glide', glide, began: performance.now() };
     request();
   }
@@ -543,9 +586,12 @@ export function Wheel({ date, plan, now, memory, measure, onVisit }: Props) {
       return turnTo({ time: day === 0 ? now : day * DAY + inDay(s.time), zoom: 0 });
     }
     if (!season) return;
+    // The heart shows one day, and leads into its week.
+    if (distanceOf(finger) < SEASON.inner - 4) return turnTo({ zoom: WEEK_ZOOM });
     const { ring, place } = cellUnder(season.edges, angleOf(finger) - seasonTurn(s, weekday), distanceOf(finger));
     const day = Math.min(0, mondayOf(season.weeks[ring]!.week, weekday) + place);
-    turnTo({ time: day * DAY + now, zoom: WEEK_ZOOM });
+    // The first tap brings the day to the pointer and its number to the heart. The next one goes in.
+    turnTo({ time: day * DAY + now, zoom: dayOf(s.time) === day ? WEEK_ZOOM : SEASON_ZOOM });
   }
 
   function tapRing(finger: Finger, at: number) {
@@ -654,23 +700,28 @@ export function Wheel({ date, plan, now, memory, measure, onVisit }: Props) {
     const passed = daysBetween(today.current, date);
     today.current = date;
     const s = state.current;
-    const wasNow = s.time === before.current;
+    const then = before.current - passed * DAY;
     before.current = now;
     if (!s.awake) return;
-    // A wheel that stands on the present stays there as the minutes pass.
-    if (wasNow && !passed && !s.motion && !s.drag && !s.pinch) {
-      Object.assign(s, { time: now, home: now });
-      setStop(now);
-    }
     if (passed) {
       s.time -= passed * DAY;
-      s.motion = undefined;
-      setAnchor(dayOf(s.time));
+      if (s.motion && !s.follows) s.motion = undefined;
+      loadAround(dayOf(s.time));
       setStop(s.time);
+    }
+    // A wheel on the present stays there as the minutes pass, and one on its way there arrives at the latest one.
+    if (s.follows && now !== then) {
+      if (s.motion?.kind === 'turn') s.motion.to = { ...s.motion.to, time: now, home: s.motion.home ? now : s.motion.to.home };
+      else if (s.motion) s.motion.glide = { ...s.motion.glide, to: now };
+      else if (s.pinch) Object.assign(s.pinch, { time: now, aim: now }), (s.time = now);
+      else if (!s.drag?.moved) {
+        Object.assign(s, { time: now, home: now });
+        setStop(now);
+      }
     }
     request();
   }, [date, now, content, written, season]);
-  useEffect(() => onVisit?.({ day: shown.day, level: shown.level }), [shown.day, shown.level]);
+  useEffect(() => onVisit?.({ day: shown.day, level: shown.level, awake: shown.awake }), [shown.day, shown.level, shown.awake]);
 
   const { level, above, away, action, period } = shown;
   /** The names of the periods take the place of the button that shows them, so the focus goes there. */

@@ -174,7 +174,7 @@ export class Life {
   }
 
   /** Planned things that have passed and were not answered yet, oldest first. */
-  async waiting(): Promise<Waiting[]> {
+  async waiting(days = ASK_BACK_DAYS): Promise<Waiting[]> {
     const now = this.clock();
     const today = localDate(now);
     const minute = now.getHours() * 60 + now.getMinutes();
@@ -182,7 +182,7 @@ export class Life {
       'SELECT event_id, date FROM life_progress WHERE event_id IS NOT NULL',
     );
     const items = new Map((await this.list()).map((item) => [item.id, item]));
-    const from = addDays(today, -ASK_BACK_DAYS);
+    const from = addDays(today, -days);
     return (await this.events.between(from, today))
       .filter((one) => one.date >= from && (one.date < today ? one.date < addDays(today, -1) || one.end <= 1440 + minute : one.end <= minute))
       .filter((one) => one.lifeItemId && !items.get(one.lifeItemId)?.doneOn)

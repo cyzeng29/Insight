@@ -1,7 +1,7 @@
 import { DAY } from '../core/schedule.ts';
 import { clockTime } from '../core/words.ts';
 import {
-  aroundRing, gapAt, grooveAt, grown, mondayOf, opened, placeInWeek, RECORD, seasonAngle, weekOf, type SeasonWeek,
+  aroundRing, gapAt, grooveAt, grown, halfLine, mondayOf, opened, placeInWeek, RECORD, seasonAngle, weekOf, type SeasonWeek,
 } from '../core/record.ts';
 import { angleAt, clamp, dayOf, mix, placeNames, pointerAngle, smooth, windowStart, wrap, type Ring, type View } from '../core/wheel.ts';
 import { EDGE, NIGHT, shorten, widthOf } from './DayDial.tsx';
@@ -230,7 +230,7 @@ export function barkAt({ edges }: Season, angle: number): number {
   return mix(edge[Math.floor(at)]!, edge[Math.ceil(at)]!, at % 1);
 }
 
-/** The rings of the season: thick and bright where the number was high. */
+/** The rings of the season: fine lines, thick and bright where the number was high, with air between the weeks. */
 export function paintSeason(pen: CanvasRenderingContext2D, scene: Scene, colors: Colors, soft: Soft, sharp: number, elapsed: number): boolean {
   const { view, season, weekday, written } = scene;
   const part = grown(view.zoom);
@@ -249,38 +249,65 @@ export function paintSeason(pen: CanvasRenderingContext2D, scene: Scene, colors:
   pen.globalAlpha = smooth(part, 0, 0.7);
   drawTrunk(pen, soft.trunk!, season, colors, sharp, moving || part < 1);
 
-  // A speck for each page, at its day and hour.
+  // The day in sight, in full light, and a hair from the pointer down to it.
+  const row = steps + 1;
+  const { cells } = soft.trunk!;
+  const [values, there] = [edges.length * row, (edges.length + weeks.length) * row];
   const first = weeks[0]!.week;
+  const day = dayOf(view.time);
+  const ring = weekOf(day, weekday) - first;
+  if (ring >= 0 && ring < weeks.length) {
+    const at = placeInWeek(day, weekday);
+    const [from, to] = [Math.round((at / 7) * steps) + 2, Math.round(((at + 1) / 7) * steps) - 2];
+    const piece = (more: number) => {
+      pen.beginPath();
+      for (const side of [1, -1]) {
+        for (let n = from; n <= to; n++) {
+          const i = side > 0 ? n : from + to - n;
+          const cell = ring * row + i;
+          const [inner, outer] = [cells[cell]!, cells[cell + row]!];
+          const radius = (inner + outer) / 2 + side * (Math.max(0.8, halfLine(outer - inner, cells[values + cell]! * 10, cells[there + cell]!)) + more);
+          const turned = (i / steps) * 2 * Math.PI;
+          pen.lineTo(radius * Math.sin(turned), -radius * Math.cos(turned));
+        }
+      }
+      pen.closePath();
+    };
+    pen.lineJoin = 'round';
+    pen.lineWidth = 3;
+    pen.strokeStyle = colors.bg;
+    piece(0.4);
+    pen.stroke();
+    pen.fillStyle = colors.text;
+    piece(0.4);
+    pen.fill();
+    const needle = needleAngle(view, weekday) - turn;
+    const [top, deep] = [barkAt(season, needle) - 1, edges[ring + 1]![Math.floor((from + to) / 2)]! + 1];
+    if (top > deep) {
+      pen.beginPath();
+      pen.moveTo(top * Math.sin(needle), -top * Math.cos(needle));
+      pen.lineTo(deep * Math.sin(needle), -deep * Math.cos(needle));
+      pen.lineWidth = 0.8;
+      pen.strokeStyle = colors.text;
+      pen.globalAlpha = 0.7 * smooth(part, 0.6, 1);
+      pen.stroke();
+      pen.globalAlpha = smooth(part, 0, 0.7);
+    }
+  }
+
+  // A speck for each page, at its day and hour.
   for (const time of written) {
     const ring = weekOf(dayOf(time), weekday) - first;
     if (ring < 0 || ring >= weeks.length) continue;
     const around = seasonAngle(time, weekday) - ring * 2 * Math.PI - first * 2 * Math.PI;
     const step = Math.round((around / (2 * Math.PI)) * steps);
     const radius = (edges[ring]![step]! + edges[ring + 1]![step]!) / 2;
-    pen.beginPath();
-    pen.arc(radius * Math.sin(around), -radius * Math.cos(around), 1.8, 0, 2 * Math.PI);
-    pen.fillStyle = colors.page;
-    pen.fill();
-  }
-
-  // The day in sight.
-  const day = dayOf(view.time);
-  const ring = weekOf(day, weekday) - first;
-  if (ring >= 0 && ring < weeks.length) {
-    const at = placeInWeek(day, weekday);
-    const [from, to] = [Math.round((at / 7) * steps), Math.round(((at + 1) / 7) * steps)];
-    const point = (radius: number, i: number) => [radius * Math.sin((i / steps) * 2 * Math.PI), -radius * Math.cos((i / steps) * 2 * Math.PI)] as const;
-    pen.beginPath();
-    for (let i = from; i <= to; i++) pen.lineTo(...point(edges[ring + 1]![i]!, i));
-    for (let i = to; i >= from; i--) pen.lineTo(...point(edges[ring]![i]!, i));
-    pen.closePath();
-    pen.lineJoin = 'round';
-    pen.lineWidth = 3.4;
-    pen.strokeStyle = colors.bg;
-    pen.stroke();
-    pen.lineWidth = 1.7;
-    pen.strokeStyle = colors.text;
-    pen.stroke();
+    for (const [size, color] of [[2.3, colors.bg], [1.25, colors.page]] as const) {
+      pen.beginPath();
+      pen.arc(radius * Math.sin(around), -radius * Math.cos(around), size, 0, 2 * Math.PI);
+      pen.fillStyle = color;
+      pen.fill();
+    }
   }
   pen.restore();
 
@@ -310,7 +337,9 @@ function goalCells({ edges, weeks }: Season): Float64Array {
 function growTrunk(season: Season, colors: Colors, soft: Soft, elapsed: number): boolean {
   const { key, slot } = season;
   const before = soft.trunk;
-  const goalTint = numbers(colors[`m${slot}` as 'm1']);
+  // The color of the measure, calmed down with that of the text.
+  const calm = numbers(colors.text);
+  const goalTint = numbers(colors[`m${slot}` as 'm1']).map((one, i) => mix(calm[i]!, one, 0.62));
   const goal = before?.goal.key === key ? before.goal : { key, cells: goalCells(season) };
   if (!before || before.cells.length !== goal.cells.length || elapsed === 0) {
     soft.trunk = { cells: goal.cells, tint: goalTint, goal };
@@ -343,36 +372,30 @@ function drawTrunk(pen: CanvasRenderingContext2D, trunk: Trunk, season: Season, 
 function drawRings(pen: CanvasRenderingContext2D, { cells, tint }: Trunk, { edges, weeks }: Season, colors: Colors): void {
   const row = edges[0]!.length;
   const steps = row - 1;
-  const outline = (ring: number, back = false) => {
-    for (let n = 0; n <= steps; n++) {
-      const i = back ? steps - n : n;
-      const [radius, angle] = [cells[ring * row + i]!, (i / steps) * 2 * Math.PI];
-      pen[n === 0 ? 'moveTo' : 'lineTo'](radius * Math.sin(angle), -radius * Math.cos(angle));
-    }
-    pen.closePath();
-  };
-  const base = numbers(colors.card);
+  const base = numbers(colors.bg);
   const [values, there] = [edges.length * row, (edges.length + weeks.length) * row];
   for (let ring = 0; ring < weeks.length; ring++) {
+    // Along the outside of the line, and back along its inside.
+    pen.beginPath();
+    for (const side of [1, -1]) {
+      for (let n = 0; n <= steps; n++) {
+        const i = side > 0 ? n : steps - n;
+        const cell = ring * row + i;
+        const [inner, outer] = [cells[cell]!, cells[cell + row]!];
+        const radius = (inner + outer) / 2 + side * halfLine(outer - inner, cells[values + cell]! * 10, cells[there + cell]!);
+        const angle = (i / steps) * 2 * Math.PI;
+        pen[n === 0 ? 'moveTo' : 'lineTo'](radius * Math.sin(angle), -radius * Math.cos(angle));
+      }
+      pen.closePath();
+    }
     const paint = pen.createConicGradient(-Math.PI / 2, 0, 0);
     for (let i = 0; i <= steps; i += steps / 21) {
-      const at = ring * row + i;
-      const strong = cells[there + at]! * mix(0.14, 1, cells[values + at]!);
+      const cell = ring * row + i;
+      const strong = 0.3 + cells[there + cell]! * mix(0.15, 0.7, cells[values + cell]!);
       paint.addColorStop(i / steps, `rgb(${base.map((one, n) => Math.round(mix(one, tint[n]!, strong))).join(' ')})`);
     }
-    pen.beginPath();
-    outline(ring + 1);
-    outline(ring, true);
     pen.fillStyle = paint;
     pen.fill();
-  }
-  // Thin gaps between the weeks.
-  pen.strokeStyle = colors.bg;
-  pen.lineWidth = 1.3;
-  for (let ring = 0; ring < weeks.length; ring++) {
-    pen.beginPath();
-    outline(ring);
-    pen.stroke();
   }
 }
 

@@ -996,7 +996,7 @@ legend {
   font-weight: 600;
 }
 .dial-free {
-  fill: color-mix(in srgb, var(--life) 26%, var(--bg));
+  fill: color-mix(in srgb, var(--life) 16%, var(--bg));
   stroke: var(--life);
   stroke-dasharray: 4 3;
 }

@@ -1,14 +1,15 @@
-import { useAction, useApp, useDate, useLoad, useNav, useOnReturn } from '../app.ts';
+import { useAction, useApp, useDate, useLoad, useNav, useNow, useOnReturn } from '../app.ts';
 import { addDays, formatDate, localDate } from '../core/dates.ts';
 import type { LifeItem, Waiting } from '../core/life.ts';
 import { suggest, type Suggestion } from '../core/suggest.ts';
 import { formatTime } from '../core/words.ts';
+import { EVENING } from './CheckInCard.tsx';
 
 /**
  * The next thing to ask about Life: whether a planned thing happened, or an idea for free time.
- * Ideas can be kept to one type of item.
+ * Ideas can be kept to one type of item, and the question to plans of the last few days.
  */
-export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type']) {
+export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type'], askBack?: number) {
   const { agenda, clock, events, life } = useApp();
   const nav = useNav();
   const { run } = useAction();
@@ -19,7 +20,7 @@ export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type'])
     const items = (await life.list()).filter((item) => !type || item.type === type);
     const planned = await agenda.between(today, addDays(today, 7));
     return {
-      waiting: (await life.waiting())[0],
+      waiting: (await life.waiting(askBack))[0],
       idea: suggest(items, planned, today, now.getHours() * 60 + now.getMinutes()),
     };
   }, [date, nav.changes]);
@@ -68,12 +69,20 @@ export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type'])
 
 export type Nudge = ReturnType<typeof useNudge>;
 
+/** On Today, an older plan is not brought up any more. Life still asks. */
+const RECENT_DAYS = 3;
+
+/** On Today. An idea waits for its turn: in the evening, the day itself comes first. */
 export function LifeNudge({ onChange }: { onChange: () => Promise<void> }) {
-  const { clock } = useApp();
-  const nudge = useNudge(onChange);
+  const { clock, ratings } = useApp();
+  const nav = useNav();
+  const nudge = useNudge(onChange, undefined, RECENT_DAYS);
+  const date = useDate();
+  const early = useNow().getHours() < EVENING;
+  const [rated] = useLoad(async () => (await ratings.on(date)).size > 0, [date, nav.changes]);
   if (nudge.waiting) return <DidItHappen waiting={nudge.waiting} answer={nudge.answer} />;
   const { idea } = nudge;
-  if (!idea) return null;
+  if (!idea || !(early || rated)) return null;
   return (
     <section className="offer" aria-label="An idea for your free time">
       <p className="serif">You have room {relativeDay(idea.date, clock())}.</p>

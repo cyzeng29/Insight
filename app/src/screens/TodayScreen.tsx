@@ -8,14 +8,16 @@ import { useLanding } from '../ui/focus.ts';
 import { SettingsIcon } from '../ui/icons.tsx';
 import { Headline } from '../ui/Notebook.tsx';
 import { Wheel, type Visit } from '../ui/Wheel.tsx';
-import { CheckInCard } from './CheckInCard.tsx';
+import { CheckInCard, showsSupport } from './CheckInCard.tsx';
 import { DaySlip, SeasonKey, useMemory } from './DaySlip.tsx';
 import { LifeNudge } from './LifeNudge.tsx';
 import { QuestionCard } from './QuestionCard.tsx';
 import { StoryCard } from './StoryCard.tsx';
+import { SupportCard } from './SupportCard.tsx';
 
 export function TodayScreen() {
-  const { agenda, settings } = useApp();
+  const app = useApp();
+  const { agenda, settings } = app;
   const nav = useNav();
   const now = useNow();
   const date = localDate(now);
@@ -23,6 +25,7 @@ export function TodayScreen() {
   const [view, setView] = useSetting('dayView');
   const [data, reload] = useLoad(
     async () => ({
+      support: await showsSupport(app, date),
       name: await settings.get('name'),
       plan: dayPlan(await agenda.between(date, date), date),
     }),
@@ -34,7 +37,7 @@ export function TodayScreen() {
   useLanding(!!data);
 
   const memory = useMemory();
-  const [visit, setVisit] = useState<Visit>({ day: 0, level: 'day' });
+  const [visit, setVisit] = useState<Visit>({ day: 0, level: 'day', awake: false });
   const [measureId, setMeasureId] = useState<string>();
   const rated = memory?.measures.filter(({ id }) => memory.ratings.some((one) => one.measureId === id)) ?? [];
   const measure = rated.find(({ id }) => id === measureId) ?? rated[0];
@@ -55,7 +58,19 @@ export function TodayScreen() {
           </button>
         </span>
       </header>
-      {line && <Headline lead={`${greeting(now)}${data.name ? `, ${data.name}` : ''}. ${line.lead}`} accent={line.accent} tone="life" />}
+      {data?.support && (
+        <>
+          <h1 className="hidden">Today</h1>
+          <SupportCard />
+        </>
+      )}
+      {line && !data.support && (
+        // While the wheel is turned, it has the stage. The headline keeps its place, and lends it to the key of the season.
+        <div className="today-head" data-back={list ? undefined : onSeason ? 'gone' : visit.awake ? 'small' : undefined}>
+          <Headline lead={`${greeting(now)}${data.name ? `, ${data.name}` : ''}. ${line.lead}`} accent={line.accent} tone="life" />
+          {onSeason && !list && <SeasonKey measures={rated} chosen={measure} onChoose={setMeasureId} />}
+        </div>
+      )}
       {data && view !== undefined && (
         <section aria-label="Your day">
           {list ? (
@@ -73,10 +88,14 @@ export function TodayScreen() {
       {/* Both lie in the same place, so that the page never jumps. The cards of today stay as they are. */}
       <div className="day-cards">
         <div className="days-today" inert={away} data-away={away || undefined}>
-          <QuestionCard />
-          <CheckInCard />
-          <StoryCard />
-          <LifeNudge onChange={reload} />
+          {/* The question, how the day was, and at most one thing more. Only the support card above, on a day that needs it. */}
+          {data && !data.support && (
+            <>
+              <QuestionCard onSupport={reload} />
+              <CheckInCard />
+              <StoryCard otherwise={<LifeNudge onChange={reload} />} />
+            </>
+          )}
           <div className="under">
             <button className="soft-link" onClick={() => setView(list ? 'dial' : 'list')}>
               {list ? 'Show the day as a dial' : 'Show the day as a list'}
@@ -88,7 +107,6 @@ export function TodayScreen() {
         </div>
         {away && (
           <div className="days-other">
-            {onSeason && <SeasonKey measures={rated} chosen={measure} onChoose={setMeasureId} />}
             <DaySlip date={addDays(date, visit.day)} memory={memory} />
           </div>
         )}

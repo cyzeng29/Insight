@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useAction, useApp, useDate, useLoad, useNav, useOnReturn } from '../app.ts';
 import { needsSupport } from '../core/care.ts';
 import { formatDate } from '../core/dates.ts';
@@ -54,11 +55,15 @@ function useQuestion() {
   };
 }
 
-/** The question on Today: a note, taped below the dial. */
-export function QuestionCard() {
+/** The question on Today: a note, taped below the dial. `onSupport` lets Today put the support card at its top. */
+export function QuestionCard({ onSupport }: { onSupport: () => void }) {
   const nav = useNav();
   const { today, busy, retry } = useQuestion();
-  if (today?.state === 'support') return <SupportCard />;
+  const support = today?.state === 'support';
+  useEffect(() => {
+    if (support) onSupport();
+  }, [support]);
+  if (support) return <SupportCard />;
   return (
     <section className="paper taped" aria-label="Question of the day">
       <p className="eyebrow">A question for tonight</p>

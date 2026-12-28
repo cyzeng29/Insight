@@ -127,8 +127,7 @@ export function SeasonKey({ measures, chosen, onChoose }: { measures: Measure[];
         ))}
       </div>
       <p className="muted small">
-        Each ring is a week, the newest outside. Thick and bright is <em>{(chosen.high || 'a high number').toLowerCase()}</em>, thin and dark is{' '}
-        <em>{(chosen.low || 'a low one').toLowerCase()}</em>.
+        A ring for each week, the newest outside. Thicker: <em>{(chosen.high || 'a high number').toLowerCase()}</em>.
       </p>
     </section>
   );

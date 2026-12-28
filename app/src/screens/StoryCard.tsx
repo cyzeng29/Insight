@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useApp, useDate, useLoad, useNav } from '../app.ts';
 import { addDays, formatDate } from '../core/dates.ts';
 import { nights } from '../core/moons.ts';
@@ -7,8 +7,11 @@ import { hasStory, weekToTell, type Turn } from '../core/story.ts';
 import { paintRecord, penFor, RECORD, recordColors } from '../ui/record.ts';
 import { showsSupport } from './CheckInCard.tsx';
 
-/** Lab: on Sunday and Monday, the week can be looked back on. Not on a day when the support card is there. */
-export function StoryCard() {
+/**
+ * Lab: on Sunday and Monday, the week can be looked back on. Not on a day when the support card is there.
+ * `otherwise` stands in its place when there is nothing to tell, so that Today asks for one thing less.
+ */
+export function StoryCard({ otherwise }: { otherwise?: ReactNode }) {
   const app = useApp();
   const nav = useNav();
   const today = useDate();
@@ -30,7 +33,8 @@ export function StoryCard() {
   useLayoutEffect(() => {
     if (turns) paintRecord(penFor(picture.current!, RECORD.size - 44), turns, 7, recordColors(), true);
   }, [turns]);
-  if (!turns || !monday) return null;
+  if (turns === undefined) return null;
+  if (!turns || !monday) return otherwise;
   const range = `${formatDate(monday, { month: 'short', day: 'numeric' })} – ${formatDate(addDays(monday, 6), { month: 'short', day: 'numeric' })}`;
   return (
     <section className="day-card story-card" aria-label="Looking back">
