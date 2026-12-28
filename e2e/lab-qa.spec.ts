@@ -1,10 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fakeServer, setUp } from './helpers.ts';
+import { fakeServer, setUp, still } from './helpers.ts';
 
 /** True defects in round 1 of the lab, found by QA. Each test fails until its defect is fixed. */
 
 const slider = (page: Page, name: string) => page.getByRole('slider', { name, exact: true });
-const openCheckIn = (page: Page) => page.getByRole('region', { name: 'Check-in' }).getByRole('button').click();
+async function openCheckIn(page: Page) {
+  await page.getByRole('region', { name: 'Check-in' }).getByRole('button').click();
+  await still(page);
+}
 const back = (page: Page) => page.getByRole('button', { name: 'Back', exact: true }).click();
 
 interface Point {

@@ -125,7 +125,7 @@ async function tour(page: Page, see: (name: string) => Promise<void>) {
   await tab(page, 'Today');
   await see('Today');
   await door('Check-in', page.getByRole('region', { name: 'Check-in' }).getByRole('button'));
-  await door('Story', by('Your week, in a minute'));
+  await door('Story', by('Your week'));
   await door('Ring', by('How it went'));
   await tab(page, 'Week');
   await see('Week');

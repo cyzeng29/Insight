@@ -106,7 +106,7 @@ test('a stub is pulled off its ticket with a finger, once it is pulled far enoug
   await page.setViewportSize({ width: 393, height: 500 });
   await start(page, addWish('a', 'Pottery', 1) + addWish('b', 'Kyoto', 2) + addGoal('r', 'Run', 2, 'week'));
   // Which of the two is on the ticket depends on the day.
-  const stub = page.locator('.ticket-stub');
+  const stub = page.locator('.ticket-stub').filter({ visible: true });
   await expect(stub).toHaveAttribute('data-hint', '');
   await finger(page, stub, [[30, 6]]);
   await expect.poll(() => torn(stub)).toBe('');
@@ -171,7 +171,7 @@ test('a finger along a bar sets the number, and Undo sets it back', async ({ pag
 
 test('of many wishes, one is a ticket and a few are lines', async ({ page }) => {
   await start(page, Array.from({ length: 9 }, (_, i) => addWish(`w${i}`, `Wish ${i + 1}`, i)).join(''));
-  await expect(page.locator('.ticket')).toHaveCount(1);
+  await expect(page.locator('.ticket').filter({ visible: true })).toHaveCount(1);
   await expect(page.locator('.wishes li')).toHaveCount(5);
   await page.getByRole('button', { name: 'Show all 8' }).click();
   await expect(page.locator('.wishes li')).toHaveCount(8);
@@ -245,7 +245,7 @@ for (const width of [375, 440]) {
     await fits();
     await page.getByRole('button', { name: 'Life', exact: true }).click();
     await fits();
-    await page.locator('.ticket-stub').filter({ visible: true }).click();
+    await page.locator('.ticket-stub').filter({ visible: true }).filter({ visible: true }).click();
     await fits();
     await page.getByRole('button', { name: 'Cancel' }).click();
     await page.getByRole('button', { name: 'Done 1' }).click();

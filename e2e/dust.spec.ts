@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { breakStorage, doubleTap, fakeServer, openWriting, setUp, shown, write } from './helpers.ts';
+import { breakStorage, doubleTap, fakeServer, openWriting, setUp, shown, still, write } from './helpers.ts';
 
 const dust = (page: Page) => page.locator('canvas.dust');
 /** The wave. */
@@ -28,6 +28,7 @@ test('the page that crumbles looks like the page that was written on', async ({ 
   await openWriting(page);
   await page.getByLabel('Your entry').fill('Two lines of ink,\nto be read back.');
   const paper = page.locator('.writing .notebook');
+  await still(page);
   const box = (await paper.boundingBox())!;
   // Holds the first frame.
   await page.evaluate(() => (window.requestAnimationFrame = () => 0));

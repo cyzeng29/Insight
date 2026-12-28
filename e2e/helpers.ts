@@ -72,6 +72,7 @@ export async function setUp(page: Page, { mind = 'whether to change majors', ai 
   await page.getByRole('button', { name: ai ? 'Yes, use AI' : 'No, keep AI off' }).click();
   // On a hard day, the support card stands there instead of the greeting.
   await expect(page.getByRole('heading', { name: /Colin|^Today$/ })).toBeVisible();
+  await still(page);
 }
 
 export async function write(page: Page, text: string) {
@@ -102,6 +103,10 @@ export const stored = (page: Page) =>
 
 /** Text on the screen in front. Covered pages stay in the document, out of sight. */
 export const shown = (page: Page, text: string | RegExp) => page.getByText(text).filter({ visible: true });
+
+/** Waits until the screen has glided in and stands where it stays. */
+export const still = (page: Page) =>
+  page.waitForFunction(() => !document.querySelector('.leaving') && document.getAnimations().every((one) => one.playState !== 'running' || one.effect?.getTiming().iterations === Infinity));
 
 /** Two taps with nothing in between, as with a nervous finger while the phone is still saving. */
 export const doubleTap = (button: Locator) =>

@@ -140,7 +140,7 @@ test('a link that arrives while writing keeps both drafts apart', async ({ page 
   await openWriting(page);
   await field.fill('A thought of my own');
   await follow(page, `insightplus://write?question=${id}`);
-  await expect(page.getByText('Question number 1?')).toBeVisible();
+  await expect(shown(page, 'Question number 1?')).toBeVisible();
   await expect(field).toHaveValue('');
   await field.fill('An answer');
   // The same link again must not lose what is on the page.

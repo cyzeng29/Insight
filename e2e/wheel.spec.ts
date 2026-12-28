@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fakeServer, openWriting, setUp, write } from './helpers.ts';
+import { fakeServer, openWriting, setUp, still, write } from './helpers.ts';
 
 type Place = [x: number, y: number];
 
 /** Real touches. Places are in the units of the dial, from its middle. */
 async function fingers(page: Page) {
+  await still(page);
   const box = (await page.locator('.wheel').boundingBox())!;
   const unit = box.width / 353;
   const chrome = await page.context().newCDPSession(page);
@@ -308,6 +309,7 @@ test('a day in the past shows what it left behind, and now brings the cards of t
 test('a day to come shows what is planned', async ({ page }) => {
   await add(page, 'Early run', '06:00', '07:00', '2026-12-28');
   const top = () => page.locator('.wheel').evaluate((one) => one.getBoundingClientRect().top);
+  await still(page);
   const before = await top();
   const { drag } = await fingers(page);
   await drag(along(1200, 420));

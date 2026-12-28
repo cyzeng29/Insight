@@ -201,7 +201,7 @@ test('in the evening, an idea waits until the day is rated', async ({ page }) =>
   await expect(page.getByRole('button', { name: 'Rate today' })).toBeVisible();
   await page.waitForTimeout(300);
   await expect(idea).toHaveCount(0);
-  await page.getByRole('button', { name: 'How was today?' }).click();
+  await page.getByRole('button', { name: 'Rate today' }).click();
   await page.getByRole('slider', { name: 'Sleep', exact: true }).press('6');
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await expect(idea).toBeVisible();

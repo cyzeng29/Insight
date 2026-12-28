@@ -22,7 +22,7 @@ test('on the first day no empty pictures are offered, and the next day they are'
   for (const name of ['Your week, in a minute', 'Balance', 'Borrow a day']) await expect(button(name)).toHaveCount(0);
 
   await change(page, [addEntry('y', '2026-12-26', 'Walked home the long way.'), addEvent('e', 'Lunch', 'life', '2026-12-26', '12:00', '13:00')].join('\n'));
-  await expect(button('Your week, in a minute')).toBeVisible();
+  await expect(button('Your week')).toBeVisible();
   await button('Journal').click();
   for (const name of doors) await expect(button(name)).toBeVisible();
   await button('Week').click();
