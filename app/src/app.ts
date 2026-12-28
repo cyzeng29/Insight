@@ -75,8 +75,10 @@ export type Page =
   | { name: 'life-item'; itemId?: string }
   | { name: 'event'; eventId: string; date: string }
   | { name: 'entries' }
+  /** Every question that was once asked, to answer again. */
+  | { name: 'past-questions' }
   /** `about` is what the blank page is for, such as "running". `ask` is a question to go with it, and `then` where saving leads. */
-  | { name: 'write'; questionId?: string; talk?: boolean; about?: string; ask?: string; then?: Tab }
+  | { name: 'write'; questionId?: string; about?: string; ask?: string; then?: Tab }
   | { name: 'edit'; entryId: string }
   | { name: 'entry'; entryId: string }
   | { name: 'settings' }

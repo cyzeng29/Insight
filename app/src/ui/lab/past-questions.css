@@ -1,0 +1,184 @@
+/* Past questions: cards to flip through */
+
+.past-questions {
+  overflow-x: clip;
+}
+.question-cards {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin: 0 calc(-1 * var(--gap));
+}
+.question-cards ol {
+  --card: min(19.5rem, 100% - 3.5rem);
+  position: relative;
+  display: flex;
+  flex: 1;
+  gap: 0.875rem;
+  max-height: 34rem;
+  padding: 0.5rem calc((100% - var(--card)) / 2) 2rem;
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.question-cards li {
+  display: flex;
+  flex: 0 0 var(--card);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  min-width: 0;
+  min-height: 22rem;
+  padding: 1.5rem;
+  opacity: 0.45;
+  overflow-wrap: anywhere;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  transform: scale(0.94);
+  transition:
+    opacity 0.3s,
+    transform 0.4s var(--glide);
+}
+.question-cards li[data-on] {
+  opacity: 1;
+  transform: none;
+}
+.question-cards h2 {
+  font-size: 1.5rem;
+  line-height: 1.3;
+}
+.old-answer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  width: 100%;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.old-answer > :last-child {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  color: color-mix(in srgb, var(--text) 80%, var(--muted));
+  font: 400 1rem/1.55 var(--serif);
+}
+.question-cards li > .button {
+  margin-top: auto;
+}
+.question-turn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.question-turn p {
+  min-width: 4.5rem;
+  text-align: center;
+}
+.question-turn .icon-button {
+  border-radius: 50%;
+}
+.question-turn .icon-button svg {
+  width: 1.125rem;
+}
+.question-turn .icon-button:disabled {
+  opacity: 0.35;
+}
+.paper.note > .question + .soft-link {
+  margin-bottom: -0.75rem;
+}
+/* Above the button that covers the whole card. */
+.paper.note > .soft-link {
+  position: relative;
+}
+
+/* Two answers on one page */
+
+.then-now {
+  display: flex;
+  flex-direction: column;
+}
+.other-answer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0.375rem 0 1.25rem;
+  padding: 0.875rem 1rem;
+  border: 0;
+  border-radius: 1rem;
+  background: var(--glass);
+  box-shadow: var(--glass-edge);
+  text-align: left;
+  cursor: pointer;
+}
+.this-answer > .eyebrow {
+  margin-bottom: 0.25rem;
+}
+.other-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  color: color-mix(in srgb, var(--text) 75%, var(--muted));
+  font: 400 0.9375rem/1.55 var(--serif);
+  overflow-wrap: anywhere;
+}
+.then-now .written {
+  min-height: 0;
+}
+
+/* What was written then, on the page for the new answer */
+
+.before {
+  margin: 0.25rem 1.25rem 0.75rem;
+  border-radius: 1rem;
+  background: var(--glass);
+  box-shadow: var(--glass-edge);
+  font-size: 0.875rem;
+}
+.before summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+}
+.before summary::-webkit-details-marker {
+  display: none;
+}
+.before summary::after {
+  content: '';
+  flex: none;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  margin: -0.25rem 0.125rem 0 0.75rem;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  transition: transform 0.25s var(--glide);
+}
+.before[open] summary::after {
+  transform: translateY(0.25rem) rotate(225deg);
+}
+.before p {
+  max-height: 11rem;
+  padding: 0 1rem 0.875rem;
+  overflow-y: auto;
+  font: 400 0.9375rem/1.55 var(--serif);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .question-cards li,
+  .before summary::after {
+    transition: none;
+  }
+}

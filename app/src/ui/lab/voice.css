@@ -1,0 +1,165 @@
+/* Talking: the bar with the microphone, and "Face down" */
+
+.talk-bar {
+  position: sticky;
+  z-index: 1;
+  bottom: calc(env(safe-area-inset-bottom) + 0.75rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  /* The text scrolls below it, but taps beside it go through. */
+  pointer-events: none;
+}
+.talk-bar > * {
+  pointer-events: auto;
+}
+.talk-glass {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 3.5rem;
+  padding: 0.3125rem;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  background: var(--glass), color-mix(in srgb, var(--bg) 62%, transparent);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge), var(--glass-shadow);
+}
+.talk-glass > button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 100%;
+  min-width: 0;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 1.4375rem;
+  background: none;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.talk-glass > button:focus-visible {
+  outline-offset: -2px;
+}
+.talk-glass > button + button {
+  color: var(--muted);
+  font-weight: 500;
+}
+.talk-glass > button + button::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 1px;
+  height: 1.25rem;
+  background: var(--line);
+}
+.talk-glass svg {
+  flex: none;
+  width: 1.25rem;
+}
+.talk-glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60% 140% at 30% 100%, color-mix(in srgb, var(--work) 45%, transparent), transparent);
+  opacity: 0;
+  transition: opacity 0.4s;
+  pointer-events: none;
+}
+.talk-glass.is-live::before {
+  opacity: 1;
+}
+.talk-glass.is-live > button {
+  position: relative;
+  flex: none;
+  background: var(--work);
+  color: var(--on-work);
+}
+.talk-glass.is-live svg {
+  width: 1.125rem;
+}
+.sound-row {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 2.25rem;
+  margin: 0 1rem 0 1.125rem;
+  color: var(--work);
+  animation: talk-in 0.3s var(--glide);
+}
+@keyframes talk-in {
+  from {
+    opacity: 0;
+  }
+}
+.talk-note {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 1.5rem;
+  min-height: 1.25rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  text-align: center;
+  text-wrap: balance;
+}
+.talk-note .soft-link {
+  color: var(--text);
+}
+
+/* A dark, quiet screen in every theme. Only the lines and two short texts are light. */
+.face-down {
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #050505;
+  color: #d9d2c5;
+  animation: face-down 0.5s ease-out;
+}
+@keyframes face-down {
+  from {
+    opacity: 0;
+  }
+}
+.sound-ring {
+  width: min(20rem, 78vw);
+  height: min(20rem, 78vw);
+}
+.face-down p {
+  position: absolute;
+  max-width: 9rem;
+  color: #b5ad9f;
+  font: 400 1.125rem/1.35 var(--serif);
+  text-align: center;
+}
+/* The whole screen ends it. */
+.face-down button {
+  position: absolute;
+  inset: 0;
+  padding: 0 1.5rem calc(env(safe-area-inset-bottom) + 2.5rem);
+  border: 0;
+  outline: 0;
+  background: none;
+  color: #8f8779;
+  font-size: 0.875rem;
+  cursor: pointer;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .face-down,
+  .sound-row {
+    animation: none;
+  }
+}

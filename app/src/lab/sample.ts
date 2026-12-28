@@ -54,6 +54,19 @@ const ENTRIES: [number, number, string, Kind][] = [
   [1, 22, 'Looking at next semester. Before I fill it, I want to put in the runs, the calls with Grandma, and one evening that belongs to nobody.', 'mixed'],
 ];
 
+/** Questions that were asked in those weeks: [days ago, text, days ago of the page that answers it]. */
+const ASKED: [number, string, number?][] = [
+  [62, 'You notice that you say yes before you look at your week. What are you afraid would happen if you looked first?', 62],
+  [45, 'What did you make lately that worked, and who did it help?', 45],
+  [37, 'What does a day look like that you would like to have more often?', 37],
+  [34, 'Which part of what you study would you still do if nobody graded it?', 34],
+  [29, 'What did you worry about that turned out fine?', 29],
+  [18, 'What did you say no to, and how did it feel an hour later?', 18],
+  [9, 'You feel clear after a run and still put it off. What does the voice that says “next week” want for you?'],
+  [5, 'What did someone in your family tell you that you do not want to lose?', 5],
+  [4, 'When did you last feel rested, and what came before it?'],
+];
+
 /** Sleep, stress, energy, balance and people, before a little noise. */
 const DAYS: Record<Kind | 'plain', number[]> = {
   run: [8, 3, 9, 6, 5],
@@ -92,11 +105,16 @@ export async function fillSample(db: Db, now: Date): Promise<void> {
     setSetting('name', 'Sam'),
   ];
 
+  ASKED.forEach(([ago, text], i) => {
+    const date = addDays(today, -ago);
+    statements.push(insert('questions', { id: `asked-${i}`, for_date: date, text, state: 'active', created_at: new Date(`${date}T07:00:00`).toISOString() }));
+  });
   ENTRIES.forEach(([ago, hour, text], i) => {
+    const answers = ASKED.findIndex(([, , by]) => by === ago);
     const date = addDays(today, -ago);
     const at = new Date(`${date}T${time(hour, (i * 17) % 60)}:00`).toISOString();
     statements.push(
-      insert('entries', { id: `sample-${i}`, text, date, created_at: at, updated_at: at, question_id: null, tags: JSON.stringify(tagsFor(text)), ai_check: 'settled' }),
+      insert('entries', { id: `sample-${i}`, text, date, created_at: at, updated_at: at, question_id: answers < 0 ? null : `asked-${answers}`, tags: JSON.stringify(tagsFor(text)), ai_check: 'settled' }),
     );
   });
 
