@@ -126,8 +126,8 @@ export function passportLine(pages: Place[][], quiet: boolean): Headline {
   if (quiet) return { lead: 'Your', accent: 'passport.' };
   if (all.length === 0) return { lead: 'A new passport,', accent: 'still empty.' };
   const big = (n: number) => number(n).replace(/^./, (letter) => letter.toUpperCase());
-  if (done === 0) return { lead: 'No ink yet.', accent: `${big(open)} to go.` };
-  return { lead: `${big(done)} stamped.`, accent: open > 0 ? `${big(open)} to go.` : 'Room for more.' };
+  if (done === 0) return { lead: 'No ink yet.', accent: `${big(open)} waiting.` };
+  return { lead: `${big(done)} stamped.`, accent: open > 0 ? `${big(open)} waiting.` : 'Room for more.' };
 }
 
 /** The small words above and below the title. */

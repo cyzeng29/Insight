@@ -48,7 +48,7 @@ test('what was flagged for care is a dark moon like any other', async ({ page })
 test('a rating is a ring around the moon', async ({ page }) => {
   await openMoons(page);
   await page.getByRole('button', { name: 'Sleep', exact: true }).click();
-  await expect(shown(page, 'The ring is Sleep. A closed one is a 10: slept deeply.')).toBeVisible();
+  await expect(shown(page, 'The ring shows Sleep. A closed one is a 10: slept deeply.')).toBeVisible();
   await expect(night(page, 'Tuesday, December 15, a crescent moon, 4 words, Sleep 7 of 10')).toBeVisible();
   // December 15 is the first day of the third week.
   await expect(page.locator('.moon').nth(15).locator('circle').last()).toHaveAttribute('stroke-dasharray', '0.7000 1');

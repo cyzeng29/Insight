@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useApp, useDate, useLoad, useNav } from '../app.ts';
 import { addDays, formatDate } from '../core/dates.ts';
+import { hasPast } from '../core/firstDay.ts';
 import { nights } from '../core/moons.ts';
 import { dayPlan, weekDates } from '../core/schedule.ts';
 import { hasStory, weekToTell, type Turn } from '../core/story.ts';
@@ -20,7 +21,8 @@ export function StoryCard({ otherwise }: { otherwise?: ReactNode }) {
     if (!monday || (await showsSupport(app, today))) return null;
     const entries = await app.journal.list();
     const sunday = addDays(monday, 6);
-    if (!hasStory(entries, await app.ratings.between(monday, sunday), monday, today)) return null;
+    const ratings = await app.ratings.between();
+    if (!hasPast([...entries, ...ratings], today) || !hasStory(entries, ratings, monday, today)) return null;
     const all = await app.agenda.between(monday, sunday);
     const written = nights(entries.filter(({ date }) => date >= monday && date <= sunday));
     return weekDates(monday).map((date) => ({

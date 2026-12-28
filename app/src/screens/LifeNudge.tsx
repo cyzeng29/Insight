@@ -126,7 +126,7 @@ export function DidItHappen({ waiting, answer }: { waiting: Waiting; answer: Nud
     <section className="offer" aria-label="Did it happen?">
       <p className="serif">Did it happen?</p>
       <p className="muted small">
-        {waiting.title} was planned {relativeDay(waiting.date, clock())}.
+        “{waiting.title}” was planned {relativeDay(waiting.date, clock())}.
       </p>
       <div className="offer-buttons">
         <button className="button life-button" onClick={() => answer(waiting, true)}>
@@ -141,4 +141,4 @@ export function DidItHappen({ waiting, answer }: { waiting: Waiting; answer: Nud
 }
 
 const relativeDay = (date: string, now: Date): string =>
-  date === localDate(now) ? 'today' : `on ${formatDate(date, { weekday: 'long', month: 'short', day: 'numeric' })}`;
+  date === localDate(now) ? 'for today' : `for ${formatDate(date, { weekday: 'long', month: 'short', day: 'numeric' })}`;

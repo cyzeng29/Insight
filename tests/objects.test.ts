@@ -57,7 +57,7 @@ describe('the passport', () => {
 
   it('says what is there', () => {
     const done = item({ id: 'b', doneOn: '2026-04-09' });
-    expect(passportLine(passportPages([item(), done]), false)).toEqual({ lead: 'One stamped.', accent: 'One to go.' });
+    expect(passportLine(passportPages([item(), done]), false)).toEqual({ lead: 'One stamped.', accent: 'One waiting.' });
     expect(passportLine(passportPages([done]), false).accent).toBe('Room for more.');
     expect(passportLine(passportPages([item(), done]), true)).toEqual({ lead: 'Your', accent: 'passport.' });
     expect(stampWords(done, 'circle')).toEqual({ above: 'Apr 9', below: '2026' });

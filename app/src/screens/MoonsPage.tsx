@@ -122,7 +122,7 @@ export function MoonsPage() {
   );
 }
 
-const ringSays = ({ name, high }: Measure) => `The ring is ${name}. A closed one is a 10${high ? `: ${high[0]!.toLowerCase()}${high.slice(1)}` : ''}.`;
+const ringSays = ({ name, high }: Measure) => `The ring shows ${name}. A closed one is a 10${high ? `: ${high[0]!.toLowerCase()}${high.slice(1)}` : ''}.`;
 
 interface SlipProps {
   date: string;

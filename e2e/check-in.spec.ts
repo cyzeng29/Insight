@@ -166,7 +166,9 @@ test('patterns show a chosen day with its numbers and its page', async ({ page }
 test('the card makes room for the support card, and a heavy page stays out of patterns', async ({ page }) => {
   await fakeServer(page);
   await setUp(page);
-  await expect(card(page)).toBeVisible();
+  await openCheckIn(page);
+  await slider(page, 'Sleep').press('2');
+  await page.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: 'Journal', exact: true }).click();
   await page.getByRole('button', { name: 'Blank page' }).click();
   await write(page, 'I want to die');
@@ -177,9 +179,6 @@ test('the card makes room for the support card, and a heavy page stays out of pa
 
   await page.getByRole('button', { name: 'Journal', exact: true }).click();
   await page.getByRole('button', { name: 'Patterns' }).click();
-  await page.getByRole('button', { name: 'Rate today' }).click();
-  await slider(page, 'Sleep').press('2');
-  await page.getByRole('button', { name: 'See patterns' }).click();
   await page.getByRole('slider', { name: 'Day' }).press('ArrowLeft');
   await page.getByRole('button', { name: 'Day after' }).click();
   await expect(page.getByRole('region', { name: 'Sunday, December 27' })).toBeVisible();

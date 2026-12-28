@@ -440,3 +440,8 @@
   padding: 0;
   color: inherit;
 }
+
+/* On the first day the strand is only a picture. */
+div.sky-link {
+  cursor: default;
+}

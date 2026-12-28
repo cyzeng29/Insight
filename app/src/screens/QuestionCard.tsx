@@ -66,7 +66,7 @@ export function QuestionCard({ onSupport }: { onSupport: () => void }) {
   if (support) return <SupportCard />;
   return (
     <section className="paper taped" aria-label="Question of the day">
-      <p className="eyebrow">A question for tonight</p>
+      <p className="eyebrow">{today?.state === 'off' ? 'Tonight’s page' : 'A question for tonight'}</p>
       {!today && (
         <p className="question muted" role="status">
           Reading your pages…
@@ -84,9 +84,11 @@ export function QuestionCard({ onSupport }: { onSupport: () => void }) {
       )}
       {today?.state === 'off' && (
         <>
-          <p className="question">Daily questions are off.</p>
-          <p className="muted small">They need your permission to send entries to AI.</p>
-          <button className="button" onClick={() => nav.open({ name: 'settings' })}>
+          <button className="question whole" onClick={() => nav.open({ name: 'write' })}>
+            What do you want to keep from today?
+          </button>
+          <p className="muted small">Daily questions are off. They need your permission to send entries to AI.</p>
+          <button className="soft-link" onClick={() => nav.open({ name: 'settings' })}>
             Open Settings
           </button>
         </>

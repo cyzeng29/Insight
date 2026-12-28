@@ -1,5 +1,6 @@
 import { useAction, useApp, useDate, useLoad, useNav, useNow } from '../app.ts';
 import { formatDate } from '../core/dates.ts';
+import { hasPast } from '../core/firstDay.ts';
 import { entryDate, type Unfinished } from '../core/journal.ts';
 import { forPictures } from '../core/patterns.ts';
 import { byDay } from '../core/ratings.ts';
@@ -23,6 +24,7 @@ export function JournalScreen() {
   const [data, reload] = useLoad(
     async () => {
       const entries = await journal.list();
+      const rated = await ratings.between();
       return {
         entries,
         // Enough for the slips below, and for the strand.
@@ -31,7 +33,8 @@ export function JournalScreen() {
         unfinished: await journal.unfinished(),
         support: await showsSupport(app, today),
         measures: await ratings.measures(),
-        days: byDay(await ratings.between()),
+        days: byDay(rated),
+        past: hasPast([...entries, ...rated], today),
       };
     },
     [today, nav.changes],
@@ -62,14 +65,16 @@ export function JournalScreen() {
           </h2>
           {!!data?.entries.length && (
             <span className="earlier-links">
-              {!data.support && (
+              {data.past && !data.support && (
                 <button className="soft-link" onClick={() => nav.open({ name: 'moons' })}>
                   Moons
                 </button>
               )}
-              <button className="soft-link" onClick={() => nav.open({ name: 'patterns' })}>
-                Patterns
-              </button>
+              {(data.past || data.days.size > 0) && (
+                <button className="soft-link" onClick={() => nav.open({ name: 'patterns' })}>
+                  Patterns
+                </button>
+              )}
               <button className="soft-link" onClick={() => nav.open({ name: 'entries' })}>
                 See all
               </button>
@@ -88,7 +93,7 @@ export function JournalScreen() {
             </button>
           ))}
         </div>
-        {data && !data.support && <SkyLink entries={data.pictured} onOpen={() => nav.open({ name: 'sky' })} />}
+        {data && !data.support && <SkyLink entries={data.pictured} onOpen={data.past ? () => nav.open({ name: 'sky' }) : null} />}
         {data && !data.support && wroteToday && data.measures.length > 0 && !data.days.has(today) && (
           <button className="soft-link rate-day" onClick={() => nav.open({ name: 'check-in' })}>
             {evening ? 'How was the day?' : 'How is the day so far?'} <span>Rate it</span>
