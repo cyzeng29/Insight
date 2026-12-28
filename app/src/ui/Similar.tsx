@@ -9,7 +9,7 @@ import { showsSupport } from '../screens/CheckInCard.tsx';
 import { BackIcon } from './icons.tsx';
 
 /** Weaker ones share little more than two common words. */
-const ALIKE = 0.18;
+const ALIKE = 0.13;
 const MOST = 3;
 const MOST_WORDS = 40;
 /** How far a card is pulled before it goes to the back. */
@@ -65,7 +65,7 @@ export function Similar({ found, front, onFront }: { found: Alike[]; front: numb
   };
   const down = (event: PointerEvent) => {
     swiped.current = false;
-    if (event.isPrimary && count > 1) from.current = { x: event.clientX, id: event.pointerId, moved: false };
+    if (event.isPrimary) from.current = { x: event.clientX, id: event.pointerId, moved: false };
   };
   const move = (event: PointerEvent) => {
     const start = from.current;
@@ -122,7 +122,7 @@ export function Similar({ found, front, onFront }: { found: Alike[]; front: numb
             >
               <button className="glass" onClick={() => !swiped.current && nav.open({ name: 'entry', entryId: entry.id })}>
                 <span className="eyebrow">{formatDate(entry.date, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</span>
-                <span className="quote">
+                <span className="passage">
                   <Pieces pieces={pieces} />
                 </span>
                 <span className="muted small shared">Both mention {listed(shared.slice(0, 3))}</span>

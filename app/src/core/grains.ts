@@ -60,7 +60,7 @@ export interface Finger {
   /** From 0 to 1, so that it neither comes nor goes with a jerk. */
   force: number;
 }
-export const REACH = 74;
+export const REACH = 62;
 
 /**
  * Moves everything by `dt` seconds, and says whether anything is still on its way. The grains near the finger are pushed
@@ -92,7 +92,7 @@ export function scatter({ at, count }: Grains, { off, speed }: Loose, finger: Fi
     const own = chance(i + 0.21);
     let [vx, vy, vz] = [speed[a]!, speed[b]!, speed[c]!];
     if (near > 0) {
-      const push = near * (900 + 1900 * own) * dt;
+      const push = near * (own < 0.22 ? 260 : 700 + 1500 * own) * dt;
       const swirl = push * 0.45;
       const along = near * (1.2 + 2.4 * own) * dt;
       vx += dx * push - dy * swirl + finger.vx * along;

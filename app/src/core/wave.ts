@@ -114,7 +114,7 @@ function highest(moments: Moment[], span: number): Moment[] {
   const found: Moment[] = [];
   for (const one of [...moments].sort((a, b) => Math.abs(b.shift) - Math.abs(a.shift))) {
     if (found.length === PEAKS || Math.abs(one.shift) < CLEAR) break;
-    if (found.every((other) => Math.abs(other.day - one.day) >= span * 0.24)) found.push(one);
+    if (found.every((other) => Math.abs(other.day - one.day) >= span * 0.19)) found.push(one);
   }
   return found;
 }
@@ -150,12 +150,13 @@ export function change({ shift, than }: Pick<Moment, 'shift' | 'than'>): string 
   return `${Math.abs(shift) >= MUCH ? 'much' : 'a little'} ${shift > 0 ? 'lighter' : 'heavier'}`;
 }
 
-/** The same as a sentence. It is about the writing, never about the person. */
+/** The same as a sentence. It is about how the writing sounds, never about the person. */
 export function says(moment: Pick<Moment, 'shift' | 'than'>, calm = false): string {
   if (moment.than === null) return 'Your first page';
   if (calm) return 'One of your first pages';
   const same = Math.abs(moment.shift) < LITTLE;
-  return `Sounds ${change(moment)} ${same ? 'as' : 'than'} ${moment.than}`;
+  const how = change(moment);
+  return `${how[0]!.toUpperCase()}${how.slice(1)} ${same ? 'as' : 'than'} ${moment.than}`;
 }
 
 // The shape

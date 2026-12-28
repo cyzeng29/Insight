@@ -16,7 +16,9 @@ interface Parts {
 }
 
 const ROWS = 19;
-const COUNT = 5700;
+const COUNT = 7000;
+/** How high the highest peak is, as a part of the stage. */
+const HIGH = 0.52;
 /** Without WebGL, every grain costs more. */
 const FEW = { rows: 11, count: 1500 };
 /** After this many seconds without a touch, the breathing comes to rest. */
@@ -65,6 +67,8 @@ export class WaveEngine {
   private readonly finger: Finger & { on: boolean } = { x: 0, y: 0, vx: 0, vy: 0, force: 0, on: false };
   private readonly camera: Camera = { yaw: 0, pitch: 0 };
   private lean = 0;
+  /** How wide each name is. Asking the browser every time would be slow. */
+  private widths: number[] = [];
   private size: Frame = { width: 0, height: 0, ratio: 1, x: 0, y: 0 };
 
   constructor(parts: Parts) {
@@ -172,10 +176,11 @@ export class WaveEngine {
   private measure(): void {
     const { width, height } = this.parts.stage.getBoundingClientRect();
     if (width === 0) return;
-    this.size = { width, height, ratio: Math.min(2, devicePixelRatio || 1), x: width / 2, y: height * 0.63 };
+    this.widths = [];
+    this.size = { width, height, ratio: Math.min(2, devicePixelRatio || 1), x: width / 2, y: height * 0.73 };
     const long = width - 34;
     const deep = Math.min(82, height * 0.27);
-    const high = height * 0.44;
+    const high = height * HIGH;
     this.seats.forEach(({ place, row }, i) => {
       // A few fly loose around it.
       const stray = chance(i + 0.17) > 0.965 ? 1 : 0;
@@ -184,7 +189,7 @@ export class WaveEngine {
       this.home[i * 4 + 1] = rises * high * slope(row) + stray * chance(i + 0.9) ** 2 * 60 * (0.3 + rises);
       this.home[i * 4 + 2] = row * deep + (chance(i + 0.6) - 0.5) * (3 + stray * 50);
       this.home[i * 4 + 3] = (chance(i + 0.3) - 0.5) * 1.6;
-      this.light[i] = (0.3 + 0.2 * (row + 1) * 0.5 + 0.5 * rises * slope(row)) * (0.62 + 0.38 * chance(i + 0.5)) * (stray ? 0.7 : 1);
+      this.light[i] = (0.4 + 0.2 * (row + 1) * 0.5 + 0.55 * rises * slope(row)) * (0.62 + 0.38 * chance(i + 0.5)) * (stray ? 0.7 : 1);
     });
     this.color();
     this.touch();
@@ -300,21 +305,30 @@ export class WaveEngine {
     const top = this.ridge(this.lit);
     mark.style.transform = `translate(${top.x.toFixed(1)}px, ${(top.y - 8).toFixed(1)}px)`;
     mark.style.height = `${(this.ridge(this.lit, 0).y - top.y + 16).toFixed(1)}px`;
-    this.wave.peaks.forEach((peak, i) => {
+    const shown = this.wave.peaks.flatMap((peak, i) => {
       const name = names.children[i] as HTMLElement | undefined;
-      if (!name) return;
       const at = this.ridge(this.shape.places[this.wave.moments.indexOf(peak)]!);
-      const half = name.offsetWidth / 2;
-      const x = Math.max(half + 6, Math.min(size.width - half - 6, at.x));
-      name.style.transform = `translate(${(x - half).toFixed(1)}px, ${(at.y - 12 - name.offsetHeight).toFixed(1)}px)`;
-      name.style.opacity = String(smoothstep(0.75, 1, this.grown));
+      return name ? [{ name, ...at, half: (this.widths[i] ??= name.offsetWidth) / 2 }] : [];
+    }).sort((a, b) => a.x - b.x);
+    // Names make room for each other, and stay inside.
+    shown.forEach((one, i) => {
+      const before = shown[i - 1];
+      if (before) {
+        const over = before.x + before.half + one.half + 4 - one.x;
+        if (over > 0) [before.x, one.x] = [before.x - over / 2, one.x + over / 2];
+      }
     });
+    for (const { name, x, y, half } of shown) {
+      const inside = Math.max(half + 6, Math.min(size.width - half - 6, x));
+      name.style.transform = `translate(${(inside - half).toFixed(1)}px, ${(y - 46).toFixed(1)}px)`;
+      name.style.opacity = String(smoothstep(0.75, 1, this.grown));
+    }
   }
 
   /** The top of the wave at a place along it, on the stage. */
   private ridge(place: number, part = 1): { x: number; y: number } {
     const { size, camera } = this;
-    const at = project((place - 0.5) * (size.width - 34), -valueAt(this.shape.height, place) * size.height * 0.44 * part, 0, camera);
+    const at = project((place - 0.5) * (size.width - 34), -valueAt(this.shape.height, place) * size.height * HIGH * part, 0, camera);
     return { x: size.x + at.x, y: size.y + at.y };
   }
 

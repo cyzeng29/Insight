@@ -49,7 +49,7 @@ export function WordPage({ theme: id, measureId }: { theme: string; measureId?: 
                   </span>
                 )}
               </span>
-              <span className="quote">
+              <span className="passage">
                 <Pieces pieces={pieces} />
               </span>
             </button>

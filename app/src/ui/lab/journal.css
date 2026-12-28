@@ -282,7 +282,8 @@
 .deck li:not([data-front]) button > * {
   opacity: 0;
 }
-.quote {
+.passage {
+  color: var(--text);
   font: 400 1.0625rem/1.5 var(--serif);
   overflow-wrap: anywhere;
 }
@@ -387,4 +388,8 @@ body:has([data-newest]) .toast.is-high {
   .dock .has-caught {
     animation: none;
   }
+}
+/* A card that is pulled past the edge of the screen must not make the page wider. */
+.screen:has(> .similar) {
+  overflow-x: clip;
 }

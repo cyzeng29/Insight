@@ -68,7 +68,7 @@ export function WavePanel({ wave, onOpen }: Props) {
           {asList ? 'Wave' : 'List'}
         </button>
       </header>
-      <p className="muted small">{calm ? 'This wave grows as you write.' : 'A peak is a big change in how your writing sounds.'}</p>
+      <p className="muted small">{calm ? 'This wave grows as you write.' : 'Peaks are big changes in how it sounds.'}</p>
       {asList ? (
         <List wave={wave} onOpen={open} />
       ) : (
@@ -81,7 +81,7 @@ export function WavePanel({ wave, onOpen }: Props) {
               min={0}
               max={moments.length - 1}
               value={index}
-              aria-label="Your writing, day by day"
+              aria-label="How your writing sounds, day by day"
               aria-valuetext={`${formatDate(chosen.date, { month: 'long', day: 'numeric' })}, ${says(chosen, calm).toLowerCase()}`}
               onChange={(event) => act.current.choose(Number(event.target.value))}
             />
