@@ -25,16 +25,15 @@ The app already has one strong picture: time is a wheel, and writing is paper. T
 | Experiment | Where | What it does |
 | --- | --- | --- |
 | The wheel turns | Today | Drag to spin the day with momentum, pinch or tap to zoom from 24 hours to about 3, carry on past midnight into other days |
-| How was today? | Today, own page | Rate up to six things from 0 to 10 by touch, once a day |
-| Patterns | From the check-in | Lines over time, then what the words in the journal tend to go with |
-| Landscape | In Patterns | The same ratings as soft hills in 3D that can be turned, with entries along the shore. A tap on a name lifts its hill out and shows the single days |
+| Rate a day | Today, own page | Up to six things from 0 to 10 on one shape, a hexagon at first. Drag a corner, tap, or use the buttons. A dotted line shows the usual of the last two weeks, and small leaves grow where a day is better. One or two things are bars |
+| Patterns | From the check-in and the Journal | Lines over time, the last 7 days as a shape against the 7 before, and what the words in the journal tend to go with |
 | Sky | From the Journal | Every entry is a cluster of particles. They gather by time, by theme or by a rating, and grow as the journal does |
 
 ## Round 2
 
 | Experiment | Where | What it does |
 | --- | --- | --- |
-| The wheel remembers | Today | A day in the past shows its pages on the ring and its ratings as petals, and lies as a slip below the wheel. Hours, Day, Week and Season zoom from three hours to seven rings of one week, and to a tree with a ring for each of the last twelve weeks |
+| The wheel remembers | Today | A day in the past shows its pages on the ring and its ratings as a small shape, and lies as a slip below the wheel. Hours, Day, Week and Season zoom from three hours to seven rings of one week, and to a tree with a ring for each of the last twelve weeks |
 | The thread | From an underlined word in Patterns or in an entry, or from the Sky | Everything written about one theme, pinned up on one red thread. With a measure, each pin sits at that day's number |
 | Echoes | Below an entry | Up to two earlier entries most like it, on the same thread. Nothing on a day with the support card |
 | A month of moons | From the Journal | Each night is a moon, lit by how much was written. A rating can be a ring around it. Swipe for other months |

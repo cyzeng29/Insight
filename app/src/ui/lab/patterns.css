@@ -8,50 +8,28 @@
 .patterns {
   gap: 1rem;
 }
-.patterns-choices {
+.box {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  margin-bottom: -0.25rem;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.125rem 1.125rem 0.875rem;
 }
-.patterns-choices .choice {
+.lines .choice {
+  align-self: stretch;
   font-size: 0.8125rem;
 }
-.patterns-choices .choice span {
-  padding: 0 0.875rem;
+.lines .choice label {
+  flex: 1 1 auto;
 }
-/* Quieter than the views above it. */
-.time-choice {
-  display: flex;
-  width: 100%;
-}
-.time-choice .choice {
-  gap: 0 1.375rem;
-  padding: 0.25rem 0;
-  border-radius: 0;
-  background: none;
-  color: var(--muted);
-}
-.time-choice .choice span {
-  padding: 0;
-  border-radius: 0;
-}
-.time-choice .choice input {
-  inset: -0.25rem -0.6875rem;
-  width: calc(100% + 1.375rem);
-}
-.time-choice .choice :checked + span {
-  background: none;
-  box-shadow: inset 0 -1.5px var(--work);
-  color: var(--text);
-  font-weight: 600;
+.lines .choice span {
+  padding-inline: 0.25rem;
 }
 .nothing {
   display: grid;
   place-items: center;
   padding: 1rem;
 }
-.nothing .flower {
+.nothing .shape-small {
   width: min(14rem, 100%);
 }
 
@@ -201,27 +179,35 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.lines-hint {
-  margin-top: 0.75rem;
+.lines-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+.lines-end .soft-link {
+  margin-left: auto;
 }
 .day-slip {
-  gap: 0;
-  margin-top: 0.75rem;
-  padding: 0.25rem 0.375rem 0.125rem 1rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--line);
 }
 .day-slip-top {
   display: flex;
   align-items: center;
+  margin-right: -0.75rem;
 }
-.day-slip-top .eyebrow {
+.day-slip-top h3 {
   flex: 1;
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 .day-slip-top svg {
   width: 1rem;
 }
 .day-slip-top .icon-button {
-  width: 2.75rem;
-  color: var(--ink-muted);
+  color: var(--muted);
 }
 .day-slip :disabled {
   opacity: 0.3;
@@ -231,85 +217,105 @@
   overflow: hidden;
   width: 100%;
   min-height: 2.75rem;
-  padding: 0 0.625rem 0 0;
+  padding: 0;
   border: 0;
   background: none;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  font: italic 400 1rem/1.375 var(--serif);
+  font: 400 1rem/1.375 var(--serif);
   text-align: left;
   cursor: pointer;
 }
-.day-slip .soft-link {
-  align-self: flex-start;
-  color: var(--ink-muted);
-  font-size: 0.8125rem;
+
+/* This week and the one before */
+
+.corner small,
+.two-weeks-list small {
+  color: var(--muted);
+  font: 400 min(0.75rem, 3.6cqw) / 1 'DM Sans', sans-serif;
+}
+.shape-key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 1.25rem;
+}
+.shape-key i {
+  display: inline-block;
+  width: 1.25rem;
+  margin-right: 0.25rem;
+  border-top: 2px dotted currentColor;
+  vertical-align: 0.25em;
+}
+.shape-key .is-now {
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 1.5px solid var(--work);
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, var(--work) 45%, transparent);
+  vertical-align: -0.125em;
+}
+.two-weeks-list {
+  padding: 0;
+  list-style: none;
+}
+.two-weeks-list b {
+  font: 400 1.25rem/1.5 var(--serif);
 }
 
 /* What goes together */
 
-.paper.goes-with {
-  gap: 0.75rem;
-  margin-top: 1rem;
-}
 .goes-with ul {
   display: flex;
   flex-direction: column;
-  gap: 1.375rem;
+  gap: 1.25rem;
   padding: 0;
   list-style: none;
 }
-.goes-with .question {
-  font-size: 1.0625rem;
+.goes-with li > p:first-child {
+  margin-bottom: 0.375rem;
 }
 .goes-with .word-link::after {
   inset: -0.75rem -0.625rem;
 }
 .goes-with .soft-link {
   align-self: flex-start;
-  color: var(--ink-muted);
 }
-.pair-mark {
-  display: block;
-  margin-top: 0.375rem;
+.pair-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  color: var(--muted);
+  font-size: 0.8125rem;
 }
-.pair-line {
-  stroke: color-mix(in srgb, var(--ink) 30%, transparent);
+.pair-bar span::first-letter {
+  text-transform: uppercase;
 }
-.pair-between {
-  stroke: var(--ink);
-  stroke-width: 2;
+.pair-bar b {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
-.pair-on {
-  fill: var(--ink);
+.pair-bar i {
+  grid-column: 1 / -1;
+  height: 0.5rem;
+  margin: 0.125rem 0 0.375rem;
+  border-radius: 0.25rem;
+  background:
+    linear-gradient(color-mix(in srgb, var(--text) 38%, transparent) 0 0) 0 0 / calc(var(--part) * 100%) 100% no-repeat,
+    color-mix(in srgb, var(--text) 9%, transparent);
 }
-.pair-off {
-  fill: var(--paper);
-  stroke: var(--ink);
-  stroke-width: 1.5;
-}
-.pair-key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 1.25rem;
-  color: var(--ink-muted);
-  font-size: 0.75rem;
-}
-.pair-key i {
-  display: inline-block;
-  width: 0.5625rem;
-  height: 0.5625rem;
-  margin-right: 0.25rem;
-  border: 1.5px solid var(--ink);
-  border-radius: 50%;
-}
-.pair-key .on {
-  background: var(--ink);
+.pair-bar.is-on i {
+  background:
+    linear-gradient(var(--work) 0 0) 0 0 / calc(var(--part) * 100%) 100% no-repeat,
+    color-mix(in srgb, var(--text) 9%, transparent);
 }
 
 /* The table */
 
 .rating-table {
+  /* Holds the words for VoiceOver that are out of sight in its cells. */
+  position: relative;
   max-height: 28rem;
   overflow: auto;
 }
@@ -328,7 +334,7 @@
 .rating-table th:first-child {
   position: sticky;
   left: 0;
-  background: var(--bg);
+  background: color-mix(in srgb, var(--sheen) 9%, var(--bg));
   color: var(--muted);
   font-weight: 400;
   text-align: left;
@@ -338,7 +344,7 @@
   position: sticky;
   z-index: 1;
   top: 0;
-  background: var(--bg);
+  background: color-mix(in srgb, var(--sheen) 9%, var(--bg));
   font-weight: 600;
   line-height: 1.25;
   vertical-align: bottom;

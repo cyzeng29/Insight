@@ -177,7 +177,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit }: Props) {
       view: { time, zoom, home }, now: latest.current.now, live, blocks, free, accent,
       words: { clock: clockOf(time), line: lineAt(time) },
       weekday, pages, written, season,
-      petals: memory?.measures.map(({ id, slot }) => ({ slot, value: values?.get(id) })) ?? [],
+      rated: memory?.measures.map(({ id }) => ({ id, value: values?.get(id) })) ?? [],
       spoke: weeks.get(weekOf(dayOf(time), weekday))?.spoke,
       gloss: (gloss.current ??= Number(getComputedStyle(root.current!).getPropertyValue('--gloss')) || 0),
       dayName: (day) => formatDate(addDays(date, day), { weekday: 'short' }),

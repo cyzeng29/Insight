@@ -86,10 +86,6 @@ body:has([data-moon]) .toast.is-high {
   mix-blend-mode: multiply;
   transition: none;
 }
-.pressed .veins {
-  stroke: var(--ink);
-  opacity: 0.3;
-}
 .pressed .stem {
   fill: none;
   stroke: color-mix(in srgb, var(--m6) 55%, var(--ink-muted));

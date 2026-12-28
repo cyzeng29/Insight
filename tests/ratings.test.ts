@@ -1,9 +1,10 @@
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test } from 'vitest';
 import { deleteEverything, exportData, importData } from '../app/src/core/backup.ts';
-import { FIRST_MEASURES, MOST_MEASURES, Ratings } from '../app/src/core/ratings.ts';
+import { FIRST_MEASURES, leavesOf, MOST_MEASURES, Ratings, usualOf } from '../app/src/core/ratings.ts';
 import { fillSample } from '../app/src/lab/sample.ts';
 import type { Db } from '../app/src/platform/db.ts';
-import { clockAt, freshDb } from './helpers.ts';
+import { migrate, VERSIONS } from '../app/src/platform/schema.ts';
+import { clockAt, freshDb, memoryDb } from './helpers.ts';
 
 const clock = clockAt('2026-12-27T21:00:00');
 let db: Db;
@@ -36,8 +37,9 @@ test.each([-1, 11, 5.5, NaN])('refuses %s', async (value) => {
 });
 
 test('a new measure gets a free color, up to the most there can be', async () => {
-  const added = await ratings.add(pottery);
-  expect(added).toMatchObject({ name: 'Pottery', slot: MOST_MEASURES });
+  await ratings.measures();
+  await ratings.remove('focus');
+  expect(await ratings.add(pottery)).toMatchObject({ name: 'Pottery', slot: MOST_MEASURES });
   await expect(ratings.add(pottery)).rejects.toThrow('no room');
   await ratings.hide('stress');
   expect((await ratings.add(pottery)).slot).toBe(2);
@@ -56,6 +58,8 @@ test('hiding keeps the history, removing does not', async () => {
 });
 
 test('ratings travel with an export', async () => {
+  await ratings.measures();
+  await ratings.remove('focus');
   const added = await ratings.add(pottery);
   await ratings.rate(added.id, '2026-12-27', 9);
   const other = await freshDb();
@@ -93,6 +97,10 @@ test('a new phone that was already looked at gets the measures of the file, and 
 test('an import never leaves more to rate than there are colors, or one color twice', async () => {
   const other = await freshDb();
   const here = new Ratings(other, clock);
+  for (const one of [here, ratings]) {
+    await one.measures();
+    await one.remove('focus');
+  }
   await here.add({ ...pottery, name: 'Here' });
   await here.rate('sleep', '2026-12-26', 3);
   await ratings.measures();
@@ -117,4 +125,51 @@ test('the sample fills an empty app once, and never one in use', async () => {
   await fillSample(db, clock());
   expect(await ratings.between()).toEqual(all);
   await importData(await freshDb(), await exportData(db, clock));
+});
+
+describe('the sixth thing to rate, on a phone that has the first five', () => {
+  const FIVE = FIRST_MEASURES.slice(0, 5);
+  async function phoneWith(change: (db: Db) => Promise<unknown> = async () => {}) {
+    const phone = memoryDb();
+    await migrate(phone, VERSIONS.slice(0, 6));
+    for (const [i, { id, name, low, high, better }] of FIVE.entries()) {
+      await phone.run("INSERT INTO measures VALUES (?, ?, ?, ?, ?, ?, 0, '2026-12-01T12:00:00.000Z')", [id, name, low, high, better, i + 1]);
+    }
+    await change(phone);
+    await migrate(phone);
+    return new Ratings(phone, clock).measures({ hidden: true });
+  }
+  const names = FIVE.map(({ name }) => name);
+
+  test('comes last when they are as they came, with its own color', async () => {
+    const all = await phoneWith();
+    expect(all).toEqual(FIRST_MEASURES.map((one, i) => ({ ...one, slot: i + 1, hidden: false })));
+  });
+  test.each([
+    ["UPDATE measures SET name = 'Rest' WHERE id = 'sleep'", ['Rest', ...names.slice(1)]],
+    ["UPDATE measures SET hidden = 1 WHERE id = 'people'", names],
+    ["DELETE FROM measures WHERE id = 'people'", names.slice(0, 4)],
+    ["INSERT INTO settings (key, value) VALUES ('measuresChosen', 'true')", names],
+  ])('stays away after %s', async (sql, left) => {
+    expect((await phoneWith((db) => db.run(sql))).map(({ name }) => name)).toEqual(left);
+  });
+  test('an empty phone gets all six from the app', async () => {
+    const phone = await freshDb();
+    expect(await phone.all('SELECT id FROM measures')).toEqual([]);
+    expect(await new Ratings(phone, clock).measures()).toHaveLength(6);
+  });
+});
+
+test('usual is the two weeks before the day, from at least five days', () => {
+  const on = (date: string, value: number) => ({ measureId: 'sleep', date, value });
+  const five = ['2026-12-13', '2026-12-20', '2026-12-21', '2026-12-22', '2026-12-26'].map((date) => on(date, 4));
+  expect(usualOf([...five, on('2026-12-27', 10), on('2026-12-12', 10)], '2026-12-27').get('sleep')).toBe(4);
+  expect(usualOf(five.slice(1), '2026-12-27').size).toBe(0);
+});
+
+test('leaves grow for what is better, and never for what is worse', () => {
+  const [high, low] = [{ better: 'high' }, { better: 'low' }] as const;
+  expect([leavesOf(high, 8, 5), leavesOf(high, 6, 5), leavesOf(high, 5, 5), leavesOf(high, 2, 5)]).toEqual([2, 1, 0, 0]);
+  expect([leavesOf(low, 2, 5), leavesOf(low, 9, 5)]).toEqual([2, 0]);
+  expect([leavesOf(high, undefined, 5), leavesOf(high, 9, undefined)]).toEqual([0, 0]);
 });

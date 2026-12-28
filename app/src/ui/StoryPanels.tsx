@@ -2,8 +2,8 @@ import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } fro
 import { formatDate } from '../core/dates.ts';
 import { chance, smoothstep } from '../core/sky.ts';
 import { shapeAt, turned, type Panel } from '../core/story.ts';
-import { angleOf, color, HUB, place, PETAL, petalWidth, STEP } from './Flower.tsx';
 import { paintRecord, penFor, RECORD, recordColors } from './record.ts';
+import { around, Corner, Glass, Shape, Stage, Web } from './Shape.tsx';
 import { ink } from './skyEngine.ts';
 
 /** Draws a picture as it is after this part of its time, from 0 to 1. So it can be paused, and shown at its end at once. */
@@ -70,64 +70,38 @@ export function WheelPanel({ panel: { turns }, stage, part }: Props<'wheel'>) {
   );
 }
 
-/** The flower of the week. Every day it was leaves its outline. */
-export function FlowerPanel({ panel: { measures, shapes }, stage, part }: Props<'flower'>) {
-  const picture = useRef<SVGSVGElement>(null);
-  const list = useRef<HTMLUListElement>(null);
-  const day = useRef<HTMLParagraphElement>(null);
-  const petal = (id: string, i: number, at: number) => {
-    const length = Math.max(shapeAt(shapes, id, at), 0.001) * STEP;
-    return `rotate(${angleOf(i, measures.length)}) translate(0 ${-HUB}) scale(${petalWidth(length)} ${length})`;
-  };
+/** The shape of the week, from day to day. */
+export function ShapePanel({ panel: { measures, shapes }, stage, part }: Props<'shape'>) {
+  const picture = useRef<HTMLDivElement>(null);
+  const count = measures.length;
   useDraw(stage, part, (now) => {
     // It opens on the first day.
     const at = Math.max(0, now * (shapes.length + 0.4) - 0.4);
     const open = smoothstep(0, 0.4 / (shapes.length + 0.4), now);
     const today = Math.min(shapes.length - 1, Math.floor(at + 0.28));
-    picture.current!.querySelectorAll('.story-petal').forEach((one, i) => one.setAttribute('transform', `${petal(measures[i]!.id, i, at)} scale(1 ${Math.max(0.001, open)})`));
-    picture.current!.querySelectorAll<SVGElement>('.story-past').forEach((one, i) => (one.style.opacity = `${smoothstep(i + 0.5, i + 1, at)}`));
-    list.current!.querySelectorAll('b').forEach((one, i) => (one.textContent = `${shapes[today]!.values.get(measures[i]!.id) ?? '–'}`));
-    day.current!.querySelectorAll('span').forEach((one, i) => one.classList.toggle('is-now', i === today));
+    const all = (name: string) => picture.current!.querySelectorAll(name);
+    const d = around(measures.map(({ id }) => shapeAt(shapes, id, at) * open));
+    all('[data-shape]').forEach((one) => one.setAttribute('d', d));
+    all('.corner b').forEach((one, i) => (one.textContent = `${shapes[today]!.values.get(measures[i]!.id) ?? '–'}`));
+    all('.story-days span').forEach((one, i) => one.classList.toggle('is-now', i === today));
   });
   return (
-    <>
-      <svg ref={picture} className="story-flower" viewBox="-150 -150 300 300">
-        {[HUB, HUB + 5 * STEP, HUB + 10 * STEP].map((r) => (
-          <circle key={r} r={r} className="flower-line" />
-        ))}
-        {measures.map((measure, i) => (
-          <g key={measure.id} fill={color(measure)}>
-            <path className="story-petal" d={PETAL} />
-            <circle {...middle(i, measures.length)} r="5" />
-          </g>
-        ))}
-        {shapes.slice(0, -1).map(({ date }, n) => (
-          <g key={date} className="story-past">
-            {measures.map((measure, i) => (
-              <path key={measure.id} d={PETAL} transform={petal(measure.id, i, n)} stroke={color(measure)} />
-            ))}
-          </g>
-        ))}
-      </svg>
-      <p ref={day} className="story-days">
+    <div ref={picture} className="story-shape">
+      {count > 2 ? (
+        <Stage corners={measures.map(({ id, name }, i) => <Corner key={id} i={i} count={count} name={name} />)}>
+          <Web count={count} />
+          <Glass />
+        </Stage>
+      ) : (
+        <Shape measures={measures} values={shapes.at(-1)!.values} />
+      )}
+      <p className="story-days">
         {shapes.map(({ date }) => (
           <span key={date}>{shortDay(date)}</span>
         ))}
       </p>
-      <ul ref={list} className="story-key">
-        {measures.map((measure) => (
-          <li key={measure.id}>
-            <i style={{ background: color(measure) }} /> {measure.name} <b />
-          </li>
-        ))}
-      </ul>
-    </>
+    </div>
   );
-}
-
-function middle(i: number, count: number) {
-  const [cx, cy] = place(angleOf(i, count), HUB);
-  return { cx, cy };
 }
 
 const WORD = { width: 353, height: 330, row: 122 };

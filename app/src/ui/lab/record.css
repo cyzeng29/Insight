@@ -190,7 +190,7 @@
 .turned-day:not([data-pages='0'], [data-pages='1']) .turned-day-text {
   -webkit-line-clamp: 2;
 }
-.turned-day-flower {
+.turned-day-shape {
   align-self: start;
   width: 5.25rem;
   margin: -0.25rem -0.375rem 0 0;
@@ -199,16 +199,9 @@
   background: none;
   cursor: pointer;
 }
-.turned-day-flower svg {
+.turned-day-shape svg {
   display: block;
   overflow: visible;
-}
-.turned-day-flower .flower-line {
-  stroke: color-mix(in srgb, var(--ink) 16%, transparent);
-  stroke-width: 2px;
-}
-.turned-day-flower .veins {
-  display: none;
 }
 .turned-day-numbers {
   grid-column: 1 / -1;
@@ -223,11 +216,6 @@
 .turned-day-numbers b {
   color: var(--ink);
   font-weight: 600;
-}
-.turned-day-numbers .spot {
-  width: 0.4375rem;
-  height: 0.4375rem;
-  margin-right: 0.125rem;
 }
 .turned-day-rate {
   grid-column: 1 / -1;
@@ -246,7 +234,7 @@
   cursor: pointer;
 }
 
-/* With very large text, the flower goes below the page. */
+/* With very large text, the shape goes below the page. */
 @container (max-width: 18rem) {
   .paper.turned-day {
     grid-template-columns: minmax(0, 1fr);

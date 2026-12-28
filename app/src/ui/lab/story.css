@@ -193,17 +193,15 @@
   font-variant-numeric: tabular-nums;
 }
 
-.story-flower {
-  width: min(100%, 44dvh, 26rem);
-  overflow: visible;
+.story-shape {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  width: min(100%, 50dvh, 26rem);
 }
-.story-past {
-  fill: none;
-  stroke-width: 1px;
-}
-.story-past path {
-  opacity: 0.55;
-  vector-effect: non-scaling-stroke;
+.story-shape > :is(.shape, .shape-small) {
+  width: 100%;
 }
 .story-days {
   display: flex;

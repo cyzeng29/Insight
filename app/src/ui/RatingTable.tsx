@@ -1,6 +1,6 @@
 import { formatDate } from '../core/dates.ts';
 import type { Measure } from '../core/ratings.ts';
-import { color } from './Flower.tsx';
+import { color } from './Shape.tsx';
 
 interface Props {
   measures: Measure[];

@@ -6,7 +6,7 @@ import {
   type Block, type PlacedName, type View,
 } from '../core/wheel.ts';
 import { EDGE, fit, FREE_INSET, LINE, NIGHT, SHEEN, shorten, VIEW, widthOf } from './DayDial.tsx';
-import { barkAt, needleAngle, paintPetals, paintSeason, paintWeek, seasonTurn, type Season, type Soft } from './wheelRecord.ts';
+import { barkAt, needleAngle, paintShape, paintSeason, paintWeek, seasonTurn, type Season, type Soft } from './wheelRecord.ts';
 
 /**
  * Draws the turning wheel on a canvas. One full drawing takes well under a millisecond, so the wheel
@@ -68,7 +68,7 @@ export interface Scene {
   /** The same for all pages. One where the hour is not known stands at noon. */
   written: number[];
   /** How the day in sight was rated, in the order of the measures. */
-  petals: { slot: number; value?: number }[];
+  rated: { id: string; value?: number }[];
   /** What lines up on most days of the week. */
   spoke?: { title: string; at: number; kind: 'work' | 'life' | 'phone' };
   season?: Season;
@@ -77,13 +77,13 @@ export interface Scene {
 }
 
 /** From 0 to 1, how free a place beside the words in the middle of the ring is. */
-function besideWords({ words: { clock, line }, petals }: Scene, x: number, y: number): number {
+function besideWords({ words: { clock, line }, rated }: Scene, x: number, y: number): number {
   const digits = clock.length * 9.6;
   const boxes = [
     { left: -53, right: 53, y: -52, half: 6 },
     { left: -digits, right: digits + 22, y: -19, half: 18 },
     { left: -widthOf(line) * 0.55, right: widthOf(line) * 0.55, y: 17, half: 8 },
-    ...(petals.some(({ value }) => value) ? [{ left: -17, right: 17, y: -70, half: 8 }] : []),
+    ...(rated.some(({ value }) => value) ? [{ left: -12, right: 12, y: -71, half: 12 }] : []),
   ];
   const gaps = boxes.map((box) => Math.max(box.left - (x + 9), x - 9 - box.right, Math.abs(y - box.y) - box.half - 6));
   return smooth(Math.min(...gaps), -2, 3);
@@ -429,7 +429,7 @@ export function paint(pen: CanvasRenderingContext2D, scene: Scene, colors: Color
     else fades.delete(key);
   }
 
-  if (paintPetals(pen, scene, colors, soft, live * alone * (1 - smooth(zoom, 0.05, 0.25)), elapsed)) moving = true;
+  if (paintShape(pen, scene, colors, soft, live * alone * (1 - smooth(zoom, 0.05, 0.25)), elapsed)) moving = true;
 
   // What goes off the bottom fades away.
   if (zoom > 0) {

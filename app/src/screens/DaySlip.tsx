@@ -3,11 +3,11 @@ import { useApp, useDate, useLoad, useNav, useOnReturn } from '../app.ts';
 import { needsSupport } from '../core/care.ts';
 import { addDays, formatDate } from '../core/dates.ts';
 import { readAhead } from '../core/patterns.ts';
-import type { Measure } from '../core/ratings.ts';
+import { usualOf, type Measure } from '../core/ratings.ts';
 import { memoryOf } from '../core/record.ts';
 import { dayPlan } from '../core/schedule.ts';
 import { clockTime, formatTime } from '../core/words.ts';
-import { color, Flower } from '../ui/Flower.tsx';
+import { color, Shape } from '../ui/Shape.tsx';
 import type { Memory } from '../ui/Wheel.tsx';
 
 /** What was written and rated, for the wheel. Nothing while the support card is on Today: then the day stays as it is. */
@@ -94,8 +94,8 @@ export function DaySlip({ date, memory }: { date: string; memory: Memory }) {
         {pages.length === 0 && <p className="question muted">{kept ? 'What you wrote is in your journal.' : date === today ? 'Nothing written yet.' : 'No page from this day.'}</p>}
       </div>
       {rated.length > 0 ? (
-        <button className="turned-day-flower" onClick={rate} aria-label={`Ratings: ${rated.map((one) => `${one.name} ${values.get(one.id)}`).join(', ')}`}>
-          <Flower measures={memory.measures} values={values} />
+        <button className="turned-day-shape" onClick={rate} aria-label={`Ratings: ${rated.map((one) => `${one.name} ${values.get(one.id)}`).join(', ')}`}>
+          <Shape measures={memory.measures} values={values} usual={kept ? undefined : usualOf(memory.ratings, date)} />
         </button>
       ) : (
         <button className="turned-day-rate" onClick={rate}>
@@ -106,7 +106,7 @@ export function DaySlip({ date, memory }: { date: string; memory: Memory }) {
         <p className="turned-day-numbers" aria-hidden="true">
           {rated.map((one) => (
             <span key={one.id}>
-              <i className="spot" style={{ background: color(one) }} /> {one.name} <b>{values.get(one.id)}</b>
+              {one.name} <b>{values.get(one.id)}</b>
             </span>
           ))}
         </p>

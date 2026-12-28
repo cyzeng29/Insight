@@ -54,15 +54,15 @@ const ENTRIES: [number, number, string, Kind][] = [
   [1, 22, 'Looking at next semester. Before I fill it, I want to put in the runs, the calls with Grandma, and one evening that belongs to nobody.', 'mixed'],
 ];
 
-/** Sleep, stress, energy, balance and people, before a little noise. */
+/** Sleep, stress, energy, balance, people and focus, before a little noise. */
 const DAYS: Record<Kind | 'plain', number[]> = {
-  run: [8, 3, 9, 6, 5],
-  crunch: [4, 9, 4, 1, 4],
-  people: [7, 3, 6, 7, 9],
-  quiet: [7, 2, 5, 8, 4],
-  tired: [2, 7, 2, 4, 3],
-  mixed: [6, 5, 5, 5, 5],
-  plain: [6, 5, 5, 5, 5],
+  run: [8, 3, 9, 6, 5, 8],
+  crunch: [4, 9, 4, 1, 4, 6],
+  people: [7, 3, 6, 7, 9, 5],
+  quiet: [7, 2, 5, 8, 4, 7],
+  tired: [2, 7, 2, 4, 3, 2],
+  mixed: [6, 5, 5, 5, 5, 5],
+  plain: [6, 5, 5, 5, 5, 5],
 };
 
 /** The same numbers every time, so that screenshots and tests agree. */
@@ -103,13 +103,15 @@ export async function fillSample(db: Db, now: Date): Promise<void> {
   const start = new Date(`${addDays(today, -72)}T08:00:00`).toISOString();
   FIRST_MEASURES.forEach((one, i) => statements.push(insert('measures', { ...one, slot: i + 1, hidden: 0, created_at: start })));
   const roll = dice(7);
+  /** Focus came later, and leaves the other numbers as they were. */
+  const rollFocus = dice(11);
   const kinds = new Map(ENTRIES.map(([ago, , , kind]) => [ago, kind]));
   for (let ago = 69; ago >= 1; ago--) {
     // A few days without a check-in, as in real life.
     if (roll() < 0.12 && !kinds.has(ago)) continue;
     const base = DAYS[kinds.get(ago) ?? 'plain'];
     FIRST_MEASURES.forEach(({ id }, i) => {
-      const value = Math.max(0, Math.min(10, Math.round(base[i]! + (roll() - 0.5) * 3.4)));
+      const value = Math.max(0, Math.min(10, Math.round(base[i]! + ((id === 'focus' ? rollFocus : roll)() - 0.5) * 3.4)));
       const date = addDays(today, -ago);
       statements.push(insert('ratings', { measure_id: id, date, value, updated_at: `${date}T12:00:00.000Z` }));
     });
