@@ -52,7 +52,8 @@ export async function setUp(page: Page, { mind = 'whether to change majors', ai 
   await page.getByLabel('What has been on your mind?').fill(mind);
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('button', { name: ai ? 'Yes, use AI' : 'No, keep AI off' }).click();
-  await expect(page.getByRole('heading', { name: /Colin/ })).toBeVisible();
+  // On a hard day, the support card stands there instead of the greeting.
+  await expect(page.getByRole('heading', { name: /Colin|^Today$/ })).toBeVisible();
 }
 
 export async function write(page: Page, text: string) {

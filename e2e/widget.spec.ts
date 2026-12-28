@@ -128,7 +128,7 @@ test('on a day with the support card, a link opens Today', async ({ page }) => {
   await comeBack(page);
   await expect.poll(async () => (await widget(page))?.days.some((day) => day.questionId === id) ?? false).toBe(false);
   await follow(page, `insightplus://write?question=${id}`);
-  await expect(page.getByRole('heading', { name: /Colin/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
   await expect(page.getByLabel('Your entry')).toBeHidden();
 });
 

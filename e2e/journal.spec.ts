@@ -298,7 +298,7 @@ test('an entry whose check failed is checked when the app is started again', asy
   await expect(page.getByRole('link', { name: 'call 988' })).toBeVisible();
   expect(server.asked.at(-1)!.entries.some(({ text }) => text.includes('goodbye letters'))).toBe(true);
   await page.getByRole('button', { name: 'Close' }).click();
-  await expect(page.getByRole('heading', { name: /Colin/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
 });
 
 test('a question whose entries were deleted is not called a blank page', async ({ page }) => {
