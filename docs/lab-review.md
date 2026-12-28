@@ -16,6 +16,10 @@ December 27, 2026. A proposal for Colin, made by using the lab as three people: 
 
 **Does Today ask too much?** Yes. With ten weeks there are three requests under the dial: a question, the check-in and “Did it happen?”, here about a plan of 12 days ago. With AI off, a card about AI being off stands above the check-in every day.
 
+**Later on December 27, 2026: what changed.** Sleep says “last night”, and is only compared with what was written the day before that night. An average needs seven rated days. “What tends to go together” stands first. Low numbers are gone from Today.
+
+**The landscape, again.** It is now large, soft land: each ridge is the average of a few days, and a tapped name lifts its ridge out with every single day as a dot. It is worth looking at, and better for comparing the shape of whole weeks. **It still says less than the lines.** The hills hide each other until one is lifted, a height is hard to read at an angle, and one lifted ridge is the same graph as an enlarged line. Keep it as a picture, not as the way to read a number.
+
 ## Move to the main app first
 
 1. **The wheel.** It asks for nothing and needs no new data.

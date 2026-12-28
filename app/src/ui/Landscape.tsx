@@ -1,9 +1,8 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { addDays, daysBetween, formatDate } from '../core/dates.ts';
 import type { Entry } from '../core/journal.ts';
-import { camera, depthOf, depthOfRidge, limit, makeRoom, MOST_PITCH, MOST_YAW, ridge, VIEWS, type View } from '../core/landscape.ts';
+import { camera, depthOf, depthOfRidge, land, limit, makeRoom, MOST_PITCH, MOST_YAW, softness, VIEWS, type View } from '../core/landscape.ts';
 import type { Measure, Rating } from '../core/ratings.ts';
-import { smoothstep } from '../core/sky.ts';
 import { CloseIcon } from './icons.tsx';
 import { ink, isLight, mix, themeColors } from './skyEngine.ts';
 
@@ -26,7 +25,7 @@ function useScene({ measures, ratings, from, to, entries }: LandscapeProps) {
     const ridges = measures.flatMap((measure) => {
       const mine = ratings.filter(({ measureId, date }) => measureId === measure.id && date >= from && date <= to);
       const byDay = new Map(mine.map(({ date, value }) => [daysBetween(from, date), value]));
-      return byDay.size > 0 ? [{ measure, byDay, stretches: ridge(byDay, last > 180 ? 2 : last > 90 ? 4 : 6) }] : [];
+      return byDay.size > 0 ? [{ measure, byDay, parts: land(byDay, last) }] : [];
     });
     const lights = new Map<number, Entry[]>();
     for (const entry of entries) {
@@ -53,24 +52,27 @@ export function Landscape(props: LandscapeProps) {
   const { from, onEntry } = props;
   const scene = useScene(props);
   const [day, setDay] = useState<number | null>(null);
+  /** The measure that is lifted out. */
+  const [lifted, setLifted] = useState<string | null>(null);
   const [aim, setAim] = useState<keyof typeof VIEWS | null>('side');
   const canvas = useRef<HTMLCanvasElement>(null);
+  const names = useRef<HTMLDivElement>(null);
   const painter = useRef<Painter>(null);
   /** How it was turned stays when an entry is opened and closed again. */
   const kept = useRef<Turned>({ view: { ...VIEWS.side }, risen: 0 });
 
   useEffect(() => {
     if (!canvas.current) return;
-    const one = new Painter(canvas.current, kept.current, setDay, () => setAim(null));
+    const one = new Painter(canvas.current, names.current!, kept.current, setDay, () => setAim(null));
     painter.current = one;
-    one.show(scene, day);
+    one.show(scene, day, lifted);
     return () => one.end();
   }, [scene.ridges.length > 0]);
-  useLayoutEffect(() => painter.current?.show(scene, day), [scene, day]);
+  useLayoutEffect(() => painter.current?.show(scene, day, lifted), [scene, day, lifted]);
   useEffect(() => setDay(null), [from, props.to]);
 
   if (scene.ridges.length === 0) return <p className="muted">Nothing was rated in these days.</p>;
-  const names = scene.ridges.map(({ measure, byDay }) => {
+  const averages = scene.ridges.map(({ measure, byDay }) => {
     const values = [...byDay.values()];
     return `${measure.name}, average ${(values.reduce((a, b) => a + b, 0) / values.length).toFixed(1)}`;
   });
@@ -82,11 +84,29 @@ export function Landscape(props: LandscapeProps) {
   };
   return (
     <div className="landscape">
-      <canvas
-        ref={canvas}
-        role="img"
-        aria-label={`Ratings from 0 to 10 over ${scene.last + 1} days, as ridges. ${names.join('; ')}. ${[...scene.lights.values()].flat().length} entries.`}
-      />
+      <div className="landscape-stage">
+        <canvas
+          ref={canvas}
+          role="img"
+          aria-label={`Ratings from 0 to 10 over ${scene.last + 1} days, as ridges. ${averages.join('; ')}. ${[...scene.lights.values()].flat().length} entries.`}
+        />
+        {/* The painter moves each name to its ridge. */}
+        <div ref={names} className="landscape-names" role="group" aria-label="Lift one out">
+          {scene.ridges.map(({ measure }) => (
+            <button
+              key={measure.id}
+              aria-pressed={lifted === measure.id}
+              className={lifted && lifted !== measure.id ? 'is-faded' : undefined}
+              style={{ '--color': `var(--m${measure.slot})` } as CSSProperties}
+              onClick={() => setLifted(lifted === measure.id ? null : measure.id)}
+            >
+              <span>
+                <i /> {measure.name}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
       <input
         className="hidden"
         type="range"
@@ -105,7 +125,11 @@ export function Landscape(props: LandscapeProps) {
         ))}
       </div>
       {day === null ? (
-        <p className="muted small">Drag to turn it. The dots in front are your entries. Tap one to read it.</p>
+        <p className="muted small">
+          {lifted
+            ? `Each dot is one day. The hill is the average of the days around it, about ${Math.round(softness(scene.last) * 2 + 1)} at a time.`
+            : 'Tap a name to lift it out, and drag to turn. The moons in front are your entries.'}
+        </p>
       ) : (
         <section className="paper landscape-day" aria-label="Day">
           <p className="eyebrow">{dayName(dateOf(day))}</p>
@@ -184,6 +208,10 @@ class Painter {
   private onScreen = true;
   private scene?: Scene;
   private day: number | null = null;
+  private lifted: string | null = null;
+  /** How far each ridge is lifted out, from 0 to 1. */
+  private readonly lifts = new Map<string, number>();
+  private readonly names: HTMLElement;
   private readonly turned: Turned;
   private aim: View | null = null;
   private speed = 0;
@@ -191,8 +219,9 @@ class Painter {
   private frame = 0;
   private last = 0;
 
-  constructor(canvas: HTMLCanvasElement, turned: Turned, onDay: (day: number | null) => void, onTurn: () => void) {
+  constructor(canvas: HTMLCanvasElement, names: HTMLElement, turned: Turned, onDay: (day: number | null) => void, onTurn: () => void) {
     this.canvas = canvas;
+    this.names = names;
     this.turned = turned;
     this.pen = canvas.getContext('2d')!;
     this.onDay = onDay;
@@ -218,8 +247,9 @@ class Painter {
     this.canvas.width = this.canvas.height = 1;
   }
 
-  show(scene: Scene, day: number | null): void {
+  show(scene: Scene, day: number | null, lifted: string | null): void {
     this.scene = scene;
+    this.lifted = lifted;
     this.day = day;
     this.wake();
   }
@@ -248,6 +278,15 @@ class Painter {
       this.turned.risen = Math.min(1, this.turned.risen + dt / 1.3);
       moving = true;
     }
+    for (const { measure } of this.scene.ridges) {
+      const goal = measure.id === this.lifted ? 1 : 0;
+      const now = this.lifts.get(measure.id) ?? 0;
+      if (now === goal) continue;
+      const next = now + (goal - now) * (1 - Math.exp(-dt * 9));
+      const there = this.still.matches || Math.abs(goal - next) < 0.004;
+      this.lifts.set(measure.id, there ? goal : next);
+      moving ||= !there;
+    }
     if (this.aim) {
       const near = 1 - Math.exp(-dt * 6);
       view.yaw += (this.aim.yaw - view.yaw) * near;
@@ -266,16 +305,17 @@ class Painter {
     if (moving) this.frame = requestAnimationFrame(this.step);
   };
 
-  /** From 0 to 1: how far the names moved to the left ends of the ridges, which then are the near ones. */
-  private leftward(): number {
-    return smoothstep(0.02, 0.3, this.turned.view.yaw);
+  /** How far a ridge is lifted out. The last ones already stand at the top of the picture. */
+  private up(i: number): number {
+    return 2.6 * depthOf(this.turned.view) * (0.1 + 0.9 * depthOfRidge(i, this.scene!.ridges.length));
   }
-  /** Room for the names beside it, and for the dates below. */
+
+  /** Room above for a ridge that is lifted out, and below for the dates. */
   private camera() {
     const { clientWidth: width, clientHeight: height } = this.canvas;
-    const left = 36 + 56 * this.leftward();
-    const right = 100 + 28 * (1 - depthOf(this.turned.view)) - 76 * this.leftward();
-    return camera(this.turned.view, { left, top: 12, width: width - left - right, height: height - 12 - 40 }, this.scene!.ridges.length);
+    const deep = depthOf(this.turned.view);
+    const [left, top] = [30 - 14 * deep, 14 + 14 * deep];
+    return camera(this.turned.view, { left, top, width: width - left - 16, height: height - top - 38 }, this.scene!.ridges.length);
   }
 
   private draw({ last, ridges, lights, marks }: Scene): void {
@@ -290,10 +330,11 @@ class Painter {
     pen.clearRect(0, 0, width, height);
     const color = themeColors();
     const [ground, text] = [color('bg'), color('text')];
+    const light = isLight();
     const at = this.camera();
     const deep = depthOf(this.turned.view);
     const along = (day: number) => day / last;
-    pen.lineJoin = 'round';
+    pen.lineJoin = pen.lineCap = 'round';
     pen.textBaseline = 'middle';
     const line = (points: { x: number; y: number }[], style: string, wide = 1) => {
       pen.beginPath();
@@ -302,122 +343,120 @@ class Painter {
       pen.lineWidth = wide;
       pen.stroke();
     };
-    /** Text stays readable on top of lines. */
-    const write = (words: string, x: number, y: number, style: string, font: string, align: CanvasTextAlign = 'left') => {
-      pen.font = font;
+    const dot = ({ x, y }: { x: number; y: number }, size: number, style: string) => {
+      pen.beginPath();
+      pen.arc(x, y, size, 0, 2 * Math.PI);
+      pen.fillStyle = style;
+      pen.fill();
+    };
+    const write = (words: string, x: number, y: number, style: string, align: CanvasTextAlign) => {
+      pen.font = SMALL;
       pen.textAlign = align;
-      pen.lineWidth = 4;
-      pen.strokeStyle = ink(ground, 0.85);
-      pen.strokeText(words, x, y);
       pen.fillStyle = style;
       pen.fillText(words, x, y);
     };
 
-    // The scale: for every lane of the plain graph, or on the wall behind the landscape.
-    ridges.forEach((_, i) => {
-      const depth = depthOfRidge(i, ridges.length);
-      for (const value of [0, 10]) {
-        line([at(0, value, depth), at(1, value, depth)], ink(text, 0.13 * (1 - deep)));
-        if (deep < 0.5) write(String(value), at(0, value, depth).x - 8, at(0, value, depth).y, ink(color('muted'), 1 - deep * 2), SMALL, 'right');
-      }
-    });
-    for (const value of [0, 5, 10]) line([at(0, value, 0), at(1, value, 0)], ink(text, 0.13 * deep));
     // The ground, with a line for every date that is named.
-    line([at(0, 0, 0), at(0, 0, 1), at(1, 0, 1), at(1, 0, 0)], ink(text, 0.13 * deep));
+    line([at(0, 0, 0), at(0, 0, 1), at(1, 0, 1), at(1, 0, 0)], ink(text, 0.1 * deep));
     for (const { day, text: name } of marks) {
       line([at(along(day), 0, 0), at(along(day), 0, 1)], ink(text, 0.1 * deep));
-      const { x, y } = at(along(day), 0, 1 + 0.12 * deep);
-      write(name, x, y + 17 - 8 * deep, ink(color('muted'), 1), SMALL, day === 0 && deep < 0.5 ? 'left' : 'center');
+      const { x, y } = at(along(day), 0, 1);
+      write(name, x, y + 19, ink(color('muted'), 1), x < 24 ? 'left' : 'center');
     }
 
-    const light = isLight();
-    ridges.forEach(({ measure, stretches, byDay }, i) => {
+    const most = Math.max(0, ...this.lifts.values());
+    const one = (i: number, lift: number) => {
+      const { measure, parts, byDay } = ridges[i]!;
       const depth = depthOfRidge(i, ridges.length);
-      const own = light ? mix(color(`m${measure.slot}`), color('ink'), 0.18) : color(`m${measure.slot}`);
+      const own = light ? mix(color(`m${measure.slot}`), color('ink'), 0.12) : color(`m${measure.slot}`);
       const rise = limit(this.turned.risen * 1.9 - (i / ridges.length) * 0.9, 0, 1);
       const tall = 1 - (1 - rise) ** 3;
-      const body = mix(ground, own, light ? 0.1 : 0.09);
-      for (const { points } of stretches) {
-        // The body hides what is behind it.
+      const up = this.up(i) * lift;
+      const spot = (day: number, value: number) => at(along(day), value * tall + up, depth);
+      // The scale: in every lane of the plain graph, and behind a ridge that is lifted out.
+      for (const value of [0, 5, 10]) {
+        const seen = Math.max(lift, value === 5 ? 0 : 1 - deep);
+        if (seen < 0.02) continue;
+        line([spot(0, value), spot(last, value)], ink(text, 0.18 * seen));
+        const { x, y } = spot(0, value);
+        const beside = x > 26;
+        write(String(value), beside ? x - 7 : x, beside ? y : y - 8, ink(color('muted'), seen), beside ? 'right' : 'left');
+      }
+      // Far ridges are paler, as in haze.
+      const near = 0.55 + 0.45 * Math.max(depth, lift, 1 - deep);
+      for (const { points } of parts) {
+        const crest = points.map(({ day, value }) => spot(day, value));
+        const feet = [points.at(-1)!, points[0]!].map(({ day }) => spot(day, 0));
+        const [high, low] = [Math.min(...crest.map(({ y }) => y)), Math.max(...feet.map(({ y }) => y))];
+        // Solid, so that it hides what is behind it. It gets darker toward the valley, so that the next crest stands out.
+        const shade = pen.createLinearGradient(0, high, 0, Math.max(low, high + 1));
+        shade.addColorStop(0, ink(mix(ground, own, 0.62 * near), 1));
+        shade.addColorStop(1, ink(mix(ground, own, 0.1), 1));
         pen.beginPath();
-        for (const { day, value } of points) {
-          const { x, y } = at(along(day), value * tall, depth);
-          pen.lineTo(x, y);
-        }
-        for (const day of [points.at(-1)!.day, points[0]!.day]) pen.lineTo(at(along(day), 0, depth).x, at(along(day), 0, depth).y);
-        pen.fillStyle = ink(body, 0.94);
+        for (const { x, y } of [...crest, ...feet]) pen.lineTo(x, y);
+        pen.fillStyle = shade;
         pen.fill();
+        line(crest, ink(mix(ground, own, near), 1), 2);
       }
-      if (last <= 130) {
-        // Every rated day is a thin stroke, as in a pen drawing.
-        for (const [day, value] of byDay) line([at(along(day), 0, depth), at(along(day), value * tall, depth)], ink(own, 0.24));
-      }
-      for (const { points, bridged } of stretches) {
-        pen.setLineDash(bridged ? [1.5, 3.5] : []);
-        line(points.map(({ day, value }) => at(along(day), value * tall, depth)), ink(own, bridged ? 0.75 : 1), bridged ? 1.1 : 1.6);
-      }
-      pen.setLineDash([]);
+      if (lift > 0) for (const [day, value] of byDay) dot(spot(day, value), last > 100 ? 1.6 : 2.4, ink(text, 0.85 * lift));
       const chosen = this.day === null ? undefined : byDay.get(this.day);
       if (chosen !== undefined) {
-        const [foot, top] = [at(along(this.day!), 0, depth), at(along(this.day!), chosen * tall, depth)];
-        line([foot, top], ink(text, 0.8 * deep));
-        pen.beginPath();
-        pen.arc(top.x, top.y, 3.6, 0, 2 * Math.PI);
-        pen.fillStyle = ink(text, 1);
-        pen.fill();
+        line([spot(this.day!, 0), spot(this.day!, chosen)], ink(text, 0.7));
+        dot(spot(this.day!, chosen), 3.8, ink(text, 1));
       }
+    };
+    pen.globalAlpha = 1 - 0.8 * most;
+    ridges.forEach((_, i) => one(i, 0));
+    // Above all others, or the ones in front would still hide it.
+    ridges.forEach(({ measure }, i) => {
+      const lift = this.lifts.get(measure.id) ?? 0;
+      pen.globalAlpha = lift;
+      if (lift > 0) one(i, lift);
     });
+    pen.globalAlpha = 1;
 
     // The entries, as small moons along the shore.
     for (const day of lights.keys()) {
-      const { x, y, scale } = at(along(day), 0, 1);
+      const place = at(along(day), 0, 1);
       const chosen = day === this.day;
-      pen.beginPath();
-      pen.arc(x, y, (chosen ? 4.4 : 2.2) * scale, 0, 2 * Math.PI);
-      pen.fillStyle = ink(chosen ? color('alert') : light ? color('ink') : color('paper'), this.turned.risen);
-      pen.fill();
+      dot(place, (chosen ? 4.4 : 2.4) * place.scale, ink(chosen ? color('alert') : light ? color('ink') : color('paper'), this.turned.risen));
     }
-    if (this.day !== null) {
-      line([at(along(this.day), 0, 0), at(along(this.day), 0, 1)], ink(color('alert'), 0.8));
-    }
+    if (this.day !== null) line([at(along(this.day), 0, 0), at(along(this.day), 0, 1)], ink(color('alert'), 0.8));
 
-    // The names stand at the near ends of their ridges, and make room for each other.
-    const leftward = this.leftward();
-    for (const [side, seen] of [[1, 1 - leftward], [0, leftward]] as const) {
-      if (seen < 0.02) continue;
-      const ends = ridges.map((_, i) => at(side, 3.2 * (1 - deep) + 0.8, depthOfRidge(i, ridges.length)));
-      const places = makeRoom(ends.map(({ y }) => y), 15, 10, height - 34);
-      const out = side === 1 ? 1 : -1;
-      ridges.forEach(({ measure, byDay }, i) => {
-        const own = light ? mix(color(`m${measure.slot}`), color('ink'), 0.18) : color(`m${measure.slot}`);
-        const x = ends[i]!.x + out * 8;
-        const value = this.day === null ? undefined : byDay.get(this.day);
-        pen.fillStyle = ink(own, seen);
-        pen.fillRect(side === 1 ? x : x - 7, places[i]! - 1, 7, 2);
-        const start = x + out * 11;
-        const number = value === undefined ? '' : `${value} `;
-        const name = shorten(pen, measure.name, (side === 1 ? width - start : start) - 6 - number.length * 6);
-        write(number + name, start, places[i]!, ink(text, seen), NAME, side === 1 ? 'left' : 'right');
-      });
-    }
+    // The names stand on the left ends, just below the crest. There every ridge can be seen beside the one in front of it.
+    let lowest = 0;
+    const ends = ridges.map(({ measure, parts }, i) => {
+      const { day, value } = parts[0]!.points[0]!;
+      const { x, y } = at(along(day), value + (this.lifts.get(measure.id) ?? 0) * this.up(i), depthOfRidge(i, ridges.length));
+      lowest = Math.max(lowest + 1, y + 17);
+      return { x: Math.max(4, x + 2), y: lowest };
+    });
+    const places = makeRoom(ends.map(({ y }) => y), 40, 24, height - 44);
+    [...this.names.children].forEach((name, i) => {
+      if (ends[i]) (name as HTMLElement).style.transform = `translate(${ends[i].x}px, ${places[i]}px) translateY(-50%)`;
+    });
   }
 
   private listen(signal: AbortSignal): void {
-    const { canvas } = this;
+    // The names lie on top of the picture, so a turn can begin on them too.
+    const stage = this.canvas.parentElement!;
     let from: { id: number; x: number; y: number; far: boolean; at: number } | null = null;
-    const on = (name: string, action: (event: PointerEvent) => void) => canvas.addEventListener(name, action as EventListener, { signal });
+    const on = (name: string, action: (event: PointerEvent) => void) => stage.addEventListener(name, action as EventListener, { signal });
     on('pointerdown', (event) => {
-      if (from) return;
+      // A mouse that let go beside the picture before it turned was never heard to end.
+      if (event.button !== 0 || (from && from.id !== event.pointerId)) return;
       from = { id: event.pointerId, x: event.clientX, y: event.clientY, far: false, at: event.timeStamp };
-      // Also hears about a mouse that lets go beside the picture.
-      canvas.setPointerCapture(event.pointerId);
       this.speed = 0;
     });
     on('pointermove', (event) => {
       if (from?.id !== event.pointerId) return;
       const [dx, dy] = [event.clientX - from.x, event.clientY - from.y];
       if (!from.far && Math.hypot(dx, dy) < 7) return;
-      if (!from.far) this.onTurn();
+      if (!from.far) {
+        this.onTurn();
+        // Only now, or a name could not be tapped.
+        stage.setPointerCapture(event.pointerId);
+      }
       this.held = true;
       this.aim = null;
       this.turned.view.yaw = limit(this.turned.view.yaw + dx * 0.006, -MOST_YAW, MOST_YAW);
@@ -431,10 +470,11 @@ class Painter {
       if (from?.id !== event.pointerId) return;
       if (event.timeStamp - from.at > 80 || this.still.matches) this.speed = 0;
       this.held = false;
-      const tap = !from.far && event.type === 'pointerup';
+      const tap = !from.far && event.type === 'pointerup' && !(event.target as Element).closest('button');
       from = null;
       this.wake();
-      if (tap) this.onDay(this.dayAt(event.offsetX, event.offsetY));
+      const box = stage.getBoundingClientRect();
+      if (tap) this.onDay(this.dayAt(event.clientX - box.left, event.clientY - box.top));
     };
     on('pointerup', release);
     on('pointercancel', release);
@@ -454,18 +494,9 @@ class Painter {
     };
     return (
       nearest([...lights.keys()].map((day) => [day, at(day / last, 0, 1)]), 18) ??
-      nearest(ridges.flatMap(({ byDay }, i) => [...byDay].map(([day, value]): [number, { x: number; y: number }] => [day, at(day / last, value, depthOfRidge(i, ridges.length))])), 34)
+      nearest(ridges.flatMap(({ measure, byDay }, i) => this.lifted && this.lifted !== measure.id ? [] : [...byDay].map(([day, value]): [number, { x: number; y: number }] => [day, at(day / last, value + (this.lifted ? this.up(i) : 0), depthOfRidge(i, ridges.length))])), 34)
     );
   }
 }
 
 const SMALL = "400 11px 'DM Sans', sans-serif";
-const NAME = "500 12px 'DM Sans', sans-serif";
-
-function shorten(pen: CanvasRenderingContext2D, name: string, room: number): string {
-  pen.font = NAME;
-  if (pen.measureText(name).width <= room) return name;
-  let short = name;
-  while (short.length > 1 && pen.measureText(`${short}…`).width > room) short = short.slice(0, -1);
-  return `${short.trim()}…`;
-}

@@ -1,13 +1,18 @@
+import { useState } from 'react';
 import { useNav } from '../app.ts';
 import type { Entry } from '../core/journal.ts';
 import { phrase, type Link } from '../core/patterns.ts';
 import { TOP } from '../core/ratings.ts';
 import { inSentence, oneDecimal } from './series.ts';
 
-const MOST = 5;
+/** How many are there before "Show more". */
+const FIRST = 3;
+const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
 /** What the words in the journal tend to go with. Never why. */
 export function GoesWith({ links, entries }: { links: Link[]; entries: Entry[] }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? links : links.slice(0, FIRST);
   return (
     <section className="paper taped goes-with" aria-labelledby="goes-with">
       <h2 id="goes-with" className="eyebrow">
@@ -18,41 +23,46 @@ export function GoesWith({ links, entries }: { links: Link[]; entries: Entry[] }
       ) : (
         <>
           <ul>
-            {links.slice(0, MOST).map((link) => (
+            {shown.map((link) => (
               <li key={`${link.theme.id} ${link.measure.id}`}>
                 <Sentence link={link} about={phrase(link.theme, entries)} />
                 <Pair with={link.withTheme} without={link.without} />
+                <p className="pair-key">
+                  <span>
+                    <i className="on" /> {days(link.days)} about it
+                  </span>
+                  <span>
+                    <i /> {link.otherDays} other days you wrote
+                  </span>
+                </p>
               </li>
             ))}
           </ul>
-          <p className="pair-key" aria-hidden="true">
-            <span>
-              <i className="on" /> days it came up
-            </span>
-            <span>
-              <i /> other days
-            </span>
-          </p>
-          <p className="muted small">These came on the same days. That does not say why.</p>
+          {links.length > FIRST && (
+            <button className="soft-link" aria-expanded={all} onClick={() => setAll(!all)}>
+              {all ? 'Show fewer' : `Show ${links.length - FIRST} more`}
+            </button>
+          )}
+          <p className="muted small">They tend to come together. That does not say why.</p>
         </>
       )}
     </section>
   );
 }
 
-function Sentence({ link: { theme, measure, withTheme, without, days }, about }: { link: Link; about: string }) {
+function Sentence({ link, about }: { link: Link; about: string }) {
   const nav = useNav();
+  const { theme, measure, withTheme, without, when } = link;
+  // The page of a word puts each entry at the number of its own day. For the night after, that would be the wrong one.
+  const measureId = when === 'same day' ? measure.id : undefined;
   return (
     <p className="question">
-      On days you wrote about{' '}
-      <button className="word-link" onClick={() => nav.open({ name: 'word', theme: theme.id, measureId: measure.id })}>
+      {when === 'same day' ? 'On' : 'After'} days you wrote about{' '}
+      <button className="word-link" onClick={() => nav.open({ name: 'word', theme: theme.id, measureId })}>
         {about}
       </button>
-      , your average for {inSentence(measure.name)} was {oneDecimal(withTheme)}. On other days you wrote,{' '}
-      {oneDecimal(without)}.{' '}
-      <small>
-        ({days} {days === 1 ? 'day' : 'days'})
-      </small>
+      , your average for {inSentence(measure.name)} was {oneDecimal(withTheme)}. {when === 'same day' ? 'On' : 'After'} other days you wrote,{' '}
+      {oneDecimal(without)}.
     </p>
   );
 }

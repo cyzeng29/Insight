@@ -26,7 +26,7 @@ The app already has one strong picture: time is a wheel, and writing is paper. T
 | The wheel turns | Today | Drag to spin the day with momentum, pinch or tap to zoom from 24 hours to about 3, carry on past midnight into other days |
 | How was today? | Today, own page | Rate up to six things from 0 to 10 by touch, once a day |
 | Patterns | From the check-in | Lines over time, then what the words in the journal tend to go with |
-| Landscape | In Patterns | The same ratings as a 3D landscape that can be turned, with entries standing on it |
+| Landscape | In Patterns | The same ratings as soft hills in 3D that can be turned, with entries along the shore. A tap on a name lifts its hill out and shows the single days |
 | Sky | From the Journal | Every entry is a cluster of particles. They gather by time, by theme or by a rating, and grow as the journal does |
 
 ## Round 2

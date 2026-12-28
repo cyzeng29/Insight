@@ -36,7 +36,9 @@ export function CheckInCard() {
             {rated.map((measure) => (
               <li key={measure.id}>
                 <i className="spot" style={{ background: color(measure) }} />
-                <span>{measure.name}</span> <b>{values.get(measure.id)}</b>
+                {measure.name}
+                {/* A low number is hard to meet again on every visit, so it is only said. The petals show it. */}
+                <span className="hidden"> {values.get(measure.id)}</span>
               </li>
             ))}
           </ul>

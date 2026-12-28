@@ -1,10 +1,13 @@
 import { useId, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { ofNight } from '../core/patterns.ts';
 import { TOP, type Measure } from '../core/ratings.ts';
 import { angleOf, color, HUB, Petal, place, RIM, STEP, VIEW } from './Flower.tsx';
 
 interface Props {
   /** What is rated, such as "Today". */
   label: string;
+  /** For another day than today, the night has another name. */
+  isToday: boolean;
   measures: Measure[];
   values: Map<string, number>;
   /** Null takes the rating back. */
@@ -22,21 +25,23 @@ const clamp = (value: number) => Math.max(0, Math.min(TOP, value));
 const SLOP = 6;
 
 /** One dial for all ratings of a day. Pull a petal outward, tap where it should end, or use the ruler. */
-export function PetalDial({ label, measures, values, onRate }: Props) {
+export function PetalDial({ label, isToday, measures, values, onRate }: Props) {
   const [chosen, setChosen] = useState(measures[0]?.id);
   const [pull, setPull] = useState<Pull | null>(null);
   const active = measures.find(({ id }) => id === (pull?.id ?? chosen)) ?? measures[0];
   if (!active) return null;
 
+  const night = isToday ? 'last night' : 'the night before';
   const saved = values.get(active.id);
   const shown = pull ? Math.round(pull.at) : saved;
   return (
     <>
-      <Dial {...{ label, measures, values, onRate, active, pull, shown }} onChoose={setChosen} onPull={setPull} />
+      <Dial {...{ label, measures, values, onRate, active, pull, shown, night }} onChoose={setChosen} onPull={setPull} />
       <div className="reading">
         <div className="reading-top">
           <h2>
             <i className="spot" style={{ background: color(active) }} /> {active.name}
+            {ofNight(active) && <small> {night}</small>}
           </h2>
           {saved === undefined ? (
             !pull && <p className="muted small">Not rated</p>
@@ -57,7 +62,8 @@ export function PetalDial({ label, measures, values, onRate }: Props) {
   );
 }
 
-interface DialProps extends Props {
+interface DialProps extends Omit<Props, 'isToday'> {
+  night: string;
   active: Measure;
   pull: Pull | null;
   shown?: number;
@@ -66,6 +72,8 @@ interface DialProps extends Props {
 }
 
 interface Gesture {
+  /** The finger that began it. Others, such as a palm, are ignored. */
+  pointer: number;
   id: string;
   /** Pulled by the knob, which never scrolls the page. */
   knob: boolean;
@@ -76,7 +84,7 @@ interface Gesture {
   moved: boolean;
 }
 
-function Dial({ label, measures, values, onRate, active, pull, shown, onChoose, onPull }: DialProps) {
+function Dial({ label, night, measures, values, onRate, active, pull, shown, onChoose, onPull }: DialProps) {
   const stage = useRef<HTMLDivElement>(null);
   const gesture = useRef<Gesture | null>(null);
   const angle = (id: string) => angleOf(measures.findIndex((one) => one.id === id), measures.length);
@@ -102,14 +110,14 @@ function Dial({ label, measures, values, onRate, active, pull, shown, onChoose, 
     const turn = ((Math.atan2(x, -y) * 180) / Math.PI + 360) % 360;
     const id = knob ?? measures[Math.round((turn / 360) * measures.length) % measures.length]!.id;
     const offset = knob ? (values.get(id) ?? 0) - reach(id, x, y) : 0;
-    gesture.current = { id, knob: !!knob, x, y, offset, moved: false };
+    gesture.current = { pointer: event.pointerId, id, knob: !!knob, x, y, offset, moved: false };
     stage.current!.setPointerCapture(event.pointerId);
     onChoose(id);
   }
 
   function move(event: PointerEvent) {
     const now = gesture.current;
-    if (!now) return;
+    if (now?.pointer !== event.pointerId) return;
     const [x, y] = spot(event);
     if (!now.moved && Math.hypot(x - now.x, y - now.y) < SLOP) return;
     now.moved = true;
@@ -118,7 +126,7 @@ function Dial({ label, measures, values, onRate, active, pull, shown, onChoose, 
 
   function up(event: PointerEvent) {
     const now = gesture.current;
-    if (!now) return;
+    if (now?.pointer !== event.pointerId) return;
     gesture.current = null;
     onPull(null);
     const [x, y] = spot(event);
@@ -129,7 +137,8 @@ function Dial({ label, measures, values, onRate, active, pull, shown, onChoose, 
   }
 
   /** The page scrolls instead, so nothing was meant. */
-  function cancel() {
+  function cancel(event: PointerEvent) {
+    if (gesture.current?.pointer !== event.pointerId) return;
     gesture.current = null;
     onPull(null);
   }
@@ -150,7 +159,7 @@ function Dial({ label, measures, values, onRate, active, pull, shown, onChoose, 
           <circle key={n} r={HUB + n * STEP} className="flower-line" />
         ))}
         {measures.map((measure, i) => (
-          <Name key={measure.id} measure={measure} i={i} count={measures.length} value={numberOf(measure.id)} active={measure === active} />
+          <Name key={measure.id} measure={measure} night={ofNight(measure) ? night : ''} i={i} count={measures.length} value={numberOf(measure.id)} active={measure === active} />
         ))}
         {measures.map((measure, i) => {
           const at = angleOf(i, measures.length);
@@ -177,6 +186,7 @@ function Dial({ label, measures, values, onRate, active, pull, shown, onChoose, 
           at={pull?.id === measure.id ? pull.at : values.get(measure.id)}
           value={values.get(measure.id)}
           active={measure === active}
+          night={ofNight(measure) ? night : ''}
           onChoose={() => onChoose(measure.id)}
           onRate={(value) => onRate(measure.id, value)}
         />
@@ -195,25 +205,44 @@ function arc(from: number, to: number, radius: number, sweep = 1): string {
 }
 
 /** A piece of the rim, with the name along it. In the lower half it runs the other way, so that it is not upside down. */
-function Name({ measure, i, count, value, active }: { measure: Measure; i: number; count: number; value?: number; active: boolean }) {
+function Name({ measure, night, i, count, value, active }: { measure: Measure; night: string; i: number; count: number; value?: number; active: boolean }) {
   const id = useId();
   const middle = angleOf(i, count);
   const half = Math.min(180 / count - 0.6, 179);
   const lower = Math.cos((middle * Math.PI) / 180) < -0.01;
   const reach = Math.min(half, 88);
   const line = lower ? arc(middle + reach, middle - reach, RIM.middle + 4.2, 0) : arc(middle - reach, middle + reach, RIM.middle - 4.2);
+  const { name, size, room } = fitName(measure.name, 2 * reach * (Math.PI / 180) * RIM.middle - 14 - (value === undefined ? 0 : 22));
   return (
     <g className={active ? 'rim is-active' : 'rim'}>
       <path d={arc(middle - half, middle + half, RIM.middle)} strokeWidth={RIM.width} />
       <path id={id} d={line} className="rim-line" />
-      <text>
+      <text style={{ fontSize: size }}>
         <textPath href={`#${id}`} startOffset="50%">
-          {measure.name}
+          {name}
+          {night && room > 8 * night.length && <tspan className="rim-night">{`  ${night}`}</tspan>}
           {value !== undefined && <tspan className="rim-value">{`  ${value}`}</tspan>}
         </textPath>
       </text>
     </g>
   );
+}
+
+/** The font size of a name on the rim, in the units of the dial. A long one gets smaller, and then it is cut. Below the dial it is whole. */
+const NAME = { size: 11.5, least: 9 };
+let pen: CanvasRenderingContext2D | null | undefined;
+
+function fitName(name: string, room: number): { name: string; size: number; room: number } {
+  pen ??= document.createElement('canvas').getContext('2d');
+  if (!pen) return { name, size: NAME.size, room: 0 };
+  pen.font = `600 ${NAME.size}px 'DM Sans', sans-serif`;
+  const wide = pen.measureText(name).width;
+  if (wide <= room) return { name, size: NAME.size, room: room - wide };
+  const size = Math.max(NAME.least, (NAME.size * room) / wide);
+  const wanted = (room * NAME.size) / size;
+  let short = name;
+  while (short.length > 1 && pen.measureText(short === name ? name : `${short}…`).width > wanted + 0.01) short = short.slice(0, -1).trimEnd();
+  return { name: short === name ? name : `${short}…`, size, room: 0 };
 }
 
 interface KnobProps {
@@ -222,12 +251,13 @@ interface KnobProps {
   at?: number;
   value?: number;
   active: boolean;
+  night: string;
   onChoose: () => void;
   onRate: (value: number) => void;
 }
 
 /** The tip of a petal. Inside is a real slider, for VoiceOver and the keyboard. */
-function Knob({ measure, angle, at, value, active, onChoose, onRate }: KnobProps) {
+function Knob({ measure, angle, at, value, active, night, onChoose, onRate }: KnobProps) {
   const [x, y] = place(angle, HUB + (at ?? 0) * STEP);
   const scale = useId();
   const change = (next: number) => {
@@ -259,7 +289,7 @@ function Knob({ measure, angle, at, value, active, onChoose, onRate }: KnobProps
         }}
       />
       <span id={scale} hidden>
-        {`0 is ${measure.low || 'low'}, 10 is ${measure.high || 'high'}`}
+        {`${night && `For ${night}. `}0 is ${measure.low || 'low'}, 10 is ${measure.high || 'high'}`}
       </span>
     </div>
   );
@@ -274,7 +304,8 @@ interface RulerProps {
 
 /** A paper ruler with the words for both ends. A second way in, for an exact number. VoiceOver uses the petals. */
 function Ruler({ measure, value, onPull, onRate }: RulerProps) {
-  const down = useRef(false);
+  /** The finger that began. */
+  const down = useRef<number | null>(null);
   const at = (event: PointerEvent<HTMLElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
     return clamp(((event.clientX - box.left) / box.width) * (TOP + 1) - 0.5);
@@ -285,19 +316,20 @@ function Ruler({ measure, value, onPull, onRate }: RulerProps) {
       aria-hidden="true"
       style={{ '--color': color(measure) } as CSSProperties}
       onPointerDown={(event) => {
-        if (event.button !== 0) return;
-        down.current = true;
+        if (event.button !== 0 || down.current !== null) return;
+        down.current = event.pointerId;
         event.currentTarget.setPointerCapture(event.pointerId);
       }}
-      onPointerMove={(event) => down.current && onPull(at(event))}
+      onPointerMove={(event) => down.current === event.pointerId && onPull(at(event))}
       onPointerUp={(event) => {
-        if (!down.current) return;
-        down.current = false;
+        if (down.current !== event.pointerId) return;
+        down.current = null;
         onPull(null);
         onRate(Math.round(at(event)));
       }}
-      onPointerCancel={() => {
-        down.current = false;
+      onPointerCancel={(event) => {
+        if (down.current !== event.pointerId) return;
+        down.current = null;
         onPull(null);
       }}
     >

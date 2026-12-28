@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { useApp, useDate, useLoad, useNav } from '../app.ts';
+import { useAction, useApp, useDate, useLoad, useNav } from '../app.ts';
 import { addDays } from '../core/dates.ts';
 import type { Entry } from '../core/journal.ts';
 import { links, readAhead } from '../core/patterns.ts';
-import type { Measure, Rating } from '../core/ratings.ts';
+import { MOST_MEASURES, type Measure, type Rating } from '../core/ratings.ts';
 import { Choice } from '../ui/EventFields.tsx';
 import { Flower } from '../ui/Flower.tsx';
 import { GoesWith } from '../ui/GoesWith.tsx';
@@ -21,16 +21,21 @@ type View = 'lines' | 'landscape' | 'table';
 export function PatternsPage() {
   const { journal, ratings } = useApp();
   const nav = useNav();
-  const [data] = useLoad(async () => {
-    const measures = await ratings.measures();
+  const [data, reload] = useLoad(async () => {
+    const every = await ratings.measures({ hidden: true });
+    const measures = every.filter((one) => !one.hidden);
     const all = await journal.list();
     const shown = new Set(measures.map(({ id }) => id));
     // Heavy pages stay out of every picture.
     const entries = all.filter(({ aiCheck }) => aiCheck !== 'flagged');
     await readAhead(entries);
+    const rated = await ratings.between();
+    const known = new Set(rated.map(({ measureId }) => measureId));
     return {
       measures,
-      ratings: (await ratings.between()).filter(({ measureId }) => shown.has(measureId)),
+      /** No longer rated, but with a history. */
+      away: every.filter((one) => one.hidden && known.has(one.id)),
+      ratings: rated.filter(({ measureId }) => shown.has(measureId)),
       entries,
       written: new Set(all.map(({ date }) => date)),
     };
@@ -39,14 +44,44 @@ export function PatternsPage() {
   return (
     <main className="screen plain patterns">
       <PageBar label="Patterns" />
-      {data && data.ratings.length === 0 ? <Nothing measures={data.measures} /> : <Headline lead="Your days," accent="side by side." tone="work" />}
+      {data && data.ratings.length === 0 ? <Nothing measures={data.measures} away={data.away} onBack={reload} /> : <Headline lead="Your days," accent="side by side." tone="work" />}
       {data && data.ratings.length > 0 && <Patterns {...data} />}
     </main>
   );
 }
 
-function Nothing({ measures }: { measures: Measure[] }) {
+function Nothing({ measures, away, onBack }: { measures: Measure[]; away: Measure[]; onBack: () => Promise<void> }) {
+  const { ratings } = useApp();
   const nav = useNav();
+  const { run, problem } = useAction();
+  const room = MOST_MEASURES - measures.length;
+
+  if (away.length > 0) {
+    const bringBack = async () => {
+      for (const { id } of away.slice(0, room)) await ratings.bringBack(id);
+      await onBack();
+    };
+    return (
+      <>
+        <Headline lead="Your days" accent="are still here." tone="work" />
+        <div className="nothing">
+          <Flower measures={away.slice(0, MOST_MEASURES)} values={new Map()} />
+        </div>
+        <p className="center muted">
+          You stopped rating {away.map(({ name }) => name).join(', ')}. Bring {away.length === 1 ? 'it' : 'them'} back to see the lines again.
+        </p>
+        {room > 0 && (
+          <button className="button" onClick={() => run(bringBack)}>
+            {away.length === 1 ? 'Bring it back' : 'Bring them back'}
+          </button>
+        )}
+        {problem && <p role="alert">{problem}</p>}
+        <button className="soft-link" onClick={() => nav.open({ name: 'measures' })}>
+          Choose what you rate
+        </button>
+      </>
+    );
+  }
   return (
     <>
       <Headline lead="Nothing to compare" accent="just yet." tone="work" />
@@ -86,6 +121,8 @@ function Patterns({ measures, ratings, entries, written }: PatternsProps) {
 
   return (
     <>
+      {/* The words come first once there are any. Nothing else shows what was written next to the numbers. */}
+      {together.length > 0 && <GoesWith links={together} entries={entries} />}
       <div className="patterns-choices">
         <Choice
           label="View"
@@ -142,7 +179,7 @@ function Patterns({ measures, ratings, entries, written }: PatternsProps) {
         />
       )}
       {view === 'table' && <RatingTable measures={measures} dates={dates} numbers={numbers} />}
-      <GoesWith links={together} entries={entries} />
+      {together.length === 0 && <GoesWith links={together} entries={entries} />}
     </>
   );
 }

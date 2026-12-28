@@ -1,51 +1,45 @@
 import { smoothstep } from './sky.ts';
 
-/** Ratings as a landscape: days go to the right, every measure is a ridge, and a rating is a height. */
+/** Ratings as a landscape: days go to the right, every measure is a ridge, and its height is the average around each day. */
 
-/** A stretch of a ridge without a gap. `bridged`: a missed day or two, so the line is only a guess. */
-export interface Stretch {
+/** A part of a ridge without a gap. */
+export interface Ridge {
   points: { day: number; value: number }[];
-  bridged: boolean;
 }
 
-/** More days than this without a rating leave a gap. */
-export const MOST_MISSED = 2;
+/** How many days the average reaches to each side. A longer time is seen from farther away, so it gets softer. */
+export const softness = (days: number): number => limit(days / 16, 1.2, 6);
 
-/** A smooth line that passes through every rated day, and never above or below its neighbours. */
-export function ridge(byDay: Map<number, number>, steps = 6): Stretch[] {
-  const days = [...byDay.keys()].sort((a, b) => a - b);
-  const value = (i: number) => byDay.get(days[i]!)!;
-  const joined = (i: number) => i >= 0 && i < days.length - 1 && days[i + 1]! - days[i]! <= MOST_MISSED + 1;
-  const slope = (i: number) => (value(i + 1) - value(i)) / (days[i + 1]! - days[i]!);
-  /** How steep the line is at a day. Flat at a top, a bottom or an end, so that it never overshoots. */
-  const lean = (i: number) => {
-    if (!joined(i - 1) || !joined(i)) return 0;
-    const [before, after] = [slope(i - 1), slope(i)];
-    return before * after <= 0 ? 0 : (2 * before * after) / (before + after);
-  };
-  const stretches: Stretch[] = [];
-  days.forEach((day, i) => {
-    if (!joined(i)) {
-      // A day on its own is a small peak.
-      if (!joined(i - 1)) stretches.push({ bridged: false, points: [-0.3, 0, 0.3].map((off) => ({ day: day + off, value: value(i) })) });
-      return;
-    }
-    const wide = days[i + 1]! - day;
-    const bridged = wide > 1;
-    const last = stretches.at(-1);
-    const goesOn = joined(i - 1) && last?.bridged === bridged;
-    const stretch = goesOn ? last! : { bridged, points: [{ day, value: value(i) }] };
-    if (!goesOn) stretches.push(stretch);
-    for (let step = 1; step <= steps; step++) {
-      const t = step / steps;
-      const [t2, t3] = [t * t, t * t * t];
-      stretch.points.push({
-        day: day + wide * t,
-        value: (2 * t3 - 3 * t2 + 1) * value(i) + (t3 - 2 * t2 + t) * wide * lean(i) + (3 * t2 - 2 * t3) * value(i + 1) + (t3 - t2) * wide * lean(i + 1),
-      });
-    }
+/** Soft hills through the ratings: near days count more. Single days jump too much from one to the next to read as land. */
+export function land(byDay: Map<number, number>, days: number): Ridge[] {
+  const soft = softness(days);
+  const step = Math.max(0.25, days / 140);
+  const runs: number[][] = [];
+  for (const day of [...byDay.keys()].sort((a, b) => a - b)) {
+    const last = runs.at(-1);
+    // A longer time without ratings leaves a gap.
+    if (last && day - last.at(-1)! <= Math.max(3, soft)) last.push(day);
+    else runs.push([day]);
+  }
+  return runs.map((run) => {
+    const [first, last] = [run[0]!, run.at(-1)!];
+    // A day on its own is a narrow post.
+    if (first === last) return { points: [-0.4, 0.4].map((off) => ({ day: first + off, value: byDay.get(first)! })) };
+    const count = Math.ceil((last - first) / step);
+    return {
+      points: Array.from({ length: count + 1 }, (_, i) => {
+        const day = first + ((last - first) * i) / count;
+        let sum = 0;
+        let weights = 0;
+        for (const one of run) {
+          const weight = Math.exp(-(((one - day) / soft) ** 2) / 2);
+          sum += weight * byDay.get(one)!;
+          weights += weight;
+        }
+        return { day, value: sum / weights };
+      }),
+    };
   });
-  return stretches;
 }
 
 /** How it is turned, in radians. Without any turn it is a plain graph, with the measures below each other. */
@@ -57,8 +51,8 @@ export const MOST_YAW = 1;
 export const MOST_PITCH = 1.05;
 export const VIEWS = {
   front: { yaw: 0, pitch: 0 },
-  side: { yaw: -0.6, pitch: 0.56 },
-  above: { yaw: -0.14, pitch: 1.02 },
+  side: { yaw: -0.2, pitch: 0.52 },
+  above: { yaw: -0.1, pitch: 1 },
 } as const satisfies Record<string, View>;
 
 export const limit = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
@@ -86,7 +80,7 @@ export function camera(view: View, frame: Frame, ridges: number): (along: number
   const [cy, sy, cp, sp] = [Math.cos(view.yaw), Math.sin(view.yaw), Math.cos(view.pitch), Math.sin(view.pitch)];
   const plain = frame.height / frame.width;
   const lane = plain / Math.max(1, ridges);
-  const size = { x: 1, y: lane * 0.8 + (0.36 - lane * 0.8) * deep, z: 0.95 * deep };
+  const size = { x: 1, y: lane * 0.8 + (0.6 - lane * 0.8) * deep, z: 1.6 * plain * deep };
   /** In the plain graph, every ridge has a lane of its own. */
   const up = (depth: number) => (ridges < 2 ? 0 : (1 - Math.min(1, depth / SHORE)) * (plain - lane) * (1 - deep));
   const turn = (along: number, height: number, depth: number) => {

@@ -73,15 +73,12 @@
 }
 .day-card li {
   display: flex;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   align-items: baseline;
   gap: 0.4375rem;
   color: var(--muted);
   font-size: 0.8125rem;
-}
-.day-card b {
-  color: var(--text);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }
 
 /* The dial for a day */
@@ -214,6 +211,20 @@
 .reading .spot {
   margin-right: 0.25rem;
   vertical-align: 0.1em;
+}
+.reading h2 {
+  overflow-wrap: anywhere;
+}
+.reading h2 small {
+  color: var(--muted);
+  font: italic 400 0.9375rem/1 var(--serif);
+}
+.reading-top .soft-link {
+  min-width: 2.75rem;
+  text-align: right;
+}
+.rim-night {
+  font-weight: 400;
 }
 .ruler {
   position: relative;
