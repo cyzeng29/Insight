@@ -344,6 +344,18 @@
   padding-inline: 0.4375rem;
   font-size: 0.75rem;
 }
+/* Its height already says how long it is. */
+.is-narrow:not(.phone, .is-new) .event-more {
+  display: none;
+}
+.is-narrow .event-title {
+  hyphens: auto;
+}
+.event.is-slim {
+  padding: 0.3125rem 0.1875rem 0.3125rem 0.25rem;
+  font-size: 0.65625rem;
+  line-height: 1.2;
+}
 .event.is-new {
   box-shadow: var(--glass-edge), inset 0 0 0 1.5px var(--kind);
 }
@@ -454,8 +466,10 @@
   width: 1.125rem;
 }
 
-.story-link {
+.week-screen .story-link {
   align-self: center;
+  color: var(--text);
+  font: 600 0.875rem/1.5 'DM Sans', sans-serif;
 }
 .week-add {
   position: fixed;
@@ -656,6 +670,10 @@
 .went-states [aria-pressed='true'] {
   background: var(--kind);
   color: var(--on-kind);
+}
+.is-off .went-states [aria-pressed='true'] {
+  background: color-mix(in srgb, var(--text) 80%, var(--bg));
+  color: var(--bg);
 }
 .went-began {
   display: flex;

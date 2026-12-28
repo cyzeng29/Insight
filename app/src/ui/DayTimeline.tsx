@@ -97,7 +97,7 @@ export function DayTimeline(props: Props) {
       <button
         key={`${one.eventId} ${isDraft(one) ? draft!.one.date : one.date}`}
         data-event={one.eventId}
-        className={`event ${phone ? 'phone' : kind}${length < 45 ? ' is-short' : ''}${of > 1 ? ' is-narrow' : ''}${isNew ? ' is-new' : ''}${lifted && carried.how === 'move' ? ' is-away' : ''}${lifted && carried.how === 'size' ? ' is-held' : ''}`}
+        className={`event ${phone ? 'phone' : kind}${length < 45 ? ' is-short' : ''}${of > 1 ? ' is-narrow' : ''}${of > 2 ? ' is-slim' : ''}${isNew ? ' is-new' : ''}${lifted && carried.how === 'move' ? ' is-away' : ''}${lifted && carried.how === 'size' ? ' is-held' : ''}`}
         style={style}
         aria-label={label}
         aria-describedby={phone || piece ? undefined : 'carry-hint'}

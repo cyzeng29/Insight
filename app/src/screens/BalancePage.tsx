@@ -65,7 +65,7 @@ export function BalancePage({ monday: first }: { monday: string }) {
         </p>
         <BalanceBar totals={totals} goal={goal} />
         <p className="muted small">
-          {work + life === 0 ? 'Nothing planned.' : goal === 0 ? 'You have no goal set.' : lean === 'level' ? 'This is your goal.' : `This is ${lean === 'under' ? 'below' : 'above'} your goal.`}
+          {work + life === 0 ? 'Nothing planned.' : goal === 0 ? 'You have no goal set.' : lean === 'level' ? 'This is close to your goal.' : `This is ${lean === 'under' ? 'below' : 'above'} your goal.`}
           {uncounted > 0 && ` ${uncounted === 1 ? '1 event has' : `${uncounted} events have`} no end time and ${uncounted === 1 ? 'is' : 'are'} not counted.`}
         </p>
       </section>
