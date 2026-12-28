@@ -1,5 +1,7 @@
 # Lab review, all three rounds
 
+**Older than the round of December 28,** which removed the thread, the moons, the sky, the landscape, the flowers and the hanging mobile after feedback from Colin. See [experiments.md](experiments.md) for what is there now.
+
 December 27, 2026. A proposal for Colin. **These verdicts come from Claude, not from real users.** Claude used the lab as someone on a first day and as someone with ten made-up weeks, in the Dark and Beach themes, at iPhone 15 size in Chromium. Nobody has used it for real days, and it has not run on an iPhone.
 
 | Experiment | Verdict | Why |
