@@ -5,7 +5,7 @@ import type { Link } from '../app/src/core/patterns.ts';
 import type { Measure } from '../app/src/core/ratings.ts';
 import { angleOf, petalWidth, place, STEP } from '../app/src/ui/Flower.tsx';
 import { GoesWith } from '../app/src/ui/GoesWith.tsx';
-import { average, byMeasure, datesBetween, inSentence, startOf, stretches } from '../app/src/ui/series.ts';
+import { average, byMeasure, datesBetween, inSentence, lineParts, startOf, stretches } from '../app/src/ui/series.ts';
 
 const sleep: Measure = { id: 'sleep', name: 'Sleep', low: 'Wide awake', high: 'Slept deeply', better: 'high', slot: 1, hidden: false };
 const link: Link = { theme: { id: 'run', label: 'running', entryIds: [] }, measure: sleep, withTheme: 7.84, without: 5.1, days: 9, otherDays: 52, when: 'next day' };
@@ -14,8 +14,10 @@ const words = (links: Link[]) => renderToStaticMarkup(createElement(GoesWith, { 
 
 test('says what goes together, on how many days, and never why', () => {
   const text = words([energy, { ...energy, theme: { ...link.theme, id: 'tea', label: 'tea' }, days: 1 }]);
-  expect(text).toContain('On days you wrote about running, your average for energy was 7.8. On other days you wrote, 5.1. (9 days, and 52 days without)');
-  expect(text).toContain('(1 day, and 52 days without)');
+  expect(text).toContain('On days you wrote about running, your average for energy was 7.8. On other days you wrote, 5.1.');
+  expect(text).toContain('9 days about it');
+  expect(text).toContain('52 other days you wrote');
+  expect(text).toContain('1 day about it');
   expect(text).not.toMatch(/because|makes you|causes|improves/i);
 });
 
@@ -57,6 +59,18 @@ test('a day without a rating is a gap, and 0 is a number', () => {
   expect(numbers.get('sleep')!.has('2026-12-26')).toBe(false);
   expect(average([])).toBeNull();
   expect(average([0, 10])).toBe(5);
+});
+
+test('scattered ratings leave no line over days that were not rated', () => {
+  const dates = datesBetween('2026-11-01', '2026-12-10');
+  for (let seed = 1; seed < 60; seed++) {
+    const byDate = new Map(dates.flatMap((date, i) => ((i * i * 7 + i * seed) % 11 < 4 ? [[date, i % 10] as const] : [])));
+    for (const part of lineParts(dates, byDate)) {
+      expect(part.length).toBeGreaterThan(1);
+      for (const end of [part[0]!, part.at(-1)!]) expect(byDate.has(dates[end.at]!)).toBe(true);
+    }
+  }
+  expect(lineParts(dates.slice(0, 5), new Map(dates.slice(0, 5).map((date) => [date, 4])))[0]).toHaveLength(5);
 });
 
 test('names fit into a sentence', () => {

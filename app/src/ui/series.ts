@@ -1,4 +1,5 @@
 import { addDays, daysBetween } from '../core/dates.ts';
+import { smooth } from '../core/patterns.ts';
 import type { Rating } from '../core/ratings.ts';
 
 /** The numbers behind the lines on the Patterns page. */
@@ -36,6 +37,9 @@ export const average = (values: number[]): number | null =>
 
 export const oneDecimal = (value: number): string => (Math.round(value * 10) / 10).toFixed(1);
 
+/** With fewer rated days, an average says more than is known. */
+export const ENOUGH = 7;
+
 /** The parts of a line without a gap in them. */
 export function stretches(values: (number | null)[]): { at: number; value: number }[][] {
   const parts: { at: number; value: number }[][] = [];
@@ -46,6 +50,17 @@ export function stretches(values: (number | null)[]): { at: number; value: numbe
     else parts.push([{ at, value }]);
   });
   return parts;
+}
+
+/**
+ * The line of the averages around each day. Every part begins and ends on a rated day,
+ * or scattered ratings would leave lines over days when nothing was rated.
+ */
+export function lineParts(dates: string[], byDate: Map<string, number>): { at: number; value: number }[][] {
+  const rated = ({ at }: { at: number }) => byDate.has(dates[at]!);
+  return stretches(smooth(dates, byDate))
+    .map((part) => part.slice(Math.max(0, part.findIndex(rated)), part.findLastIndex(rated) + 1))
+    .filter((part) => part.length > 1);
 }
 
 /** A name in the middle of a sentence. Names such as "PhD" stay as they are. */

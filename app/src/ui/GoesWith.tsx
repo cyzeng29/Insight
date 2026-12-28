@@ -27,6 +27,14 @@ export function GoesWith({ links, entries }: { links: Link[]; entries: Entry[] }
               <li key={`${link.theme.id} ${link.measure.id}`}>
                 <Sentence link={link} about={phrase(link.theme, entries)} />
                 <Pair with={link.withTheme} without={link.without} />
+                <p className="pair-key">
+                  <span>
+                    <i className="on" /> {days(link.days)} about it
+                  </span>
+                  <span>
+                    <i /> {link.otherDays} other days you wrote
+                  </span>
+                </p>
               </li>
             ))}
           </ul>
@@ -35,14 +43,6 @@ export function GoesWith({ links, entries }: { links: Link[]; entries: Entry[] }
               {all ? 'Show fewer' : `Show ${links.length - FIRST} more`}
             </button>
           )}
-          <p className="pair-key" aria-hidden="true">
-            <span>
-              <i className="on" /> days you wrote about it
-            </span>
-            <span>
-              <i /> other days you wrote
-            </span>
-          </p>
           <p className="muted small">They tend to come together. That does not say why.</p>
         </>
       )}
@@ -62,10 +62,7 @@ function Sentence({ link, about }: { link: Link; about: string }) {
         {about}
       </button>
       , your average for {inSentence(measure.name)} was {oneDecimal(withTheme)}. {when === 'same day' ? 'On' : 'After'} other days you wrote,{' '}
-      {oneDecimal(without)}.{' '}
-      <small>
-        ({days(link.days)}, and {days(link.otherDays)} without)
-      </small>
+      {oneDecimal(without)}.
     </p>
   );
 }

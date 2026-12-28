@@ -1,28 +1,22 @@
 import { expect, test } from 'vitest';
-import { camera, depthOf, depthOfRidge, makeRoom, MOST_PITCH, MOST_YAW, ridge, VIEWS } from '../app/src/core/landscape.ts';
+import { camera, depthOf, depthOfRidge, land, makeRoom, MOST_PITCH, MOST_YAW, VIEWS } from '../app/src/core/landscape.ts';
 
 const FRAME = { left: 30, top: 10, width: 260, height: 280 };
 
-test('a ridge passes through every rated day and stays between its neighbours', () => {
-  const byDay = new Map([[0, 3], [1, 8], [2, 8], [3, 0], [4, 10]]);
-  const [only, ...more] = ridge(byDay);
+test('a ridge is softer than its days, and never higher or lower than they are', () => {
+  const byDay = new Map(Array.from({ length: 60 }, (_, i) => [i, i % 2 ? 9 : 3]));
+  const [only, ...more] = land(byDay, 59);
   expect(more).toEqual([]);
-  for (const [day, value] of byDay) expect(only!.points.find((point) => Math.abs(point.day - day) < 1e-9)!.value).toBeCloseTo(value, 9);
-  for (const { day, value } of only!.points) {
-    const [a, b] = [byDay.get(Math.floor(day + 1e-9))!, byDay.get(Math.ceil(day - 1e-9))!];
-    expect(value).toBeGreaterThanOrEqual(Math.min(a, b) - 1e-9);
-    expect(value).toBeLessThanOrEqual(Math.max(a, b) + 1e-9);
-  }
+  expect([only!.points[0]!.day, only!.points.at(-1)!.day]).toEqual([0, 59]);
+  for (const { value } of only!.points) expect(Math.abs(value - 6)).toBeLessThan(1.5);
+  // Flat stays flat, so an average of 10 is as high as 10.
+  for (const { value } of land(new Map([[0, 10], [1, 10], [2, 10]]), 13)[0]!.points) expect(value).toBeCloseTo(10);
 });
 
-test('a missed day is bridged, and a longer time without ratings is a gap', () => {
-  expect(ridge(new Map())).toEqual([]);
-  const stretches = ridge(new Map([[0, 5], [1, 6], [3, 4], [9, 7]]));
-  expect(stretches.map(({ bridged, points }) => [bridged, points[0]!.day, points.at(-1)!.day])).toEqual([
-    [false, 0, 1],
-    [true, 1, 3],
-    [false, 8.7, 9.3],
-  ]);
+test('a few missed days are bridged, and a longer time without ratings is a gap', () => {
+  expect(land(new Map(), 13)).toEqual([]);
+  const parts = land(new Map([[0, 5], [1, 6], [3, 4], [9, 7]]), 13);
+  expect(parts.map(({ points }) => [points[0]!.day, points.at(-1)!.day])).toEqual([[0, 3], [8.6, 9.4]]);
 });
 
 test('always fits its frame', () => {

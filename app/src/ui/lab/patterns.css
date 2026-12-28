@@ -115,6 +115,11 @@
   display: block;
   overflow: visible;
 }
+.strand-now {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
 .strand-edge {
   stroke: var(--line);
 }
@@ -177,6 +182,7 @@
   opacity: 0.55;
 }
 .strand-axis {
+  position: relative;
   display: flex;
   justify-content: space-between;
   margin-right: var(--gutter);
@@ -184,13 +190,20 @@
   color: var(--muted);
   font-size: 0.6875rem;
 }
+.strand-axis b {
+  position: absolute;
+  bottom: -0.1875rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.75rem;
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+  white-space: nowrap;
+}
 .lines-hint {
   margin-top: 0.75rem;
 }
 .day-slip {
-  position: sticky;
-  z-index: 1;
-  bottom: calc(env(safe-area-inset-bottom) + 0.75rem);
   gap: 0;
   margin-top: 0.75rem;
   padding: 0.25rem 0.375rem 0.125rem 1rem;
@@ -241,17 +254,19 @@
 .goes-with ul {
   display: flex;
   flex-direction: column;
-  gap: 1.125rem;
+  gap: 1.375rem;
   padding: 0;
   list-style: none;
 }
 .goes-with .question {
   font-size: 1.0625rem;
 }
-.goes-with small {
+.goes-with .word-link::after {
+  inset: -0.75rem -0.625rem;
+}
+.goes-with .soft-link {
+  align-self: flex-start;
   color: var(--ink-muted);
-  font: 400 0.75rem/1 'DM Sans', sans-serif;
-  white-space: nowrap;
 }
 .pair-mark {
   display: block;

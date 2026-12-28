@@ -56,7 +56,12 @@ export function Flower({ measures, values }: { measures: Measure[]; values: Map<
         return (
           <g key={measure.id}>
             <Petal angle={angle} value={value} measure={measure} />
-            <circle cx={x} cy={y} r={value === undefined ? 11 : 6} fill={value === undefined ? 'none' : color(measure)} stroke={color(measure)} strokeWidth="5" />
+            {value === undefined ? (
+              <circle cx={x} cy={y} r="11" fill="none" stroke={color(measure)} strokeWidth="5" />
+            ) : (
+              // Small, or it would hide a short petal.
+              <circle cx={x} cy={y} r={value === 0 ? 5 : 3} fill={color(measure)} />
+            )}
           </g>
         );
       })}
