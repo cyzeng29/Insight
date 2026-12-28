@@ -80,6 +80,9 @@ const TABLES = {
     life_item_id: text.nullable().default(null),
   }),
   event_skips: z.strictObject({ event_id: text, date: z.iso.date() }),
+  lived: z
+    .strictObject({ event_id: text, date: z.iso.date(), state: z.enum(['kept', 'moved', 'slipped']), start_time: time.nullable(), updated_at: when })
+    .refine((row) => (row.state === 'moved') === (row.start_time !== null)),
   life_progress: z.strictObject({
     id: text,
     item_id: text,
@@ -116,6 +119,7 @@ const Backup = z.object({
     life_items: z.array(TABLES.life_items).default([]),
     events: z.array(TABLES.events).default([]),
     event_skips: z.array(TABLES.event_skips).default([]),
+    lived: z.array(TABLES.lived).default([]),
     life_progress: z.array(TABLES.life_progress).default([]),
     measures: z.array(TABLES.measures).default([]),
     ratings: z.array(TABLES.ratings).default([]),

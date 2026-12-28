@@ -96,8 +96,8 @@ interface Point {
 /** A disc and its words. */
 export interface Disc extends Group {
   r: number;
-  /** The title, cut to the room there is. */
-  name: string;
+  /** The title in one or two lines, cut to the room there is. */
+  name: string[];
   /** Whether the name fits inside. If not it stands below. */
   inside: boolean;
   /** Half the width of the name below. */
@@ -142,11 +142,11 @@ const BIGGEST = 47;
 const SMALLEST = 15;
 /** Air between two discs, and between a disc and the name below it. */
 export const AIR = 8;
-export const NAME = { gap: 3, height: 14 };
-const DROOP = 0.11;
+export const NAME = { gap: 3, height: 13.5 };
+const DROOP = 0.09;
 /** The furthest an arm can tip, and how soon it gets there. A bent wire resists more the further it goes. */
-const MOST_TIP = 0.62;
-const GIVE = 0.18;
+const MOST_TIP = 0.7;
+const GIVE = 0.13;
 
 export const isArm = (link: Link) => link.ends.length === 2;
 const total = (weights: number[]) => weights.reduce((a, b) => a + b, 0);
@@ -184,19 +184,37 @@ function shorten(text: string, room: number, measure: Measure): string {
   return short ? `${short}…` : '';
 }
 
+/** Two lines at most, broken between words if that is possible. */
+function lines(title: string, room: number, measure: Measure): string[] {
+  if (measure(title) <= room) return [title];
+  const words = title.split(/\s+/);
+  let count = words.length;
+  while (count > 1 && measure(words.slice(0, count).join(' ')) > room) count--;
+  if (count === words.length) count = 1;
+  const rest = words.slice(count).join(' ');
+  return [shorten(words.slice(0, count).join(' '), room, measure), ...(rest ? [shorten(rest, room, measure)] : [])].filter(Boolean);
+}
+
 function makeDisc(group: Group, scale: number, measure: Measure): Disc {
   const r = Math.max(SMALLEST, Math.min(BIGGEST, scale * Math.sqrt(group.minutes)));
   // The name is a little below the middle, where the disc is not at its widest.
   const room = 2 * Math.sqrt(Math.max(0, r * r - 18 * 18)) - 6;
-  const inside = !group.idea && r >= 27 && (measure(group.title) <= room || r >= 38);
-  const name = shorten(group.title, inside ? room : 60 + 12 * Math.min(1, scale), measure);
-  return { ...group, r, name, inside, half: inside ? 0 : measure(name) / 2 };
+  const inside = !group.idea && r >= 24 && measure(group.title) <= room;
+  const name = inside ? [group.title] : lines(group.title, Math.max(62 + 12 * Math.min(1, scale), 2 * r - 8), measure);
+  return { ...group, r, name, inside, half: inside ? 0 : Math.max(0, ...name.map(measure)) / 2 };
 }
 const wide = (disc: Disc) => Math.max(disc.r, disc.half);
-const deep = (disc: Disc) => disc.r + (disc.inside ? 0 : NAME.gap + NAME.height);
+const nameHeight = (disc: Disc) => disc.name.length * NAME.height;
+const deep = (disc: Disc) => disc.r + (disc.inside ? 0 : NAME.gap + nameHeight(disc));
+
+interface Size {
+  scale: number;
+  /** How much longer the strings are than they have to be. */
+  stretch: number;
+}
 
 /** One side: a disc on a string, or an arm with two rows of discs below each other. */
-function side(kind: Kind, end: 0 | 1, groups: Group[], scale: number, hanger: number, measure: Measure): Link[] {
+function side(kind: Kind, end: 0 | 1, groups: Group[], { scale, stretch }: Size, hanger: number, measure: Measure): Link[] {
   const discs = groups.map((group) => makeDisc(group, scale, measure));
   const links: Link[] = [];
   const string = (id: string, parent: number, at: 0 | 1, length: number, disc: Disc | null, weight: number): number =>
@@ -210,14 +228,14 @@ function side(kind: Kind, end: 0 | 1, groups: Group[], scale: number, hanger: nu
   const row = (column: Disc[], parent: number, at: 0 | 1, first: number) =>
     column.forEach((disc, i) => {
       const above = column[i - 1];
-      const length = above ? deep(above) - above.r + 13 : first;
+      const length = above ? deep(above) - above.r + 13 + stretch * 0.4 : first;
       parent = string(disc.key, parent, i === 0 ? at : 0, length, disc, heavy(column.slice(i))) - 1;
     });
 
   const real = discs.filter(({ idea }) => !idea);
   const ideas = discs.filter(({ idea }) => idea);
   if (real.length < 2) {
-    row([...real, ...ideas], -1, end, hanger + 26);
+    row([...real, ...ideas], -1, end, hanger + 26 + stretch);
     if (links.length === 0) string(`${kind} string`, -1, end, 18, null, 0);
     return links;
   }
@@ -236,7 +254,7 @@ function side(kind: Kind, end: 0 | 1, groups: Group[], scale: number, hanger: nu
     id: `${kind} arm`, parent: 0, end: 0, disc: null, center: null, weights,
     ends: [{ x: -apart * share, y: lift * share * 1.6 }, { x: apart * (1 - share), y: lift * (1 - share) * 1.6 }],
   });
-  const long = (column: Disc[]) => (column === outer ? 30 : 16);
+  const long = (column: Disc[]) => (column === outer ? 30 + stretch : 16 + stretch * 0.3);
   row(columns[0]!, 1, 0, long(columns[0]!));
   row(columns[1]!, 1, 1, long(columns[1]!));
   return links;
@@ -290,12 +308,12 @@ export function buildMobile(groups: Group[], goal: number, { width, height }: Ro
   const longest = Math.max(60, ...groups.map(({ minutes }) => minutes));
   const [work, life] = [of('work'), of('life')];
 
-  const hang = (scale: number): { links: Link[]; box: Box; fits: boolean } => {
+  const hang = (size: Size): { links: Link[]; box: Box; fits: boolean } => {
     const hangers = { work: 22, life: 22 };
     let links: Link[] = [];
     let box: Box = { left: 0, right: 0, top: 0, bottom: 0 };
     for (let round = 0; round < 24; round++) {
-      const sides = [side('work', 0, work, scale, hangers.work, measure), side('life', 1, life, scale, hangers.life, measure)] as const;
+      const sides = [side('work', 0, work, size, hangers.work, measure), side('life', 1, life, size, hangers.life, measure)] as const;
       let length = 150;
       const reach = () => {
         links = join(...sides, length, level);
@@ -325,12 +343,18 @@ export function buildMobile(groups: Group[], goal: number, { width, height }: Ro
   };
 
   let scale = Math.min(3, BIGGEST / Math.sqrt(longest));
-  let found = hang(scale);
-  while (!found.fits && scale > 0.4) found = hang((scale *= 0.95));
+  let found = hang({ scale, stretch: 0 });
+  while (!found.fits && scale > 0.4) found = hang({ scale: (scale *= 0.95), stretch: 0 });
+  // What height is left goes to the strings.
+  for (let stretch = 8; stretch <= 72; stretch += 8) {
+    const longer = hang({ scale, stretch });
+    if (!longer.fits) break;
+    found = longer;
+  }
   const { links, box } = found;
   const lift = Math.max(HOOK, 8 - box.top);
   const spare = Math.max(0, height - 2 - lift - box.bottom);
-  const hook = { x: (width - box.left - box.right) / 2, y: lift + Math.min(34, spare * 0.4) };
+  const hook = { x: (width - box.left - box.right) / 2, y: lift + Math.min(30, spare * 0.4) };
   return { hook, links, rest: links.map(restOf), width, height };
 }
 
@@ -340,12 +364,16 @@ export function buildMobile(groups: Group[], goal: number, { width, height }: Ro
 export const STEP = 1 / 120;
 const GRAVITY = 1250;
 /** What the air takes. */
-const DRAG = 0.85;
+const DRAG = 1.1;
 const FASTEST = 9;
 
 export interface Motion {
   angle: Float64Array;
   speed: Float64Array;
+  /** Discs pass each other. Only while they change places, or to get out of a tangle. */
+  loose: boolean;
+  /** How long it has been stuck, in steps. */
+  stuck: number;
 }
 export interface Pull {
   /** The link of the disc. */
@@ -360,7 +388,7 @@ export interface Push {
   y: number;
 }
 
-export const still = (angles: ArrayLike<number>): Motion => ({ angle: Float64Array.from(angles), speed: new Float64Array(angles.length) });
+export const still = (angles: ArrayLike<number>): Motion => ({ angle: Float64Array.from(angles), speed: new Float64Array(angles.length), loose: false, stuck: 0 });
 
 /** What the wire itself weighs, next to all that hangs from it. It keeps an empty string from flying off. */
 const wireOf = (links: Link[]) => Math.max(1, total(links[0]!.weights)) * 0.012;
@@ -487,7 +515,12 @@ export function stepMobile(mobile: Mobile, motion: Motion, pull: Pull | null = n
       speed[i] = 0;
     }
   }
-  keepApart(hook, links, width, motion, heavy);
+  // Two discs can end up on the wrong side of each other. Then nothing moves, and nothing is where it belongs.
+  const { speed: fast, away } = unrest(mobile, motion);
+  motion.stuck = !pull && fast < 30 && away > 14 ? motion.stuck + 1 : 0;
+  if (motion.stuck > 40) motion.loose = true;
+  else if (motion.loose && away < 4) motion.loose = false;
+  if (!motion.loose) keepApart(hook, links, width, motion, heavy);
 }
 const clamp = (value: number, most: number) => Math.max(-most, Math.min(most, value));
 
@@ -505,21 +538,21 @@ export function clash(a: Disc, at: Point, b: Disc, to: Point, air: number): Clas
   };
   const far = Math.hypot(to.x - at.x, to.y - at.y) || 1;
   found((to.x - at.x) / far, (to.y - at.y) / far, a.r + b.r + air - far);
-  const nameAt = (disc: Disc, { x, y }: Point) => ({ x, y: y + disc.r + NAME.gap + NAME.height / 2 });
+  const nameAt = (disc: Disc, { x, y }: Point) => ({ x, y: y + disc.r + NAME.gap + nameHeight(disc) / 2 });
   const onName = (disc: Disc, center: Point, other: Disc, middle: Point, way: 1 | -1) => {
-    if (other.inside || !other.name) return;
+    if (other.inside || !other.half) return;
     const name = nameAt(other, middle);
-    const near = { x: name.x + clamp(center.x - name.x, other.half), y: name.y + clamp(center.y - name.y, NAME.height / 2) };
+    const near = { x: name.x + clamp(center.x - name.x, other.half), y: name.y + clamp(center.y - name.y, nameHeight(other) / 2) };
     const [x, y] = [near.x - center.x, near.y - center.y];
     const gap = Math.hypot(x, y);
     if (gap > 0.01) found((way * x) / gap, (way * y) / gap, disc.r + air / 2 - gap);
   };
   onName(a, at, b, to, 1);
   onName(b, to, a, at, -1);
-  if (!a.inside && !b.inside && a.name && b.name) {
+  if (!a.inside && !b.inside && a.half && b.half) {
     const [one, two] = [nameAt(a, at), nameAt(b, to)];
     const across = a.half + b.half + air / 2 - Math.abs(two.x - one.x);
-    const down = NAME.height - Math.abs(two.y - one.y);
+    const down = (nameHeight(a) + nameHeight(b)) / 2 - Math.abs(two.y - one.y);
     if (across > 0 && down > 0) across < down * 3 ? found(Math.sign(two.x - one.x) || 1, 0, across) : found(0, Math.sign(two.y - one.y) || 1, down);
   }
   return worst;

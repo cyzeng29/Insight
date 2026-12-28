@@ -106,6 +106,17 @@ export const VERSIONS: string[][] = [
     )`,
     `CREATE INDEX ratings_by_date ON ratings (date)`,
   ],
+  [
+    // Lab: what became of a planned event on one date. `start_time` is when it really began, if it moved.
+    `CREATE TABLE lived (
+      event_id TEXT NOT NULL REFERENCES events (id) ON DELETE CASCADE,
+      date TEXT NOT NULL,
+      state TEXT NOT NULL CHECK (state IN ('kept', 'moved', 'slipped')),
+      start_time TEXT,
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (event_id, date)
+    )`,
+  ],
 ];
 
 export async function migrate(db: Db, versions: string[][] = VERSIONS): Promise<void> {

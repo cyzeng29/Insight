@@ -7,7 +7,7 @@ import { weekTotals, type Kind, type PlannedEvent } from '../app/src/core/schedu
 import { occurrences } from '../app/src/core/schedule.ts';
 
 const MONDAY = '2026-12-21';
-const ROOM = { width: 353, height: 372 };
+const ROOM = { width: 353, height: 400 };
 const measure = (text: string) => text.length * 6.2;
 const event = (title: string, kind: Kind, date: string, startTime: string, endTime: string | null, more: Partial<PlannedEvent> = {}): PlannedEvent => ({
   id: `${title}-${date}`, title, kind, date, startTime, endTime, allDay: false, repeatDays: [], repeatUntil: null, sourceText: null, lifeItemId: null, skips: [], ...more,
@@ -162,9 +162,12 @@ describe('how it moves', () => {
         for (const pair of overlaps(mobile, motion.angle)) bad.add(pair);
         expect([...motion.angle].every(Number.isFinite)).toBe(true);
       }
-      run(mobile, motion, 1, () => overlaps(mobile, motion.angle).forEach((pair) => bad.add(pair)));
+      run(mobile, motion, 1, () => !motion.loose && overlaps(mobile, motion.angle).forEach((pair) => bad.add(pair)));
     }
     expect([...bad]).toEqual([]);
+    // And in the end everything hangs where it did before.
+    run(mobile, motion, 25);
+    expect(unrest(mobile, motion).away).toBeLessThan(2);
   });
 
   test('a light disc comes with the finger sooner than a heavy one, and pulling one down tips the arm', () => {

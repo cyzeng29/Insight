@@ -68,7 +68,7 @@ export function shorten(text: string, room: number): string {
 }
 
 /** Names around the ring. One that would not fit, or would touch another, is left to the list. */
-function labels(names: { text: string; color: string; at: number; keep?: boolean }[]): Label[] {
+export function labels(names: { text: string; color: string; at: number; keep?: boolean }[]): Label[] {
   const placed: (Label & { left: number; right: number })[] = [];
   for (const { text, color, at, keep } of names) {
     const [far, y] = point(at, RING.outer + 14);

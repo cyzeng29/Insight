@@ -1,0 +1,221 @@
+/* Lab: the week as a mobile */
+
+.mobile-page {
+  gap: 0.75rem;
+  overflow-x: clip;
+}
+.mobile-page .arrows {
+  grid-column: 3;
+  justify-self: end;
+}
+.mobile-page .headline {
+  /* The mobile stays where it is when another week needs fewer words. */
+  min-height: 2.36em;
+}
+.mobile-page .headline em {
+  display: block;
+}
+.mobile {
+  --wire: color-mix(in srgb, var(--text) 62%, var(--bg));
+  display: block;
+  width: 100%;
+  overflow: visible;
+  /* A finger that moves up or down on the wall scrolls the page. On a disc it pulls. */
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.mobile-wire {
+  fill: none;
+  stroke: var(--wire);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+.mobile-wire.is-arm {
+  stroke-width: 1.9;
+}
+.mobile-wire.is-idea {
+  stroke: var(--life);
+  stroke-dasharray: 2 4;
+}
+.mobile-hook {
+  fill: var(--text);
+}
+.mobile [data-disc] {
+  touch-action: none;
+  outline: none;
+}
+.mobile [role='button'] {
+  cursor: grab;
+}
+.mobile.is-held,
+.mobile.is-held [role='button'] {
+  cursor: grabbing;
+}
+.mobile-touch {
+  fill: transparent;
+}
+.mobile text {
+  text-anchor: middle;
+  pointer-events: none;
+}
+.mobile-hours {
+  font-family: var(--serif);
+}
+.mobile-name {
+  font: 600 11.5px 'DM Sans', sans-serif;
+}
+.mobile .work .mobile-disc {
+  fill: var(--work);
+}
+.mobile .life .mobile-disc {
+  fill: var(--life);
+}
+.mobile .work text {
+  fill: var(--on-work);
+}
+.mobile .life text {
+  fill: var(--on-life);
+}
+.mobile .is-below {
+  /* The string below passes behind the name. */
+  stroke: var(--bg);
+  stroke-width: 5;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.mobile .work .is-below {
+  fill: var(--work);
+}
+.mobile .life .is-below,
+.mobile .is-idea text {
+  fill: var(--life);
+}
+.mobile .is-idea .mobile-disc {
+  fill: var(--bg);
+  stroke: var(--life);
+  stroke-width: 1.4;
+  stroke-dasharray: 3 3.6;
+}
+.mobile-chosen {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.25;
+}
+.mobile [data-disc]:focus-visible .mobile-disc {
+  stroke: var(--text);
+  stroke-width: 2.5;
+}
+[data-touch] .mobile [data-disc]:focus-visible .mobile-disc {
+  stroke: none;
+}
+.mobile [data-disc] text {
+  animation: mobile-word 0.5s 0.35s both;
+}
+@keyframes mobile-word {
+  from {
+    opacity: 0;
+  }
+}
+
+.mobile-sides {
+  font-size: 0.8125rem;
+}
+.mobile-sides p:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+.mobile-sides b {
+  font-weight: 600;
+}
+.mobile-sides .work {
+  color: var(--work);
+}
+.mobile-sides .life {
+  color: var(--life);
+}
+
+.mobile-felt {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+.mobile-felt ul {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-top: 0.25rem;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+.mobile-felt li {
+  display: flex;
+  flex-direction: column;
+}
+.mobile-felt b {
+  font: 400 1.0625rem/1.5 var(--serif);
+}
+.mobile-felt span {
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+
+.mobile-slip {
+  gap: 0.25rem;
+  margin-top: 0.75rem;
+  animation: mobile-slip 0.32s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.mobile-slip > .icon-button {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+}
+.mobile-slip > .icon-button svg {
+  width: 1rem;
+}
+.mobile-slip h2 {
+  padding-right: 2rem;
+  overflow-wrap: anywhere;
+}
+.mobile-slip ul {
+  margin: 0.25rem 0 -0.5rem;
+  padding: 0;
+  list-style: none;
+}
+.mobile-slip li + li {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+}
+.mobile-slip li button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.mobile-slip li b {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+@keyframes mobile-slip {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem) rotate(0.5deg);
+  }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-slip,
+  .mobile [data-disc] text {
+    animation: none;
+  }
+}
