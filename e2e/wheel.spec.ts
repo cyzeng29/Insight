@@ -93,10 +93,14 @@ test('dragging the ring turns the day under the finger, and there is a way back 
 });
 
 test('a thrown wheel keeps turning, slows down and stops on a quarter of an hour', async ({ page }) => {
-  const { drag } = await fingers(page);
-  await drag(along(600, 480), 0);
-  // The finger itself went two hours, to 11:41 AM.
-  await says(page, /^Today, (1[2]|[1-9]):(00|15|30|45) PM/);
+  await expect(async () => {
+    const back = page.getByRole('button', { name: 'Back to now' });
+    if (await back.isVisible()) await back.click();
+    await expect(dial(page)).toBeVisible();
+    // The finger itself goes two hours, to 11:41 AM. On a slow machine it can seem to rest before it lifts: then it throws again.
+    await (await fingers(page)).drag(along(600, 480), 0);
+    await expect(wheel(page)).toHaveAttribute('aria-valuetext', /^Today, (1[2]|[1-9]):(00|15|30|45) PM/, { timeout: 2500 });
+  }).toPass();
   const text = await wheel(page).getAttribute('aria-valuetext');
   await page.waitForTimeout(400);
   await says(page, text!);

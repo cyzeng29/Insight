@@ -156,7 +156,7 @@
 }
 
 /* A picker as a small button. The field itself lies over it, unseen. */
-.pill {
+.value-pill {
   position: relative;
   display: inline-grid;
   align-items: center;
@@ -168,11 +168,11 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.pill[data-empty] {
+.value-pill[data-empty] {
   color: var(--muted);
   font-weight: 400;
 }
-.pill > input {
+.value-pill > input {
   position: absolute;
   inset: -0.25rem 0;
   width: 100%;
@@ -185,26 +185,26 @@
   opacity: 0;
   cursor: pointer;
 }
-.pill:has(:focus-visible) {
+.value-pill:has(:focus-visible) {
   outline: 2px solid var(--work);
   outline-offset: 1px;
 }
-[data-touch] .pill:has(:focus-visible) {
+[data-touch] .value-pill:has(:focus-visible) {
   background: color-mix(in srgb, var(--work) 24%, transparent);
   outline: 0;
 }
 /* With a keyboard, what is typed has to be seen. */
 @media (hover: hover) and (pointer: fine) {
-  .pill:has(> input:focus) {
+  .value-pill:has(> input:focus) {
     min-width: 8.5rem;
   }
-  .pill > input:focus {
+  .value-pill > input:focus {
     opacity: 1;
   }
-  .pill > input:focus-visible {
+  .value-pill > input:focus-visible {
     outline: 0;
   }
-  .pill:has(> input:focus) > span {
+  .value-pill:has(> input:focus) > span {
     visibility: hidden;
   }
 }
@@ -243,7 +243,7 @@
   gap: 0.375rem;
   margin-left: auto;
 }
-.from-to > span:not(.pill) {
+.from-to > span:not(.value-pill) {
   color: var(--muted);
 }
 

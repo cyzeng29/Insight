@@ -75,7 +75,7 @@ export function Picker({ type, label, value, empty, onChange }: PickerProps) {
     }
   }
   return (
-    <span className="pill" data-empty={!value || undefined}>
+    <span className="value-pill" data-empty={!value || undefined}>
       <span aria-hidden="true">{words}</span>
       <input type={type} aria-label={label} value={value ?? ''} onClick={open} onChange={(event: ChangeEvent<HTMLInputElement>) => onChange(event.target.value || null)} />
     </span>
@@ -92,7 +92,7 @@ interface SelectProps {
 /** One of a few, as a small button that opens the iPhone's own menu. */
 export function PickOne({ label, value, options, onChange }: SelectProps) {
   return (
-    <span className="pill pick-one">
+    <span className="value-pill pick-one">
       <select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)}>
         {options.map(([one, name]) => (
           <option key={one} value={one}>

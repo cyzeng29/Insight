@@ -96,6 +96,7 @@
 }
 /* Above the button that covers the whole card. */
 .paper.note > .soft-link {
+  align-self: flex-start;
   position: relative;
 }
 
