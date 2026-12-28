@@ -283,7 +283,7 @@ test('a day in the past shows what it left behind, and now brings the cards of t
   await expect(slip).toContainText('written at 9:41 AM');
   await expect(question).toBeHidden();
   await slip.getByRole('button', { name: 'Rate this day' }).click();
-  await expect(page.getByRole('heading', { name: 'How was yesterday?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Rate yesterday' })).toBeVisible();
   await page.getByRole('slider', { name: 'Sleep' }).focus();
   await page.keyboard.press('End');
   await page.getByRole('button', { name: 'Back', exact: true }).click();

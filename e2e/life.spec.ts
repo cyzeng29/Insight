@@ -168,7 +168,7 @@ test('in the evening, an idea waits until the day is rated', async ({ page }) =>
   await stored(page);
   await page.reload();
   const idea = page.getByRole('region', { name: 'An idea for your free time' });
-  await expect(page.getByRole('button', { name: 'How was today?' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Rate today' })).toBeVisible();
   await page.waitForTimeout(300);
   await expect(idea).toHaveCount(0);
   await page.getByRole('button', { name: 'How was today?' }).click();
