@@ -103,14 +103,20 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 0 1.5rem;
-  min-height: 1.25rem;
+  /* Room for a second line, so that the bar stays where it is. */
+  min-height: 2.5rem;
+  align-content: flex-start;
   color: var(--muted);
   font-size: 0.8125rem;
   line-height: 1.25rem;
   text-align: center;
   text-wrap: balance;
 }
+.talk-note p {
+  flex-basis: 100%;
+}
 .talk-note .soft-link {
+  margin: -0.75rem 0;
   color: var(--text);
 }
 

@@ -42,6 +42,7 @@ const EMPTY = list(`
   everyday sometime meantime anymore nowadays overall otherwise therefore thus indeed journal entry diary
   note fun funny happy sad glad mad proud ok whatever minute color colour shape size reality sense chance choice step
   worth cause effect result chat speak sound smell taste touch break broke notice piece bother barely badly properly near
+  room rooms space area floor door wall corner ground air cold warm hot dark
   dear thank thanks please sorry welcome busy done due able plus minus bring forth except rather somewhat exist
 `);
 

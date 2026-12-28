@@ -1,5 +1,5 @@
 import type { Db, Statement } from '../platform/db.ts';
-import { addDays, localDate, type Clock } from './dates.ts';
+import { localDate, type Clock } from './dates.ts';
 
 /**
  * The AI's safety check. `waiting`: still to come, also after an edit. `settled`: done, or not allowed.
@@ -52,6 +52,9 @@ export function tagsFor(text: string): string[] {
   const tags = TAG_WORDS.filter(([, words]) => words.test(text)).map(([tag]) => tag);
   return tags.length ? tags : ['reflection'];
 }
+
+/** What is worth saying about an entry. "Reflection" only means that nothing else was found. */
+export const tagsToShow = (entry: Entry): string[] => entry.tags.filter((tag) => tag !== 'reflection');
 
 export const entryDate = (entry: Entry): string => entry.date;
 
@@ -175,17 +178,6 @@ export class Journal {
         const [type, id] = key.split(':');
         return { key, text, questionId: type === 'question' ? id! : null, entryId: type === 'entry' ? id! : null };
       });
-  }
-
-  /** Days in a row with an entry, ending today or yesterday. */
-  async streak(): Promise<number> {
-    const rows = await this.db.all<{ date: string }>('SELECT DISTINCT date FROM entries');
-    const days = new Set(rows.map((row) => row.date));
-    const today = localDate(this.clock());
-    let day = days.has(today) ? today : addDays(today, -1);
-    let count = 0;
-    for (; days.has(day); day = addDays(day, -1)) count++;
-    return count;
   }
 }
 

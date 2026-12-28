@@ -6,6 +6,7 @@ import { Confirm, useConfirm } from '../ui/Confirm.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
 import { Notebook } from '../ui/Notebook.tsx';
 import { Similar, useSimilar, Written } from '../ui/Similar.tsx';
+import { ThatDay } from './ThatDay.tsx';
 import { ThenAndNow } from './ThenAndNow.tsx';
 
 export function EntryPage({ entryId }: { entryId: string }) {
@@ -53,8 +54,9 @@ export function EntryPage({ entryId }: { entryId: string }) {
           </p>
         </ThenAndNow>
       </Notebook>
+      <ThatDay entry={entry} />
       <Similar found={similar} front={front} onFront={setFront} />
-      <button className="button danger" onClick={confirm.open}>
+      <button className="soft-link delete-entry" onClick={confirm.open}>
         Delete entry
       </button>
       <Confirm control={confirm} title="Delete this entry?" action="Delete" onConfirm={() => run(remove, 'This could not be deleted. Please try again.')}>

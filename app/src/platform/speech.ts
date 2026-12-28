@@ -22,6 +22,8 @@ export type Problem =
   | 'offline'
   | 'no-microphone'
   | 'busy'
+  /** It never began to listen. */
+  | 'slow'
   /** It was listening and stopped by itself. */
   | 'lost';
 
@@ -29,6 +31,10 @@ export interface VoiceState {
   way: Way | null;
   on: 'idle' | 'starting' | 'listening' | 'finishing';
   problem?: Problem;
+  /** While it starts: a question about the microphone may be open, and only the user can go on. */
+  asks?: boolean;
+  /** While it starts: it takes too long. */
+  late?: boolean;
 }
 
 /** What a way to listen reports. Nothing counts after `end`. */
@@ -42,6 +48,12 @@ export interface Ears {
 }
 /** Starts at once, inside the tap. Returns how to stop: `end` follows when the last words are there. */
 type Listen = (ears: Ears) => () => void;
+interface Found {
+  way: Way;
+  listen: Listen;
+  /** Whether the user may be asked about the microphone first. That takes as long as they need. */
+  asks?: () => boolean;
+}
 
 export interface Taker {
   guess(text: string): void;
@@ -50,6 +62,10 @@ export interface Taker {
 
 /** How long the last words may take after a stop. */
 const LAST_WORDS = 4000;
+/** A microphone that has not started by now will not. */
+const TOO_LONG = 8000;
+/** With a question open, it may still be answered. */
+const FAR_TOO_LONG = 60_000;
 /** Words are not kept for longer than this if no page wants them. */
 const UNCLAIMED = 10_000;
 
@@ -57,7 +73,7 @@ export class Voice {
   state: VoiceState;
   /** The user agreed to Apple's servers. Asked again after a restart of the app. */
   allowServer = false;
-  private readonly find: () => { way: Way; listen: Listen } | Problem;
+  private readonly find: () => Found | Problem;
   private readonly watchers = new Set<() => void>();
   private taker: Taker | null = null;
   /** What was heard before a page was there to take it. */
@@ -68,9 +84,10 @@ export class Voice {
   private stopWay: (() => void) | null = null;
   private ended: (() => void)[] = [];
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private patience: ReturnType<typeof setTimeout> | undefined;
   private loud = { value: 0, at: 0, measured: false };
 
-  constructor(find: () => { way: Way; listen: Listen } | Problem) {
+  constructor(find: () => Found | Problem) {
     this.find = find;
     this.state = { way: null, on: 'idle' };
     this.look();
@@ -108,10 +125,16 @@ export class Voice {
     this.early = [];
     this.lastGuess = '';
     this.loud = { value: 0, at: 0, measured: false };
-    this.set({ way: found.way, on: 'starting' });
+    const asks = found.asks?.() ?? false;
+    this.set({ way: found.way, on: 'starting', asks });
+    this.patience = setTimeout(() => {
+      if (!asks) return this.giveUp();
+      this.set({ ...this.state, late: true });
+      this.patience = setTimeout(() => this.giveUp(), FAR_TOO_LONG - TOO_LONG);
+    }, TOO_LONG);
     if (!this.taker) this.wait(UNCLAIMED, () => this.taker || this.cut());
     this.stopWay = found.listen({
-      ready: live(() => this.state.on === 'starting' && this.set({ ...this.state, on: 'listening' })),
+      ready: live(() => this.begun()),
       guess: live((text) => this.hear(text)),
       phrase: live((text) => this.settle(text)),
       level: live((value) => (this.loud = { value: Math.min(1, Math.max(0, value)), at: performance.now(), measured: true })),
@@ -122,6 +145,11 @@ export class Voice {
   /** Ends when the last words have arrived, or after a few seconds without them. */
   stop(): Promise<void> {
     if (!this.active) return Promise.resolve();
+    // Nothing was heard yet, so there are no last words to wait for.
+    if (this.state.on === 'starting') {
+      this.cut();
+      return Promise.resolve();
+    }
     const done = new Promise<void>((resolve) => this.ended.push(resolve));
     if (this.state.on !== 'finishing') {
       this.set({ ...this.state, on: 'finishing' });
@@ -138,6 +166,24 @@ export class Voice {
     this.lastGuess = '';
     this.finish();
     stop?.();
+  }
+
+  /** Starts over, for when it hangs. */
+  again(): void {
+    this.cut();
+    this.start();
+  }
+
+  private giveUp(): void {
+    const stop = this.stopWay;
+    this.finish('slow');
+    stop?.();
+  }
+
+  private begun(): void {
+    if (this.state.on !== 'starting') return;
+    clearTimeout(this.patience);
+    this.set({ way: this.state.way, on: 'listening' });
   }
 
   /** The page that gets the words. Leaving it ends the listening. */
@@ -165,7 +211,7 @@ export class Voice {
   }
 
   private hear(text: string): void {
-    if (this.state.on === 'starting') this.set({ ...this.state, on: 'listening' });
+    this.begun();
     if (text && !this.loud.measured) this.loud = { value: 0.45 + ((text.length * 7) % 10) / 25, at: performance.now(), measured: false };
     this.lastGuess = text;
     this.taker?.guess(text);
@@ -182,6 +228,7 @@ export class Voice {
     // The last guess was never confirmed. It is still what was heard.
     if (this.lastGuess) this.settle(this.lastGuess);
     clearTimeout(this.timer);
+    clearTimeout(this.patience);
     this.run++;
     this.stopWay = null;
     this.set({ way: this.state.way, on: 'idle', problem });
@@ -245,7 +292,8 @@ export function browserWay(Recognizer: RecognitionClass, { android = false, fram
       // Android repeats itself when it goes on by itself, so there every phrase is a start of its own.
       one.continuous = !android;
       one.interimResults = true;
-      one.onstart = () => ears.ready();
+      // A yes that comes after the stop: then it must not stay on.
+      one.onstart = () => (stopping ? one?.stop() : ears.ready());
       one.onresult = ({ results }) => {
         heardAt = Date.now();
         heardAny = true;
@@ -331,12 +379,20 @@ export function claudeWay(dictation: Dictation, onRefused: () => void): Listen {
       if (reason === 'not_granted') onRefused();
       ears.end(reason in REASONS ? REASONS[reason] : 'lost');
     }
+    let left = false;
     // Nothing may be awaited before this.
     dictation.start().then(
-      () => over || ears.ready(),
+      () => {
+        // A yes to a question that nobody waited for any more: the microphone must not stay on.
+        if (left) void dictation.stop().catch(() => {});
+        else if (!over) ears.ready();
+      },
       (error: { code?: string } | undefined) => end(error?.code ?? 'upstream_error'),
     );
-    return () => void dictation.stop().then(() => end('stopped'), () => end('stopped'));
+    return () => {
+      left = true;
+      void dictation.stop().then(() => end('stopped'), () => end('stopped'));
+    };
   };
 }
 
@@ -397,26 +453,39 @@ let refused = false;
 let blocked = false;
 const openedAt = Date.now();
 const inBrowser = typeof window !== 'undefined';
+/** The browser has said that it will not ask. Safari never says so. */
+let settled = false;
 const claude = () => (window as { claude?: Claude }).claude;
 
 export const voice: Voice = new Voice(() => {
   if (!inBrowser) return 'none';
-  if (phoneSpeech) return { way: 'phone', listen: phoneWay(phoneSpeech, () => voice.allowServer) };
+  if (phoneSpeech) return { way: 'phone', listen: phoneWay(phoneSpeech, () => voice.allowServer), asks: () => !worked };
   if (Capacitor.isNativePlatform()) return 'none';
   if (refused) return 'denied';
-  if (dictation) return { way: 'claude', listen: claudeWay(dictation, () => (refused = true)) };
+  if (dictation) return { way: 'claude', listen: claudeWay(dictation, () => (refused = true)), asks: () => !worked };
   if (claude()?.use && dictation === undefined && Date.now() - openedAt < 6000) return 'soon';
   if (blocked) return 'frame';
   const { SpeechRecognition, webkitSpeechRecognition } = window as { SpeechRecognition?: RecognitionClass; webkitSpeechRecognition?: RecognitionClass };
   const Recognizer = SpeechRecognition ?? webkitSpeechRecognition;
   if (!Recognizer) return claude()?.use ? 'frame' : 'none';
   const [android, framed] = [/Android/.test(navigator.userAgent), window.parent !== window];
-  return { way: 'browser', listen: browserWay(Recognizer, { android, framed, onBlocked: () => (blocked = true) }) };
+  return { way: 'browser', listen: browserWay(Recognizer, { android, framed, onBlocked: () => (blocked = true) }), asks: () => !worked && !settled };
 });
+/** It has listened before, so nobody is asked again. */
+let worked = false;
+voice.subscribe(() => (worked ||= voice.state.on === 'listening'));
 
 /** Asks the page around the lab for its dictation. It can take a minute to say no, so nothing waits for this. */
 export function prepareVoice(): void {
   document.addEventListener('visibilitychange', () => document.hidden && void voice.stop());
+  void navigator.permissions
+    ?.query({ name: 'microphone' as PermissionName })
+    .then((status) => {
+      const look = () => (settled = status.state !== 'prompt');
+      look();
+      status.onchange = look;
+    })
+    .catch(() => {});
   const use = claude()?.use;
   if (!use) return;
   setTimeout(() => voice.look(), 6100);

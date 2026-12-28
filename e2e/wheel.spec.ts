@@ -417,7 +417,6 @@ test('on a hard day, support comes first on Today, and nothing is counted or ask
   await openWriting(page);
   await write(page, 'I want to kill myself.');
   await page.getByRole('button', { name: 'Close' }).click();
-  await expect(page.locator('.streak')).toHaveCount(0);
   await page.getByRole('button', { name: 'Today', exact: true }).click();
   const call = page.getByRole('link', { name: 'call 988' }).last();
   await expect(call).toBeVisible();

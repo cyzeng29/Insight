@@ -322,3 +322,52 @@ test('without a way to listen nothing starts', () => {
   voice.start();
   expect(voice.state).toEqual({ way: null, on: 'idle', problem: 'none' });
 });
+
+test('a microphone that never starts is given up after a few seconds, and can be tried again', async () => {
+  const { voice, ears: heard, stopped, taker } = fakeVoice();
+  voice.take(taker);
+  voice.start();
+  await vi.advanceTimersByTimeAsync(7900);
+  expect(voice.state).toMatchObject({ on: 'starting', asks: false });
+  await vi.advanceTimersByTimeAsync(200);
+  expect(voice.state).toEqual({ way: 'browser', on: 'idle', problem: 'slow' });
+  expect(stopped).toHaveBeenCalledTimes(1);
+  voice.again();
+  heard().ready();
+  await vi.advanceTimersByTimeAsync(100_000);
+  expect(voice.state).toEqual({ way: 'browser', on: 'listening' });
+});
+
+test('while a question about the microphone may be open it waits longer, and says so', async () => {
+  let heard!: Ears;
+  const voice = new Voice(() => ({ way: 'claude', listen: (next) => ((heard = next), () => {}), asks: () => true }));
+  voice.take({ guess: () => {}, phrase: () => {} });
+  voice.start();
+  expect(voice.state).toMatchObject({ on: 'starting', asks: true });
+  await vi.advanceTimersByTimeAsync(8100);
+  expect(voice.state).toMatchObject({ on: 'starting', asks: true, late: true });
+  // The answer comes after half a minute.
+  await vi.advanceTimersByTimeAsync(30_000);
+  heard.ready();
+  await vi.advanceTimersByTimeAsync(100_000);
+  expect(voice.state).toEqual({ way: 'claude', on: 'listening' });
+  voice.cut();
+  // Never answered.
+  voice.start();
+  await vi.advanceTimersByTimeAsync(60_100);
+  expect(voice.state).toEqual({ way: 'claude', on: 'idle', problem: 'slow' });
+});
+
+test('claude: a yes that comes after giving up does not leave the microphone on', async () => {
+  const { log, all } = ears();
+  const fake = fakeDictation();
+  const stops = vi.spyOn(fake.dictation, 'stop');
+  const stop = claudeWay(fake.dictation, () => {})(all);
+  stop();
+  fake.stopped();
+  await vi.advanceTimersByTimeAsync(0);
+  fake.allow();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(stops).toHaveBeenCalledTimes(2);
+  expect(log).toEqual(['end well']);
+});

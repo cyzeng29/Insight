@@ -112,6 +112,36 @@ test('a card can be corrected or removed, and points out a clash', async ({ page
   await expect(page.getByRole('button', { name: 'CS midterm, 3:00 PM, Work', exact: true })).toBeVisible();
 });
 
+test('what was left open is answered with one tap, and a wrong plan goes with one and comes back', async ({ page }) => {
+  const server = await fakeServer(page);
+  server.plan = {
+    items: [
+      planItem({ title: 'Run', kind: 'life', sourceText: 'run every Tuesday at 7', repeatDays: ['tue'], unclear: ['startTime', 'endTime'] }),
+      planItem({ title: 'Learn to bake bread', kind: 'life', sourceText: 'I want to learn to bake bread someday', unclear: ['date', 'startTime'] }),
+      planItem({ title: 'Museum', kind: 'life', sourceText: 'museum', unclear: ['date', 'startTime'] }),
+      planItem({ title: 'Dentist', kind: 'life', sourceText: '' }),
+    ],
+  };
+  await setUp(page);
+  await readPlans(page, 'run every Tuesday at 7, museum, and I want to learn to bake bread someday');
+  await page.getByRole('button', { name: 'Remove Dentist' }).click();
+  await expect(page.getByRole('region', { name: 'Dentist' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('region', { name: 'Dentist' })).toBeVisible();
+  await page.getByRole('button', { name: 'Remove Dentist' }).click();
+  const run = page.getByRole('region', { name: 'Run' });
+  await run.getByRole('button', { name: '7 AM' }).click();
+  await expect(run).toContainText('7:00 AM');
+  await expect(page.getByRole('region', { name: 'Learn to bake bread' })).toContainText('Someday');
+  // No day in mind after all.
+  await page.getByRole('region', { name: 'Museum' }).getByRole('button', { name: 'Someday' }).click();
+  await page.getByRole('button', { name: 'Add all 3 to my week' }).click();
+  await expect(page.getByText('3 added')).toBeVisible();
+  await page.getByRole('button', { name: 'Life', exact: true }).click();
+  await expect(shown(page, 'Learn to bake bread').first()).toBeVisible();
+  await expect(shown(page, 'Museum').first()).toBeVisible();
+});
+
 test('two plans in one message that overlap are pointed out', async ({ page }) => {
   const server = await fakeServer(page);
   server.plan = {

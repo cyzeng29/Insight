@@ -128,6 +128,7 @@ const PROBLEMS: Record<Exclude<Problem, 'ask-server'>, string> = {
   offline: 'Speech needs a connection in this browser, and there is none.',
   'no-microphone': 'No microphone was found.',
   busy: 'Something else is using the microphone. Try again in a moment.',
+  slow: 'The microphone did not start. You can type instead.',
   lost: 'The microphone stopped. What you said is kept.',
 };
 /** Who turns the sound into text. */
@@ -137,9 +138,15 @@ const SERVICE: Record<Way, () => string> = {
   browser: () => 'Your browser may send the sound to its maker.',
 };
 
+const Again = () => (
+  <button className="soft-link" onClick={() => voice.again()}>
+    Try again
+  </button>
+);
+
 /** The microphone below a text field: one press starts, one press stops. `children` stand beside it while it is off. */
 export function TalkBar({ children }: { children?: ReactNode }) {
-  const { way, on, problem } = useVoice();
+  const { way, on, problem, asks, late } = useVoice();
   const button = useRef<HTMLButtonElement>(null);
   // A page that opened with the microphone starts with its button, for the keyboard and VoiceOver.
   useLayoutEffect(() => {
@@ -165,10 +172,13 @@ export function TalkBar({ children }: { children?: ReactNode }) {
       )}
       <div className="talk-note" role="status">
         {live && way ? (
-          <p>
-            <span className="hidden">{on === 'listening' ? 'Listening. ' : ''}</span>
-            {on === 'starting' ? 'Starting the microphone…' : SERVICE[way]()}
-          </p>
+          <>
+            <p>
+              <span className="hidden">{on === 'listening' ? 'Listening. ' : ''}</span>
+              {on !== 'starting' ? SERVICE[way]() : late ? 'Not started yet. Allow the microphone, or just type.' : asks ? 'Allow the microphone if you are asked.' : 'Starting the microphone…'}
+            </p>
+            {late && <Again />}
+          </>
         ) : problem === 'ask-server' ? (
           <>
             <p>This iPhone needs Apple’s servers to turn speech into text. The sound of your voice would go to Apple.</p>
@@ -180,7 +190,10 @@ export function TalkBar({ children }: { children?: ReactNode }) {
             </button>
           </>
         ) : (
-          (problem || !way) && <p>{PROBLEMS[problem ?? 'none']}</p>
+          <>
+            {(problem || !way) && <p>{PROBLEMS[problem ?? 'none']}</p>}
+            {problem === 'slow' && <Again />}
+          </>
         )}
       </div>
     </div>

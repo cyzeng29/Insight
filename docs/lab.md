@@ -22,7 +22,7 @@ It becomes a second app, **Insight Lab**, next to the normal one. You need the s
 2. Click **App**, then **Signing & Capabilities**, and choose your team for the targets **App** and **InsightWidget**.
 3. If Xcode says the identifier is not available, close the project and run `npm run ios:lab -- --id com.yourname.insightlab`.
 4. Choose your iPhone and press **Run**.
-5. At the first start, choose **No, keep AI off**. The lab has no server, so with “yes” Today only says that no question could be fetched.
+5. At the first start, choose **No, keep AI off**. The lab has no server, so with “yes” Today only says that no question could be fetched. Typed and spoken plans do need “yes”, and are read on the phone.
 
 Run `npm run ios:lab` again after every change. It keeps your team and identifier.
 

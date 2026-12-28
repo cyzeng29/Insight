@@ -158,7 +158,8 @@ export function Written({ entry, lit }: { entry: Entry; lit: Place[] }) {
   const [found] = useLoad(async () => {
     if (!mayShow(entry)) return [];
     const entries = await forPictures(await journal.list());
-    return themes(entries, MOST_WORDS).flatMap(({ id }) => placesOf(entry, id).slice(0, 1).map((place) => ({ ...place, id })));
+    // "Next week" comes back often, but nobody wants to read all about it.
+    return themes(entries, MOST_WORDS).filter(({ id }) => !id.startsWith('next ')).flatMap(({ id }) => placesOf(entry, id).slice(0, 1).map((place) => ({ ...place, id })));
   }, [entry.id, entry.text]);
   const links = found ?? [];
   const alone = lit.filter((one) => !links.some((link) => one.start < link.end && link.start < one.end)).map((one) => ({ ...one, id: null }));

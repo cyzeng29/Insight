@@ -50,9 +50,11 @@ test('the cards turn with the buttons and the keys', async ({ page }) => {
   await twoDaysLater(page);
   await button(page, 'Journal').click();
   // Two questions more that stay without an answer. The one for the day between was never answered either.
-  for (const left of [2, 1]) await page.getByRole('button', { name: `Ask me something else (${left} left)` }).click();
-  // The last one has to be here before the cards are opened. On a slow machine that takes a moment.
-  await expect(page.getByRole('button', { name: /^(Ask me something else|Thinking…)/ })).toHaveCount(0);
+  for (let i = 0; i < 2; i++) {
+    const before = (await page.locator('.notebook .question').filter({ visible: true }).textContent())!;
+    await button(page, 'Another question').click();
+    await expect(shown(page, before)).toHaveCount(0);
+  }
   await button(page, 'Past questions').click();
   await expect(shown(page, '1 of 4')).toBeVisible();
   await expect(button(page, 'Previous question')).toBeDisabled();

@@ -342,7 +342,7 @@ test('the sample reads like a person wrote it', async () => {
   const measures = await ratings.measures();
   const rated = await ratings.between();
   expect(labels(themes(entries))).toEqual([
-    'run', 'sleep', 'Grandma', 'Maya', 'slides', 'next week', 'room', 'story', 'deadline', 'Theo', 'cold', 'midterm',
+    'run', 'sleep', 'Grandma', 'Maya', 'slides', 'next week', 'story', 'deadline', 'Theo', 'midterm', 'class',
   ]);
   const said = links(entries, measures, rated).map((one) => `${one.theme.label}: ${one.withTheme > one.without ? 'more' : 'less'} ${one.measure.name}`);
   expect(said).toEqual([

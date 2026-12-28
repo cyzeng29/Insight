@@ -81,6 +81,21 @@ test('a finger that starts on the dial still scrolls the page, and rates nothing
   expect(await page.evaluate(() => scrollY)).toBe(still);
 });
 
+test('a day that is not rated has no shape, and two numbers begin one', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await openCheckIn(page);
+  const outline = () => page.locator('.dial .shape-edge').getAttribute('d');
+  await expect(slider(page, 'Sleep')).toBeAttached();
+  expect(await outline()).toBeFalsy();
+  await slider(page, 'Sleep').press('7');
+  await still(page);
+  expect(await outline()).toBeFalsy();
+  // The middle, where it waited: nothing has to move for it.
+  await slider(page, 'Stress').press('5');
+  await expect.poll(outline).toMatch(/^M .+ L .+ L .+ Z$/);
+});
+
 test('works with the keyboard', async ({ page }) => {
   await fakeServer(page);
   await setUp(page);
