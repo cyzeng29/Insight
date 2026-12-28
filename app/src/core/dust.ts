@@ -1,6 +1,6 @@
-import { chance, moonGrain, moonlight, smoothstep } from './sky.ts';
+import { chance, smoothstep } from './grains.ts';
 
-/** The page of a saved entry turns to dust, and the dust becomes its moon. Only the sums are here; ui/dust.ts draws. */
+/** The page of a saved entry turns to dust, and the dust flows into the wave of the journal. Only the sums are here; ui/dust.ts draws. */
 
 /** When things happen, in seconds. */
 export const DUST = {
@@ -8,12 +8,12 @@ export const DUST = {
   crumbles: [0.08, 0.86],
   /** The screen below appears. */
   clears: [0.75, 1.35],
-  /** The large moon draws together and settles on the thread. */
-  settles: [1.68, 2.02],
-  ends: 2.1,
+  /** On another screen, the dust draws together and goes into the Journal of the dock. */
+  settles: [1.55, 1.85],
+  ends: 1.9,
 } as const;
 
-/** How wide the moon is while it gathers. */
+/** How wide the cloud is while it gathers above the dock. */
 const LARGE = 25;
 
 export interface Point {
@@ -66,15 +66,15 @@ export function letsGo(x: number, y: number, seed: number): number {
   return DUST.crumbles[0] + (DUST.crumbles[1] - DUST.crumbles[0]) * order;
 }
 
-/** How long a grain is in the air. The last one lands before the moon settles. */
-export const airTime = (seed: number): number => 0.66 + 0.16 * chance(seed + 0.5);
+/** How long a grain is in the air. The last one lands before the end. */
+export const airTime = (seed: number): number => 0.68 + 0.24 * chance(seed + 0.5);
 
-/** How strongly a grain is drawn to the moon: not at all when it lets go, and completely when it lands. */
+/** How strongly a grain is drawn to its goal: not at all when it lets go, and completely when it lands. */
 export const pull = (part: number): number => smoothstep(0.05, 1, part) ** 1.3;
 
 /** The wind at one place of the page. It is nearly the same close by, so that grains fly in veils and not one by one. */
 export interface Gust extends Point {
-  /** How far the way to the moon bends to a side. */
+  /** How far the way to the goal bends to a side. */
   bend: number;
 }
 export function gustAt({ x, y }: Point): Gust {
@@ -85,35 +85,23 @@ export function gustAt({ x, y }: Point): Gust {
 
 /**
  * Where a grain is. `part` is how much of its flight is over. It lifts off with the wind, together with the ones
- * around it, and then turns in to its place in the moon. `place` is that place, seen from the middle of the moon.
+ * around it, and then turns in to its goal. `place` is its own place, seen from there.
  */
-export function flight(from: Point, gust: Gust, moon: Point, place: Point, part: number): Point {
+export function flight(from: Point, gust: Gust, goal: Point, place: Point, part: number): Point {
   if (part <= 0) return from;
-  if (part >= 1) return { x: moon.x + place.x, y: moon.y + place.y };
+  if (part >= 1) return { x: goal.x + place.x, y: goal.y + place.y };
   const drawn = pull(part);
   const [x, y] = [from.x + gust.x * part, from.y + gust.y * part];
-  // Around the moon once, closer and closer.
+  // Around it once, closer and closer.
   const turn = (1 - drawn) * 2.6;
   const wide = 1 + (1 - drawn) * 1.5;
   const near = {
-    x: moon.x + (place.x * Math.cos(turn) - place.y * Math.sin(turn)) * wide,
-    y: moon.y + (place.x * Math.sin(turn) + place.y * Math.cos(turn)) * wide,
+    x: goal.x + (place.x * Math.cos(turn) - place.y * Math.sin(turn)) * wide,
+    y: goal.y + (place.x * Math.sin(turn) + place.y * Math.cos(turn)) * wide,
   };
   const aside = Math.sin(Math.PI * drawn) * gust.bend;
   return { x: x + (near.x - x) * drawn + aside * 0.8, y: y + (near.y - y) * drawn + Math.abs(aside) * 0.15 };
 }
 
-/** The size of the gathering moon and how high it still floats above its place. */
-export function moonAt(time: number, radius: number): { radius: number; above: number } {
-  const [from, to] = DUST.settles;
-  const down = smoothstep(from, to, time);
-  // It breathes in a little before it goes.
-  const breath = 1 + 0.1 * Math.sin(Math.PI * smoothstep(from - 0.22, from + 0.06, time));
-  return { radius: LARGE * breath + (radius - LARGE * breath) * down, above: 7 * (1 - down) };
-}
-
-/** The place of a grain in a moon of size 1, and how bright it is there. */
-export function moonPlace(i: number, count: number, seed: number, full: number): Point & { light: number } {
-  const place = moonGrain(i, count, seed);
-  return { x: place.x, y: place.y, light: place.dust ? 0.3 : moonlight(place, full) };
-}
+/** How wide the cloud above the dock is, until it is as small as the icon. */
+export const cloudAt = (time: number, radius: number): number => LARGE + (radius - LARGE) * smoothstep(...DUST.settles, time);

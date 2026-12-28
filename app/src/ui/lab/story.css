@@ -33,22 +33,31 @@
   position: relative;
   z-index: 2;
 }
-.story .bar > :last-child:not(.story-moons) {
+.story .bar > :last-child:not(.story-bars) {
   justify-self: end;
   margin-right: -0.625rem;
   color: var(--muted);
 }
-.story-moons {
-  overflow: visible;
+.story-bars {
+  display: flex;
+  gap: 0.25rem;
 }
-.story-moons circle {
-  fill: var(--moondark);
+.story-bars i {
+  width: 1.125rem;
+  height: 0.1875rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--text) 18%, transparent);
 }
-.story-moons path {
-  fill: var(--moonlight);
+.story-bars b {
+  display: block;
+  height: 100%;
+  background: var(--text);
+  transform: scaleX(0);
+  transform-origin: 0;
 }
-.is-quiet .story-moons path {
-  fill: var(--muted);
+.is-quiet .story-bars b {
+  background: var(--muted);
 }
 
 .story-stage {
@@ -185,7 +194,7 @@
   background: var(--life);
 }
 .story-key .page {
-  background: var(--moonlight);
+  background: var(--text);
 }
 .story-key b {
   min-width: 1.1em;
@@ -275,38 +284,9 @@
   stroke-width: 1.6;
 }
 
-.story-moon {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: min(100%, 22rem, 50dvh);
-  aspect-ratio: 1;
-}
-.story-moon svg {
-  overflow: visible;
-  position: absolute;
-  inset: 0;
-}
-.story-moon circle {
-  fill: color-mix(in srgb, var(--text) 4%, var(--bg));
-  stroke: var(--work);
-  stroke-width: 1.5;
-}
-.story-moon circle:first-child {
-  fill: none;
-  stroke-width: 7;
-  opacity: 0.12;
-}
-.story-moon path {
-  fill: var(--moonlight);
-}
-.is-quiet .story-moon path {
-  opacity: 0.6;
-}
-.story-moon h1 {
-  position: relative;
-  max-width: min(13.5rem, 78%);
-  font-size: min(1.75rem, 7.6vw);
+.story-end h1 {
+  max-width: 19rem;
+  font-size: min(1.875rem, 8vw);
   text-align: center;
   text-wrap: balance;
 }

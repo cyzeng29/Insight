@@ -5,7 +5,7 @@ import { camera, depthOf, depthOfRidge, land, limit, makeRoom, MOST_PITCH, MOST_
 import { mayShow } from '../core/patterns.ts';
 import type { Measure, Rating } from '../core/ratings.ts';
 import { CloseIcon } from './icons.tsx';
-import { ink, isLight, mix, themeColors } from './skyEngine.ts';
+import { ink, isLight, mix, themeColors } from './colors.ts';
 
 export interface LandscapeProps {
   measures: Measure[];
@@ -129,7 +129,7 @@ export function Landscape(props: LandscapeProps) {
         <p className="muted small">
           {lifted
             ? `Each dot is one day. The hill is the average of the days around it, about ${Math.round(softness(scene.last) * 2 + 1)} at a time.`
-            : 'Tap a name to lift it out, and drag to turn. The moons in front are your entries.'}
+            : 'Tap a name to lift it out, and drag to turn. The dots in front are your entries.'}
         </p>
       ) : (
         <section className="paper landscape-day" aria-label="Day">

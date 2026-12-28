@@ -1,11 +1,10 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { formatDate } from '../core/dates.ts';
-import { moonPath } from '../core/moons.ts';
-import { chance, moonGrain, smoothstep } from '../core/sky.ts';
+import { chance, onDisc, smoothstep } from '../core/grains.ts';
 import { penStrokes, penTime, shapeAt, turned, type Panel } from '../core/story.ts';
 import { angleOf, color, HUB, place, PETAL, petalWidth, STEP } from './Flower.tsx';
 import { paintRecord, penFor, RECORD, recordColors } from './record.ts';
-import { ink } from './skyEngine.ts';
+import { ink } from './colors.ts';
 
 /** Draws a picture as it is after this part of its time, from 0 to 1. So it can be paused, and shown at its end at once. */
 export type Draw = (part: number) => void;
@@ -228,7 +227,7 @@ function dustFor(word: string, lit: number[]): Dust {
   const dust: Dust = { from: new Float32Array(count * 2), to: new Float32Array(count * 2), leave: new Float32Array(count), size };
   for (let i = 0; i < count; i++) {
     const turn = i % lit.length;
-    const { x, y } = moonGrain(Math.floor(i / lit.length), Math.ceil(count / lit.length), turn);
+    const { x, y } = onDisc(Math.floor(i / lit.length), Math.ceil(count / lit.length), turn);
     const reach = Math.min(1, 1 / Math.max(1, Math.hypot(x, y)));
     dust.from.set([dayX(lit[turn]!) + x * reach * DISC, WORD.row + y * reach * DISC], i * 2);
     const [tx, ty] = inside[Math.floor(chance(i + 3.7) * inside.length)]!;
@@ -284,21 +283,8 @@ export function LinePanel({ panel: { text }, stage, part, children }: Props<'lin
   );
 }
 
-const MOON = 150;
-
-/** The next moon, still dark, with something to take along. */
-export function EndPanel({ stage, part, children }: Omit<Props<'end'>, 'panel'> & { children: ReactNode }) {
-  const light = useRef<SVGPathElement>(null);
-  useDraw(stage, part, (now) => light.current!.setAttribute('d', moonPath(MOON, 0.075 * (1 - (1 - now) ** 3))));
-  return (
-    <div className="story-moon">
-      <svg viewBox="-158 -158 316 316" aria-hidden="true">
-        <circle r={MOON + 5} />
-        <circle r={MOON} />
-        <path ref={light} />
-      </svg>
-      {children}
-    </div>
-  );
+/** Something to take along. */
+export function EndPanel({ children }: { children: ReactNode }) {
+  return <div className="story-end">{children}</div>;
 }
 

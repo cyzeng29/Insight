@@ -1,4 +1,4 @@
-import { smoothstep } from './sky.ts';
+import { smoothstep } from './grains.ts';
 
 /** Ratings as a landscape: days go to the right, every measure is a ridge, and its height is the average around each day. */
 

@@ -1,9 +1,10 @@
-import { airTime, DUST, flight, gustAt, letsGo, moonAt, moonPlace, wrapLines, type Gust, type Point } from '../core/dust.ts';
-import { chance, makeGrains, smoothstep } from '../core/sky.ts';
-import { ink as css, isLight, mix, themeColors, type Color } from './skyEngine.ts';
-import { plainPainter, webglPainter, type GrainPainter } from './skyPainter.ts';
+import { airTime, cloudAt, DUST, flight, gustAt, letsGo, wrapLines, type Gust, type Point } from '../core/dust.ts';
+import { chance, DISTANCE, makeGrains, onDisc, smoothstep } from '../core/grains.ts';
+import { ink as css, isLight, mix, themeColors, type Color } from './colors.ts';
+import { plainPainter, webglPainter, type Frame, type GrainPainter } from './grainPainter.ts';
+import { waveOn } from './waveEngine.ts';
 
-/** The entry whose moon is still on its way, and the one that has just landed. */
+/** The entry that is still on its way to the wave, and the one that has just landed. */
 let state: { coming?: string; landed?: string } = {};
 const watchers = new Set<() => void>();
 export const dustState = () => state;
@@ -17,7 +18,7 @@ function tell(next: typeof state): void {
 }
 
 let running: { stop: () => void } | null = null;
-/** Ends it at once. The new moon is then simply there. */
+/** Ends it at once. The new part of the wave is then simply there. */
 export const stopDust = () => running?.stop();
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -52,6 +53,7 @@ export function liftPage(entryId: string): (() => void) | null {
   }
 }
 
+const HERE: Point = { x: 0, y: 0 };
 /** About how large the bits are that the paper falls into. */
 const BIT = 2.4;
 const MOST = { ink: 4000, paper: 5000 };
@@ -59,30 +61,30 @@ const MOST = { ink: 4000, paper: 5000 };
 class Dust {
   private readonly pen: CanvasRenderingContext2D;
   private painter: GrainPainter | null = null;
-  private readonly size: { width: number; height: number; ratio: number; x: number; y: number };
+  private readonly size: Frame;
   private readonly origin: Point;
   private plain: CanvasRenderingContext2D | null = null;
   private count = 0;
   private grains = makeGrains(0);
-  /** For each grain: where it starts, its place in the moon, how bright it is there, and when it goes. */
+  /** For each grain: where it starts, its place at the goal, and when it goes. */
   private from = new Float32Array(0);
   private place = new Float32Array(0);
-  private light = new Float32Array(0);
   private leaves = new Float32Array(0);
   private tint = new Float32Array(0);
   private gusts: Gust[] = [];
   /** The bits of paper that are left, the last to go first. */
   private readonly bits: { x: number; y: number; at: number }[] = [];
-  private readonly colors: { lit: Color; dark: Color; spark: Color };
+  private readonly colors: { lit: Color; spark: Color };
   private readonly quit = new AbortController();
 
   private time = 0;
   private last = 0;
   private frame = 0;
-  private goal: { element: Element; strand: boolean } | null = null;
-  private moon: Point;
-  private radius = 7;
-  private full = 1;
+  /** The newest part of the wave, or else the Journal in the dock. */
+  private goal: { element: Element; wave: boolean } | null = null;
+  private center: Point;
+  /** Its colors and how visible it is on the wave, four numbers for each grain. */
+  private arrives: Float32Array | null = null;
 
   constructor(
     private readonly entryId: string,
@@ -95,11 +97,10 @@ class Dust {
     const ratio = Math.min(devicePixelRatio || 1, 3);
     this.origin = { x: box.left, y: box.top };
     this.size = { width: box.width, height: box.height, ratio, x: 0, y: 0 };
-    this.moon = { x: box.width * 0.55, y: box.height * 0.8 };
+    this.center = { x: box.width * 0.55, y: box.height * 0.8 };
     const color = themeColors();
     this.colors = {
-      lit: color(isLight() ? 'ink' : 'paper'),
-      dark: mix(color('bg'), color('text'), 0.13),
+      lit: color('text'),
       spark: color('work'),
     };
 
@@ -123,13 +124,12 @@ class Dust {
 
     const painter = webglPainter(this.canvas);
     this.painter = painter ?? plainPainter(this.plainPen());
-    const starts = this.pick(pixels, copy.width, copy.height, themeColors()('paper'), painter ? 1 : 0.35);
+    const starts = this.pick(pixels, copy.width, copy.height, glassColor(), painter ? 1 : 0.35);
     this.count = starts.length;
     this.grains = makeGrains(this.count);
     this.from = new Float32Array(this.count * 2);
     this.place = new Float32Array(this.count * 2);
     this.tint = new Float32Array(this.count * 3);
-    this.light = new Float32Array(this.count);
     this.leaves = new Float32Array(this.count);
     this.gusts = starts.map(gustAt);
     starts.forEach(({ x, y, at }, i) => {
@@ -137,7 +137,11 @@ class Dust {
       this.tint.set([pixels[at]! / 255, pixels[at + 1]! / 255, pixels[at + 2]! / 255], i * 3);
       this.leaves[i] = letsGo(x / width, y / height, i);
     });
-    this.shape(this.full);
+    // Mixed, so that ink and paper end up everywhere.
+    for (let i = 0; i < this.count; i++) {
+      const { x, y } = onDisc((i * 7919) % this.count, this.count);
+      this.place.set([x, y], i * 2);
+    }
     this.pen.globalCompositeOperation = 'destination-out';
     this.pen.fillStyle = '#000';
     const filled = (x: number, y: number) => pixels[(Math.min(copy.height - 1, Math.floor(y)) * copy.width + Math.min(copy.width - 1, Math.floor(x))) * 4 + 3]! > 0;
@@ -179,16 +183,6 @@ class Dust {
       return Array.from({ length: Math.floor(all!.length / step) }, (_, i) => all![Math.floor(i * step)]!);
     };
     return [...some(blank!, MOST.paper), ...some(ink!, MOST.ink)];
-  }
-
-  /** Gives every grain its place in the moon. */
-  private shape(full: number): void {
-    for (let i = 0; i < this.count; i++) {
-      // Mixed, so that ink and paper end up everywhere.
-      const { x, y, light } = moonPlace((i * 7919) % this.count, this.count, 2, full);
-      this.place.set([x, y], i * 2);
-      this.light[i] = light;
-    }
   }
 
   start(): void {
@@ -233,46 +227,46 @@ class Dust {
     else this.frame = requestAnimationFrame(this.step);
   };
 
-  /** Finds out where the moon belongs. The screen below may still be loading. */
+  /** Finds out where to go. The screen below may still be loading. */
   private aim(dt: number): void {
-    if (!this.goal && this.time < 0.6) {
-      const strand = seen(`[data-moon="${this.entryId}"]`);
-      if (strand) this.useStrand(strand);
+    if (!this.goal && this.time < 0.7) {
+      const stage = seen(`[data-newest~="${this.entryId}"]`);
+      if (stage) this.useWave(stage);
     }
-    if (!this.goal && this.time >= 0.6) {
+    if (!this.goal && this.time >= 0.7) {
       const icon = seen('.dock [aria-label="Journal"] svg');
-      if (icon) {
-        this.goal = { element: icon, strand: false };
-        this.radius = 5;
-      }
+      if (icon) this.goal = { element: icon, wave: false };
     }
     const { width, height } = this.size;
-    let to: Point = { x: this.moon.x, y: this.moon.y };
+    let to = this.center;
     if (this.goal && visible(this.goal.element)) {
       const box = this.goal.element.getBoundingClientRect();
-      to = { x: box.left + box.width / 2 - this.origin.x, y: box.top + box.height / 2 - this.origin.y };
-    } else if (this.time > 0.6) {
+      // The wave has a place for each grain, seen from its corner.
+      const half = this.goal.wave ? 0 : box.width / 2;
+      to = { x: box.left + half - this.origin.x, y: box.top + half - this.origin.y };
+    } else if (this.time > 0.7) {
       // Nowhere to go on this screen: down, to where the journal is.
       to = { x: width * 0.6, y: height + 60 };
     }
-    const near = this.time > 1.2 && this.goal ? 1 : 1 - Math.exp(-dt * 9);
-    this.moon = { x: this.moon.x + (to.x - this.moon.x) * near, y: this.moon.y + (to.y - this.moon.y) * near };
+    const near = this.goal && (this.goal.wave || this.time > 1.2) ? 1 : 1 - Math.exp(-dt * 9);
+    this.center = { x: this.center.x + (to.x - this.center.x) * near, y: this.center.y + (to.y - this.center.y) * near };
   }
 
-  /** The strand hangs below the slips, often behind the dock. The page moves up to it while nobody can see that. */
-  private useStrand(moon: HTMLElement): void {
+  /** The wave may be below the edge or behind the dock. The page moves to it while nobody can see that. */
+  private useWave(stage: HTMLElement): void {
+    const places = waveOn(stage)?.landing(this.count) ?? [];
+    if (places.length === 0) return;
     const dock = seen('.dock')?.getBoundingClientRect().top ?? innerHeight;
-    const strand = moon.closest('.sky-link')!;
-    const after = strand.nextElementSibling ?? strand;
-    const hidden = after.getBoundingClientRect().bottom + 12 - dock;
+    const hidden = stage.closest('.wave')!.getBoundingClientRect().bottom + 12 - dock;
     if (hidden > 0) window.scrollTo(0, window.scrollY + hidden);
-    const y = moon.getBoundingClientRect().bottom;
-    if (y > dock || y < 0) return;
-    this.goal = { element: moon.querySelector('circle')!, strand: true };
-    const scale = strand.querySelector('svg')!.getBoundingClientRect().width / 236;
-    this.radius = Number(moon.dataset.radius) * scale;
-    this.full = Number(moon.dataset.full);
-    this.shape(this.full);
+    const box = stage.getBoundingClientRect();
+    if (box.bottom > dock + 40 || box.top < 0) return;
+    this.goal = { element: stage, wave: true };
+    this.arrives = new Float32Array(this.count * 4);
+    places.forEach(({ x, y, color }, i) => {
+      this.place.set([x, y], i * 2);
+      this.arrives!.set(color, i * 4);
+    });
   }
 
   private draw(): void {
@@ -288,29 +282,33 @@ class Dust {
     this.pen.fill();
     this.veil.style.opacity = String(1 - smoothstep(...DUST.clears, time));
 
-    const { radius, above } = moonAt(time, this.radius);
-    const middle = { x: this.moon.x, y: this.moon.y - above };
-    const leaving = this.goal ? 1 - smoothstep(DUST.ends - 0.1, DUST.ends, time) : 1 - smoothstep(1.2, 1.7, time);
+    const onWave = this.arrives;
+    const radius = onWave ? 1 : cloudAt(time, 5);
+    const leaving = !this.goal ? 1 - smoothstep(1.2, 1.7, time) : onWave ? 1 : 1 - smoothstep(DUST.ends - 0.1, DUST.ends, time);
     for (let i = 0; i < this.count; i++) {
       const part = (time - this.leaves[i]!) / airTime(i);
       if (part <= 0) continue;
-      const place = { x: this.place[i * 2]! * radius, y: this.place[i * 2 + 1]! * radius };
-      const { x, y } = flight({ x: this.from[i * 2]!, y: this.from[i * 2 + 1]! }, this.gusts[i]!, middle, place, part);
+      const own = { x: this.place[i * 2]! * radius, y: this.place[i * 2 + 1]! * radius };
+      const start = { x: this.from[i * 2]!, y: this.from[i * 2 + 1]! };
+      // Into the wave each grain goes straight to its place, and into the dock all of them together.
+      const goal = onWave ? { x: this.center.x + own.x, y: this.center.y + own.y } : this.center;
+      const { x, y } = flight(start, this.gusts[i]!, goal, onWave ? HERE : own, part);
       // Loose flakes are larger. The painter makes what is nearer larger, so they come nearer.
       const scale = 1 + (1 - smoothstep(0.3, 0.95, part)) * 0.38 * chance(i + 0.3);
-      grains.at.set([x / scale, y / scale, 760 - 760 / scale], i * 3);
-      const light = this.light[i]!;
+      grains.at.set([x / scale, y / scale, DISTANCE - DISTANCE / scale], i * 3);
       const glow = smoothstep(0, 0.35, part);
       const done = smoothstep(0.45, 1, part);
       for (let c = 0; c < 3; c++) {
         const air = this.tint[i * 3 + c]! + ((i % 3 === 0 ? colors.spark : colors.lit)[c]! - this.tint[i * 3 + c]!) * glow;
-        const end = colors.dark[c]! + (colors.lit[c]! - colors.dark[c]!) * light;
-        grains.color[i * 4 + c] = air + (end - air) * done;
+        grains.color[i * 4 + c] = onWave ? air + (onWave[i * 4 + c]! - air) * done : air;
       }
-      grains.color[i * 4 + 3] = leaving * (0.9 - 0.25 * Math.sin(Math.PI * Math.min(1, part)));
+      const air = 0.9 - 0.25 * Math.sin(Math.PI * Math.min(1, part));
+      // Many more grains arrive than the wave has there, so most of them go out as they land.
+      const stays = onWave ? (i < 700 ? onWave[i * 4 + 3]! : 0) : air;
+      grains.color[i * 4 + 3] = leaving * (air + (stays - air) * done);
     }
     this.plain?.clearRect(0, 0, this.size.width, this.size.height);
-    this.painter!.draw(grains, { yaw: 0, pitch: 0, lift: 0 }, this.size, true);
+    this.painter!.draw(grains, { yaw: 0, pitch: 0 }, this.size);
   }
 
   private end(early: boolean): void {
@@ -319,11 +317,10 @@ class Dust {
     running = null;
     cancelAnimationFrame(this.frame);
     tell({ landed: early ? undefined : this.entryId });
-    if (!early && this.goal && !this.goal.strand) this.goal.element.classList.add('has-caught');
+    if (!early && this.goal && !this.goal.wave) this.goal.element.classList.add('has-caught');
     const caught = this.goal?.element;
     setTimeout(() => {
       caught?.classList.remove('has-caught');
-      // The thread does not sway again when the Journal is opened later.
       if (state.landed === this.entryId) tell({});
     }, 1000);
     this.veil.remove();
@@ -337,29 +334,22 @@ class Dust {
   }
 }
 
-/** Draws the title and the page with its lines and all its words, where they are on the screen. */
+/** The page is clear glass. As a picture it has the color that shows through. */
+const glassColor = (): Color => mix(themeColors()('bg'), isLight() ? [1, 1, 1] : themeColors()('text'), isLight() ? 0.55 : 0.08);
+
+/** Draws the title and the page with all its words, where they are on the screen. */
 function drawPage(pen: CanvasRenderingContext2D, paper: HTMLElement, origin: Point): void {
-  const color = themeColors();
   const box = paper.getBoundingClientRect();
   const [left, top] = [box.left - origin.x, box.top - origin.y];
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-  pen.fillStyle = css(color('paper'), 1);
+  pen.fillStyle = css(glassColor(), 1);
   pen.beginPath();
-  pen.roundRect(left, top, box.width, box.height, 0.25 * rem);
+  pen.roundRect(left, top, box.width, box.height, parseFloat(getComputedStyle(paper).borderTopLeftRadius) || 0);
   pen.fill();
 
   const area = paper.querySelector('textarea')!;
   const style = getComputedStyle(area);
   const row = parseFloat(style.lineHeight);
   const field = area.getBoundingClientRect();
-  const ruled = paper.querySelector('.ruled')!.getBoundingClientRect();
-  pen.fillStyle = 'rgb(100 135 165 / 0.2)';
-  const above = paper.querySelector('.question') ? -1 : 1;
-  for (let y = ruled.top + above * row; y <= field.top; y += row) if (y > ruled.top - 2 * row) pen.fillRect(left, y - origin.y - 1, box.width, 1);
-  for (let y = field.top + row - (area.scrollTop % row); y <= field.bottom; y += row) pen.fillRect(left, y - origin.y - 1, box.width, 1);
-  pen.fillStyle = css(color('alert'), 0.6);
-  pen.fillRect(left + 1.9375 * rem, top, 1, box.height);
-
   for (const element of [...(paper.closest('main')?.querySelectorAll('h1') ?? []), ...paper.querySelectorAll('.eyebrow, .question, .sources')]) drawWords(pen, element, origin);
 
   // What is typed has no place in the document, so its lines are found again.

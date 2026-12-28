@@ -1,7 +1,7 @@
 import type { Turn } from '../core/story.ts';
 import { DAY } from '../core/schedule.ts';
-import { smoothstep } from '../core/sky.ts';
-import { ink, isLight, themeColors, type Color } from './skyEngine.ts';
+import { smoothstep } from '../core/grains.ts';
+import { ink, isLight, themeColors, type Color } from './colors.ts';
 
 /** A week as a record: every day is a groove on the same 24-hour face, Monday inside. The wheel cuts them one by one. */
 
