@@ -1,0 +1,143 @@
+/* How screens come and go, and the glass at the top. Only transform and opacity move. */
+
+#root {
+  overflow-x: clip;
+}
+.view[data-from] > main {
+  animation: arrive 0.3s var(--glide) backwards;
+}
+[data-from='right'] {
+  --x: 1.75rem;
+}
+[data-from='left'] {
+  --x: -1.75rem;
+}
+[data-from='up'] {
+  --y: 2.25rem;
+}
+[data-from='down'] {
+  --y: -0.75rem;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translate(var(--x, 0), var(--y, 0));
+  }
+}
+
+/* The still picture of the screen that is left. It goes quickly, so that two texts are never read at once. */
+.leaving {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  animation: leave 0.14s ease-out forwards;
+}
+.leaving * {
+  animation: none !important;
+  transition: none !important;
+}
+.leaving[data-way='right'] {
+  --x: -1rem;
+}
+.leaving[data-way='left'] {
+  --x: 1rem;
+}
+/* What rose from below goes back there. */
+.leaving[data-way='down'] {
+  --y: 2.25rem;
+  animation-duration: 0.2s;
+}
+@keyframes leave {
+  to {
+    opacity: 0;
+    transform: translate(var(--x, 0), var(--y, 0));
+  }
+}
+
+/* The dock leaves while a page covers its tab. */
+.dock {
+  transition:
+    opacity 0.2s,
+    transform 0.32s var(--glide),
+    visibility 0s;
+}
+.dock[inert] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translate(-50%, 1.5rem);
+  transition-delay: 0s, 0s, 0.2s;
+}
+
+/* The top: the page fades below the status bar, and the title stays in small. */
+.top-edge {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: calc(env(safe-area-inset-top) + 3.5rem);
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.2s,
+    visibility 0s 0.2s;
+}
+.top-edge::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--bg) 66%, transparent);
+  -webkit-backdrop-filter: blur(0.875rem) saturate(1.5);
+  backdrop-filter: blur(0.875rem) saturate(1.5);
+  -webkit-mask-image: linear-gradient(#000 55%, transparent);
+  mask-image: linear-gradient(#000 55%, transparent);
+}
+.top-edge::after {
+  content: attr(data-title);
+  position: absolute;
+  inset: auto 4rem 0.75rem;
+  overflow: hidden;
+  color: var(--text);
+  font: 400 1.0625rem/2.75rem var(--serif);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(0.5rem);
+  transition:
+    opacity 0.2s,
+    transform 0.3s var(--glide);
+}
+[data-scrolled] .top-edge {
+  visibility: visible;
+  opacity: 1;
+  transition-delay: 0s;
+}
+[data-scrolled='title'] .top-edge::after {
+  opacity: 1;
+  transform: none;
+}
+/* The way back stays at hand. Its label makes room for the title. */
+.bar {
+  position: sticky;
+  top: calc(env(safe-area-inset-top) + 0.25rem);
+  z-index: 2;
+}
+.bar .eyebrow {
+  transition: opacity 0.2s;
+}
+[data-scrolled='title'] .bar .eyebrow {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view[data-from] > main {
+    animation: none;
+  }
+  .dock,
+  .top-edge,
+  .top-edge::after {
+    transition: none;
+  }
+}

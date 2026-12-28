@@ -5,6 +5,8 @@ import { linkedQuestion } from '../core/widget.ts';
 import { onLink } from '../platform/device.ts';
 import { stopDust } from '../ui/dust.ts';
 import { JournalIcon, LifeIcon, MicIcon, TodayIcon, WeekIcon } from '../ui/icons.tsx';
+import { leaveBehind, type Way } from '../ui/leaving.ts';
+import { TopEdge } from '../ui/TopEdge.tsx';
 import { CheckInPage } from './CheckInPage.tsx';
 import { EntryPage } from './EntryPage.tsx';
 import { EventPage, NewEventPage } from './EventPage.tsx';
@@ -55,10 +57,17 @@ function Launch() {
 
 /** What is typed on these pages is not kept anywhere else. */
 const UNSAVED = new Set<Page['name']>(['plan', 'new-event', 'event', 'life-item', 'measure']);
+/** Pages where something is made or said rise from below. The others come from the right. */
+const RISES = new Set<Page['name']>([...UNSAVED, 'write', 'edit', 'check-in', 'story', 'support']);
 
 function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: boolean }) {
   const { clock, questions, settings, widget } = useApp();
   const [tab, setTab] = useState<Tab>('today');
+  /** Tabs that were seen stay, with what they showed, and load again quietly when they come back. */
+  const [visited, setVisited] = useState<Tab[]>(['today']);
+  const front = useRef<Tab>('today');
+  /** Where the screen in front came from. */
+  const [way, setWay] = useState<Way>();
   const [pages, setPages] = useState<Page[]>([]);
   /** The same as `pages`, also right after a change. */
   const stack = useRef<Page[]>([]);
@@ -68,7 +77,10 @@ function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: bool
   const [message, setMessage] = useState<Message>();
   /** How far the tab and each page above it were scrolled when they were covered. */
   const scrolls = useRef<number[]>([]);
-  function show(next: Page[]) {
+  /** The same for the tabs that are not in front. */
+  const tabScrolls = useRef<Partial<Record<Tab, number>>>({});
+  function show(next: Page[], from: Way) {
+    setWay(leaveBehind(from) ? from : undefined);
     // Whoever moves on, or needs the support card, does not wait for dust to settle.
     stopDust();
     stack.current = next;
@@ -81,21 +93,33 @@ function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: bool
       changes,
       refresh: () => setChanges((n) => n + 1),
       tab: (next, date, planned = []) => {
-        scrolls.current = [0];
         setMessage(undefined);
-        show([]);
-        setWeekDate(date);
+        const last = stack.current.at(-1);
+        const here = front.current === next;
+        // The chosen tab again: back to its start, as everywhere on an iPhone.
+        if (here && !last) {
+          setWeekDate(date);
+          return window.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
+        }
+        tabScrolls.current[front.current] = scrolls.current[0] ?? window.scrollY;
+        // Whoever comes from a page came for something new, which is at the top.
+        const top = last || date ? 0 : (tabScrolls.current[next] ?? 0);
+        show([], last ? leaves(last) : PLACES.indexOf(next) > PLACES.indexOf(front.current) ? 'right' : 'left');
+        scrolls.current = [top];
+        if (last || date) setWeekDate(date);
         setNewEvents(planned);
+        front.current = next;
         setTab(next);
+        setVisited((all) => (all.includes(next) ? all : [...all, next]));
       },
       open: (next) => {
         // A message must not cover what the user came to the next page for.
         setMessage(undefined);
         scrolls.current[stack.current.length] ??= window.scrollY;
-        show([...stack.current, next]);
+        show([...stack.current, next], RISES.has(next.name) ? 'up' : 'right');
       },
-      swap: (next) => show([...stack.current.slice(0, -1), next]),
-      back: () => show(stack.current.slice(0, -1)),
+      swap: (next) => show([...stack.current.slice(0, -1), next], 'fade'),
+      back: () => show(stack.current.slice(0, -1), leaves(stack.current.at(-1))),
       say: (text, undo, high) => setMessage({ text, undo, high }),
       restart,
     }),
@@ -124,7 +148,7 @@ function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: bool
       const question = id && (await questions.get(id));
       const support = (await settings.get('supportDate')) === localDate(clock());
       const unfinished = stack.current.slice(0, stack.current.findLastIndex(({ name }) => UNSAVED.has(name)) + 1);
-      if (unfinished.length > 0) show(unfinished);
+      if (unfinished.length > 0) show(unfinished, 'fade');
       else nav.tab('today');
       if (question && !support) nav.open({ name: 'write', questionId: question.id });
     }
@@ -143,19 +167,30 @@ function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: bool
   return (
     <NavContext value={nav}>
       {/* Covered screens keep what was typed and where they were. They load again when they come back. */}
-      <Activity mode={pages.length > 0 ? 'hidden' : 'visible'}>
-        <TabView tab={tab} weekDate={weekDate} newEvents={newEvents} onWeekDate={setWeekDate} />
-        <Dock tab={tab} />
-      </Activity>
-      {pages.map((page, i) => (
-        <Activity key={`${i} ${JSON.stringify(page)}`} mode={i < pages.length - 1 ? 'hidden' : 'visible'}>
-          <PageView page={page} />
+      {visited.map((one) => (
+        <Activity key={one} mode={one === tab && pages.length === 0 ? 'visible' : 'hidden'}>
+          <div className="view" data-from={way}>
+            <TabView tab={one} weekDate={weekDate} newEvents={newEvents} onWeekDate={setWeekDate} />
+          </div>
         </Activity>
       ))}
+      {pages.map((page, i) => (
+        <Activity key={`${i} ${JSON.stringify(page)}`} mode={i < pages.length - 1 ? 'hidden' : 'visible'}>
+          <div className="view" data-from={way}>
+            <PageView page={page} />
+          </div>
+        </Activity>
+      ))}
+      <TopEdge screen={pages.length > 0 ? pages : tab} />
+      <Dock tab={tab} covered={pages.length > 0} />
       <div role="status">{message && <Toast {...message} />}</div>
     </NavContext>
   );
 }
+
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** A page goes back the way it came. */
+const leaves = (page?: Page): Way => (page && RISES.has(page.name) ? 'down' : 'left');
 
 interface Message {
   text: string;
@@ -269,7 +304,7 @@ const TABS: Record<Tab, { label: string; Icon: () => ReactNode }> = {
 /** Where each tab is in the dock. The microphone has the middle. */
 const PLACES: (Tab | 'plan')[] = ['today', 'week', 'plan', 'journal', 'life'];
 
-function Dock({ tab }: { tab: Tab }) {
+function Dock({ tab, covered }: { tab: Tab; covered: boolean }) {
   const nav = useNav();
   const button = (name: Tab) => {
     const { label, Icon } = TABS[name];
@@ -281,7 +316,7 @@ function Dock({ tab }: { tab: Tab }) {
     );
   };
   return (
-    <nav className="dock">
+    <nav inert={covered} aria-hidden={covered || undefined} className="dock">
       <i className="dock-lens" style={{ '--at': PLACES.indexOf(tab) } as CSSProperties} />
       {button('today')}
       {button('week')}
