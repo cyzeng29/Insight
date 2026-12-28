@@ -54,7 +54,8 @@ Use the made-up weeks. Without them, the pictures of many days appear from the s
 7. **See a month of moons.** Journal > **Moons**: tap a night, then Sleep.
 8. **Blow at the week.** Week > **See the balance**: pull a disc, or swipe through the empty space to blow.
 9. **Look back on a day.** Week, a past day > **How it really went**: choose Kept, Moved or Slipped. On Sunday and Monday, also try **Your week, in a minute** on Today.
-10. **Tear a ticket.** Life: pull the green end to the right. Then open **Passport** and **See them take shape**.
+10. **Tap a resolution.** Life: tap a bar, or slide a finger along it. Then pull the ticket below it.
+11. **Borrow a day.** Week, a coming day > **Borrow a day**.
 
 ## Throw it away
 

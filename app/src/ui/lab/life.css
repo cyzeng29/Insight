@@ -145,7 +145,14 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, color-mix(in srgb, white 16%, var(--color)), var(--color) 45%);
+  background: var(--color);
+}
+/* Light on the glass, over the liquid and its waves */
+.goal-parts::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0.1), transparent 45%);
 }
 /* The edge of the liquid. Two waves high, so that it can run past. */
 .goal-fill i {
