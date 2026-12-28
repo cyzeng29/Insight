@@ -288,7 +288,7 @@ export function placeNames(
   const radius = ring.outer + 14;
   const mark = pointAt(ring, pointer, ring.outer + 8);
   for (const name of names) {
-    const { x: far, y } = pointAt(ring, name.angle, radius);
+    const { x: far, y: beside } = pointAt(ring, name.angle, radius);
     const limit = edge - widthOf(name.text);
     const x = name.keep ? clamp(far, -limit, limit) : far;
     const side = Math.sin(name.angle);
@@ -298,10 +298,13 @@ export function placeNames(
     const text = name.keep ? name.text : shorten(name.text, room);
     const width = widthOf(text);
     const left = x - width * before;
+    // A name on two lines is taller, and needs a little more distance above and below the ring.
+    const taller = (one: string) => (one.includes('\n') ? 7 : 0);
+    const y = beside - taller(text) * Math.cos(name.angle) * Math.abs(Math.cos(name.angle));
     const touches = (other: { left: number; width: number; y: number }, space: number) =>
-      Math.abs(other.y - y) < space && left < other.left + other.width + 6 && other.left < left + width + 6;
+      Math.abs(other.y - y) < space + taller(text) && left < other.left + other.width + 6 && other.left < left + width + 6;
     if (live > 0.5 && text.length < Math.min(4, name.text.length)) continue;
-    if (placed.some((other) => touches(other, 15))) continue;
+    if (placed.some((other) => touches(other, 15 + taller(other.text)))) continue;
     if (live > 0.5 && touches({ left: mark.x - 7, width: 14, y: mark.y }, 15)) continue;
     placed.push({ ...name, text, left, width, y });
   }

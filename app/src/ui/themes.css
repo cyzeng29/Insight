@@ -1,4 +1,4 @@
-/* Text is checked to have a contrast of at least 4.5:1 in tests/themes.test.ts. */
+/* Text is checked to have a contrast of at least 4.5:1 in tests/themes.test.ts, also on glass over the glows. */
 
 :root,
 [data-theme='dark'] {
@@ -21,6 +21,9 @@
   --m4: #c19236;
   --m5: #ac5f9e;
   --m6: #347c4e;
+  --glow-a: #8a6a44;
+  --glow-b: #2b3a5e;
+  --glow-c: #4a3350;
 }
 
 [data-theme='ocean'] {
@@ -43,6 +46,9 @@
   --m4: #b89a2e;
   --m5: #e17499;
   --m6: #31814f;
+  --glow-a: #2c7f96;
+  --glow-b: #3a4fa8;
+  --glow-c: #1d6f7a;
 }
 
 [data-theme='forest'] {
@@ -65,6 +71,9 @@
   --m4: #b19e00;
   --m5: #df73aa;
   --m6: #329551;
+  --glow-a: #5b8a3e;
+  --glow-b: #0f6455;
+  --glow-c: #6f7a2c;
 }
 
 [data-theme='fiery'] {
@@ -87,6 +96,9 @@
   --m4: #b59c0f;
   --m5: #b765ac;
   --m6: #0f964f;
+  --glow-a: #c24a26;
+  --glow-b: #7d1550;
+  --glow-c: #a85a1a;
 }
 
 [data-theme='light'] {
@@ -109,6 +121,9 @@
   --m4: #a27711;
   --m5: #964087;
   --m6: #166338;
+  --glow-a: #f7c4dc;
+  --glow-b: #d9d0fb;
+  --glow-c: #ffd9bd;
 }
 
 [data-theme='beach'] {
@@ -131,4 +146,7 @@
   --m4: #9b7107;
   --m5: #782f7a;
   --m6: #106301;
+  --glow-a: #b4e0f2;
+  --glow-b: #fbeecb;
+  --glow-c: #a9dccb;
 }

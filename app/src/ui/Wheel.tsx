@@ -157,6 +157,8 @@ export function Wheel({ date, plan, now, memory, measure, onVisit }: Props) {
     return { key: JSON.stringify([measure.id, weeks]), slot: measure.slot, weeks, edges: seasonEdges(weeks, 168) };
   }, [memory, measure, date, weekday]);
 
+  /** How bright the light on the ring is in this theme. Read again with the colors. */
+  const gloss = useRef<number>(undefined);
   const latest = useRef({ date, now, weekday, memory, measure, season, ...content, ...written });
   latest.current = { date, now, weekday, memory, measure, season, ...content, ...written };
   const state = useRef<State>({
@@ -177,6 +179,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit }: Props) {
       weekday, pages, written, season,
       petals: memory?.measures.map(({ id, slot }) => ({ slot, value: values?.get(id) })) ?? [],
       spoke: weeks.get(weekOf(dayOf(time), weekday))?.spoke,
+      gloss: (gloss.current ??= Number(getComputedStyle(root.current!).getPropertyValue('--gloss')) || 0),
       dayName: (day) => formatDate(addDays(date, day), { weekday: 'short' }),
     };
   };
@@ -310,6 +313,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit }: Props) {
     if (!s.awake) {
       const { now } = latest.current;
       Object.assign(s, { awake: true, follows: true, time: now, home: now, zoom: 0, live: 0, colors: undefined, last: performance.now() });
+      gloss.current = undefined;
       s.fades.clear();
       s.soft = { ...freshSoft(), trunk: s.soft.trunk };
       s.lower = 0;
@@ -683,7 +687,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit }: Props) {
     document.addEventListener('visibilitychange', onVisible);
     size.observe(wheel);
     if (s.awake) {
-      s.colors = undefined;
+      s.colors = gloss.current = undefined;
       request();
     }
     return () => {

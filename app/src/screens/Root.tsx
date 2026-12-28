@@ -106,7 +106,7 @@ function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: bool
         const top = last || date ? 0 : (tabScrolls.current[next] ?? 0);
         show([], last ? leaves(last) : PLACES.indexOf(next) > PLACES.indexOf(front.current) ? 'right' : 'left');
         scrolls.current = [top];
-        if (last || date) setWeekDate(date);
+        setWeekDate(date);
         setNewEvents(planned);
         front.current = next;
         setTab(next);

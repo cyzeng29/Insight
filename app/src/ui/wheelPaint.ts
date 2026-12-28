@@ -5,7 +5,7 @@ import {
   angleAt, clamp, clockOf, dayOf, inDay, mix, placeNames, pointAt, pointerAngle, ringAt, smooth, windowStart,
   type Block, type PlacedName, type View,
 } from '../core/wheel.ts';
-import { EDGE, FREE_INSET, NIGHT, shorten, VIEW, widthOf } from './DayDial.tsx';
+import { EDGE, fit, FREE_INSET, LINE, NIGHT, shorten, VIEW, widthOf } from './DayDial.tsx';
 import { barkAt, needleAngle, paintPetals, paintSeason, paintWeek, seasonTurn, type Season, type Soft } from './wheelRecord.ts';
 
 /**
@@ -14,7 +14,7 @@ import { barkAt, needleAngle, paintPetals, paintSeason, paintWeek, seasonTurn, t
  */
 
 const COLOR_NAMES = {
-  ring: 'var(--card)',
+  ring: 'var(--ring)',
   night: 'var(--night)',
   free: 'color-mix(in srgb, var(--life) 16%, var(--bg))',
   bg: 'var(--bg)',
@@ -72,6 +72,8 @@ export interface Scene {
   /** What lines up on most days of the week. */
   spoke?: { title: string; at: number; kind: 'work' | 'life' | 'phone' };
   season?: Season;
+  /** How bright the light on the ring is: `--gloss` of the theme. */
+  gloss: number;
 }
 
 /** From 0 to 1, how free a place beside the words in the middle of the ring is. */
@@ -109,11 +111,28 @@ export function outsideNames({ view, now, live, blocks, free, pages }: Scene): P
       .filter(({ time }) => live > 0.5 && dayOf(time) === dayOf(view.time) && time > start + 10 && time < start + DAY - 10)
       .map(({ key, time }) => ({ key, text: 'Journal', color: 'page', angle: angleAt(view, time) })),
   ];
-  return placeNames(names, ringAt(view.zoom), EDGE, live, pointerAngle(view), widthOf, shorten);
+  return placeNames(names, ringAt(view.zoom), EDGE, live, pointerAngle(view), widthOf, fit);
 }
 
 /** Where the pointer stands around the week. */
 const OUTER_RING = 142;
+
+/** Soft light on the glass of the ring, from the top left, as `Gloss` in DayDial.tsx. Close up only the edges stay in sight. */
+function gloss(pen: CanvasRenderingContext2D, ring: { y: number; outer: number; inner: number }, half: number, strength: number) {
+  const reach = Math.min(ring.outer, EDGE);
+  const top = ring.y - ring.outer;
+  const light = pen.createLinearGradient(-0.7 * reach, top + 0.1 * reach, 0.7 * reach, half < 3 ? top + 1.2 * reach : ring.y + 0.9 * ring.outer);
+  for (const [stop, alpha] of [[0, 1], [0.45, 0.12], [1, 0.4]] as const) light.addColorStop(stop, `rgb(255 255 255 / ${alpha})`);
+  pen.strokeStyle = light;
+  for (const [radius, width, alpha] of [[ring.outer - 0.5, 1, 1], [ring.inner + 0.5, 1, 0.5], [ring.outer - 5, 8, 0.28]] as const) {
+    pen.globalAlpha = alpha * strength;
+    pen.lineWidth = width;
+    pen.beginPath();
+    pen.arc(0, ring.y, radius, 0, 2 * Math.PI);
+    pen.stroke();
+  }
+  pen.globalAlpha = 1;
+}
 
 /** Draws the wheel, and says if names are still coming or going. The middle of the dial is at 0, 0. */
 export function paint(pen: CanvasRenderingContext2D, scene: Scene, colors: Colors, fades: Fades, soft: Soft, sharp: number, elapsed: number): boolean {
@@ -232,6 +251,8 @@ export function paint(pen: CanvasRenderingContext2D, scene: Scene, colors: Color
     });
   }
 
+  if (open === 0) gloss(pen, ring, half, scene.gloss);
+
   // Where the ring is joined, and midnights.
   if (open === 0) at(live, () => across(start, ring.inner - 1, ring.outer + 1, colors.bg, 2.5));
   for (let day = dayOf(start) + 1; open === 0 && day * DAY < end; day++) at(live, () => across(day * DAY, ring.inner - 1, ring.outer + 1, colors.bg, 2.5));
@@ -319,7 +340,13 @@ export function paint(pen: CanvasRenderingContext2D, scene: Scene, colors: Color
       names.set(`beside ${key}`, (alpha) => {
         pen.font = "600 11.5px 'DM Sans', sans-serif";
         pen.fillStyle = colors[color as 'work'];
-        at(alpha * beside, () => pen.fillText(text, left + width / 2, y));
+        const lines = text.split('\n');
+        const middle = left + width / 2;
+        // Beside the ring, two lines both start or end at it.
+        const side = lines.length > 1 && Math.abs(middle) > 90 ? Math.sign(middle) : 0;
+        pen.textAlign = side > 0 ? 'left' : side < 0 ? 'right' : 'center';
+        at(alpha * beside, () => lines.forEach((line, i) => pen.fillText(line, middle - (side * width) / 2, y + (i - (lines.length - 1) / 2) * LINE)));
+        pen.textAlign = 'center';
       });
     }
   }

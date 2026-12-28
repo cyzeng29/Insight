@@ -1,31 +1,49 @@
 /* The material of the Lab: boxes of clear glass over a soft light. Loaded last. */
 
 :root {
-  /* A sheet of glass: brighter where the light falls in, from the top left. */
+  /* How much light the glass catches: at the top left, in the middle, and at the bottom right. */
+  --lit: 15%;
+  --dim: 6%;
+  --low: 9%;
   --glass: linear-gradient(
     150deg,
-    color-mix(in srgb, var(--sheen) 15%, transparent),
-    color-mix(in srgb, var(--sheen) 6%, transparent) 38%,
-    color-mix(in srgb, var(--sheen) 9%, transparent)
+    color-mix(in srgb, var(--sheen) var(--lit), transparent),
+    color-mix(in srgb, var(--sheen) var(--dim), transparent) 42%,
+    color-mix(in srgb, var(--sheen) var(--low), transparent)
   );
-  /* The cut edge: a bright line on top, a faint one all around, a dark one below. */
+  /* The cut edge: a bright line on top, a faint one all around, a soft glow inside below the top. */
   --glass-edge:
-    inset 0 1px 0 color-mix(in srgb, white var(--shine), transparent), inset 0 0 0 1px color-mix(in srgb, var(--sheen) 11%, transparent),
-    inset 0 -1px 0 rgb(0 0 0 / 0.12);
-  --glass-shadow: 0 0.5rem 1.75rem rgb(0 0 0 / var(--shade));
+    inset 0 1px 0 color-mix(in srgb, white var(--shine), transparent), inset 0 0 0 1px color-mix(in srgb, var(--rim) 10%, transparent),
+    inset 0 1.25rem 1.25rem -1.25rem color-mix(in srgb, white calc(var(--shine) * 0.55), transparent);
+  --glass-shadow: 0 0.625rem 1.75rem -0.375rem rgb(var(--dusk) / var(--shade));
   --glass-round: 1.375rem;
   /* Only for what floats over moving content. On a box in the page it costs a lot and shows nothing. */
-  --glass-blur: blur(1.25rem) saturate(1.7);
+  --glass-blur: blur(1.25rem) saturate(1.6);
   --sheen: var(--text);
+  --rim: var(--text);
   --shine: 26%;
-  --shade: 0.28;
+  --dusk: 0 0 0;
+  --shade: 0.3;
+  /* The light on the ring of the wheel, from 0 to 1. */
+  --gloss: 0.34;
   --glide: cubic-bezier(0.3, 0.9, 0.3, 1);
 }
+/* In the light, glass is white and frosted, and its shadow has the color of the text. */
 [data-theme='light'],
 [data-theme='beach'] {
   --sheen: white;
-  --shine: 90%;
-  --shade: 0.09;
+  --lit: 74%;
+  --dim: 44%;
+  --low: 56%;
+  --shine: 100%;
+  --shade: 0.12;
+  --gloss: 0.8;
+}
+[data-theme='light'] {
+  --dusk: 110 50 90;
+}
+[data-theme='beach'] {
+  --dusk: 30 80 85;
 }
 
 /* The light that the glass lies over. It stands still while the page scrolls. */
@@ -35,10 +53,18 @@ body::before {
   inset: 0;
   z-index: -1;
   background:
-    radial-gradient(24rem 20rem at 88% 4%, color-mix(in srgb, var(--work) 15%, transparent), transparent),
-    radial-gradient(26rem 24rem at 0% 46%, color-mix(in srgb, var(--life) 9%, transparent), transparent),
-    radial-gradient(26rem 22rem at 100% 96%, color-mix(in srgb, var(--m1) 13%, transparent), transparent);
+    radial-gradient(30rem 24rem at 100% -4%, color-mix(in srgb, var(--glow-a) 38%, transparent), transparent),
+    radial-gradient(28rem 30rem at -14% 44%, color-mix(in srgb, var(--glow-b) 38%, transparent), transparent),
+    radial-gradient(30rem 24rem at 96% 104%, color-mix(in srgb, var(--glow-c) 38%, transparent), transparent);
   pointer-events: none;
+  will-change: transform;
+}
+[data-theme='light'] body::before,
+[data-theme='beach'] body::before {
+  background:
+    radial-gradient(30rem 24rem at 100% -4%, var(--glow-a), transparent),
+    radial-gradient(28rem 30rem at -14% 44%, var(--glow-b), transparent),
+    radial-gradient(30rem 24rem at 96% 104%, var(--glow-c), transparent);
 }
 
 .glass,
@@ -68,10 +94,10 @@ dialog {
 .dock,
 .toast,
 dialog {
-  background: var(--glass), color-mix(in srgb, var(--bg) 62%, transparent);
+  background: var(--glass), color-mix(in srgb, var(--bg) 72%, transparent);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-edge), 0 0.75rem 2rem rgb(0 0 0 / calc(var(--shade) + 0.1));
+  box-shadow: var(--glass-edge), 0 0.75rem 2rem rgb(var(--dusk) / calc(var(--shade) + 0.1));
 }
 .toast {
   color: var(--text);
@@ -154,6 +180,111 @@ dialog {
 }
 @media (prefers-reduced-motion: reduce) {
   .dock-lens {
+    transition: none;
+  }
+}
+
+/* Buttons: the same light falls on them */
+.button:not(.quiet, .danger) {
+  background: linear-gradient(170deg, color-mix(in srgb, white 14%, var(--fill, var(--work))), var(--fill, var(--work)) 60%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 0.375rem 1rem -0.375rem rgb(var(--dusk) / calc(var(--shade) + 0.05));
+}
+.life-button {
+  --fill: var(--life);
+}
+.button.quiet,
+.button.danger {
+  border: 0;
+  background: var(--glass);
+  box-shadow: var(--glass-edge);
+}
+.button,
+.dock button,
+.icon-button,
+.glass:is(button) {
+  -webkit-tap-highlight-color: transparent;
+}
+/* A press gives way a little. */
+@media (prefers-reduced-motion: no-preference) {
+  .button:not(.wheel-act),
+  .icon-button svg {
+    transition: transform 0.3s var(--glide);
+  }
+  .button:not(.wheel-act, :disabled):active {
+    transform: scale(0.97);
+  }
+  .icon-button:active svg {
+    transform: scale(0.86);
+  }
+}
+.icon-button.round {
+  isolation: isolate;
+  position: relative;
+  background: none;
+}
+.icon-button.round::before {
+  content: '';
+  position: absolute;
+  inset: 0.1875rem;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--glass);
+  box-shadow: var(--glass-edge);
+}
+
+/* Settings and forms: each group is one sheet */
+.group {
+  padding: 1.125rem 1.25rem;
+  border: 0;
+  border-radius: var(--glass-round);
+  background: var(--glass);
+  box-shadow: var(--glass-edge), var(--glass-shadow);
+}
+.switch {
+  border: 0;
+  background: color-mix(in srgb, var(--text) 20%, transparent);
+  box-shadow: inset 0 1px 0.1875rem rgb(0 0 0 / 0.2);
+  transition: background 0.25s;
+}
+.switch::after {
+  top: 0.1875rem;
+  left: 0.1875rem;
+  width: 1.625rem;
+  height: 1.625rem;
+  background: white;
+  box-shadow: 0 0.125rem 0.375rem rgb(0 0 0 / 0.3);
+  transition: transform 0.3s var(--glide);
+}
+.switch:checked::after {
+  left: 0.1875rem;
+  background: white;
+  transform: translateX(1.25rem);
+}
+.choice :checked + span {
+  background: color-mix(in srgb, var(--sheen) 20%, transparent);
+  color: var(--text);
+  box-shadow: var(--glass-edge);
+}
+.choice span {
+  color: var(--muted);
+  transition: color 0.2s;
+}
+.theme {
+  border: 0;
+  border-radius: 1rem;
+  background:
+    radial-gradient(6rem 4rem at 100% 0, color-mix(in srgb, var(--glow-a) 60%, transparent), transparent),
+    var(--bg);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), inset 0 0 0 1px color-mix(in srgb, var(--text) 14%, transparent);
+}
+.theme i {
+  height: 0.875rem;
+  border-radius: 0.4375rem;
+  background: linear-gradient(90deg, var(--work) 0 50%, var(--life) 50%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .switch,
+  .switch::after {
     transition: none;
   }
 }
