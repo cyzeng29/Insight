@@ -31,49 +31,17 @@ async function start(page: Page, sql: string[], at?: string) {
 async function openRing(page: Page, day: RegExp) {
   await tab(page, 'Week');
   await page.getByRole('button', { name: day }).click();
-  await page.getByRole('button', { name: 'How it really went' }).click();
+  await page.getByRole('button', { name: 'How it went' }).click();
 }
 
 const DAY = '2026-12-24';
 const RUN = [addItem('run', 'Run', 60), addEvent('c', 'Run', 'life', DAY, '18:30', '19:30', 'run'), addEvent('a', 'Slides', 'work', DAY, '14:00', '17:00')];
 
-test('a finger on a disc scrolls the page up and down, and sideways it pulls the disc', async ({ page }) => {
-  test.setTimeout(40_000);
-  await page.setViewportSize({ width: 375, height: 500 });
-  await start(page, FIGMA);
-  await tab(page, 'Week');
-  await page.getByRole('button', { name: 'The week as a mobile' }).click();
-  await expect(page.locator('svg.mobile')).not.toHaveAttribute('data-moving', '', { timeout: 14_000 });
-  const disc = page.locator('svg.mobile').getByRole('button', { name: /^Study/ });
-  const chrome = await page.context().newCDPSession(page);
-  const drag = async (dx: number, dy: number, during = async () => {}) => {
-    const box = (await disc.boundingBox())!;
-    const [x, y] = [box.x + box.width / 2, box.y + Math.min(20, box.height / 2)];
-    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', part = 0) =>
-      chrome.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x + dx * part, y: y + dy * part }] });
-    await send('touchStart');
-    for (let i = 1; i <= 10; i++) {
-      await send('touchMove', i / 10);
-      await page.waitForTimeout(16);
-    }
-    await during();
-    await send('touchEnd');
-  };
-  await drag(4, -120);
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(60);
-  await expect(page.getByRole('region', { name: 'Study' })).toHaveCount(0);
-  await page.evaluate(() => scrollTo(0, 0));
-  await expect(page.locator('svg.mobile')).not.toHaveAttribute('data-moving', '', { timeout: 14_000 });
-  await drag(60, 5, () => expect(page.locator('svg.mobile')).toHaveClass(/is-held/));
-  expect(await page.evaluate(() => scrollY)).toBe(0);
-  await expect(page.locator('svg.mobile')).not.toHaveClass(/is-held/);
-});
-
 test('closing the ring counts in Life and is taken back, also with double taps', async ({ page }) => {
   const { errors } = await start(page, RUN);
   await openRing(page, /^Thursday, December 24/);
-  await doubleTap(became(page, 'Run', 'Kept'));
-  await expect(became(page, 'Run', 'Kept')).toHaveAttribute('aria-pressed', 'true');
+  await doubleTap(became(page, 'Run', 'Happened'));
+  await expect(became(page, 'Run', 'Happened')).toHaveAttribute('aria-pressed', 'true');
   await back(page);
   await tab(page, 'Life');
   await expect(shown(page, 'You did it on Dec 24')).toBeVisible();
@@ -82,8 +50,8 @@ test('closing the ring counts in Life and is taken back, also with double taps',
   await expect(page.locator('.stamper')).toHaveCount(0);
   await back(page);
   await openRing(page, /^Thursday, December 24/);
-  await became(page, 'Run', 'Slipped').click();
-  await expect(became(page, 'Run', 'Slipped')).toHaveAttribute('aria-pressed', 'true');
+  await became(page, 'Run', 'Didn’t happen').click();
+  await expect(became(page, 'Run', 'Didn’t happen')).toHaveAttribute('aria-pressed', 'true');
   await back(page);
   await tab(page, 'Life');
   await expect(shown(page, 'You did it on Dec 24')).toHaveCount(0);
@@ -93,7 +61,7 @@ test('closing the ring counts in Life and is taken back, also with double taps',
   await page.getByRole('button', { name: /^Run, 6:30/ }).click();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
-  await page.getByRole('button', { name: 'How it really went' }).click();
+  await page.getByRole('button', { name: 'How it went' }).click();
   await expect(page.getByRole('group', { name: /^What became of/ })).toHaveCount(1);
   expect(errors).toEqual([]);
 });
@@ -102,30 +70,29 @@ test('an answer that cannot be saved says so, and works on the next try', async 
   await start(page, RUN);
   await openRing(page, /^Thursday, December 24/);
   await breakStorage(page);
-  await became(page, 'Run', 'Kept').click();
+  await became(page, 'Run', 'Happened').click();
   await expect(shown(page, 'This could not be saved. Please try again.')).toBeVisible();
-  await expect(became(page, 'Run', 'Kept')).toHaveAttribute('aria-pressed', 'false');
+  await expect(became(page, 'Run', 'Happened')).toHaveAttribute('aria-pressed', 'false');
   await page.evaluate(() => (window as unknown as { fixStorage(): void }).fixStorage());
-  await became(page, 'Run', 'Kept').click();
-  await expect(became(page, 'Run', 'Kept')).toHaveAttribute('aria-pressed', 'true');
+  await became(page, 'Run', 'Happened').click();
+  await expect(became(page, 'Run', 'Happened')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('words of danger in a plan are in no question, headline, disc or offer', async ({ page }) => {
+test('words of danger in a plan are in no question, headline or offer', async ({ page }) => {
   await start(page, [
     addEvent('x', 'Kill myself', 'life', DAY, '18:30', '19:30'), addEvent('a', 'Slides', 'work', DAY, '14:00', '17:00'),
     goal('r', 'Hurt myself', 2, 'week'),
   ]);
   await openRing(page, /^Thursday, December 24/);
   await expect(shown(page, /Kill myself/)).toHaveCount(0);
-  await became(page, 'Slides', 'Slipped').click();
-  await expect(page.getByRole('heading', { name: 'The ring is closed.' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'A question about the day' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^Move/ }).filter({ hasNotText: 'Moved' })).toHaveCount(0);
+  await became(page, 'Slides', 'Didn’t happen').click();
+  await expect(shown(page, '1 didn’t happen')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Write about it' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Plan .* again/ })).toHaveCount(0);
   await back(page);
-  await page.getByRole('button', { name: 'The week as a mobile' }).click();
-  await expect(page.locator('svg.mobile')).toBeVisible();
-  await expect(page.locator('svg.mobile')).toContainText('Something');
-  await expect(page.locator('svg.mobile')).not.toContainText(/kill/i);
+  await page.getByRole('button', { name: 'Balance' }).click();
+  await expect(page.getByRole('heading', { name: 'Balance' })).toBeVisible();
+  await expect(shown(page, /kill/i)).toHaveCount(0);
   await back(page);
   await tab(page, 'Life');
   await page.getByRole('button', { name: 'Count Hurt myself once' }).click();
@@ -159,13 +126,13 @@ async function tour(page: Page, see: (name: string) => Promise<void>) {
   await see('Today');
   await door('Check-in', page.getByRole('region', { name: 'Check-in' }).getByRole('button'));
   await door('Story', by('Your week, in a minute'));
-  await door('Ring', by('How it really went'));
+  await door('Ring', by('How it went'));
   await tab(page, 'Week');
   await see('Week');
-  await door('Mobile', by('The week as a mobile'));
+  await door('Balance', by('Balance'));
   await door('Story from Week', by('Your week, in a minute'));
   await page.getByRole('button', { name: /^Thursday, December 24/ }).click();
-  await door('Ring of Thursday', by('How it really went'));
+  await door('Ring of Thursday', by('How it went'));
   await tab(page, 'Journal');
   await see('Journal');
   await door('Sky', by(/^Your sky/));
@@ -237,7 +204,7 @@ test('on a hard day, no screen quotes what is dangerous or offers anything cheer
     const text = await page.locator('main').filter({ visible: true }).innerText();
     if (name !== 'Journal') expect.soft(text, name).not.toMatch(/zebra/i);
     if (!PLANS.includes(name)) expect.soft(text, name).not.toMatch(/myself/i);
-    expect.soft(text, name).not.toMatch(/Well lived|You have room|tap to book|Hang it|in a minute|Next ink/);
+    expect.soft(text, name).not.toMatch(/Well lived|You have room|tap to book|Plan it again|in a minute|Next ink/);
   });
   console.log(seen.join(', '));
   expect(errors).toEqual([]);
@@ -270,13 +237,13 @@ test('the wheel keeps its day while a page is open, and midnight does not lose t
   await back(page);
   await expect(wheel).toHaveAttribute('aria-valuetext', where!);
   await openRing(page, /^Thursday, December 24/);
-  await became(page, 'Run', 'Slipped').click();
-  await became(page, 'Slides', 'Kept').click();
-  await expect(page.getByRole('button', { name: /^Move Run to Monday/ })).toBeVisible();
+  await became(page, 'Run', 'Didn’t happen').click();
+  await became(page, 'Slides', 'Happened').click();
+  await expect(page.getByRole('button', { name: /^Plan Run again on Monday/ })).toBeVisible();
   await page.clock.fastForward(90_000);
   // Monday is today by now, so the next room is on Tuesday.
-  await expect(page.getByRole('button', { name: /^Move Run to Tuesday/ })).toBeVisible();
-  await expect(became(page, 'Run', 'Slipped')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: /^Plan Run again on Tuesday/ })).toBeVisible();
+  await expect(became(page, 'Run', 'Didn’t happen')).toHaveAttribute('aria-pressed', 'true');
   await back(page);
   await tab(page, 'Today');
   await expect(shown(page, /^Monday · Dec 28$/)).toBeVisible();

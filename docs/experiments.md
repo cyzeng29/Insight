@@ -17,7 +17,7 @@ The app already has one strong picture: time is a wheel, and writing is paper. T
 5. **On the phone only.** Ratings and patterns are never sent to the server or the AI. No new network calls, no new dependencies.
 6. **Honest words.** A pattern "tends to go with", it never "causes". Say how many days it rests on. Show nothing when there is too little. High stress is not "good": use `better`.
 7. **Care comes first.** Entries with `aiCheck === 'flagged'` never appear in a picture, a pattern or a recap. When the support card is showing today, do not add cheerful extras. No praise or blame for a rating, no streak pressure.
-8. **Nothing empty on the first day.** Moons, Patterns, the sky and the story of the week are offered once something is from before today (`core/firstDay.ts`). Rating a day opens Patterns at once. The mobile needs something in the week, and the passport a first wish.
+8. **Nothing empty on the first day.** Moons, Patterns, the sky and the story of the week are offered once something is from before today (`core/firstDay.ts`). Rating a day opens Patterns at once. Balance needs something in the week, and the passport a first wish.
 9. **The old app still works.** All existing tests keep passing. Export, import and "Delete everything" cover new data.
 
 ## Round 1
@@ -52,14 +52,16 @@ The app already has one strong picture: time is a wheel, and writing is paper. T
 
 On a day with the support card there is no stamping and no cheerful headline. Titles with words of danger never become a ticket, a stamp or a thing.
 
-## Round 3: the mobile and the ring
+## Week
 
 | Experiment | Where | What it does |
 | --- | --- | --- |
-| The mobile | The small mobile at the top of Week | The week hangs like a Calder mobile, work on one arm and life on the other. A disc weighs its hours, and the hook sits where the user's own goal for life would hang level. It can be pulled, pushed and blown at. An idea from Life hangs as an outline until it is hung up |
-| Closing the ring | “How it really went”, below a past day in Week, or today after 8 PM | Kept, moved or slipped, with one tap each. The thin ring is the plan, the thick ring is the day. A piece can be dragged to where it really was. The answers stay on the phone, and count in Life |
+| A week you can move | Week | The day on a true scale, work on the left and life on the right. Hold an event and drag it to another time, to the other side, or onto a day at the top. Its lower edge changes the length. The balance bar follows before anything is saved, and every move has Undo. A repeat asks "Only this day" or "Every time". The arrow keys do the same |
+| A day at a glance | The days at the top of Week | Two tubes filled with work and life hours, and a small line for how a past day felt: straight or a smile, never a frown |
+| Balance | The button beside the title of Week | Work and life hours of the week against the goal and day by day, and what it would take to reach the goal |
+| How it went | Below a past day in Week, or today after 8 PM | Happened, moved or didn’t happen, with one tap each. The answers stay on the phone, and count in Life |
 
-The physics is in `app/src/core/mobile.ts`: real torque and real inertia, one step at a time. Answers are in `app/src/core/lived.ts` and the table `lived`.
+Where an event may go and what is saved is in `app/src/core/carry.ts`, the hours in `app/src/core/balance.ts`, and the gesture in `app/src/ui/useCarry.ts`. Answers are in `app/src/core/lived.ts` and the table `lived`.
 
 ## Shared pieces
 

@@ -83,8 +83,8 @@ export class Events {
     return added.map(({ id }) => id);
   }
 
-  /** Changes every date of an event. */
-  async change(id: string, input: EventInput): Promise<void> {
+  /** Changes every date of an event. `skips` replaces the dates that were taken out of a repeat. */
+  async change(id: string, input: EventInput, skips?: string[]): Promise<void> {
     const columns = columnsOf(input);
     await this.db.batch([
       {
@@ -102,11 +102,12 @@ export class Events {
         sql: `UPDATE events SET ${Object.keys(columns).map((name) => `${name} = ?`).join(', ')} WHERE id = ?`,
         params: [...Object.values(columns), id],
       },
+      ...(skips ? [{ sql: 'DELETE FROM event_skips WHERE event_id = ?', params: [id] }, ...skips.map((date) => skip(id, date))] : []),
     ]);
   }
 
-  /** Changes one date of a repeat, by taking it out and adding a single event in its place. */
-  async changeOne(id: string, date: string, input: EventInput): Promise<void> {
+  /** Changes one date of a repeat, by taking it out and adding a single event in its place. Returns the new id. */
+  async changeOne(id: string, date: string, input: EventInput): Promise<string> {
     const newId = crypto.randomUUID();
     await this.db.batch([
       skip(id, date),
@@ -121,6 +122,16 @@ export class Events {
         sql: "UPDATE lived SET event_id = ?, date = ? WHERE event_id = ? AND date = ? AND (state <> 'slipped' OR date = ?)",
         params: [newId, input.date, id, date, input.date],
       },
+    ]);
+    return newId;
+  }
+
+  /** Puts a date back into its repeat, after `changeOne`. Its answers go back too. */
+  async putBack(id: string, date: string, newId: string): Promise<void> {
+    await this.db.batch([
+      ...['life_progress', 'lived'].map((table) => ({ sql: `UPDATE OR IGNORE ${table} SET event_id = ?, date = ? WHERE event_id = ?`, params: [id, date, newId] })),
+      { sql: 'DELETE FROM events WHERE id = ?', params: [newId] },
+      { sql: 'DELETE FROM event_skips WHERE event_id = ? AND date = ?', params: [id, date] },
     ]);
   }
 

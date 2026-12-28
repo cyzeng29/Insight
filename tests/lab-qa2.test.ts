@@ -3,7 +3,6 @@ import { deleteEverything, exportData, importData } from '../app/src/core/backup
 import { Events } from '../app/src/core/events.ts';
 import { Life, type LifeItem } from '../app/src/core/life.ts';
 import { Lived } from '../app/src/core/lived.ts';
-import { groupWeek } from '../app/src/core/mobile.ts';
 import type { EventInput, Occurrence } from '../app/src/core/schedule.ts';
 import { suggest } from '../app/src/core/suggest.ts';
 import { migrate, VERSIONS } from '../app/src/platform/schema.ts';
@@ -104,10 +103,4 @@ test('an idea starts on the quarter hour, or on five minutes when the gap is sma
   expect(suggest([item()], [busy('2026-12-27', 0, 1007), busy('2026-12-27', 1100, 1440)], '2026-12-27', 0)).toMatchObject({ start: 1025 });
   // Before an odd end it is early rather than late.
   expect(suggest([item()], [busy('2026-12-28', 17 * 60 + 52, 1440)], '2026-12-28', 0)).toMatchObject({ start: 16 * 60 + 30 });
-});
-
-test('words of danger are on no disc of the mobile, but keep their weight', () => {
-  const groups = groupWeek([{ ...busy(MONDAY, 600, 660), title: 'Kill myself' }], MONDAY);
-  expect(groups).toMatchObject([{ title: 'Something else', minutes: 60 }]);
-  expect(groups[0]!.key).not.toContain('kill');
 });

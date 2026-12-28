@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'vitest';
 import { deleteEverything, exportData, importData } from '../app/src/core/backup.ts';
 import { Events } from '../app/src/core/events.ts';
 import { Life } from '../app/src/core/life.ts';
-import { countAnswers, countLine, Lived, livedSpan, mayClose, movedStart, passed, ringLine, type Answer } from '../app/src/core/lived.ts';
+import { countAnswers, countLine, Lived, mayClose, movedStart, passed, type Answer } from '../app/src/core/lived.ts';
 import { dayPlan, type EventInput, type Occurrence } from '../app/src/core/schedule.ts';
 import type { Db } from '../app/src/platform/db.ts';
 import { migrate, VERSIONS } from '../app/src/platform/schema.ts';
@@ -123,27 +123,14 @@ describe('the ring', () => {
     expect(mayClose({ allDay: [], blocks: [] }, TODAY, new Date('2026-12-28T08:00:00'))).toBe(false);
   });
 
-  test('puts what happened where it happened', () => {
-    const slides = day.blocks[2]!;
-    expect(livedSpan(slides, undefined)).toBeNull();
-    expect(livedSpan(slides, { state: 'slipped', start: null })).toBeNull();
-    expect(livedSpan(slides, { state: 'kept', start: null })).toEqual({ start: 900, end: 1140 });
-    expect(livedSpan(slides, { state: 'moved', start: 1000 })).toEqual({ start: 1000, end: 1240 });
-    expect(livedSpan(slides, { state: 'moved', start: 1320 })).toEqual({ start: 1320, end: 1440 });
+  test('a new start stays in the day, on a quarter of an hour', () => {
     expect([movedStart(-20), movedStart(607), movedStart(5000)]).toEqual([0, 600, 1425]);
   });
 
   test('says what became of it, as facts', () => {
     const asked = [day.blocks[0]!, day.blocks[2]!, day.blocks[3]!];
     const with_ = (...states: (Answer['state'] | null)[]) => new Map(states.flatMap((state, i) => (state ? [[asked[i]!.eventId, { state, start: state === 'moved' ? 0 : null }] as const] : [])));
-    const said = (...states: (Answer['state'] | null)[]) => Object.values(ringLine(asked, with_(...states))).join(' ');
-    expect(said()).toBe('That was the plan. And the day?');
-    expect(said('kept')).toBe('Closing the ring, two to go.');
-    expect(said('kept', 'kept', 'kept')).toBe('The day went as planned.');
-    expect(said('kept', 'moved', 'kept')).toBe('Slides found another time.');
-    expect(said('kept', 'slipped', 'moved')).toBe('Slides slipped. Two things happened.');
-    expect(said('slipped', 'slipped', 'slipped')).toBe('It turned into another day.');
-    expect(countLine(countAnswers(asked, with_('kept', 'slipped')))).toBe('1 kept, 1 slipped, 1 open');
-    expect(countLine(countAnswers(asked, with_()))).toBe('Nothing said yet');
+    expect(countLine(countAnswers(asked, with_('kept', 'slipped')))).toBe('1 happened, 1 didn’t happen, 1 open');
+    expect(countLine(countAnswers(asked, with_()))).toBe('What became of your plans?');
   });
 });

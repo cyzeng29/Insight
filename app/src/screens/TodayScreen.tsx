@@ -103,7 +103,7 @@ export function TodayScreen() {
             </button>
             {data && !data.support && mayClose(data.plan, date, now) && (
               <button className="soft-link" onClick={() => nav.open({ name: 'ring', date })}>
-                How it really went
+                How it went
               </button>
             )}
           </div>
