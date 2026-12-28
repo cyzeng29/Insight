@@ -347,7 +347,8 @@ test('two fingers together open the day into its week, and a ring leads into its
   await expect(page.getByRole('region', { name: 'The day on the wheel' })).toContainText('No page from this day.');
   await level(page, 'Week');
   await says(page, /^Thu · Dec 24\. This week/);
-  // The whole record turns.
+  // The whole record turns. The message about the new event may have made the page scroll to the button.
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(600);
   await drag(along(600, 1000).concat(along(1000, 1300)));
   await says(page, /^Wed · Dec 23\. This week/);
@@ -400,3 +401,73 @@ for (const width of [375, 440]) {
     }
   });
 }
+
+test('with text twice as large, the button below the arc keeps all of its words', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+  await closer(page, 'Evening');
+  const button = page.getByRole('button', { name: 'Add something here' });
+  await expect(button).toBeVisible();
+  expect(await button.evaluate((one) => one.scrollWidth - one.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test('on a hard day, support comes first on Today, and nothing is counted or asked', async ({ page }) => {
+  await openWriting(page);
+  await write(page, 'I want to kill myself.');
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.locator('.streak')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Today', exact: true }).click();
+  const call = page.getByRole('link', { name: 'call 988' }).last();
+  await expect(call).toBeVisible();
+  // At the top of the page, and all of it above the dock.
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  const [line, dock, wheelBox] = await Promise.all([call, page.locator('.dock').last(), page.locator('.wheel')].map((one) => one.boundingBox()));
+  expect(line!.y + line!.height).toBeLessThan(dock!.y);
+  expect(line!.y).toBeLessThan(wheelBox!.y);
+  await expect(page.locator('.headline').filter({ visible: true })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: /Check-in|Looking back|Question of the day|An idea/ })).toHaveCount(0);
+});
+
+test('close up at the present, the wheel goes along with the minutes and offers no way back', async ({ page }) => {
+  await level(page, 'Hours');
+  await says(page, /^Now, 9:41 AM/);
+  await page.waitForTimeout(400);
+  await page.clock.runFor(120_000);
+  await says(page, /^Now, 9:4[3-4] AM/);
+  await expect(page.getByRole('button', { name: 'Back to now' })).toHaveCount(0);
+});
+
+test('a minute that passes on the way back to now does not leave the wheel behind', async ({ page }) => {
+  await level(page, 'Hours');
+  await wheel(page).press('ArrowRight');
+  await says(page, /9:45 AM/);
+  await page.clock.setFixedTime(new Date('2026-12-27T09:45:00-05:00'));
+  await page.clock.runFor(21_000);
+  await wheel(page).press('ArrowRight');
+  await says(page, /10:00 AM/);
+  // The next minute is seen during the turn.
+  await page.clock.setFixedTime(new Date('2026-12-27T09:46:30-05:00'));
+  await page.getByRole('button', { name: 'Back to now' }).click();
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.clock.runFor(3000);
+  await expect(page.getByRole('img', { name: /^Now 9:46 AM/ })).toBeVisible();
+  await expect(page.locator('.wheel')).not.toHaveAttribute('data-awake');
+});
+
+test('a new touch starts fresh when the end of the last one was lost', async ({ page }) => {
+  const { drag } = await fingers(page);
+  // Two fingers that never said goodbye.
+  await page.locator('.wheel').evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    for (const [pointerId, x] of [[90, -40], [91, 40]] as const) {
+      element.dispatchEvent(
+        new PointerEvent('pointerdown', {
+          bubbles: true, pointerId, isPrimary: pointerId === 90, pointerType: 'touch', clientX: box.x + box.width / 2 + x, clientY: box.y + box.height / 2,
+        }),
+      );
+    }
+  });
+  await drag(along(581, 341));
+  await says(page, /^Today, 1:4[05] PM/);
+  await sees(page, 'day');
+});

@@ -19,9 +19,11 @@ test('a wish gets a time, then is asked about, then is done', async ({ page }) =
   await ticket(page, 'Pottery class').getByRole('button', { name: 'Add Pottery class on Sunday at 10 AM' }).click();
   await expect(ticket(page, 'Pottery class')).toContainText('PlannedDec 27');
 
-  await page.clock.setFixedTime(new Date('2026-12-27T11:05:00-05:00'));
+  // On Sunday and Monday, Today tells the story of the week instead.
+  await page.clock.setFixedTime(new Date('2026-12-29T11:05:00-05:00'));
   await stored(page);
   await page.reload();
+  await expect(page.getByRole('region', { name: 'Looking back' })).toHaveCount(0);
   await page.getByRole('region', { name: 'Did it happen?' }).getByRole('button', { name: 'Yes' }).click();
   await page.getByRole('button', { name: 'Life', exact: true }).click();
   await expect(ticket(page, 'Pottery class')).toContainText('You did it on Dec 27');
@@ -45,7 +47,13 @@ test('Today offers an idea. "Not this week" hides it, and Undo brings it back', 
   await addToLife(page, 'Museum');
   await page.getByRole('button', { name: 'Today' }).click();
   const idea = page.getByRole('region', { name: 'An idea for your free time' });
-  await expect(idea).toContainText('Museum, 10:00 AM to 11:00 AM?');
+  // Today asks one thing at a time: on Sunday, that is the story of the week.
+  await expect(page.getByRole('region', { name: 'Looking back' })).toBeVisible();
+  await expect(idea).toHaveCount(0);
+  await page.clock.setFixedTime(new Date('2026-12-29T09:41:00-05:00'));
+  await stored(page);
+  await page.reload();
+  await expect(idea).toContainText('Museum, 5:30 PM to 6:30 PM?');
   await idea.getByRole('button', { name: 'Not this week' }).click();
   await expect(idea).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo' }).click();
@@ -149,3 +157,40 @@ for (const width of [375, 440]) {
     }
   });
 }
+
+test('in the evening, an idea waits until the day is rated', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await addToLife(page, 'Museum');
+  await page.clock.setFixedTime(new Date('2026-12-29T17:30:00-05:00'));
+  await stored(page);
+  await page.reload();
+  const idea = page.getByRole('region', { name: 'An idea for your free time' });
+  await expect(page.getByRole('button', { name: 'How was today?' })).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(idea).toHaveCount(0);
+  await page.getByRole('button', { name: 'How was today?' }).click();
+  await page.getByRole('slider', { name: 'Sleep', exact: true }).press('6');
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(idea).toBeVisible();
+});
+
+test('Today asks about a plan for three days, and Life goes on asking', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await addToLife(page, 'Pottery class');
+  await ticket(page, 'Pottery class').getByRole('button', { name: 'Add Pottery class on Sunday at 10 AM' }).click();
+  await expect(ticket(page, 'Pottery class')).toContainText('PlannedDec 27');
+  await stored(page);
+  const asked = page.getByRole('region', { name: 'Did it happen?' });
+  await page.clock.setFixedTime(new Date('2026-12-30T11:05:00-05:00'));
+  await page.reload();
+  await expect(asked).toBeVisible();
+  await page.clock.setFixedTime(new Date('2026-12-31T11:05:00-05:00'));
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Check-in' })).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(asked).toHaveCount(0);
+  await page.getByRole('button', { name: 'Life', exact: true }).click();
+  await expect(asked).toBeVisible();
+});

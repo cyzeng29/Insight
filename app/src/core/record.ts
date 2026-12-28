@@ -122,8 +122,8 @@ export function aroundRing(values: (number | undefined)[], part: number): { valu
 
 /** How much room a ring has there, with the air around its line. Good room for high numbers lets the tree grow a little uneven. */
 const thickness = ({ value, there }: { value: number; there: number }) => 6 + there * (0.3 + (value / TOP) * 2.6);
-/** Half of the line that is cut into that room, from a hair to more than half of it. */
-export const halfLine = (room: number, value: number, there: number) => 0.3 + there * (0.25 + (value / TOP) ** 1.3 * room * 0.27);
+/** Half of the line that is cut into that room, from a hair to a little under half of it. */
+export const halfLine = (room: number, value: number, there: number) => 0.3 + there * (0.1 + (value / TOP) ** 1.7 * room * 0.21);
 
 /** The edges of all rings, from the innermost to the bark: `edges[ring][step]`, with the last step being the first again. */
 export function seasonEdges(weeks: SeasonWeek[], steps: number): number[][] {

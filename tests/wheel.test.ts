@@ -125,6 +125,13 @@ describe('motion', () => {
     expect(glideAt(glide, 1).time - 600).toBeGreaterThan(0.95);
     expect(glideAt(glide, 1).time - 600).toBeLessThan(1.05);
   });
+  test('even a hard throw is over in two seconds', () => {
+    const glide = letGo(600, 6, 0, 0);
+    expect(Math.abs(glide.to - glide.from)).toBeGreaterThan(1000);
+    expect(glideAt(glide, 2000)).toEqual({ time: glide.to, done: true });
+    // What is left out at the end cannot be seen.
+    expect(Math.abs(glideAt(glide, 1900).time - glide.to)).toBeLessThan(10);
+  });
   test('a finger that rested before letting go does not throw', () => {
     const samples = [0, 10, 20, 30].map((at) => ({ at, time: at * 2 }));
     expect(speedOf(samples, 32)).toBeCloseTo(2);

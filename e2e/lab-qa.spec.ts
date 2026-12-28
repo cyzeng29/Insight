@@ -90,6 +90,7 @@ test('the check-in shows a number that was changed from Patterns', async ({ page
 test('looking at the night and then at the evening stays on the same day', async ({ page }) => {
   const wheel = page.getByRole('slider', { name: 'Turn the day' });
   const show = (name: string) => page.getByRole('button', { name, exact: true }).click();
+  await show('Hours');
   await show('Evening');
   await expect(wheel).toHaveAttribute('aria-valuetext', /^Today, 7:30 PM/);
   await show('Night');

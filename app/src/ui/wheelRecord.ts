@@ -302,7 +302,7 @@ export function paintSeason(pen: CanvasRenderingContext2D, scene: Scene, colors:
     const around = seasonAngle(time, weekday) - ring * 2 * Math.PI - first * 2 * Math.PI;
     const step = Math.round((around / (2 * Math.PI)) * steps);
     const radius = (edges[ring]![step]! + edges[ring + 1]![step]!) / 2;
-    for (const [size, color] of [[2.3, colors.bg], [1.25, colors.page]] as const) {
+    for (const [size, color] of [[1.9, colors.bg], [1.05, colors.page]] as const) {
       pen.beginPath();
       pen.arc(radius * Math.sin(around), -radius * Math.cos(around), size, 0, 2 * Math.PI);
       pen.fillStyle = color;
@@ -339,7 +339,7 @@ function growTrunk(season: Season, colors: Colors, soft: Soft, elapsed: number):
   const before = soft.trunk;
   // The color of the measure, calmed down with that of the text.
   const calm = numbers(colors.text);
-  const goalTint = numbers(colors[`m${slot}` as 'm1']).map((one, i) => mix(calm[i]!, one, 0.62));
+  const goalTint = numbers(colors[`m${slot}` as 'm1']).map((one, i) => mix(calm[i]!, one, 0.55));
   const goal = before?.goal.key === key ? before.goal : { key, cells: goalCells(season) };
   if (!before || before.cells.length !== goal.cells.length || elapsed === 0) {
     soft.trunk = { cells: goal.cells, tint: goalTint, goal };
