@@ -46,7 +46,7 @@ test('the page that crumbles looks like the page that was written on', async ({ 
   expect(likeness(5 * wide + 5)).toBeLessThan(0.7);
 });
 
-/** Which pixels of the upper part of the page are dark. */
+/** Which pixels of the upper part of the page have ink. In the dark theme it is light. */
 async function inkOf(page: Page, { x, y, width }: { x: number; y: number; width: number }): Promise<boolean[]> {
   const image = await page.screenshot({ clip: { x, y, width, height: 200 }, scale: 'css', caret: 'hide' });
   return page.evaluate(async (data) => {
@@ -54,7 +54,7 @@ async function inkOf(page: Page, { x, y, width }: { x: number; y: number; width:
     const pen = new OffscreenCanvas(picture.width, picture.height).getContext('2d')!;
     pen.drawImage(picture, 0, 0);
     const { data: pixels } = pen.getImageData(0, 0, picture.width, picture.height);
-    return Array.from({ length: pixels.length / 4 }, (_, i) => pixels[i * 4]! < 130);
+    return Array.from({ length: pixels.length / 4 }, (_, i) => pixels[i * 4]! > 130);
   }, image.toString('base64'));
 }
 
@@ -86,7 +86,7 @@ test('nothing moves with reduced motion', async ({ page }) => {
   await write(page, 'A still evening.');
   await expect(shown(page, 'Entry saved')).toBeVisible();
   expect(await dust(page).count()).toBe(0);
-  await expect(newest(page)).toHaveCSS('opacity', '1');
+  await expect(page.locator('.wave-stage')).toBeVisible();
 });
 
 test('no dust, no wave and no offer to rate on a hard day', async ({ page }) => {

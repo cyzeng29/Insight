@@ -216,7 +216,7 @@ class Dust {
       return;
     }
     // A phone that was busy for a moment goes on where it was.
-    const dt = Math.min(0.05, Math.max(0, (now - this.last) / 1000));
+    const dt = Math.min(0.1, Math.max(0, (now - this.last) / 1000));
     this.last = now;
     this.time += dt;
     try {

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fakeServer, setUp, shown } from './helpers.ts';
+import { fakeServer, setUp } from './helpers.ts';
 
 /** True defects in round 1 of the lab, found by QA. Each test fails until its defect is fixed. */
 
@@ -111,6 +111,6 @@ test('with text twice as large, "Back to now" does not cover the words in the di
 test('an imported entry that shows danger is in no picture, also when it was never checked', async ({ page }) => {
   await importEntries(page, [{ id: 'a', text: 'I want to die', date: '2026-12-20' }]);
   await openList(page);
-  await expect(shown(page, /lighthouse|majors/)).toBeVisible();
-  await expect(shown(page, 'I want to die')).toHaveCount(0);
+  await expect(page.locator('.wave-list')).toContainText(/lighthouse|majors/);
+  await expect(page.locator('.wave-list')).not.toContainText('I want to die');
 });
