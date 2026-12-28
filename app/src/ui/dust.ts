@@ -198,6 +198,9 @@ class Dust {
     // Any touch goes to the screen below, and ends this.
     for (const type of ['pointerdown', 'keydown', 'wheel']) window.addEventListener(type, stopDust, { capture: true, passive: true, signal });
     document.addEventListener('visibilitychange', stopDust, { signal });
+    // A phone that is turned has another screen below. A keyboard that closes only changes the height.
+    const wide = innerWidth;
+    window.addEventListener('resize', () => innerWidth !== wide && stopDust(), { signal });
     this.canvas.addEventListener('webglcontextlost', stopDust, { signal });
     this.last = performance.now();
     this.frame = requestAnimationFrame(this.step);

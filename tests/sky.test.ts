@@ -94,10 +94,9 @@ test('a higher rating is higher up, and a word sits at the average of its days',
   const [top, , bottom] = lines.filter(({ kind }) => kind === 'rule').map(({ points }) => points[1]!);
   expect(lines.find(({ kind }) => kind === 'lead')!.points[1]).toBeCloseTo(bottom! + (top! - bottom!) * 0.9, 3);
   // The words at the side say what they stand for, above the first one.
-  const said = labels.filter(({ text }) => ['average on', 'days with'].includes(text));
-  expect(said).toHaveLength(2);
+  expect(labels.find(({ text }) => text === 'average on\ndays with')!.y).toBeLessThan(labels.find(({ text }) => text === 'running')!.y);
   const none = alongScale(list, scale(list.map(() => 5)), [themes[1]!], SIZE, 14).labels.map(({ text }) => text);
-  expect(none).not.toContain('average on');
+  expect(none).not.toContain('average on\ndays with');
 });
 
 test('a moon is as full as its entry is long', () => {

@@ -54,10 +54,9 @@ test('danger that was never checked is in no picture, and still in the journal',
 test('the day on the wheel says where a page is that it does not show', async ({ page }) => {
   await settle(page, [CALM, addEntry('hard', '2026-12-26', HARD)].join('\n'));
   await page.getByRole('slider', { name: 'Turn the day' }).focus();
-  await page.keyboard.press('PageUp');
   const slip = page.getByRole('region', { name: 'The day on the wheel' });
   await expect(async () => {
-    if (!(await slip.getByText(/^Yesterday/).count())) await page.keyboard.press('ArrowLeft');
+    if (!(await slip.getByText(/^Yesterday/).count())) await page.keyboard.press('PageDown');
     await expect(slip.getByText(/^Yesterday/)).toBeVisible({ timeout: 50 });
   }).toPass();
   await expect(slip.getByText('What you wrote is in your journal.')).toBeVisible();

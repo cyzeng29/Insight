@@ -346,7 +346,7 @@ export function alongScale(specks: Speck[], { low, high, values, average }: Scal
     })
     .filter(({ days }) => days >= FEWEST_DAYS);
 
-  const top = -size.height / 2 + 26;
+  const top = -size.height / 2 + 34;
   const bottom = size.height / 2 - 24 - (without.length > 0 ? REST - 6 : 0);
   const heightOf = (value: number) => bottom + ((top - bottom) * value) / 10;
   const step = (bottom - top) / 10;
@@ -368,7 +368,7 @@ export function alongScale(specks: Speck[], { low, high, values, average }: Scal
     note('10', left - 24, top, 'left'),
     note('5', left - 24, heightOf(5), 'left'),
     note('0', left - 24, bottom, 'left'),
-    note(high, left, top - 15, 'left'),
+    note(high, left, top - 23, 'left'),
     note(low, left, bottom + 15, 'left'),
   ];
   const rule = (y: number, kind: SkyLine['kind'] = 'rule'): SkyLine => ({ kind, points: [left, y, 0, right, y, 0] });
@@ -383,8 +383,8 @@ export function alongScale(specks: Speck[], { low, high, values, average }: Scal
   const places = words.map(({ mean }) => heightOf(mean));
   if (words.length > 0) {
     // What the words at the side stand for. The first one makes room.
-    labels.push(note('average on', right + 21, top - 17, 'left', today), note('days with', right + 21, top - 4, 'left', today));
-    places[0] = Math.max(places[0]!, top + 13);
+    labels.push({ ...note('average on\ndays with', right + 21, top - 14, 'left', today), size: 11 });
+    places[0] = Math.max(places[0]!, top + 12);
   }
   for (let i = 1; i < places.length; i++) places[i] = Math.max(places[i]!, places[i - 1]! + gap);
   const last = places.length - 1;

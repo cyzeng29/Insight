@@ -208,9 +208,9 @@
 }
 .story-days {
   display: flex;
-  gap: 0.875rem;
+  gap: min(0.875rem, 3.5vw);
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: min(0.8125rem, 4.2vw);
 }
 .story-days span {
   position: relative;
@@ -305,7 +305,7 @@
 }
 .story-moon h1 {
   position: relative;
-  max-width: 13.5rem;
+  max-width: min(13.5rem, 78%);
   font-size: min(1.75rem, 7.6vw);
   text-align: center;
   text-wrap: balance;

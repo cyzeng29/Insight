@@ -159,3 +159,32 @@ test('with reduced motion, everything hangs still at once', async ({ page }) => 
   await page.clock.runFor(500);
   expect(await line.getAttribute('d')).toBe(before);
 });
+
+test('with text twice as large, a slip has the whole width and the thread goes behind it', async ({ page }) => {
+  await followRun(page);
+  await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+  const [slip, thread] = [slips(page).first(), page.locator('.word-page .thread')];
+  await expect.poll(() => slip.evaluate((one) => (one as HTMLElement).offsetWidth)).toBe(await thread.evaluate((one) => (one as HTMLElement).offsetWidth));
+  await expect(page.locator('.word-page .thread-line')).toHaveCSS('z-index', '-1');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('a theme that is edited away leaves a thread that says so', async ({ page }) => {
+  await openEntry(page, 'Pottery with Theo', `${SQL_TEXT} UPDATE entries SET text = 'Nothing much.' WHERE id IN ('r1', 'r2');`);
+  await page.getByRole('button', { name: 'Back' }).filter({ visible: true }).click();
+  await page.getByRole('button', { name: /Ran! Two miles/ }).first().click();
+  // Two are too few to be a theme, so nothing leads there any more.
+  await expect(page.getByRole('button', { name: 'Delete entry' }).filter({ visible: true })).toBeVisible();
+  await expect(page.locator('.written').filter({ visible: true }).getByRole('button', { name: 'Ran' })).toHaveCount(0);
+});
+
+test('the last slip deleted from its thread leaves no slip behind', async ({ page }) => {
+  await followRun(page);
+  for (let left = 3; left >= 0; left--) {
+    await slips(page).last().click();
+    await page.getByRole('button', { name: 'Delete entry' }).filter({ visible: true }).click();
+    await page.getByRole('button', { name: 'Delete', exact: true }).filter({ visible: true }).click();
+    await expect(slips(page)).toHaveCount(left);
+  }
+  await expect(page.getByRole('heading', { name: 'Nothing is tied to this thread any more.' })).toBeVisible();
+});

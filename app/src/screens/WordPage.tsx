@@ -113,7 +113,8 @@ function Told({ about, told, numbers, measures, first }: ToldProps) {
           })}
         </ol>
         <div className="word-more">
-          <Pin at={0.72} />
+          {/* Below the last pin, so that the thread falls beside the words. */}
+          <Pin at={Math.max(0.06, Math.min(0.94, hung.at(-1)!.pin))} />
           <section className="paper notebook" aria-label="Write about it">
             <p className="question">Is there more to say about {about}?</p>
             <button className="button" onClick={() => nav.open({ name: 'write', about })}>

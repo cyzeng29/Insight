@@ -51,7 +51,8 @@ export function MoonsPage() {
   const chosen = picked && inMonth(picked) ? picked : (latest ?? (inMonth(today) ? today : null));
   const look = (away: -1 | 0 | 1): Look | null => {
     const start = monthFrom(month, away);
-    if (away !== 0 && (start < first || start > today)) return null;
+    // There is always a way back to now, also when the first page was just deleted.
+    if ((away === -1 && start < first) || (away === 1 && start > today)) return null;
     return { weeks: monthWeeks(start), nights: data.nights, today, values: measure && data.ratings.get(measure.id) };
   };
   const go = (away: -1 | 1) => {

@@ -130,3 +130,31 @@ test('it is not offered while the support card is there, and never shows what wa
   await expect(page.getByText('Dec 21–27')).toBeVisible();
   await expect(card(page)).toHaveCount(0);
 });
+
+test('the page of a sentence can be deleted while the story is open', async ({ page }) => {
+  await begin(page);
+  await card(page).click();
+  for (const next of ['How the days felt.', 'One word came back.', 'You wrote this down.']) {
+    await page.keyboard.press('ArrowRight');
+    await expect(title(page, next)).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Open the page' }).click();
+  await page.getByRole('button', { name: 'Delete entry' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(story(page)).toBeVisible();
+  await expect(shown(page, RUN)).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(card(page)).toBeVisible();
+});
+
+test('a hard week is not asked anything, also not on the page after it', async ({ page }) => {
+  await begin(page, `DELETE FROM entries; ${addEntry('a', '2026-12-22', 'Tea and snow.')} ${addMeasure('sleep', 'Sleep', 'high', 1)} ${addRating('sleep', '2026-12-22', 1)} ${addRating('sleep', '2026-12-24', 2)}`);
+  await card(page).click();
+  await page.keyboard.press('ArrowRight');
+  await expect(title(page, 'How the days felt.')).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(title(page, 'That was the week. You can put it down here.')).toBeVisible();
+  await page.getByRole('button', { name: 'Write about it' }).click();
+  await expect(shown(page, 'About the week')).toBeVisible();
+  await expect(page.locator('.writing .question')).toHaveCount(0);
+});
