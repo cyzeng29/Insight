@@ -45,7 +45,6 @@ export function goodDays(measures: Measure[], ratings: Rating[], entries: Entry[
   });
   return days
     .sort((a, b) => b.average - a.average || b.date.localeCompare(a.date))
-    .slice(0, MOST)
     .map(({ date, best, life }) => ({ date, best, life }));
 }
 
@@ -55,16 +54,23 @@ export interface Laid {
   taken: string | null;
 }
 
-/** Lays them over the coming day, at the same times. `planned` is what is there, also from the night before. */
+/** Lays them over the coming day, at the same times. `planned` is what is there. What is planned already is left out. */
 export function layOver(life: Occurrence[], planned: Occurrence[], date: string): Laid[] {
   const { blocks } = dayPlan(planned, date);
-  return life.map((one) => {
-    const same = blocks.some((block) => block.title === one.title && block.kind === 'life');
-    const over = blocks.filter((block) => block.start < one.end && one.start < block.end);
-    const first = over.find(({ kind }) => kind === 'work') ?? over[0];
-    const name = first?.kind === 'work' ? 'work' : first && !needsSupport(first.title) ? first.title : 'something';
-    return { one, taken: same ? 'already planned' : first ? `${name} is there` : null };
-  });
+  return life
+    .filter((one) => !blocks.some((block) => block.title === one.title && block.kind === 'life'))
+    .map((one) => {
+      const over = blocks.filter((block) => block.start < one.end && one.start < block.end);
+      const first = over.find(({ kind }) => kind === 'work') ?? over[0];
+      const name = first?.kind === 'work' ? 'work' : first && !needsSupport(first.title) ? first.title : 'something';
+      return { one, taken: first ? `${name} is there` : null };
+    });
+}
+
+/** The days that have something to give to the coming one. One with several things comes before one with a single one. */
+export function daysFor(days: GoodDay[], planned: Occurrence[], date: string): GoodDay[] {
+  const fits = ({ life }: GoodDay) => Math.min(2, layOver(life, planned, date).filter(({ taken }) => !taken).length);
+  return days.filter((day) => fits(day) > 0).sort((a, b) => fits(b) - fits(a)).slice(0, MOST);
 }
 
 const timeOf = (minutes: number) => `${String(Math.floor((minutes % DAY) / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;

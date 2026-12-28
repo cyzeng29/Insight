@@ -301,7 +301,7 @@ button.ticket-main {
   cursor: grabbing;
 }
 .ticket-time {
-  font: 400 1.5rem/1.25 var(--serif);
+  font: 400 1.375rem/1.3 var(--serif);
   white-space: nowrap;
 }
 .ticket-pull {
@@ -334,13 +334,12 @@ button.ticket-main {
   display: flex;
   flex-direction: column;
   align-items: center;
-  overflow-x: clip;
   container-type: inline-size;
 }
 .nudge .ticket {
   align-self: stretch;
 }
-.screen:has(> * .nudge) {
+.screen:has(.nudge) {
   overflow-x: clip;
 }
 

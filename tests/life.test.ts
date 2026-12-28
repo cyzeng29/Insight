@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import { exportData, importData } from '../app/src/core/backup.ts';
 import { Events } from '../app/src/core/events.ts';
-import { Life, type LifeInput } from '../app/src/core/life.ts';
+import { Life, nextLine, pastWeeks, type LifeInput } from '../app/src/core/life.ts';
 import { checkPlan } from '../app/src/core/plan.ts';
 import { place } from '../app/src/core/place.ts';
 import type { EventInput } from '../app/src/core/schedule.ts';
@@ -208,4 +208,50 @@ test('a weekly resolution remembers its last eight weeks', async () => {
   clock.set('2027-01-06T10:00:00');
   await life.record(id);
   expect((await life.get(id))!.history).toEqual([0, 0, 0, 0, 0, 0, 2, 1]);
+});
+
+describe('correcting a number', () => {
+  test('goes up and down, and back again', async () => {
+    const id = await life.add(run);
+    const number = async () => (await life.get(id))!.progress;
+    const undo = await life.setCount(id, 3);
+    expect(await number()).toBe(3);
+    await life.record(id);
+    const undoLess = await life.setCount(id, 1);
+    expect(await number()).toBe(1);
+    await undoLess();
+    expect(await number()).toBe(4);
+    await life.setCount(id, 3);
+    await undo();
+    expect(await number()).toBe(0);
+    await expect(life.setCount(id, -1)).rejects.toThrow();
+    await expect(life.setCount(await life.add(pottery), 1)).rejects.toThrow();
+  });
+
+  test('leaves other weeks alone, and an answer becomes a no that is not asked again', async () => {
+    const id = await life.add(run);
+    clock.set('2026-12-22T12:00:00');
+    await life.record(id);
+    clock.set('2026-12-30T12:00:00');
+    await events.add([event({ lifeItemId: id })]);
+    const [asked] = await life.waiting();
+    await life.answer(asked!, true);
+    const undo = await life.setCount(id, 0);
+    expect(await life.get(id)).toMatchObject({ progress: 0, history: [0, 0, 0, 0, 0, 0, 1, 0] });
+    expect(await life.waiting()).toEqual([]);
+    await undo();
+    expect((await life.get(id))!.progress).toBe(1);
+  });
+
+  test('is said plainly', async () => {
+    const id = await life.add(run);
+    const item = (await life.get(id))!;
+    const line = (progress: number, count = 2, period: 'week' | 'year' = 'week') => nextLine({ ...item, progress, target: { count, period } });
+    expect([line(0), line(1), line(2), line(3), line(0, 24, 'year'), line(9, 24, 'year')]).toEqual([
+      'Twice this week', '1 more this week', 'Done for this week', 'Done for this week', '24 times this year', '15 more this year',
+    ]);
+    expect(pastWeeks({ ...item, history: [0, 0, 0, 0, 0, 0, 0, 1] }, '2026-12-30')).toEqual([]);
+    expect(pastWeeks({ ...item, since: '2026-12-14', history: [0, 0, 0, 0, 0, 0, 1, 0] }, '2026-12-30')).toEqual([0, 1]);
+    expect(pastWeeks({ ...item, history: [0, 0, 0, 0, 2, 0, 1, 0] }, '2026-12-30')).toEqual([2, 0, 1]);
+  });
 });

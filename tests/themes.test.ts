@@ -41,3 +41,16 @@ test.each(THEMES)('%s colors of measures stand out on every background', (theme)
   expect(measures.flatMap((one) => [contrast(one, palette.bg!), contrast(one, palette.card!)]).filter((ratio) => !(ratio >= 3))).toEqual([]);
   expect(new Set(measures).size).toBe(6);
 });
+
+/** The liquid in the bar of a resolution: half its color over the page, and lighter at the top. See life.css. */
+test.each(THEMES)('%s text is readable on every bar', (theme) => {
+  const palette = colors(theme);
+  const parts = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const mix = (a: string, b: string, part: number) => `#${parts(a).map((c, i) => Math.round(c * part + parts(b)[i]! * (1 - part)).toString(16).padStart(2, '0')).join('')}`;
+  const weak = [1, 2, 3, 4, 5, 6].flatMap((slot) => {
+    const color = palette[`m${slot}`]!;
+    // The words begin below the brightest part.
+    return [color, mix('#ffffff', color, 0.09)].map((liquid) => ({ slot, ratio: contrast(palette.text!, mix(liquid, palette.bg!, 0.5)) }));
+  }).filter(({ ratio }) => !(ratio >= 4.5));
+  expect(weak).toEqual([]);
+});
