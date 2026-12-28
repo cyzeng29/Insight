@@ -1,6 +1,7 @@
 import Capacitor
 import Foundation
 import Security
+import UIKit
 import WidgetKit
 
 /// The few things the web part of the app cannot do itself. Used by app/src/platform/device.ts.
@@ -12,7 +13,8 @@ public class DevicePlugin: CAPInstancePlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "getToken", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setToken", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "protectData", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "setWidget", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "setWidget", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "tap", returnType: CAPPluginReturnPromise)
     ]
 
     private let tokenItem: [String: Any] = [
@@ -68,6 +70,14 @@ public class DevicePlugin: CAPInstancePlugin, CAPBridgedPlugin {
             call.resolve()
         } catch {
             call.reject("Could not protect the database", nil, error)
+        }
+    }
+
+    /// A light tap in the hand, when a ticket tears or a bar fills.
+    @objc func tap(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            call.resolve()
         }
     }
 

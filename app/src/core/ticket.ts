@@ -1,45 +1,43 @@
 import { formatDate, localDate } from './dates.ts';
-import type { Occurrence } from './schedule.ts';
-import type { Suggestion } from './suggest.ts';
-import { shortTime } from './words.ts';
 
-/** The words around a printed ticket, and how far it is torn. */
+/** The words on a ticket, and how far it is torn. */
 
 /** "On your list since March" */
 export const sinceLine = (since: string, now: Date): string =>
   since.slice(0, 7) === localDate(now).slice(0, 7)
-    ? `On your list since ${formatDate(since, { month: 'short', day: 'numeric' })}`
+    ? `Added ${formatDate(since, { month: 'short', day: 'numeric' })}`
     : `On your list since ${formatDate(since, { month: 'long' })}`;
 
-/** What comes after it on that day, so that it is clear how much room there is. */
-export function beforeLine({ date, end }: Suggestion, planned: Occurrence[]): string {
-  const next = planned
-    .filter((one) => one.date === date && !one.allDay && one.start >= end)
-    .sort((a, b) => a.start - b.start)[0];
-  return next ? `Before ${next.title} at ${shortTime(next.start)}` : 'Nothing after it';
-}
-
-/** How far a stub is pulled before it comes off. */
-export const TEAR = 84;
+/** How far a stub is pulled before it comes off, in pixels. */
+export const TEAR = 92;
+/** The perforation gives way in this many steps, each with a small tap in the hand. */
+export const STEPS = 7;
 
 export interface Pull {
   /** From 0, whole, to 1, off. */
   torn: number;
+  /** How many steps of the perforation have given way. */
+  steps: number;
   /** The end of the perforation that still holds. */
-  hinge: 'start' | 'end';
+  hinge: 'top' | 'bottom';
   /** Degrees, away from the ticket. */
   turn: number;
+  /** How far the stub has come away, in pixels. */
+  gap: number;
 }
 
 /**
- * Pulling a stub away from its ticket. `away` is the distance straight from the perforation, `along` the distance
- * beside it, `grip` where it is held along the perforation, from 0 to 1. It tears first on the side that is pulled.
+ * Pulling a stub to the right, away from its ticket. `down` is the way beside the perforation, and `grip` where the
+ * stub is held along it, from 0 to 1. It tears first on the side that is pulled.
  */
-export function pull(away: number, along: number, grip: number): Pull {
-  const hinge = grip + along / 120 >= 0.5 ? 'start' : 'end';
-  const torn = Math.min(1, Math.hypot(Math.max(0, away), along * 0.8) / TEAR);
-  // Paper gives a little at first, and then all at once.
-  return { torn, hinge, turn: 11 * torn ** 1.5 };
+export function pull(right: number, down: number, grip: number): Pull {
+  const hinge = grip + down / 120 >= 0.5 ? 'top' : 'bottom';
+  const torn = Math.min(1, Math.hypot(Math.max(0, right), down * 0.7) / TEAR);
+  const steps = Math.floor(torn * STEPS);
+  // Between two steps the paper only stretches. Then the next bit gives way at once.
+  const within = torn * STEPS - steps;
+  const given = Math.min(1, (steps + within ** 3) / STEPS);
+  return { torn, steps, hinge, turn: 9 * given, gap: 5 * given };
 }
 
 /** Let go more than halfway, or quickly, and it comes off. */

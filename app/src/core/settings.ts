@@ -22,6 +22,8 @@ export interface SettingValues {
   supportDate: string;
   /** The user removed something they rated, so an empty list is what they want. */
   measuresChosen: boolean;
+  /** A ticket on Life was pulled off once, so nobody has to be shown how. */
+  ticketTorn: boolean;
 }
 export const DEFAULT_LIFE_GOAL = 30;
 

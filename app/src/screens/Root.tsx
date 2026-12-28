@@ -5,7 +5,9 @@ import { linkedQuestion } from '../core/widget.ts';
 import { onLink } from '../platform/device.ts';
 import { stopDust } from '../ui/dust.ts';
 import { JournalIcon, LifeIcon, MicIcon, TodayIcon, WeekIcon } from '../ui/icons.tsx';
+import { BorrowPage } from './BorrowPage.tsx';
 import { CheckInPage } from './CheckInPage.tsx';
+import { DonePage } from './DonePage.tsx';
 import { EntryPage } from './EntryPage.tsx';
 import { EventPage, NewEventPage } from './EventPage.tsx';
 import { EntriesPage, JournalScreen } from './JournalScreen.tsx';
@@ -15,10 +17,8 @@ import { LifeScreen } from './LifeScreen.tsx';
 import { MeasurePage, MeasuresPage } from './MeasuresPage.tsx';
 import { MobilePage } from './MobilePage.tsx';
 import { MoonsPage } from './MoonsPage.tsx';
-import { PassportPage } from './PassportPage.tsx';
 import { PatternsPage } from './PatternsPage.tsx';
 import { PlanPage } from './PlanPage.tsx';
-import { ResolutionsPage } from './ResolutionsPage.tsx';
 import { RingPage } from './RingPage.tsx';
 import { SettingsPage } from './SettingsPage.tsx';
 import { SkyPage } from './SkyPage.tsx';
@@ -215,7 +215,7 @@ function PageView({ page }: { page: Page }) {
     case 'new-event':
       return <NewEventPage date={page.date} startTime={page.startTime} item={page.item} />;
     case 'life-item':
-      return <LifeItemPage itemId={page.itemId} />;
+      return <LifeItemPage itemId={page.itemId} type={page.type} />;
     case 'event':
       return <EventPage eventId={page.eventId} date={page.date} />;
     case 'write':
@@ -248,10 +248,10 @@ function PageView({ page }: { page: Page }) {
       return <MoonsPage />;
     case 'story':
       return <StoryPage monday={page.monday} />;
-    case 'passport':
-      return <PassportPage />;
-    case 'resolutions':
-      return <ResolutionsPage />;
+    case 'done':
+      return <DonePage />;
+    case 'borrow':
+      return <BorrowPage date={page.date} />;
     case 'mobile':
       return <MobilePage monday={page.monday} />;
     case 'ring':

@@ -1,67 +1,62 @@
 import { useEffect, useRef, type MouseEvent, type PointerEvent } from 'react';
 import { comesOff, pull } from '../core/ticket.ts';
+import { tapHand } from '../platform/device.ts';
 
-const FLIGHT = 460;
+const FLIGHT = 420;
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * Lets a stub be torn off its ticket, down or to the right, with a finger or with a tap. `onTear` is called at once
- * and gets the time until the stub is out of sight. If the ticket is still there afterwards, it is whole again.
+ * Lets a stub be pulled off its ticket to the right. `onTear` is called at once and gets the time until the stub is
+ * out of sight. If the ticket is still there afterwards, it is whole again. A tap only calls `onTap`.
  */
-export function useTear(away: 'down' | 'right', onTear: (gone: Promise<void>) => Promise<void>) {
+export function useTear(onTear: (gone: Promise<void>) => Promise<void>, onTap: () => void) {
   const stub = useRef<HTMLButtonElement>(null);
-  const held = useRef<{ id: number; x: number; y: number; grip: number; pulling: boolean; torn: number; at: number; far: number; speed: number } | null>(null);
+  const held = useRef<{ id: number; x: number; y: number; grip: number; pulling: boolean; steps: number; at: number; far: number; speed: number } | null>(null);
   const dragged = useRef(false);
   const busy = useRef(false);
 
-  /** Along and away from the perforation, for a move on the screen. */
-  const turned = (dx: number, dy: number) => (away === 'down' ? { out: dy, along: dx } : { out: dx, along: dy });
-
   function show(dx: number, dy: number, grip: number) {
-    const { out, along } = turned(dx, dy);
-    const now = pull(out, along, grip);
-    const { style } = stub.current!;
-    const start = now.hinge === 'start';
+    const now = pull(dx, dy, grip);
+    const { style, dataset } = stub.current!;
     style.transition = 'none';
-    style.transformOrigin = away === 'down' ? (start ? '0 0' : '100% 0') : start ? '0 0' : '0 100%';
-    // The free end moves away from the ticket.
-    const turn = now.turn * (start === (away === 'down') ? 1 : -1);
-    style.transform = now.torn < 1 ? `rotate(${turn}deg)` : `translate(${dx * 0.9}px, ${dy * 0.9}px) rotate(${turn}deg)`;
-    stub.current!.dataset.torn = now.torn >= 1 ? 'off' : 'partly';
+    const off = now.torn >= 1;
+    style.transformOrigin = now.hinge === 'top' ? '0 0' : '0 100%';
+    // The free end moves away from the ticket. Once it is off, the stub hangs in the hand.
+    const turn = now.hinge === 'top' ? -now.turn : now.turn;
+    style.transform = off ? `translate(${dx * 0.9}px, ${dy * 0.9}px) rotate(${turn}deg)` : `translateX(${now.gap}px) rotate(${turn}deg)`;
+    dataset.torn = off ? 'off' : 'partly';
     return now;
   }
 
   function restore() {
     const button = stub.current;
     if (!button) return;
-    button.style.transition = still() ? 'none' : 'transform 0.4s cubic-bezier(0.3, 1.6, 0.5, 1), opacity 0.3s';
+    button.style.transition = still() ? 'none' : 'transform 0.4s var(--glide)';
     button.style.transform = '';
-    button.style.opacity = '';
     delete button.dataset.torn;
   }
 
-  async function tear(dx: number, dy: number, turn: number) {
+  /** Takes the stub off, from where it is. */
+  async function tear(dx = 0, dy = 0) {
     if (busy.current) return;
     busy.current = true;
     const button = stub.current!;
     let gone = Promise.resolve();
     if (!still()) {
       const from = button.style.transform || 'none';
-      const side = turn < 0 ? -1 : 1;
-      const [x, y] = away === 'down' ? [dx + side * 16, dy + 130] : [dx + 70, dy + 60];
-      button.dataset.torn = 'off';
       if (from === 'none') button.style.transformOrigin = '0 0';
-      button.style.transition = 'none';
+      button.dataset.torn = 'off';
       button.animate(
         [
           { transform: from, opacity: 1 },
-          ...(from === 'none' ? [{ transform: `rotate(${away === 'down' ? 10 : -10}deg)`, opacity: 1, offset: 0.42, easing: 'ease-in' }] : []),
-          { transform: `translate(${x}px, ${y}px) rotate(${side * 17}deg)`, opacity: 0 },
+          ...(from === 'none' ? [{ transform: 'translateX(5px) rotate(-9deg)', opacity: 1, offset: 0.4 }] : []),
+          { transform: `translate(${dx + 90}px, ${dy + 24}px) rotate(-14deg)`, opacity: 0 },
         ],
-        { duration: FLIGHT, easing: 'ease-in', fill: 'forwards' },
+        { duration: FLIGHT, easing: 'cubic-bezier(0.4, 0, 0.7, 0.6)', fill: 'forwards' },
       );
       gone = new Promise((done) => setTimeout(done, FLIGHT));
     }
+    tapHand();
     await onTear(gone);
     await gone;
     for (const animation of stub.current?.getAnimations() ?? []) animation.cancel();
@@ -69,7 +64,7 @@ export function useTear(away: 'down' | 'right', onTear: (gone: Promise<void>) =>
     busy.current = false;
   }
 
-  // Pulling a stub down must not move the page. A finger that goes up still scrolls it.
+  // Pulling a stub must not move the page. A finger that goes up or down still scrolls it.
   useEffect(() => {
     const button = stub.current!;
     const hold = (event: TouchEvent) => held.current?.pulling && event.cancelable && event.preventDefault();
@@ -77,25 +72,23 @@ export function useTear(away: 'down' | 'right', onTear: (gone: Promise<void>) =>
     return () => button.removeEventListener('touchmove', hold);
   }, []);
 
-  return {
+  const handlers = {
     ref: stub,
     onPointerDown: (event: PointerEvent) => {
       dragged.current = false;
       if (busy.current || held.current || event.button !== 0) return;
       const box = stub.current!.getBoundingClientRect();
-      const grip = away === 'down' ? (event.clientX - box.left) / box.width : (event.clientY - box.top) / box.height;
-      held.current = { id: event.pointerId, x: event.clientX, y: event.clientY, grip, pulling: false, torn: 0, at: event.timeStamp, far: 0, speed: 0 };
+      held.current = { id: event.pointerId, x: event.clientX, y: event.clientY, grip: (event.clientY - box.top) / box.height, pulling: false, steps: 0, at: event.timeStamp, far: 0, speed: 0 };
     },
     onPointerMove: (event: PointerEvent) => {
       const hand = held.current;
       if (hand?.id !== event.pointerId) return;
       const [dx, dy] = [event.clientX - hand.x, event.clientY - hand.y];
-      const { out, along } = turned(dx, dy);
       if (!hand.pulling) {
-        // Up is scrolling, and so is straight down beside a ticket that tears to the right.
-        if (Math.hypot(dx, dy) < 6 || out < Math.abs(along) * 0.6) return;
+        if (Math.hypot(dx, dy) < 6 || dx < Math.abs(dy) * 0.6) return;
         hand.pulling = true;
         dragged.current = true;
+        delete stub.current!.dataset.hint;
         try {
           stub.current!.setPointerCapture(event.pointerId);
         } catch {
@@ -106,7 +99,9 @@ export function useTear(away: 'down' | 'right', onTear: (gone: Promise<void>) =>
       const time = Math.max(1, event.timeStamp - hand.at);
       hand.speed = hand.speed * 0.6 + ((far - hand.far) / time) * 0.4;
       [hand.at, hand.far] = [event.timeStamp, far];
-      show(dx, dy, hand.grip);
+      const { steps } = show(dx, dy, hand.grip);
+      if (steps > hand.steps) tapHand();
+      hand.steps = steps;
     },
     onPointerUp: (event: PointerEvent) => {
       const hand = held.current;
@@ -114,9 +109,7 @@ export function useTear(away: 'down' | 'right', onTear: (gone: Promise<void>) =>
       held.current = null;
       if (!hand.pulling) return;
       const [dx, dy] = [event.clientX - hand.x, event.clientY - hand.y];
-      const { out, along } = turned(dx, dy);
-      const now = pull(out, along, hand.grip);
-      if (comesOff(now, hand.speed)) void tear(dx, dy, now.turn);
+      if (comesOff(pull(dx, dy, hand.grip), hand.speed)) void tear(dx, dy);
       else restore();
     },
     onPointerCancel: (event: PointerEvent) => {
@@ -126,8 +119,9 @@ export function useTear(away: 'down' | 'right', onTear: (gone: Promise<void>) =>
     },
     onClick: (event: MouseEvent) => {
       // The end of a pull is not a tap.
-      if (dragged.current && event.detail > 0) return;
-      void tear(0, 0, 1);
+      if (busy.current || (dragged.current && event.detail > 0)) return;
+      onTap();
     },
   };
+  return { handlers, tear };
 }

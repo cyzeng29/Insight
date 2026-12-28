@@ -17,20 +17,31 @@ const STEPS = [15, 5];
 const MARGIN = 15;
 export const DEFAULT_ESTIMATE = 60;
 
+/** Not done, and not set aside for now. */
+export const mayOffer = (item: LifeItem, today: string): boolean => !item.doneOn && !(item.hiddenUntil && item.hiddenUntil > today);
+
 /** One thing the user wants to do, in a gap where it fits. Worked out on the phone, without AI. */
 export function suggest(items: LifeItem[], planned: Occurrence[], today: string, now: number): Suggestion | null {
-  const open = items.filter((item) => !item.doneOn && !(item.hiddenUntil && item.hiddenUntil > today));
+  const open = items.filter((item) => mayOffer(item, today));
   // Starting at another item each day keeps one of them from always coming first.
   const first = open.length > 0 ? Math.floor(Date.parse(today) / 86_400_000) % open.length : 0;
   for (const item of [...open.slice(first), ...open.slice(0, first)]) {
-    for (let day = 0; day < DAYS; day++) {
-      const date = addDays(today, day);
-      if (!wants(item, date, today)) continue;
-      const slot = bestSlot(planned, date, day === 0 ? now : 0, item.estimateMinutes ?? DEFAULT_ESTIMATE);
-      if (slot !== null) return { item, date, start: slot, end: slot + (item.estimateMinutes ?? DEFAULT_ESTIMATE) };
-    }
+    const [idea] = freeTimes(item, planned, today, now, 1);
+    if (idea) return idea;
   }
   return null;
+}
+
+/** When something fits in the next days, one time a day, the nearest first. */
+export function freeTimes(item: LifeItem, planned: Occurrence[], today: string, now: number, most = 4): Suggestion[] {
+  const times: Suggestion[] = [];
+  const minutes = item.estimateMinutes ?? DEFAULT_ESTIMATE;
+  for (let day = 0; day < DAYS && times.length < most; day++) {
+    const date = addDays(today, day);
+    const start = wants(item, date, today) ? bestSlot(planned, date, day === 0 ? now : 0, minutes) : null;
+    if (start !== null) times.push({ item, date, start, end: start + minutes });
+  }
+  return times;
 }
 
 /** A bucket list item is wanted until it is planned. A resolution is wanted until its week, month or year is covered. */

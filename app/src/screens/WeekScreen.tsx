@@ -12,6 +12,7 @@ import { EventRow, KIND_NAMES } from '../ui/DayList.tsx';
 import { BackIcon, MobileIcon } from '../ui/icons.tsx';
 import { useLanding } from '../ui/focus.ts';
 import { mayClose } from '../core/lived.ts';
+import { BorrowButton } from './BorrowPage.tsx';
 import { showsSupport } from './CheckInCard.tsx';
 import { useNudge } from './LifeNudge.tsx';
 
@@ -127,6 +128,7 @@ export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
         <button className="soft-link" onClick={() => nav.open({ name: 'new-event', date: selected })}>
           Add something
         </button>
+        <BorrowButton date={selected} />
         {hangs && !data.support && (
           <button className="soft-link" onClick={() => nav.open({ name: 'mobile', monday })}>
             See the balance

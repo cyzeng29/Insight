@@ -9,6 +9,7 @@ import { dayPlan } from '../core/schedule.ts';
 import { clockTime, formatTime } from '../core/words.ts';
 import { color, Flower } from '../ui/Flower.tsx';
 import type { Memory } from '../ui/Wheel.tsx';
+import { BorrowButton } from './BorrowPage.tsx';
 
 /** What was written and rated, for the wheel. Nothing while the support card is on Today: then the day stays as it is. */
 export function useMemory(): Memory | undefined {
@@ -74,6 +75,7 @@ export function DaySlip({ date, memory }: { date: string; memory: Memory }) {
         <button className="soft-link" onClick={() => nav.open({ name: 'new-event', date })}>
           Plan something
         </button>
+        <BorrowButton date={date} />
       </section>
     );
   }

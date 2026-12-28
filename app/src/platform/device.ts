@@ -13,6 +13,8 @@ interface DevicePlugin {
   protectData(): Promise<void>;
   /** Replaces what the widget shows. Null removes it. */
   setWidget(options: { json: string | null }): Promise<void>;
+  /** A light tap in the hand. */
+  tap(): Promise<void>;
 }
 const Device = registerPlugin<DevicePlugin>('InsightDevice');
 
@@ -29,6 +31,12 @@ export async function openDb(): Promise<Db> {
   if (import.meta.env.MODE === 'lab') return (await import('../lab/labDb.ts')).openLabDb();
   const { openWebDb } = await import('./webDb.ts');
   return openWebDb();
+}
+
+/** A light tap in the hand, where the phone can do it. */
+export function tapHand(): void {
+  if (native) void Device.tap().catch(() => {});
+  else navigator.vibrate?.(8);
 }
 
 /** The server token lives in the iPhone's Keychain. */

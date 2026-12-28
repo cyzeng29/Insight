@@ -17,3 +17,5 @@ export const CloseIcon = icon(<path d="M7 7l10 10M17 7L7 17" />);
 export const ArrowIcon = icon(<path d="M4 12h15M14 7l5 5-5 5" />);
 export const PlusIcon = icon(<path d="M12 5v14M5 12h14" />);
 export const MobileIcon = icon(<><path d="M12 2.5v3.5M4 9.5Q7 6 12 6t8 1.5M4 9.5v3.5M20 7.5V11" /><circle cx="4.8" cy="16.4" r="3.3" /><circle cx="19.6" cy="13" r="1.9" /></>);
+export const MoreIcon = icon(<path d="M6 12h.01M12 12h.01M18 12h.01" />);
+export const MinusIcon = icon(<path d="M5 12h14" />);
