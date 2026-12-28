@@ -60,7 +60,7 @@ for (const part of ['App', 'InsightWidget']) {
 change('App/App/Info.plist', [
   [/(<key>CFBundleURLName<\/key>\s*<string>)[^<]*/, (_, start) => start + id],
   [/<string>insightplus</, () => `<string>${SCHEME}<`],
-  [/Insight\+ shows/, () => `${NAME} shows`],
+  [/Insight\+(?= \w)/g, () => NAME],
 ]);
 change('App/App/DevicePlugin.swift', [[/(kSecAttrService as String: ")[^"]*/, (_, start) => start + id]]);
 change('App/InsightWidget/WidgetStore.swift', [[/"group\.[^"]*"/, () => `"group.${id}"`]]);
