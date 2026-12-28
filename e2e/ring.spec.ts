@@ -30,7 +30,7 @@ test('one tap says what became of each plan, and what slipped can find another d
   await became(page, 'Run', 'Didn’t happen').click();
   await expect(shown(page, '1 happened, 1 moved, 1 didn’t happen')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Plan Run again on Monday, 5:30 PM' }).click();
+  await page.getByRole('button', { name: 'Plan Run again on Monday, 6:30 PM' }).click();
   await expect(shown(page, 'Planned for Monday')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Plan Run again/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo' }).click();
