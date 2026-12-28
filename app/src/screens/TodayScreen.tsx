@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useApp, useLoad, useNav, useNow, useOnReturn, useSetting } from '../app.ts';
 import { addDays, formatDate, greeting, localDate } from '../core/dates.ts';
 import { todayLine } from '../core/headlines.ts';
+import { mayClose } from '../core/lived.ts';
 import { dayPlan } from '../core/schedule.ts';
 import { DayList } from '../ui/DayList.tsx';
 import { useLanding } from '../ui/focus.ts';
@@ -103,6 +104,11 @@ export function TodayScreen() {
             <button className="soft-link" onClick={() => nav.open({ name: 'new-event', date })}>
               Add something
             </button>
+            {data && !data.support && mayClose(data.plan, date, now) && (
+              <button className="soft-link" onClick={() => nav.open({ name: 'ring', date })}>
+                Close the ring
+              </button>
+            )}
           </div>
         </div>
         {away && (

@@ -52,6 +52,15 @@ The app already has one strong picture: time is a wheel, and writing is paper. T
 
 On a day with the support card there is no stamping and no cheerful headline. Titles with words of danger never become a ticket, a stamp or a thing.
 
+## Round 3: the mobile and the ring
+
+| Experiment | Where | What it does |
+| --- | --- | --- |
+| The mobile | The small mobile at the top of Week | The week hangs like a Calder mobile, work on one arm and life on the other. A disc weighs its hours, and the hook sits where the user's own goal for life would hang level. It can be pulled, pushed and blown at. An idea from Life hangs as an outline until it is hung up |
+| Closing the ring | Below a past day in Week, or today after 8 PM | Kept, moved or slipped, with one tap each. The thin ring is the plan, the thick ring is the day. A piece can be dragged to where it really was. The answers stay on the phone, and count in Life |
+
+The physics is in `app/src/core/mobile.ts`: real torque and real inertia, one step at a time. Answers are in `app/src/core/lived.ts` and the table `lived`.
+
 ## Shared pieces
 
 | Piece | File |

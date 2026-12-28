@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { useApp, useDate, useLoad, useNav, useOnReturn } from '../app.ts';
+import { useApp, useDate, useLoad, useNav, useNow, useOnReturn } from '../app.ts';
 import { addDays, formatDate } from '../core/dates.ts';
 import { weekLine } from '../core/headlines.ts';
 import { dayPlan, longest, freeGaps, weekDates, weekStart, weekTotals, type DayPlan, type Occurrence, type Totals } from '../core/schedule.ts';
@@ -9,9 +9,10 @@ import type { Suggestion } from '../core/suggest.ts';
 import { aboutSpan, clockTime, formatBlock, formatSpan, formatTime, shortSpan, WAKING } from '../core/words.ts';
 import { MiniDial } from '../ui/DayDial.tsx';
 import { EventRow, KIND_NAMES } from '../ui/DayList.tsx';
-import { BackIcon } from '../ui/icons.tsx';
+import { BackIcon, MobileIcon } from '../ui/icons.tsx';
 import { useLanding } from '../ui/focus.ts';
 import { Headline } from '../ui/Notebook.tsx';
+import { mayClose } from '../core/lived.ts';
 import { showsSupport } from './CheckInCard.tsx';
 import { useNudge } from './LifeNudge.tsx';
 
@@ -28,6 +29,7 @@ export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
   const { agenda, events, journal, ratings, settings } = app;
   const nav = useNav();
   const today = useDate();
+  const now = useNow();
   const selected = chosen ?? today;
   const monday = weekStart(selected);
   const dates = weekDates(monday);
@@ -62,6 +64,9 @@ export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
           {monday === weekStart(today) ? 'This week' : monday === weekStart(addDays(today, 7)) ? 'Next week' : 'Week'} · {range}
         </p>
         <span className="arrows">
+          <button className="icon-button" aria-label="The week as a mobile" onClick={() => nav.open({ name: 'mobile', monday })}>
+            <MobileIcon />
+          </button>
           <button className="icon-button" aria-label="Previous week" onClick={() => onDate(addDays(selected, -7))}>
             <BackIcon />
           </button>
@@ -114,6 +119,14 @@ export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
         <button className="soft-link" onClick={() => nav.open({ name: 'new-event', date: selected })}>
           Add something
         </button>
+        <button className="soft-link" onClick={() => nav.open({ name: 'mobile', monday })}>
+          See how it hangs
+        </button>
+        {mayClose(plan, selected, now) && (
+          <button className="soft-link" onClick={() => nav.open({ name: 'ring', date: selected })}>
+            Close the ring
+          </button>
+        )}
       </div>
     </main>
   );

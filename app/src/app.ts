@@ -4,6 +4,7 @@ import { localDate, type Clock } from './core/dates.ts';
 import { Events } from './core/events.ts';
 import { Journal } from './core/journal.ts';
 import { Life, type LifeItem } from './core/life.ts';
+import { Lived } from './core/lived.ts';
 import { moveOldData } from './core/oldData.ts';
 import { Questions } from './core/questions.ts';
 import { Ratings } from './core/ratings.ts';
@@ -27,6 +28,7 @@ export interface App {
   agenda: Agenda;
   life: Life;
   ratings: Ratings;
+  lived: Lived;
   calendar: CalendarReader;
   widget: Widget;
 }
@@ -52,12 +54,13 @@ export async function startApp(): Promise<App> {
   const events = new Events(db);
   const life = new Life(db, events, clock);
   const ratings = new Ratings(db, clock);
+  const lived = new Lived(db, clock);
   const agenda = new Agenda(events, phoneCalendar, settings);
   // Without AI the server needs no record. One may also be left from a "Delete everything" that had no connection.
   void ((await allowed()) ? api.finishForgetting() : api.forget()).catch(() => {});
   void widget.update();
   await showSavedTheme(settings);
-  return { db, api, clock, journal, questions, settings, events, agenda, life, ratings, calendar: phoneCalendar, widget };
+  return { db, api, clock, journal, questions, settings, events, agenda, life, ratings, lived, calendar: phoneCalendar, widget };
 }
 
 export const showTheme = (theme: Theme) => document.documentElement.setAttribute('data-theme', theme);
@@ -95,7 +98,11 @@ export type Page =
   /** What was done from the bucket list, as stamps. */
   | { name: 'passport' }
   /** Resolutions as a track, a shelf and stones. */
-  | { name: 'resolutions' };
+  | { name: 'resolutions' }
+  /** A week that hangs from the ceiling, work on one arm and life on the other. */
+  | { name: 'mobile'; monday: string }
+  /** What was planned on a day, next to what became of it. */
+  | { name: 'ring'; date: string };
 
 export interface Nav {
   /** Shows a tab. Week can open on a chosen date, and point out events that were just planned. */

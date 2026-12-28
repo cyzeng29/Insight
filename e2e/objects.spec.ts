@@ -12,6 +12,8 @@ const HARD_DAY = `INSERT OR REPLACE INTO settings (key, value) VALUES ('supportD
 async function start(page: Page, sql: string, tab: 'Life' | 'Today' = 'Life') {
   await fakeServer(page);
   await setUp(page);
+  // On Sunday and Monday, Today tells the story of the week in place of the ticket.
+  if (tab === 'Today') await page.clock.setFixedTime(new Date('2026-12-29T09:41:00-05:00'));
   await change(page, sql);
   await page.getByRole('button', { name: tab, exact: true }).click();
 }
