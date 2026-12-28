@@ -17,7 +17,7 @@ The app already has one strong picture: time is a wheel, and writing is paper. T
 5. **On the phone only.** Ratings and patterns are never sent to the server or the AI. No new network calls, no new dependencies.
 6. **Honest words.** A pattern "tends to go with", it never "causes". Say how many days it rests on. Show nothing when there is too little. High stress is not "good": use `better`.
 7. **Care comes first.** Entries with `aiCheck === 'flagged'` never appear in a picture, a pattern or a recap. When the support card is showing today, do not add cheerful extras. No praise or blame for a rating, no streak pressure.
-8. **Nothing empty on the first day.** Moons, Patterns, the sky and the story of the week are offered once something is from before today (`core/firstDay.ts`). Rating a day opens Patterns at once. The mobile needs something in the week, and the passport a first wish.
+8. **Nothing empty on the first day.** Patterns and the story of the week are offered once something is from before today (`core/firstDay.ts`). Rating a day opens Patterns at once. The mobile needs something in the week, and the passport a first wish.
 9. **The old app still works.** All existing tests keep passing. Export, import and "Delete everything" cover new data.
 
 ## Round 1
@@ -28,20 +28,25 @@ The app already has one strong picture: time is a wheel, and writing is paper. T
 | How was today? | Today, own page | Rate up to six things from 0 to 10 by touch, once a day |
 | Patterns | From the check-in | Lines over time, then what the words in the journal tend to go with |
 | Landscape | In Patterns | The same ratings as soft hills in 3D that can be turned, with entries along the shore. A tap on a name lifts its hill out and shows the single days |
-| Sky | From the Journal | Every entry is a cluster of particles. They gather by time, by theme or by a rating, and grow as the journal does |
 
 ## Round 2
 
 | Experiment | Where | What it does |
 | --- | --- | --- |
 | The wheel remembers | Today | A day in the past shows its pages on the ring and its ratings as petals, and lies as a slip below the wheel. Hours, Day, Week and Season zoom from three hours to seven rings of one week, and to a tree with a ring for each of the last twelve weeks |
-| The thread | From an underlined word in Patterns or in an entry, or from the Sky | Everything written about one theme, pinned up on one red thread. With a measure, each pin sits at that day's number |
-| Echoes | Below an entry | Up to two earlier entries most like it, on the same thread. Nothing on a day with the support card |
-| A month of moons | From the Journal | Each night is a moon, lit by how much was written. A rating can be a ring around it. Swipe for other months |
 | The story of your week | Today on Sunday and Monday, and Week for past weeks | Up to five moving pictures in under a minute: the wheel, the flower, a word, a sentence, and an open question. Only what is true is shown, and a hard week is told more quietly |
-| The page turns to dust | After saving a new entry | The page crumbles from its real words, and the grains become tonight's moon on the strand. From Today they go to the Journal in the dock. A tap ends it. Never on a hard day |
-| How was the day? | Below the strand | One line after writing, only until the day is rated |
-| The pressed flower | An entry, and the slips under Earlier | The day's ratings as the flower of the check-in, dried in the page. A tap says what it means |
+| How was the day? | In the Journal | One line after writing, only until the day is rated |
+
+## Round 4: the Journal
+
+| Experiment | Where | What it does |
+| --- | --- | --- |
+| Your writing | Journal | All entries as one wave of particles. It is high where the writing sounds much lighter or heavier than the days before, by its words and that day's ratings. The three largest changes have a name. The particles make way for a finger or a mouse. A tap opens the entry, and a list says the same. With fewer than four days it stays calm |
+| Similar days | Below an entry | One to three earlier entries as cards behind each other. A swipe shows the next one. The words both share are lit in both. Nothing on a day with the support card |
+| One word | From an underlined word in an entry or in Patterns | Every sentence about it, newest first |
+| The page turns to dust | After saving a new entry | The page crumbles from its real words and becomes the newest part of the wave. From Today it goes to the Journal in the dock. A tap ends it. Never on a hard day |
+
+The wave says how the writing sounds, never how the person is. Its words come from a list in `app/src/core/feeling.ts`: English only, with "not", "very" and "but". Nothing leaves the phone.
 
 ## Round 3, Life
 
@@ -71,7 +76,11 @@ The physics is in `app/src/core/mobile.ts`: real torque and real inertia, one st
 | Rings of the week and the season, and what a day left behind | `app/src/core/record.ts` |
 | The entries that may be in a picture (`forPictures`, `mayShow`). Every picture gets its entries here: flagged pages stay out, and so does danger that was never checked | `app/src/core/patterns.ts` |
 | How a theme reads in a sentence (`phrase`), and where it stands in a text | `app/src/core/patterns.ts` |
-| Slips on a thread, and how it hangs | `app/src/core/thread.ts`, `app/src/core/rope.ts`, `app/src/ui/Thread.tsx` |
+| How light or heavy a text sounds, from a small word list | `app/src/core/feeling.ts` |
+| Changes in how the writing sounds, and the shape of the wave | `app/src/core/wave.ts`, `app/src/ui/waveEngine.ts`, `app/src/ui/WavePanel.tsx` |
+| Grains that make way for a finger, and how they are drawn | `app/src/core/grains.ts`, `app/src/ui/grainPainter.ts` |
+| The sentence around a word | `app/src/core/quote.ts` |
+| Colors of the theme, for a canvas | `app/src/ui/colors.ts` |
 | Colors of measures, `--m1` to `--m6` | `app/src/ui/themes.css` |
 | Stamps and passport pages | `app/src/core/passport.ts`, `app/src/ui/PassportBook.tsx` |
 | Track, shelf and stones | `app/src/core/objects.ts`, `app/src/ui/Objects.tsx` |
