@@ -48,7 +48,7 @@ export function RingPage({ date }: { date: string }) {
       id: missed.lifeItemId ?? '', type: 'bucket', title: missed.title, estimateMinutes: missed.end - missed.start, target: null, since: date,
       doneOn: null, hiddenUntil: null, progress: 0, history: [], plannedFor: null, plannedDates: again.map((one) => one.date),
     };
-    return suggest([item], planned, from, 0);
+    return suggest([item], planned, from, 0, missed.start);
   }
 
   const { plan, answers, quiet, room } = data;

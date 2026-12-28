@@ -2,7 +2,7 @@ import { useAction, useApp, useDate, useLoad, useNav, useNow, useOnReturn } from
 import { needsSupport } from '../core/care.ts';
 import { addDays, formatDate, localDate } from '../core/dates.ts';
 import type { LifeItem, Waiting } from '../core/life.ts';
-import { freeTimes, mayOffer, suggest, type Suggestion } from '../core/suggest.ts';
+import { offers, type Suggestion } from '../core/suggest.ts';
 import { shortTime } from '../core/words.ts';
 import { inkNext } from '../ui/freshInk.ts';
 import { Ticket } from '../ui/Ticket.tsx';
@@ -10,9 +10,9 @@ import { EVENING, showsSupport } from './CheckInCard.tsx';
 
 /**
  * The next thing to ask about Life: whether a planned thing happened, or an idea for free time.
- * Ideas can be kept to one type of item, and the question to plans of the last few days.
+ * Ideas can be kept to one type of item.
  */
-export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type'], askBack?: number) {
+export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type']) {
   const app = useApp();
   const { agenda, clock, events, life, settings } = app;
   const nav = useNav();
@@ -30,12 +30,12 @@ export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type'],
     const minutes = now.getHours() * 60 + now.getMinutes();
     // A hard day asks for nothing more.
     const support = await showsSupport(app, today);
+    /** The free times of each item, by its id. None on a hard day, or for something that is not to be offered. */
+    const times = support ? new Map<string, Suggestion[]>() : offers(items, planned, today, minutes);
     return {
-      waiting: (await life.waiting(askBack)).find(({ title }) => !needsSupport(title)),
-      idea: support ? null : suggest(items, planned, today, minutes),
-      /** The free times for one item. None on a hard day, or for something that is not to be offered. */
-      timesFor: (item: LifeItem) =>
-        support || needsSupport(item.title) || !mayOffer(item, today) ? [] : freeTimes(item, planned, today, minutes),
+      waiting: (await life.waiting()).find(({ title }) => !needsSupport(title)),
+      idea: [...times.values()].find((one) => one.length > 0)?.[0] ?? null,
+      times,
       bucket: all.filter((item) => item.type === 'bucket').map(({ id }) => id),
     };
   }, [date, nav.changes]);
@@ -87,27 +87,32 @@ export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type'],
   return {
     ...data,
     answer: (waiting: Waiting, happened: boolean, stamp?: boolean) => run(() => answer(waiting, happened, stamp)),
-    add: (idea: Suggestion, gone?: Promise<void>) => planning.run(() => add(idea, gone)),
+    /** Says whether it was saved. */
+    add: async (idea: Suggestion, gone?: Promise<void>) => {
+      let saved = false;
+      await planning.run(async () => {
+        await add(idea, gone);
+        saved = true;
+      });
+      return saved;
+    },
     skip: (idea: Suggestion) => run(() => skip(idea)),
   };
 }
 
 export type Nudge = ReturnType<typeof useNudge>;
 
-/** On Today, an older plan is not brought up any more. Life still asks. */
-const RECENT_DAYS = 3;
-
 /** On Today. An idea waits for its turn: in the evening, the day itself comes first. */
 export function LifeNudge({ onChange }: { onChange: () => Promise<void> }) {
   const { ratings } = useApp();
   const nav = useNav();
-  const nudge = useNudge(onChange, undefined, RECENT_DAYS);
+  const nudge = useNudge(onChange);
   const date = useDate();
   const early = useNow().getHours() < EVENING;
   const [rated] = useLoad(async () => (await ratings.on(date)).size > 0, [date, nav.changes]);
   if (nudge.waiting) return <DidItHappen waiting={nudge.waiting} answer={nudge.answer} />;
   const { idea } = nudge;
-  const [first, ...others] = idea ? nudge.timesFor!(idea.item) : [];
+  const [first, ...others] = idea ? nudge.times!.get(idea.item.id)! : [];
   if (!first || !(early || rated)) return null;
   return (
     <section className="nudge" aria-label="An idea for your free time">

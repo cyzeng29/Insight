@@ -20,10 +20,14 @@ interface Props {
   /** Ids of events that were just planned from a sentence. */
   newEvents: string[];
   timeline: RefObject<HTMLDivElement | null>;
+  /** What belongs to this day, and moves away with it. */
+  layer: RefObject<HTMLDivElement | null>;
   float: RefObject<HTMLDivElement | null>;
   carried: Carried | null;
   /** What the arrow keys are moving, or what waits for an answer. */
   draft: { one: Occurrence; to: Place } | null;
+  /** The start of a swipe to another day. */
+  onSwipe: (event: PointerEvent) => void;
   onPress: (event: PointerEvent, one: Occurrence, how: Carried['how']) => void;
   onKeys: (one: Occurrence, to: Place) => void;
   onKeysEnd: (kept: boolean) => void;
@@ -33,12 +37,15 @@ interface Props {
   onIdea: (idea: Suggestion) => void;
 }
 
+/** How many whole lines of a title fit into an event, in the sizes of week.css. */
+const linesIn = (minutes: number, line = 1.016) => Math.max(1, Math.floor(((minutes / 60) * 3.25 - 0.94) / line));
+
 const isPiece = (one: Occurrence, date: string) => one.date !== date;
 
 /** The day on a true scale: an hour is an hour high. Time runs down the middle, with work on the left and life on the right. */
 export function DayTimeline(props: Props) {
-  const { plan, date, hours, now, free, idea, newEvents, timeline, float, carried, draft } = props;
-  const { onPress, onKeys, onKeysEnd, onOpen, onPhone, onAdd, onIdea } = props;
+  const { plan, date, hours, now, free, idea, newEvents, timeline, layer, float, carried, draft } = props;
+  const { onSwipe, onPress, onKeys, onKeysEnd, onOpen, onPhone, onAdd, onIdea } = props;
   const top = (minutes: number) => `calc(${(minutes - hours.start) / 60} * var(--hour))`;
   const tall = (minutes: number) => `calc(${minutes / 60} * var(--hour))`;
   const side = (kind: Occurrence['kind']) => (kind === 'life' ? 'life' : 'work');
@@ -84,7 +91,7 @@ export function DayTimeline(props: Props) {
   }
 
   const card = (one: Occurrence) => {
-    const { at, of } = columns.get(one)!;
+    const { at, of } = columns.get(one) ?? { at: 0, of: 1 };
     const kind = side(one.kind);
     const phone = one.kind === 'phone';
     const piece = isPiece(one, date);
@@ -92,7 +99,7 @@ export function DayTimeline(props: Props) {
     const length = one.end - one.start;
     const label = `${one.title}, ${formatBlock(one)}, ${KIND_NAMES[one.kind]}${isNew ? ', new' : ''}`;
     const lifted = carried?.one.eventId === one.eventId && carried.one.date === one.date;
-    const style = { top: top(one.start), height: tall(length), '--at': at, '--of': of } as CSSProperties;
+    const style = { top: top(one.start), height: tall(length), '--at': at, '--of': of, '--lines': linesIn(length, of > 2 ? 0.7875 : of > 1 ? 0.9375 : undefined) } as CSSProperties;
     return (
       <button
         key={`${one.eventId} ${isDraft(one) ? draft!.one.date : one.date}`}
@@ -108,17 +115,19 @@ export function DayTimeline(props: Props) {
       >
         <span className="event-title">{one.title}</span>
         <span className="event-more">
-          {phone ? 'iPhone, read only' : isNew ? 'new · from your message' : one.openEnded ? 'no end time' : formatSpan((one.realEnd ?? one.end) - one.start)}
+          {phone ? 'iPhone, read only' : isNew ? 'new' : one.openEnded ? 'no end time' : formatSpan((one.realEnd ?? one.end) - one.start)}
         </span>
         {!phone && !piece && one.realEnd === undefined && <span className="event-grip" onPointerDown={(event) => onPress(event, one, 'size')} />}
       </button>
     );
   };
 
+  /** Carried to another day that opened meanwhile. It stays in the page, unseen: a finger that began on it must not lose it. */
+  const guest = carried && !plan.blocks.some((one) => one.eventId === carried.one.eventId && one.date === carried.one.date) ? carried.one : null;
   const inside = free && idea && idea.start >= free.start && idea.end <= free.end;
   const rest = inside ? (idea.start - free.start >= free.end - idea.end ? { start: free.start, end: idea.start } : { start: idea.end, end: free.end }) : free;
   return (
-    <div className={`day-lanes${carried || draft ? ' is-carrying' : ''}`}>
+    <div className={`day-lanes${carried || draft ? ' is-carrying' : ''}`} onPointerDownCapture={onSwipe}>
       <p className="eyebrow work">Work</p>
       <p className="eyebrow life">Life</p>
       <div ref={timeline} className="day-scale" style={{ height: tall(hours.end - hours.start) }}>
@@ -135,23 +144,25 @@ export function DayTimeline(props: Props) {
             {hourName(minutes)}
           </span>
         ))}
-        {free && rest && (
-          <div className="free-time" style={{ top: top(free.start), height: tall(free.end - free.start) }}>
-            <p style={{ top: tall(rest.start - free.start), height: tall(rest.end - rest.start) }}>{shortSpan(free.end - free.start)} free</p>
-          </div>
-        )}
-        {idea && (
-          <button
-            className="event life idea"
-            style={{ top: top(idea.start), height: tall(idea.end - idea.start), '--at': 0, '--of': 1 } as CSSProperties}
-            aria-label={`Add ${idea.item.title} at ${formatTime(idea.start)}`}
-            onClick={() => onIdea(idea)}
-          >
-            <span className="event-title">{idea.item.title}</span>
-            <PlusIcon />
-          </button>
-        )}
-        {plan.blocks.map(card)}
+        <div ref={layer} className="day-layer">
+          {free && rest && (
+            <div className="free-time" style={{ top: top(free.start), height: tall(free.end - free.start) }}>
+              <p style={{ top: tall(rest.start - free.start), height: tall(rest.end - rest.start) }}>{shortSpan(free.end - free.start)} free</p>
+            </div>
+          )}
+          {idea && (
+            <button
+              className="event life idea"
+              style={{ top: top(idea.start), height: tall(idea.end - idea.start), '--at': 0, '--of': 1, '--lines': linesIn(idea.end - idea.start) } as CSSProperties}
+              aria-label={`Add ${idea.item.title} at ${formatTime(idea.start)}`}
+              onClick={() => onIdea(idea)}
+            >
+              <span className="event-title">{idea.item.title}</span>
+              <PlusIcon />
+            </button>
+          )}
+          {[...plan.blocks, ...(guest ? [guest] : [])].map(card)}
+        </div>
         {now !== null && now >= hours.start && now <= hours.end && (
           <div className="now-line" style={{ top: top(now) }} aria-hidden="true">
             <span className={marks.some((mark) => near(now, mark)) ? 'is-gone' : undefined}>{clockTime(now)}</span>
@@ -169,7 +180,7 @@ export function DayTimeline(props: Props) {
           <div
             ref={float}
             className={`event is-float ${carried.to.kind}${carried.over ? ' is-over' : ''}${carried.to.end - carried.to.start < 45 ? ' is-short' : ''}`}
-            style={{ height: tall(Math.min(carried.from.end, hours.end) - carried.from.start), '--at': 0, '--of': 1 } as CSSProperties}
+            style={{ height: tall(Math.min(carried.from.end, hours.end) - carried.from.start), '--at': 0, '--of': 1, '--lines': carried.over ? 1 : linesIn(carried.from.end - carried.from.start) } as CSSProperties}
             aria-hidden="true"
           >
             <i />

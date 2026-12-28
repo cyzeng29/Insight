@@ -164,10 +164,11 @@ describe('asking whether it happened', () => {
     });
   });
 
-  test('asks only about the last two weeks', async () => {
+  test('asks only about the last three days', async () => {
     const id = await life.add(run);
-    await events.add([event({ date: '2026-12-01', lifeItemId: id })]);
-    expect(await life.waiting()).toEqual([]);
+    await events.add([event({ date: '2026-12-26', lifeItemId: id }), event({ date: '2026-12-27', lifeItemId: id })]);
+    clock.set('2026-12-30T21:00:00');
+    expect((await life.waiting()).map(({ date }) => date)).toEqual(['2026-12-27']);
   });
 });
 

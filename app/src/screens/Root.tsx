@@ -19,6 +19,7 @@ import { LicencesPage } from './LicencesPage.tsx';
 import { LifeItemPage } from './LifeItemPage.tsx';
 import { LifeScreen } from './LifeScreen.tsx';
 import { MeasurePage, MeasuresPage } from './MeasuresPage.tsx';
+import { MemoryPage } from './MemoryPage.tsx';
 import { PastQuestionsPage } from './PastQuestionsPage.tsx';
 import { PatternsPage } from './PatternsPage.tsx';
 import { PlanPage } from './PlanPage.tsx';
@@ -73,6 +74,8 @@ function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: bool
   const stack = useRef<Page[]>([]);
   const [weekDate, setWeekDate] = useState<string>();
   const [newEvents, setNewEvents] = useState<string[]>([]);
+  /** Goes up with every change of tabs, but not when a page closes. */
+  const [opened, setOpened] = useState(0);
   const [changes, setChanges] = useState(0);
   const [message, setMessage] = useState<Message>();
   /** How far the tab and each page above it were scrolled when they were covered. */
@@ -114,6 +117,7 @@ function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: bool
         scrolls.current = [top];
         setWeekDate(date);
         setNewEvents(planned);
+        setOpened((n) => n + 1);
         front.current = next;
         setTab(next);
         setVisited((all) => (all.includes(next) ? all : [...all, next]));
@@ -179,7 +183,7 @@ function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: bool
       {visited.map((one) => (
         <Activity key={one} mode={one === tab && pages.length === 0 ? 'visible' : 'hidden'}>
           <div className="view" data-from={way}>
-            <TabView tab={one} weekDate={weekDate} newEvents={newEvents} onWeekDate={setWeekDate} />
+            <TabView tab={one} weekDate={weekDate} newEvents={newEvents} opened={opened} onWeekDate={setWeekDate} />
           </div>
         </Activity>
       ))}
@@ -236,15 +240,16 @@ interface TabViewProps {
   tab: Tab;
   weekDate?: string;
   newEvents: string[];
+  opened: number;
   onWeekDate: (date: string) => void;
 }
 
-function TabView({ tab, weekDate, newEvents, onWeekDate }: TabViewProps) {
+function TabView({ tab, weekDate, newEvents, opened, onWeekDate }: TabViewProps) {
   switch (tab) {
     case 'today':
       return <TodayScreen />;
     case 'week':
-      return <WeekScreen date={weekDate} newEvents={newEvents} onDate={onWeekDate} />;
+      return <WeekScreen date={weekDate} newEvents={newEvents} opened={opened} onDate={onWeekDate} />;
     case 'journal':
       return <JournalScreen />;
     case 'life':
@@ -292,6 +297,8 @@ function PageView({ page }: { page: Page }) {
       return <StoryPage monday={page.monday} />;
     case 'done':
       return <DonePage />;
+    case 'memory':
+      return <MemoryPage itemId={page.itemId} />;
     case 'borrow':
       return <BorrowPage date={page.date} />;
     case 'balance':
