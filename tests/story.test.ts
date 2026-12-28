@@ -48,7 +48,7 @@ test('a full week has five pictures, and a thin one fewer', () => {
     entry('Another run, slow and quiet.', addDays(MONDAY, 3)),
   ];
   const full = tellWeek(week({ entries, ratings: [...rate('sleep', [0, 1, 2], 8), ...rate('sleep', [-1, -2, -3, -4, -5, -6, -7], 5)], plans: plans({ 0: [block('work', 540, 1020)], 2: [block('life', 600, 660)] }) }));
-  expect(kinds(full.panels)).toEqual(['wheel', 'flower', 'word', 'line', 'end']);
+  expect(kinds(full.panels)).toEqual(['wheel', 'shape', 'word', 'line', 'end']);
   expect(full.quiet).toBe(false);
   expect(full.panels.map(said)).toEqual(['Monday was the full one.', 'Sleep, higher than usual.', 'One word came back.', 'You wrote this down.', 'What would you keep from this week?']);
   expect(full.panels[0]!.detail).toBe('8 hours of work and an hour of life planned, pages on 2 days.');
@@ -61,7 +61,7 @@ test('a full week has five pictures, and a thin one fewer', () => {
   expect(kinds(thin.panels)).toEqual(['wheel', 'end']);
   expect(thin.panels[0]!.detail).toBe('A page on one day.');
   const numbers = tellWeek(week({ ratings: rate('sleep', [0, 4], 8) }));
-  expect(kinds(numbers.panels)).toEqual(['flower', 'end']);
+  expect(kinds(numbers.panels)).toEqual(['shape', 'end']);
   expect(said(numbers.panels[1]!)).toBe('What did the numbers leave out?');
 });
 
@@ -85,7 +85,7 @@ test('a hard week is told quietly, and is not asked for anything', () => {
   expect(flagged.panels[0]!.detail).toBe('A page on one day.');
 });
 
-test('the wheel, the flower and the pen keep their time', () => {
+test('the wheel, the shape and the pen keep their time', () => {
   expect([turned(0), turned(1), turned(2)]).toEqual([0, 7, 7]);
   const steps = Array.from({ length: 200 }, (_, i) => turned(i / 199));
   expect(steps).toEqual([...steps].sort((a, b) => a - b));

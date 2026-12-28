@@ -12,6 +12,8 @@
 
 .shape {
   position: relative;
+  /* The lowest name can have two lines. */
+  margin-bottom: 1rem;
   container-type: inline-size;
 }
 .shape > svg,
@@ -29,11 +31,11 @@
 }
 .shape-from {
   stop-color: var(--work);
-  stop-opacity: 0.62;
+  stop-opacity: 0.78;
 }
 .shape-to {
-  stop-color: color-mix(in srgb, var(--work) 65%, var(--life));
-  stop-opacity: 0.34;
+  stop-color: color-mix(in srgb, var(--work) 80%, var(--life));
+  stop-opacity: 0.42;
 }
 .shape-edge {
   stroke: color-mix(in srgb, white 22%, var(--work));
@@ -301,13 +303,12 @@
 }
 
 /* What the outline is, and what the leaves say */
+/* Always two lines, so that nothing below it moves. */
 .compared {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0 1.125rem;
-  min-height: 1.3125rem;
-  margin-top: -0.25rem;
+  flex-direction: column;
+  align-items: center;
+  min-height: 2.625rem;
   text-align: center;
 }
 .compared i {
@@ -357,10 +358,8 @@
   opacity: 0.35;
   cursor: default;
 }
-.reading-ends {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 0.875rem;
+.reading-ends span {
+  display: block;
 }
 .reading .soft-link {
   min-width: 2.75rem;

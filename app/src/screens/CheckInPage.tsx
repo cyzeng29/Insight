@@ -68,6 +68,8 @@ export function CheckInPage({ date }: { date?: string }) {
     if (value !== undefined && value !== null) values.set(id, value);
   }
 
+  /** One or two are bars, and have no outline. */
+  const whole = (data?.measures.length ?? 0) > 2;
   return (
     <main className="screen plain check-in">
       <PageBar label={formatDate(day, { weekday: 'short', month: 'short', day: 'numeric' })} close>
@@ -88,40 +90,45 @@ export function CheckInPage({ date }: { date?: string }) {
       <h1>{titleOf(day, today)}</h1>
       {day === opened && day < today && <p className="muted small still-for">This is for {formatDate(day, { weekday: 'long' })}.</p>}
       {/* The shape stays while another day loads, and then moves over to it. */}
-      {data && data.measures.length > 0 && (
+      {data && (
         <>
-          <ShapeDial
-            label={formatDate(day, { weekday: 'long', month: 'long', day: 'numeric' })}
-            isToday={day === today}
-            measures={data.measures}
-            values={values}
-            usual={data.usual}
-            onRate={rate}
-          />
-          <p className="muted small compared">
-            {data.usual.size > 0 && (
-              <span>
-                <i /> Your usual
-              </span>
+          {data.measures.length === 0 && <p className="muted">There is nothing to rate yet.</p>}
+          {data.measures.length > 0 && (
+            <ShapeDial
+              label={formatDate(day, { weekday: 'long', month: 'long', day: 'numeric' })}
+              isToday={day === today}
+              measures={data.measures}
+              values={values}
+              usual={data.usual}
+              onRate={rate}
+            >
+              <p className="muted small compared">
+                {whole && data.usual.size > 2 && (
+                  <span>
+                    <i /> Your usual
+                  </span>
+                )}
+                <span>
+                  {values.size > 0 ? betterThanUsual(data.measures, values, data.usual) : whole ? 'Drag a corner, or tap where it should be.' : 'Drag a bar, or tap it.'}
+                </span>
+              </p>
+            </ShapeDial>
+          )}
+          <div className="check-in-next">
+            {day === today && (
+              <button className="button" onClick={() => nav.open({ name: 'write' })}>
+                Write about it
+              </button>
             )}
-            <span>{values.size === 0 ? 'Drag a corner, or tap where it should be.' : betterThanUsual(data.measures, values, data.usual)}</span>
-          </p>
+            <button className="button quiet" onClick={() => nav.open({ name: 'patterns' })}>
+              See patterns
+            </button>
+          </div>
+          <button className="soft-link" onClick={() => nav.open({ name: 'measures' })}>
+            Choose what you rate
+          </button>
         </>
       )}
-      {data?.measures.length === 0 && <p className="muted">There is nothing to rate yet.</p>}
-      <div className="check-in-next">
-        {day === today && (
-          <button className="button" onClick={() => nav.open({ name: 'write' })}>
-            Write about it
-          </button>
-        )}
-        <button className="button quiet" onClick={() => nav.open({ name: 'patterns' })}>
-          See patterns
-        </button>
-      </div>
-      <button className="soft-link" onClick={() => nav.open({ name: 'measures' })}>
-        Choose what you rate
-      </button>
     </main>
   );
 }

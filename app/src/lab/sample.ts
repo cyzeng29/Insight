@@ -103,13 +103,15 @@ export async function fillSample(db: Db, now: Date): Promise<void> {
   const start = new Date(`${addDays(today, -72)}T08:00:00`).toISOString();
   FIRST_MEASURES.forEach((one, i) => statements.push(insert('measures', { ...one, slot: i + 1, hidden: 0, created_at: start })));
   const roll = dice(7);
+  /** Focus came later, and leaves the other numbers as they were. */
+  const rollFocus = dice(11);
   const kinds = new Map(ENTRIES.map(([ago, , , kind]) => [ago, kind]));
   for (let ago = 69; ago >= 1; ago--) {
     // A few days without a check-in, as in real life.
     if (roll() < 0.12 && !kinds.has(ago)) continue;
     const base = DAYS[kinds.get(ago) ?? 'plain'];
     FIRST_MEASURES.forEach(({ id }, i) => {
-      const value = Math.max(0, Math.min(10, Math.round(base[i]! + (roll() - 0.5) * 3.4)));
+      const value = Math.max(0, Math.min(10, Math.round(base[i]! + ((id === 'focus' ? rollFocus : roll)() - 0.5) * 3.4)));
       const date = addDays(today, -ago);
       statements.push(insert('ratings', { measure_id: id, date, value, updated_at: `${date}T12:00:00.000Z` }));
     });

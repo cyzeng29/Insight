@@ -140,9 +140,11 @@ function Patterns({ measures, ratings, entries, written }: PatternsProps) {
         )}
         <div className="lines-end">
           {!table && !chosen && <p className="muted small">{rated < 3 ? 'A line needs a few more days.' : 'Slide across to read a day.'}</p>}
-          <button className="soft-link" aria-pressed={table} onClick={() => setTable(!table)}>
-            {table ? 'Show lines' : 'Show numbers'}
-          </button>
+          {(table || !chosen) && (
+            <button className="soft-link" onClick={() => setTable(!table)}>
+              {table ? 'Show lines' : 'Show numbers'}
+            </button>
+          )}
         </div>
       </section>
       <TwoWeeks measures={measures} ratings={ratings} today={today} />
@@ -192,7 +194,7 @@ function TwoWeeks({ measures, ratings, today }: { measures: Measure[]; ratings: 
       )}
       <p className="muted small shape-key">
         <span>
-          <i className="is-now" /> Average now
+          <i className="is-now" /> Last 7 days
         </span>
         {before.size > 0 && (
           <span>

@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { ofNight } from '../core/patterns.ts';
 import { leavesOf, TOP, type Measure } from '../core/ratings.ts';
 import { angleOf, around, Corner, cornerOf, Glass, HUB, Leaves, place, Stage, STEP, VIEW, Web } from './Shape.tsx';
@@ -14,6 +14,8 @@ interface Props {
   usual: Map<string, number>;
   /** Null takes the rating back. */
   onRate: (measureId: string, value: number | null) => void;
+  /** What the picture means, right below it. */
+  children?: ReactNode;
 }
 
 /** A corner being dragged. It follows the finger, and snaps to a whole number when it is let go. */
@@ -29,7 +31,7 @@ const SLOP = 6;
 const TOUCH = 24;
 
 /** All ratings of a day as one shape. Drag a corner, tap where it should be, or use the buttons below. */
-export function ShapeDial({ label, isToday, measures, values, usual, onRate }: Props) {
+export function ShapeDial({ label, isToday, measures, values, usual, onRate, children }: Props) {
   const [chosen, setChosen] = useState(measures[0]?.id);
   const [pull, setPull] = useState<Pull | null>(null);
   const active = measures.find(({ id }) => id === (pull?.id ?? chosen)) ?? measures[0];
@@ -43,6 +45,7 @@ export function ShapeDial({ label, isToday, measures, values, usual, onRate }: P
   return (
     <>
       {measures.length > 2 ? <Dial {...dial} /> : <Bars {...dial} />}
+      {children}
       <div className="glass reading">
         <h2>
           {active.name}
@@ -73,7 +76,7 @@ export function ShapeDial({ label, isToday, measures, values, usual, onRate }: P
   );
 }
 
-interface DialProps extends Omit<Props, 'isToday'> {
+interface DialProps extends Omit<Props, 'isToday' | 'children'> {
   night: string;
   active: Measure;
   pull: Pull | null;
@@ -166,9 +169,10 @@ function Dial({ label, night, measures, values, usual, onRate, active, pull, onC
     gesture.current = null;
     onPull(null);
     const [x, y] = spot(event);
-    // A tap says where the corner should be. On one that is rated, it only chooses it.
-    if (!held.moved && held.knob && values.has(held.id)) return;
-    onRate(held.id, Math.round(clamp(reach(indexOf(held.id), held.moved ? x : held.x, held.moved ? y : held.y) + held.offset)));
+    const i = indexOf(held.id);
+    if (held.moved) return onRate(held.id, Math.round(clamp(reach(i, x, y) + held.offset)));
+    // A tap says where the corner should be. Right on one that is rated, it only chooses it.
+    if (!values.has(held.id) || Math.abs(held.offset) > 1 || !held.knob) onRate(held.id, Math.round(clamp(reach(i, held.x, held.y))));
   }
 
   /** The page scrolls instead, so nothing was meant. */
