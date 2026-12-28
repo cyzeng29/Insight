@@ -43,6 +43,9 @@ export function liftPage(entryId: string): (() => void) | null {
       element.setAttribute('aria-hidden', 'true');
       document.body.append(element);
     });
+    // The same light as behind every page, or it would jump.
+    const [light, page] = [getComputedStyle(document.body, '::before').backgroundImage, getComputedStyle(document.documentElement).backgroundColor];
+    Object.assign(veil.style, { backgroundImage: light, backgroundColor: page });
     const crumble = new Dust(entryId, paper, veil, sheet, grains);
     return () => crumble.start();
   } catch (error) {
@@ -173,11 +176,13 @@ class Dust {
 
   /** Chooses the grains: most of the ink, and some of the glass, which is what can be seen through. */
   private pick(pixels: Uint8ClampedArray, width: number, height: number, part: number) {
+    // White glass is less clear than dark glass, so it takes more to be a letter there.
+    const letter = isLight() ? 225 : 150;
     const [ink, blank]: { x: number; y: number; at: number }[][] = [[], []];
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
         const at = (y * width + x) * 4;
-        if (pixels[at + 3]! >= 150) ink!.push({ x: x + 0.5, y: y + 0.5, at });
+        if (pixels[at + 3]! >= letter) ink!.push({ x: x + 0.5, y: y + 0.5, at });
         else if (pixels[at + 3]! > 0 && chance(at) < 0.12) blank!.push({ x: x + chance(at + 1), y: y + chance(at + 2), at });
       }
     }
@@ -345,7 +350,8 @@ function drawPage(pen: CanvasRenderingContext2D, paper: HTMLElement, origin: Poi
   const sheen: Color = isLight() ? [1, 1, 1] : themeColors()('text');
   const [wide, tall] = [box.width / 2 + box.height * 0.29, box.height / 2 + box.width * 0.29];
   const glass = pen.createLinearGradient(left + box.width / 2 - wide * 0.5, top + box.height / 2 - tall, left + box.width / 2 + wide * 0.5, top + box.height / 2 + tall);
-  for (const [at, alpha] of [[0, 0.15], [0.38, 0.06], [1, 0.09]] as const) glass.addColorStop(at, css(sheen, alpha));
+  const styles = getComputedStyle(document.documentElement);
+  for (const [at, name] of [[0, '--lit'], [0.42, '--dim'], [1, '--low']] as const) glass.addColorStop(at, css(sheen, parseFloat(styles.getPropertyValue(name)) / 100));
   pen.fillStyle = glass;
   pen.beginPath();
   pen.roundRect(left, top, box.width, box.height, parseFloat(getComputedStyle(paper).borderTopLeftRadius) || 0);

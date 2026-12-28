@@ -338,14 +338,9 @@
 .dust.is-over {
   opacity: 0;
 }
-/* Below the dock and the message, which are there from the start. With the same light as the page, see glass.css. */
+/* Below the dock and the message, which are there from the start. Its light comes from dust.ts. */
 .dust-veil {
   z-index: 1;
-  background:
-    radial-gradient(24rem 20rem at 88% 4%, color-mix(in srgb, var(--work) 15%, transparent), transparent),
-    radial-gradient(26rem 24rem at 0% 46%, color-mix(in srgb, var(--life) 9%, transparent), transparent),
-    radial-gradient(26rem 22rem at 100% 96%, color-mix(in srgb, var(--m1) 13%, transparent), transparent),
-    var(--bg);
 }
 .toast.is-high {
   z-index: 4;
