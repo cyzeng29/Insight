@@ -294,6 +294,11 @@ export class WaveEngine {
     }
   }
 
+  /** Draws it now, so that a copy can be made. The browser forgets a picture made with WebGL once it was shown. */
+  redraw(): void {
+    this.draw();
+  }
+
   private draw(): void {
     const { grains, loose, size, camera } = this;
     if (size.width === 0) return;

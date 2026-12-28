@@ -1,3 +1,5 @@
+import { waveOn } from './waveEngine.ts';
+
 /** How the next screen comes in: from a side, from below or above, or in place. */
 export type Way = 'left' | 'right' | 'up' | 'down' | 'fade';
 
@@ -44,6 +46,7 @@ export function leaveBehind(way: Way): boolean {
     if (moved) Object.assign(copy.querySelector<HTMLElement>(':scope > .bar')!.style, { position: 'relative', top: `${moved}px` });
   }
   for (const dialog of copy.querySelectorAll('dialog')) dialog.remove();
+  for (const canvas of screen.querySelectorAll('canvas')) if (canvas.parentElement) waveOn(canvas.parentElement)?.redraw();
   const pictures = copy.querySelectorAll('canvas');
   screen.querySelectorAll('canvas').forEach((canvas, i) => {
     if (canvas.width && canvas.height && canvas.getClientRects().length) pictures[i]!.getContext('2d')?.drawImage(canvas, 0, 0);

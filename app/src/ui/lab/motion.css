@@ -4,19 +4,20 @@
   overflow-x: clip;
 }
 .view[data-from] > main {
-  animation: arrive 0.3s var(--glide) backwards;
+  /* Only once the one before is gone, so that two texts are never read at once. */
+  animation: arrive 0.14s 0.07s ease-out backwards;
 }
 [data-from='right'] {
-  --x: 1.75rem;
+  --x: 0.75rem;
 }
 [data-from='left'] {
-  --x: -1.75rem;
+  --x: -0.75rem;
 }
 [data-from='up'] {
-  --y: 2.25rem;
+  --y: 1rem;
 }
 [data-from='down'] {
-  --y: -0.75rem;
+  --y: -0.5rem;
 }
 @keyframes arrive {
   from {
@@ -25,29 +26,28 @@
   }
 }
 
-/* The still picture of the screen that is left. It goes quickly, so that two texts are never read at once. */
+/* The still picture of the screen that is left. */
 .leaving {
   position: fixed;
   inset: 0;
   z-index: 1;
   overflow: hidden;
   pointer-events: none;
-  animation: leave 0.14s ease-out forwards;
+  animation: leave 0.07s ease-out forwards;
 }
 .left-behind * {
   animation: none !important;
   transition: none !important;
 }
 .leaving[data-way='right'] {
-  --x: -1rem;
+  --x: -0.5rem;
 }
 .leaving[data-way='left'] {
-  --x: 1rem;
+  --x: 0.5rem;
 }
 /* What rose from below goes back there. */
 .leaving[data-way='down'] {
-  --y: 2.25rem;
-  animation-duration: 0.2s;
+  --y: 1rem;
 }
 @keyframes leave {
   to {
