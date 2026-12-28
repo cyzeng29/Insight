@@ -261,7 +261,7 @@ test('one date of a repeat can be changed without the others', async ({ page }) 
     await page.getByLabel('Sun').check();
   });
   await page.getByRole('button', { name: 'Week', exact: true }).click();
-  await expect(page.getByText('1h life')).toBeVisible();
+  await expect(page.getByText('1h life', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Run, 6:00 PM' }).click();
   await page.getByLabel('From').fill('17:00');
   await page.getByRole('button', { name: 'Save' }).click();
