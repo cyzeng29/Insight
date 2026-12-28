@@ -68,6 +68,8 @@ export function freeTimes(item: LifeItem, planned: Occurrence[], today: string, 
   for (let day = 0; day < DAYS && times.length < most; day++) {
     const date = addDays(today, day);
     if (taken?.has(date)) continue;
+    // One thing from Life is enough beside a large one.
+    if (isLarge(item) && planned.some((one) => one.date === date && one.lifeItemId)) continue;
     const start = wants(item, date, today) ? bestSlot(planned, date, day === 0 ? now : 0, minutes, at) : null;
     if (start !== null) times.push({ item, date, start, end: start + minutes });
   }

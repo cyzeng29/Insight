@@ -33,12 +33,12 @@ export function MemoryPage({ itemId }: { itemId: string }) {
           Edit
         </button>
       </PageBar>
-      <h1>{item.title}</h1>
-      <figure className="glass" style={{ '--color': `var(--m${stampLook(item.id).color})` } as CSSProperties}>
+      <h1 className="hidden">{item.title}</h1>
+      <figure className="glass" role="img" aria-label={`Done on ${formatDate(item.doneOn!, { month: 'long', day: 'numeric', year: 'numeric' })}`} style={{ '--color': `var(--m${stampLook(item.id).color})` } as CSSProperties}>
         <Stamp item={item} />
       </figure>
       <p className="muted small">
-        Done {formatDate(item.doneOn!, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}. Added {formatDate(item.since, { month: 'long', day: 'numeric' })}.
+        On your list since {formatDate(item.since, { month: 'long', day: 'numeric' })}
       </p>
       {written.length > 0 && (
         <section aria-label="Written that day">

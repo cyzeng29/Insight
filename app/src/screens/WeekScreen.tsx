@@ -100,14 +100,15 @@ export function WeekScreen({ date: chosen, newEvents, opened, onDate }: Props) {
     const planned = blocks.find((one) => newEvents.includes(one.eventId));
     const isNow = day === today && !planned && minutes >= hours.start && minutes <= hours.end;
     const minute = isNow ? minutes : (planned ?? blocks[0])?.start;
-    const look = (first: boolean) => minute !== undefined && showMinute(timeline.current!, (minute - hours.start) / (hours.end - hours.start), isNow ? 0.3 : 0.12, first);
+    const look = () => minute !== undefined && showMinute(timeline.current!, (minute - hours.start) / (hours.end - hours.start), isNow ? 0.3 : 0.12, before?.opened !== opened);
     // After the page has been put where it was, and still before anything is painted.
-    if (before?.opened !== opened) queueMicrotask(() => look(true));
+    if (before?.opened !== opened) queueMicrotask(look);
     else if (before.day !== day) {
       enter(day > before.day ? 1 : -1);
-      if (!isCarrying() && !draft) look(false);
+      // It stays where it is as long as there is something to see.
+      if (!isCarrying() && !draft && !seesEvent(layer.current!)) look();
     }
-  }, [day, opened, monday, wanted]);
+  }, [!!data, day, opened, monday, wanted]);
   if (!data) return null;
 
   const { idea, add } = nudge;
@@ -291,19 +292,28 @@ export function WeekScreen({ date: chosen, newEvents, opened, onDate }: Props) {
   );
 }
 
+/** Between which heights the day can be seen: below the days at the top, and above the dock. */
+function openView() {
+  const panel = document.querySelector<HTMLElement>('.week-screen .week-panel')!;
+  return { top: parseFloat(getComputedStyle(panel).top) + panel.offsetHeight, bottom: document.querySelector<HTMLElement>('.dock')!.offsetTop };
+}
+const seesEvent = (layer: HTMLElement) => {
+  const { top, bottom } = openView();
+  return [...layer.querySelectorAll('[data-event]')].some((one) => {
+    const box = one.getBoundingClientRect();
+    return box.top > top - 8 && box.top < bottom - 32;
+  });
+};
+
 /**
  * Scrolls so that a moment of the day stands between the days at the top and the dock, `share` of the way down.
- * At first at once. Later it glides, and only when the moment is out of sight.
+ * At first at once, and later it glides.
  */
 function showMinute(line: HTMLElement, part: number, share: number, first: boolean) {
-  const panel = document.querySelector<HTMLElement>('.week-screen .week-panel')!;
-  const top = parseFloat(getComputedStyle(panel).top) + panel.offsetHeight;
-  const bottom = document.querySelector<HTMLElement>('.dock')!.offsetTop;
+  const { top, bottom } = openView();
   // Not where it is painted: the screen may still be coming in.
   let y = part * line.offsetHeight;
   for (let one: HTMLElement | null = line; one; one = one.offsetParent as HTMLElement | null) y += one.offsetTop;
-  const at = y - window.scrollY;
-  if (!first && at > top + 8 && at < bottom - 40) return;
   const calm = first || matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Early in the day the title can stay.
   window.scrollTo({ top: y < bottom - 120 ? 0 : y - top - share * (bottom - top), behavior: calm ? 'instant' : 'smooth' });

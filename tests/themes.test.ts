@@ -89,13 +89,13 @@ test.each(THEMES)('%s text is readable on every bar', (theme) => {
   }).filter(({ ratio }) => !(ratio >= 4.5));
   expect(weak).toEqual([]);
 });
-/** An event in the Week: a part of its color over the page, under its own light. See week.css. */
+/** An event in the Week: a part of its color on white, under its own light. See week.css. */
 test.each(['light', 'beach'])('%s events have the color of their side, and readable text', (theme) => {
   const palette = colors(theme);
   const week = readFileSync('app/src/ui/lab/week.css', 'utf8');
   const ink = Number(week.match(/--event-ink: (\d+)%/)![1]) / 100;
   const [low, , high] = [...week.match(/--event-light: .*/)![0].matchAll(/\/ ([\d.]+)\)/g)].map((m) => Number(m[1])).sort();
-  const grounds = ['work', 'life'].map((kind) => over(palette[kind]!, palette.bg!, ink));
+  const grounds = ['work', 'life'].map((kind) => over(palette[kind]!, '#ffffff', ink));
   for (const ground of grounds) {
     for (const light of [low!, high!]) expect(contrast(palette.text!, over('#ffffff', ground, light))).toBeGreaterThanOrEqual(4.5);
     // The line below the title, in its own softer color.

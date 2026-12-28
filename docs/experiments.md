@@ -52,7 +52,7 @@ The wave says how the writing sounds, never how the person is. Its words come fr
 | Experiment | Where | What it does |
 | --- | --- | --- |
 | Resolutions as bars | Life, first part | Each is a bar of glass in its own color. A tap adds one and the bar fills with a wave, a finger along it sets the number, and Undo takes it back. A week has a chamber for each time, a month and a year are one bar. The three dots open its page, where the number can be corrected too |
-| The ticket | Life, second part “Someday”, and Today when free time fits something from Life | One thing that fits this week is a ticket. The evening is for short things and the weekend for those over 90 minutes, and what has no length yet gets no time. It has the time on its stub. Pulling the stub off plans it. A tap asks for the time first and has others to choose. The rest are lines below it |
+| The ticket | Life, second part “Someday”, and Today when free time fits something from Life | One thing that fits this week is a ticket with the time on its stub. The evening is for short things and the weekend for those over 90 minutes. What has no length yet gets no time. Pulling the stub off plans it. A tap asks for the time first and has others to choose. The rest are lines below it |
 | Done | From Life | What was done once, each with its stamp and date. A stamp opens that memory, with what was written that day |
 | Borrow a day | Week, a coming day, and Today when the wheel stands on one | A good past day is laid over the coming one on one dial. What fits can be kept, and what is in the way is named. Good is an average of 6.5 or more with nothing rated very low. Never a day with a hard page, and never on the day of the support card |
 

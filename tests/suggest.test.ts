@@ -89,6 +89,8 @@ test('large things are offered by day at the weekend, and never in the evening',
   expect(freeTimes(half, [], today, 600).map(({ date, start }) => [date, start])).toEqual([[SATURDAY, 600], ['2027-01-03', 600]]);
   // Saturday is taken until late, so there is no good time on it.
   expect(suggest([half], [busy(SATURDAY, 0, 960)], today, 600)?.date).toBe('2027-01-03');
+  // Something else from Life is planned that day.
+  expect(suggest([half], [{ ...busy(SATURDAY, 960, 1000), lifeItemId: 'pottery' }], today, 600)?.date).toBe('2027-01-03');
   expect(suggest([item({ estimateMinutes: 90 })], [], today, 600)).toMatchObject({ date: today, start: 1050 });
 });
 

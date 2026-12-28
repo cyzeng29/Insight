@@ -554,7 +554,7 @@ button.ticket-main {
 /* One of them, on its own page */
 
 .memory figure {
-  padding: 1.75rem 0.5rem;
+  padding: 0.75rem 0.5rem;
   color: color-mix(in srgb, var(--color) 55%, var(--text));
 }
 .memory svg:not(.bar *) {
@@ -564,9 +564,6 @@ button.ticket-main {
 }
 .memory text {
   fill: currentColor;
-}
-.memory h1 {
-  overflow-wrap: anywhere;
 }
 .memory > .small {
   margin-top: -0.25rem;
