@@ -1,6 +1,6 @@
 import { airTime, cloudAt, DUST, flight, gustAt, letsGo, wrapLines, type Gust, type Point } from '../core/dust.ts';
 import { chance, DISTANCE, makeGrains, onDisc, smoothstep } from '../core/grains.ts';
-import { ink as css, isLight, mix, themeColors, type Color } from './colors.ts';
+import { ink as css, isLight, themeColors, type Color } from './colors.ts';
 import { plainPainter, webglPainter, type Frame, type GrainPainter } from './grainPainter.ts';
 import { waveOn } from './waveEngine.ts';
 
@@ -124,7 +124,7 @@ class Dust {
 
     const painter = webglPainter(this.canvas);
     this.painter = painter ?? plainPainter(this.plainPen());
-    const starts = this.pick(pixels, copy.width, copy.height, glassColor(), painter ? 1 : 0.35);
+    const starts = this.pick(pixels, copy.width, copy.height, painter ? 1 : 0.35);
     this.count = starts.length;
     this.grains = makeGrains(this.count);
     this.from = new Float32Array(this.count * 2);
@@ -144,11 +144,16 @@ class Dust {
     }
     this.pen.globalCompositeOperation = 'destination-out';
     this.pen.fillStyle = '#000';
-    const filled = (x: number, y: number) => pixels[(Math.min(copy.height - 1, Math.floor(y)) * copy.width + Math.min(copy.width - 1, Math.floor(x))) * 4 + 3]! > 0;
+    // Every pixel under a bit counts, so that nothing of a letter or an edge stays behind.
+    const filled = (left: number, top: number) => {
+      for (let y = Math.floor(top); y <= Math.min(copy.height - 1, top + BIT); y++) {
+        for (let x = Math.floor(left); x <= Math.min(copy.width - 1, left + BIT); x++) if (pixels[(y * copy.width + x) * 4 + 3]! > 0) return true;
+      }
+      return false;
+    };
     for (let i = 0, y = 0; y < height; y += BIT) {
       for (let x = 0; x < width; x += BIT, i++) {
-        // The corners and the middle, so that nothing of a letter or an edge stays behind.
-        if (!(filled(x, y) || filled(x + BIT, y) || filled(x, y + BIT) || filled(x + BIT, y + BIT) || filled(x + BIT / 2, y + BIT / 2))) continue;
+        if (!filled(x, y)) continue;
         this.bits.push({ x, y, at: letsGo(x / width, y / height, i) });
       }
     }
@@ -166,16 +171,14 @@ class Dust {
     return pen;
   }
 
-  /** Chooses the grains: most of the ink, and some of the paper. */
-  private pick(pixels: Uint8ClampedArray, width: number, height: number, paper: Color, part: number) {
+  /** Chooses the grains: most of the ink, and some of the glass, which is what can be seen through. */
+  private pick(pixels: Uint8ClampedArray, width: number, height: number, part: number) {
     const [ink, blank]: { x: number; y: number; at: number }[][] = [[], []];
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
         const at = (y * width + x) * 4;
-        if (pixels[at + 3]! < 150) continue;
-        const away = Math.abs(pixels[at]! / 255 - paper[0]) + Math.abs(pixels[at + 1]! / 255 - paper[1]) + Math.abs(pixels[at + 2]! / 255 - paper[2]);
-        if (away > 0.75) ink!.push({ x: x + 0.5, y: y + 0.5, at });
-        else if (chance(at) < 0.12) blank!.push({ x: x + chance(at + 1), y: y + chance(at + 2), at });
+        if (pixels[at + 3]! >= 150) ink!.push({ x: x + 0.5, y: y + 0.5, at });
+        else if (pixels[at + 3]! > 0 && chance(at) < 0.12) blank!.push({ x: x + chance(at + 1), y: y + chance(at + 2), at });
       }
     }
     const some = (all: typeof ink, most: number) => {
@@ -334,17 +337,21 @@ class Dust {
   }
 }
 
-/** The page is clear glass. As a picture it has the color that shows through. */
-const glassColor = (): Color => mix(themeColors()('bg'), isLight() ? [1, 1, 1] : themeColors()('text'), isLight() ? 0.55 : 0.08);
-
 /** Draws the title and the page with all its words, where they are on the screen. */
 function drawPage(pen: CanvasRenderingContext2D, paper: HTMLElement, origin: Point): void {
   const box = paper.getBoundingClientRect();
   const [left, top] = [box.left - origin.x, box.top - origin.y];
-  pen.fillStyle = css(glassColor(), 1);
+  // The same glass as in glass.css.
+  const sheen: Color = isLight() ? [1, 1, 1] : themeColors()('text');
+  const [wide, tall] = [box.width / 2 + box.height * 0.29, box.height / 2 + box.width * 0.29];
+  const glass = pen.createLinearGradient(left + box.width / 2 - wide * 0.5, top + box.height / 2 - tall, left + box.width / 2 + wide * 0.5, top + box.height / 2 + tall);
+  for (const [at, alpha] of [[0, 0.15], [0.38, 0.06], [1, 0.09]] as const) glass.addColorStop(at, css(sheen, alpha));
+  pen.fillStyle = glass;
   pen.beginPath();
   pen.roundRect(left, top, box.width, box.height, parseFloat(getComputedStyle(paper).borderTopLeftRadius) || 0);
   pen.fill();
+  pen.strokeStyle = css(sheen, 0.13);
+  pen.stroke();
 
   const area = paper.querySelector('textarea')!;
   const style = getComputedStyle(area);
