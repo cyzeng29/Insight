@@ -29,7 +29,7 @@ export function ResolutionsPage() {
 
   async function count(item: LifeItem) {
     const undo = await life.record(item.id);
-    nav.say(`${item.title}: counted`, undo);
+    nav.say(`${item.title}: counted`, undo, true);
     await reload();
     setAdded({ id: item.id, turn: ++turn.current });
   }

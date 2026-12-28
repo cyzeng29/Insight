@@ -26,6 +26,9 @@
 
 /* The printed ticket */
 
+.printer {
+  container-type: inline-size;
+}
 .printer-body {
   position: relative;
   z-index: 1;
@@ -62,7 +65,22 @@
   font-size: 0.8125rem;
   line-height: 1.45;
   text-align: center;
+  text-wrap: balance;
   overflow-wrap: anywhere;
+}
+/* With very large text the ticket stands alone, and the words go below each other. */
+@container (max-width: 18rem) {
+  .printed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .printed-out {
+    order: -1;
+    width: min(9.75rem, 100%);
+    margin: 0 auto;
+  }
+  .printer-body::after {
+    max-width: 96%;
+  }
 }
 /* Nothing shows above the mouth. */
 .printed-out {
@@ -744,7 +762,7 @@
 }
 
 /* The message must not lie on the stamp that is just coming down. */
-body:has(.passport:not(.is-stacked)) .toast.is-high {
+body:has(.passport:not(.is-stacked), .objects) .toast.is-high {
   top: calc(env(safe-area-inset-top) + 0.375rem);
   bottom: auto;
   padding: 0.375rem 1rem;
@@ -753,5 +771,6 @@ body:has(.passport:not(.is-stacked)) .toast.is-high {
 
 .more-stamps {
   align-self: flex-start;
+  text-align: left;
   margin: -0.875rem 0 -1rem;
 }

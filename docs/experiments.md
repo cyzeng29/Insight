@@ -42,6 +42,16 @@ The app already has one strong picture: time is a wheel, and writing is paper. T
 | How was the day? | Below the strand | One line after writing, only until the day is rated |
 | The pressed flower | An entry, and the slips under Earlier | The day's ratings as the flower of the check-in, dried in the page. A tap says what it means |
 
+## Round 3, Life
+
+| Experiment | Where | What it does |
+| --- | --- | --- |
+| The printed ticket | Today, when free time fits something from Life | A ticket slides out of a slot. Pull the stub down until it tears off, or tap it, and it is on that day. In the list on Life the free stub tears to the side |
+| The passport | From Life | Bucket list items are dashed outlines that wait for ink. When one is done, it is saved and then stamped. Each stamp has its own shape, ink and wear. Pages turn with the finger |
+| Resolutions as things | From Life | Weekly goals fill a running track of eight weeks, yearly goals and reading fill a shelf where the newest book leans, and all others pile up stones. Gaps are never pointed out |
+
+On a day with the support card there is no stamping and no cheerful headline. Titles with words of danger never become a ticket, a stamp or a thing.
+
 ## Shared pieces
 
 | Piece | File |
@@ -52,6 +62,9 @@ The app already has one strong picture: time is a wheel, and writing is paper. T
 | How a theme reads in a sentence (`phrase`), and where it stands in a text | `app/src/core/patterns.ts` |
 | Slips on a thread, and how it hangs | `app/src/core/thread.ts`, `app/src/core/rope.ts`, `app/src/ui/Thread.tsx` |
 | Colors of measures, `--m1` to `--m6` | `app/src/ui/themes.css` |
+| Stamps and passport pages | `app/src/core/passport.ts`, `app/src/ui/PassportBook.tsx` |
+| Track, shelf and stones | `app/src/core/objects.ts`, `app/src/ui/Objects.tsx` |
+| Tearing a ticket | `app/src/core/ticket.ts`, `app/src/ui/useTear.ts` |
 | Ten made-up weeks | `app/src/lab/sample.ts` |
 
 Run it with `npm run lab`, at http://localhost:5180. It starts filled with the made-up weeks and never calls a server. To open it from a link or put it on an iPhone, see [lab.md](lab.md).

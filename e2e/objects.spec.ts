@@ -248,6 +248,13 @@ for (const width of [375, 440]) {
     };
     await expect(idea(page)).toBeVisible();
     await fits();
+    await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+    // What does not fit is clipped, so that is not enough to go by.
+    for (const part of ['.printed-side', '.printed-ticket', '.printed-stub']) {
+      const box = (await page.locator(part).first().boundingBox())!;
+      expect(box.width, part).toBeGreaterThan(150);
+      expect(box.x + box.width, part).toBeLessThanOrEqual(width);
+    }
     await page.getByRole('button', { name: 'Life', exact: true }).click();
     await fits();
     await page.getByRole('button', { name: 'Passport', exact: true }).click();
