@@ -1,204 +1,174 @@
-import type { ReactNode } from 'react';
-import { useAction, useApp, useLoad, useNav, useOnReturn } from '../app.ts';
+import { useRef, useState } from 'react';
+import { useAction, useApp, useDate, useLoad, useNav, useOnReturn } from '../app.ts';
 import { needsSupport } from '../core/care.ts';
 import { formatDate, localDate } from '../core/dates.ts';
-import { goalName, PERIOD_NAMES, type LifeItem, type Target } from '../core/life.ts';
+import { PERIOD_NAMES, type LifeItem } from '../core/life.ts';
+import { doneItems } from '../core/stamps.ts';
 import type { Suggestion } from '../core/suggest.ts';
 import { aboutSpan, shortTime } from '../core/words.ts';
 import { useLanding } from '../ui/focus.ts';
-import { PlusIcon } from '../ui/icons.tsx';
-import { useTear } from '../ui/useTear.ts';
+import { GoalBar } from '../ui/GoalBar.tsx';
+import { BackIcon, PlusIcon } from '../ui/icons.tsx';
+import { PlanSheet, Ticket, type Take } from '../ui/Ticket.tsx';
 import { DidItHappen, useNudge } from './LifeNudge.tsx';
+
+/** How many wishes show before "Show all". */
+const FEW = 4;
 
 export function LifeScreen() {
   const { life } = useApp();
   const nav = useNav();
   const { run } = useAction();
-  const [items, reload] = useLoad(() => life.list(), [nav.changes]);
+  const today = useDate();
+  const [items, reload] = useLoad(() => life.list(), [today, nav.changes]);
   useOnReturn(reload);
-  const { waiting, idea, answer, add } = useNudge(reload, 'bucket');
-  useLanding(!!items);
-  if (!items) return null;
-  const resolutions = items.filter((item) => item.type === 'resolution');
-  // What can be booked now comes first, and what is done comes last.
-  const rank = ({ item }: { item: LifeItem }) => (item.doneOn ? 2 : item.id === idea?.item.id ? 0 : 1);
-  const bucket = items
-    .filter((item) => item.type === 'bucket')
-    .map((item, index) => ({ item, number: index + 1 }))
-    .sort((a, b) => rank(a) - rank(b));
-  // The last one that was done stays here. The passport keeps them all.
-  const done = bucket.filter(({ item }) => item.doneOn).sort((a, b) => b.item.doneOn!.localeCompare(a.item.doneOn!));
-  const shown = bucket.filter((one) => !one.item.doneOn || one === done[0]);
+  const nudge = useNudge(reload, 'bucket');
+  const [all, setAll] = useState(false);
+  // Both at once, so that nothing moves when the free times are there.
+  const ready = !!items && !!nudge.timesFor;
+  useLanding(ready);
+  if (!ready) return null;
+  const goals = items.filter((item) => item.type === 'resolution' && item.target);
+  const open = items.filter((item) => item.type === 'bucket' && !item.doneOn);
+  const times = new Map(open.map((item) => [item.id, nudge.timesFor!(item)]));
+  // The ticket is one thing that fits this week. What is planned comes next.
+  const top = open.find((item) => item.id === nudge.idea?.item.id && times.get(item.id)!.length > 0);
+  const rest = open.filter((item) => item !== top).sort((a, b) => (a.plannedFor ?? '9').localeCompare(b.plannedFor ?? '9'));
+  const shown = all || rest.length <= FEW + 1 ? rest : rest.slice(0, FEW);
+  const done = doneItems(items).length;
+  const edit = (item: LifeItem) => nav.open({ name: 'life-item', itemId: item.id });
 
-  async function record(item: LifeItem) {
-    const undo = await life.record(item.id);
-    nav.say(needsSupport(item.title) ? 'Counted' : `${item.title}: counted`, undo);
-    await reload();
-  }
+  /** Saves a new number, and says it with the way back. */
+  const count = (item: LifeItem, next: number, save: () => Promise<() => Promise<void>>) =>
+    run(async () => {
+      const undo = await save();
+      nav.say(needsSupport(item.title) ? 'Counted' : `${item.title}: ${next} ${PERIOD_NAMES[item.target!.period]}`, undo);
+      await reload();
+    });
 
   return (
-    <main className="screen">
+    <main className="screen life-screen">
       <header className="top">
-        <p className="eyebrow">Outside of work</p>
-        <span className="life-doors">
-          {bucket.length > 0 && (
-            <button className="soft-link" onClick={() => nav.open({ name: 'passport' })}>
-              Passport
-            </button>
-          )}
-          <button className="icon-button" aria-label="Add to Life" onClick={() => nav.open({ name: 'life-item' })}>
-            <PlusIcon />
-          </button>
-        </span>
+        <p className="eyebrow">{formatDate(today, { weekday: 'long', month: 'short', day: 'numeric' }).replace(',', ' ·')}</p>
       </header>
       <h1>Life</h1>
-      {waiting && <DidItHappen waiting={waiting} answer={(one, happened) => answer(one, happened, true)} />}
-      {items.length === 0 && (
-        <>
-          <p className="muted">
-            Keep things you want to do here, such as a pottery class, or running twice a week. When your week has room,
-            Insight+ will suggest a time.
-          </p>
-          <button className="button" onClick={() => nav.open({ name: 'life-item' })}>
-            Add the first one
-          </button>
-        </>
-      )}
-      {bucket.length > 0 && (
-        <ul className="tickets fits">
-          {shown.map(({ item, number }) => (
-            <Ticket key={item.id} item={item} number={number} idea={idea?.item.id === item.id ? idea : null} onAdd={add} />
-          ))}
-        </ul>
-      )}
-      {done.length > 1 && (
-        <button className="soft-link more-stamps" onClick={() => nav.open({ name: 'passport' })}>
-          {done.length - 1} more in your passport
-        </button>
-      )}
-      {resolutions.length > 0 && (
-        <section>
-          <div className="life-heading">
-            <h2>Resolutions</h2>
-            <button className="soft-link" onClick={() => nav.open({ name: 'resolutions' })}>
-              See them take shape
-            </button>
-          </div>
-          <ul className="resolutions">
-            {resolutions.map((item) => (
-              <li key={item.id}>
-                <button className="resolution-open" onClick={() => nav.open({ name: 'life-item', itemId: item.id })}>
-                  <span>{goalName(item.title, item.target!)}</span>
-                  <span className="muted small">
-                    {item.progress} of {item.target!.count} {PERIOD_NAMES[item.target!.period]}
-                  </span>
-                </button>
-                <Progress item={item} target={item.target!} />
-                <button className="icon-button" aria-label={`Count ${item.title} once`} onClick={() => run(() => record(item))}>
-                  <PlusIcon />
-                </button>
-              </li>
+      {nudge.waiting && <DidItHappen waiting={nudge.waiting} answer={(one, happened) => nudge.answer(one, happened, true)} />}
+      <section className="life-part fits">
+        <Heading title="Resolutions" line="Things to keep doing. Tap a bar to add one." add="Add a resolution" onAdd={() => nav.open({ name: 'life-item', type: 'resolution' })} />
+        {goals.length > 0 ? (
+          <ul className="goals">
+            {goals.map((item, i) => (
+              <GoalBar
+                key={item.id}
+                item={item}
+                slot={(i % 6) + 1}
+                today={today}
+                onAdd={() => count(item, item.progress + 1, () => life.record(item.id))}
+                onSet={(next) => count(item, next, () => life.setCount(item.id, next))}
+                onOpen={() => edit(item)}
+              />
             ))}
           </ul>
-        </section>
-      )}
+        ) : (
+          <First example="Run twice a week" onAdd={() => nav.open({ name: 'life-item', type: 'resolution' })} />
+        )}
+      </section>
+      <section className="life-part fits">
+        <Heading
+          title="Someday"
+          line={top ? 'Things to do once. Pull the ticket to plan it.' : 'Things to do once, when there is time.'}
+          add="Add to Someday"
+          onAdd={() => nav.open({ name: 'life-item', type: 'bucket' })}
+        />
+        {open.length === 0 && <First example="A pottery class" onAdd={() => nav.open({ name: 'life-item', type: 'bucket' })} />}
+        {top && (
+          <Ticket key={`${top.id} ${times.get(top.id)![0]!.date}`} times={times.get(top.id) as [Suggestion]} onTake={nudge.add} onOpen={() => edit(top)} />
+        )}
+        {rest.length > 0 && (
+          <ul className="wishes glass">
+            {shown.map((item) => (
+              <Wish key={item.id} item={item} times={times.get(item.id)!} onTake={nudge.add} onOpen={() => edit(item)} />
+            ))}
+            {shown.length < rest.length && (
+              <li>
+                <button className="wish-open muted" onClick={() => setAll(true)}>
+                  Show all {rest.length}
+                </button>
+              </li>
+            )}
+          </ul>
+        )}
+        {done > 0 && (
+          <button className="done-row glass" onClick={() => nav.open({ name: 'done' })}>
+            <span>Done</span>
+            <span className="muted">{done}</span>
+            <BackIcon />
+          </button>
+        )}
+      </section>
     </main>
   );
 }
 
-interface TicketProps {
-  item: LifeItem;
-  number: number;
-  idea: Suggestion | null;
-  onAdd: (idea: Suggestion, gone: Promise<void>) => Promise<void>;
-}
-
-function Ticket({ item, number, idea, onAdd }: TicketProps) {
-  const { clock } = useApp();
-  const nav = useNav();
-  const day = (date: string) => formatDate(date, { month: 'short', day: 'numeric' });
-  const since =
-    item.since.slice(0, 7) === localDate(clock()).slice(0, 7) ? `Added ${day(item.since)}` : `On your list since ${formatDate(item.since, { month: 'long' })}`;
-  const about = item.estimateMinutes ? aboutSpan(item.estimateMinutes) : null;
+function Heading({ title, line, add, onAdd }: { title: string; line: string; add: string; onAdd: () => void }) {
   return (
-    <li className={item.doneOn ? 'ticket is-done' : 'ticket'}>
-      <button className="ticket-main whole" onClick={() => nav.open({ name: 'life-item', itemId: item.id })}>
-        <span className="eyebrow">Bucket list · Nº {String(number).padStart(2, '0')}</span>
-        <span className="ticket-title">{item.title}</span>
-        <span className="small muted">
-          {item.doneOn ? `You did it on ${day(item.doneOn)}` : [since, about].filter(Boolean).join(' · ')}
-        </span>
+    <div className="life-heading">
+      <h2>{title}</h2>
+      <button className="icon-button" aria-label={add} onClick={onAdd}>
+        <PlusIcon />
       </button>
-      {item.doneOn ? (
-        <Stub top={formatDate(item.doneOn, { month: 'short' })} main={item.doneOn.slice(0, 4)}>
-          <b className="stamp">Done</b>
-        </Stub>
-      ) : idea ? (
-        <FreeStub key={`${idea.date} ${idea.start}`} idea={idea} onAdd={onAdd} />
-      ) : item.plannedFor ? (
-        <Stub top="Planned" main={day(item.plannedFor)} />
-      ) : (
-        <Stub top="Someday" main={about ?? 'any day'} />
-      )}
-    </li>
+      <p className="muted small">{line}</p>
+    </div>
   );
 }
 
-/** The free time a ticket fits. A tap books it, and so does tearing it off. */
-function FreeStub({ idea, onAdd }: { idea: Suggestion; onAdd: TicketProps['onAdd'] }) {
-  const tear = useTear('right', (gone) => onAdd(idea, gone));
+/** In place of a list that is still empty. */
+function First({ example, onAdd }: { example: string; onAdd: () => void }) {
   return (
-    <button
-      className="stub free-stub"
-      aria-label={`Add ${idea.item.title} on ${formatDate(idea.date, { weekday: 'long' })} at ${shortTime(idea.start)}`}
-      {...tear}
-    >
-      <span className="eyebrow">Free</span>
-      <span className="stub-main">
-        {formatDate(idea.date, { weekday: 'short' })} {shortTime(idea.start)}
+    <button className="first glass" onClick={onAdd}>
+      <PlusIcon />
+      <span>
+        Add the first one
+        <span className="muted small">{example}</span>
       </span>
-      <span className="tiny">tap to book</span>
     </button>
   );
 }
 
-function Stub({ top, main, children }: { top: string; main: string; children?: ReactNode }) {
-  return (
-    <span className="stub">
-      <span className="eyebrow">{top}</span>
-      <span className="stub-main">{main}</span>
-      {children}
-    </span>
-  );
+interface WishProps {
+  item: LifeItem;
+  times: Suggestion[];
+  onTake: Take;
+  onOpen: () => void;
 }
 
-/** Eight weeks of dots for a small weekly goal. Otherwise books on a shelf, or a bar if there are too many. */
-function Progress({ item, target: { count, period } }: { item: LifeItem; target: Target }) {
-  if (period === 'week' && count <= 3) {
-    return (
-      <span className="dots" aria-hidden="true">
-        {item.history.map((done, week) => (
-          <span key={week}>
-            {Array.from({ length: count }, (_, i) => (
-              <i key={i} className={i < done ? 'on' : undefined} />
-            ))}
-          </span>
-        ))}
-      </span>
-    );
-  }
-  if (count <= 31) {
-    return (
-      <span className="shelf" aria-hidden="true">
-        {Array.from({ length: count }, (_, i) => (
-          <i key={i} className={i < item.progress ? 'on' : undefined} />
-        ))}
-      </span>
-    );
-  }
+/** One line for each of the others: what it is, and when it is planned or would fit. */
+function Wish({ item, times, onTake, onOpen }: WishProps) {
+  const { clock } = useApp();
+  const sheet = useRef<HTMLDialogElement>(null);
+  const [first] = times;
   return (
-    <span className="bar-goal" aria-hidden="true">
-      <i style={{ width: `${Math.min(100, (item.progress / count) * 100)}%` }} />
-    </span>
+    <li>
+      <button className="wish-open" onClick={onOpen}>
+        <span>{item.title}</span>
+        {item.estimateMinutes && <span className="muted small">{aboutSpan(item.estimateMinutes).replace('~', 'about ')}</span>}
+      </button>
+      {item.plannedFor ? (
+        <span className="wish-planned small">Planned {item.plannedFor === localDate(clock()) ? 'today' : formatDate(item.plannedFor, { month: 'short', day: 'numeric' })}</span>
+      ) : (
+        first && (
+          <>
+            <button
+              className="wish-time small"
+              aria-label={`Plan ${item.title}, ${formatDate(first.date, { weekday: 'long' })} at ${shortTime(first.start)}`}
+              onClick={() => sheet.current!.showModal()}
+            >
+              {first.date === localDate(clock()) ? 'Today' : formatDate(first.date, { weekday: 'short' })} {shortTime(first.start)}
+            </button>
+            <PlanSheet ref={sheet} times={times} onPlan={onTake} />
+          </>
+        )
+      )}
+    </li>
   );
 }

@@ -174,7 +174,7 @@ test('a tap on the widget does not lose an event or a Life item that is being ty
   await back.click();
 
   await page.getByRole('button', { name: 'Life', exact: true }).click();
-  await page.getByRole('button', { name: 'Add to Life' }).click();
+  await page.getByRole('button', { name: 'Add to Someday' }).click();
   await field.fill('Pottery class');
   await follow(page, `insightplus://write?question=${id}`);
   await write(page, 'From the widget');

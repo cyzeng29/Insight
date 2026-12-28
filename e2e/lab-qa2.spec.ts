@@ -44,17 +44,17 @@ test('closing the ring counts in Life and is taken back, also with double taps',
   await expect(became(page, 'Run', 'Happened')).toHaveAttribute('aria-pressed', 'true');
   await back(page);
   await tab(page, 'Life');
-  await expect(shown(page, 'You did it on Dec 24')).toBeVisible();
-  await tab(page, 'Passport');
-  await expect(page.getByRole('button', { name: 'Run, stamped on December 24, 2026' })).toBeVisible();
-  await expect(page.locator('.stamper')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Done 1' }).click();
+  await expect(page.getByRole('button', { name: 'Run, done on December 24, 2026' })).toBeVisible();
+  await expect(page.locator('.is-fresh')).toHaveCount(0);
   await back(page);
   await openRing(page, /^Thursday, December 24/);
   await became(page, 'Run', 'Didn’t happen').click();
   await expect(became(page, 'Run', 'Didn’t happen')).toHaveAttribute('aria-pressed', 'true');
   await back(page);
   await tab(page, 'Life');
-  await expect(shown(page, 'You did it on Dec 24')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Someday' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Done 1' })).toHaveCount(0);
   // The event goes, and with it what is asked.
   await tab(page, 'Week');
   await page.getByRole('button', { name: /^Thursday, December 24/ }).click();
@@ -95,7 +95,7 @@ test('words of danger in a plan are in no question, headline or offer', async ({
   await expect(shown(page, /kill/i)).toHaveCount(0);
   await back(page);
   await tab(page, 'Life');
-  await page.getByRole('button', { name: 'Count Hurt myself once' }).click();
+  await page.getByRole('button', { name: /^Hurt myself, 0 of 2/ }).click();
   await expect(page.getByText(/^Counted/)).toBeVisible();
 });
 
@@ -138,8 +138,8 @@ async function tour(page: Page, see: (name: string) => Promise<void>) {
   await door('Patterns', by('Patterns'));
   await tab(page, 'Life');
   await see('Life');
-  await door('Passport', by('Passport'));
-  await door('Resolutions', by('See them take shape'));
+  await door('Done', by(/^Done \d/));
+  await door('Resolution', by('Change Run'));
   await tab(page, 'Today');
   await door('Settings', by('Settings'));
 }

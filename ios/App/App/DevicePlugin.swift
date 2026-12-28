@@ -17,7 +17,8 @@ public class DevicePlugin: CAPInstancePlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "protectData", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setWidget", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "startListening", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "stopListening", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "stopListening", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "tap", returnType: CAPPluginReturnPromise)
     ]
     /// Used on the main thread only.
     private lazy var listener = SpeechListener()
@@ -75,6 +76,14 @@ public class DevicePlugin: CAPInstancePlugin, CAPBridgedPlugin {
             call.resolve()
         } catch {
             call.reject("Could not protect the database", nil, error)
+        }
+    }
+
+    /// A light tap in the hand, when a ticket tears or a bar fills.
+    @objc func tap(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            call.resolve()
         }
     }
 

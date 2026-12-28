@@ -17,7 +17,7 @@ The app already has one strong picture: time is a wheel, and writing is paper. T
 5. **On the phone only.** Ratings and patterns are never sent to the server or the AI. No new network calls, no new dependencies.
 6. **Honest words.** A pattern "tends to go with", it never "causes". Say how many days it rests on. Show nothing when there is too little. High stress is not "good": use `better`.
 7. **Care comes first.** Entries with `aiCheck === 'flagged'` never appear in a picture, a pattern or a recap. When the support card is showing today, do not add cheerful extras. No praise or blame for a rating, no streak pressure.
-8. **Nothing empty on the first day.** Patterns and the story of the week are offered once something is from before today (`core/firstDay.ts`). Rating a day opens Patterns at once. Balance needs something in the week, and the passport a first wish.
+8. **Nothing empty on the first day.** Patterns and the story of the week are offered once something is from before today (`core/firstDay.ts`). Rating a day opens Patterns at once. Balance needs something in the week.
 9. **The old app still works.** All existing tests keep passing. Export, import and "Delete everything" cover new data.
 
 ## Round 1
@@ -47,15 +47,16 @@ The app already has one strong picture: time is a wheel, and writing is paper. T
 
 The wave says how the writing sounds, never how the person is. Its words come from a list in `app/src/core/feeling.ts`: English only, with "not", "very" and "but". Nothing leaves the phone.
 
-## Round 3, Life
+## Life
 
 | Experiment | Where | What it does |
 | --- | --- | --- |
-| The printed ticket | Today, when free time fits something from Life | A ticket slides out of a slot. Pull the stub down until it tears off, or tap it, and it is on that day. In the list on Life the free stub tears to the side |
-| The passport | From Life | Bucket list items are dashed outlines that wait for ink. When one is done, it is saved and then stamped. Each stamp has its own shape, ink and wear. Pages turn with the finger |
-| Resolutions as things | From Life | Weekly goals fill a running track of eight weeks, yearly goals and reading fill a shelf where the newest book leans, and all others pile up stones. Gaps are never pointed out |
+| Resolutions as bars | Life, first part | Each is a bar of glass in its own color. A tap adds one and the bar fills with a wave, a finger along it sets the number, and Undo takes it back. A week has a chamber for each time, a month and a year are one bar. The three dots open its page, where the number can be corrected too |
+| The ticket | Life, second part “Someday”, and Today when free time fits something from Life | One thing that fits this week is a ticket with the time on its stub. Pulling the stub off plans it. A tap asks for the time first and has others to choose. The rest are lines below it |
+| Done | From Life | What was done once, each with its stamp and date |
+| Borrow a day | Week, a coming day, and Today when the wheel stands on one | A good past day is laid over the coming one on one dial. What fits can be kept, and what is in the way is named. Good is an average of 6.5 or more with nothing rated very low. Never a day with a hard page, and never on the day of the support card |
 
-On a day with the support card there is no stamping and no cheerful headline. Titles with words of danger never become a ticket, a stamp or a thing.
+On a day with the support card no time is offered and nothing is stamped. Titles with words of danger are never on a ticket, a stamp or a borrowed day.
 
 ## Week
 
@@ -98,6 +99,10 @@ Speech becomes text in the first of these ways that works: on the iPhone itself;
 | Tearing a ticket | `app/src/core/ticket.ts`, `app/src/ui/useTear.ts` |
 | Speech to text, in three ways | `app/src/platform/speech.ts`, `ios/App/App/DevicePlugin.swift` |
 | Spoken words in a text that is typed in at the same time | `app/src/core/dictation.ts`, `useTalk` in `app/src/ui/Talk.tsx` |
+| The bar of a resolution | `app/src/ui/GoalBar.tsx` |
+| Stamps | `app/src/core/stamps.ts`, `app/src/ui/Stamp.tsx` |
+| A ticket, and choosing a free time | `app/src/core/ticket.ts`, `app/src/ui/Ticket.tsx`, `app/src/ui/useTear.ts` |
+| Good days, and laying one over another | `app/src/core/borrow.ts`, `app/src/ui/BorrowDial.tsx` |
 | Ten made-up weeks | `app/src/lab/sample.ts` |
 
 Run it with `npm run lab`, at http://localhost:5180. It starts filled with the made-up weeks and never calls a server. To open it from a link or put it on an iPhone, see [lab.md](lab.md).

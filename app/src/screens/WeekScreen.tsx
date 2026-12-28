@@ -15,6 +15,7 @@ import { useLanding } from '../ui/focus.ts';
 import { BackIcon, BalanceIcon, PlusIcon } from '../ui/icons.tsx';
 import { useCarry } from '../ui/useCarry.ts';
 import { WeekPanel } from '../ui/WeekPanel.tsx';
+import { BorrowButton } from './BorrowPage.tsx';
 import { showsSupport } from './CheckInCard.tsx';
 import { useNudge } from './LifeNudge.tsx';
 
@@ -205,6 +206,7 @@ export function WeekScreen({ date: chosen, newEvents, onDate }: Props) {
               How it went
             </button>
           )}
+          <BorrowButton date={day} />
         </div>
         {plan.allDay.length > 0 && (
           <div className="stack">

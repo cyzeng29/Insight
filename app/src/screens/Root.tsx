@@ -9,7 +9,9 @@ import { JournalIcon, LifeIcon, MicIcon, TodayIcon, WeekIcon } from '../ui/icons
 import { leaveBehind, sameStyles, type Way } from '../ui/leaving.ts';
 import { TopEdge } from '../ui/TopEdge.tsx';
 import { BalancePage } from './BalancePage.tsx';
+import { BorrowPage } from './BorrowPage.tsx';
 import { CheckInPage } from './CheckInPage.tsx';
+import { DonePage } from './DonePage.tsx';
 import { EntryPage } from './EntryPage.tsx';
 import { EventPage, NewEventPage } from './EventPage.tsx';
 import { EntriesPage, JournalScreen } from './JournalScreen.tsx';
@@ -17,11 +19,9 @@ import { LicencesPage } from './LicencesPage.tsx';
 import { LifeItemPage } from './LifeItemPage.tsx';
 import { LifeScreen } from './LifeScreen.tsx';
 import { MeasurePage, MeasuresPage } from './MeasuresPage.tsx';
-import { PassportPage } from './PassportPage.tsx';
 import { PastQuestionsPage } from './PastQuestionsPage.tsx';
 import { PatternsPage } from './PatternsPage.tsx';
 import { PlanPage } from './PlanPage.tsx';
-import { ResolutionsPage } from './ResolutionsPage.tsx';
 import { RingPage } from './RingPage.tsx';
 import { SettingsPage } from './SettingsPage.tsx';
 import { StoryPage } from './StoryPage.tsx';
@@ -259,7 +259,7 @@ function PageView({ page }: { page: Page }) {
     case 'new-event':
       return <NewEventPage date={page.date} startTime={page.startTime} endTime={page.endTime} kind={page.kind} item={page.item} />;
     case 'life-item':
-      return <LifeItemPage itemId={page.itemId} />;
+      return <LifeItemPage itemId={page.itemId} type={page.type} />;
     case 'event':
       return <EventPage eventId={page.eventId} date={page.date} />;
     case 'write':
@@ -290,10 +290,10 @@ function PageView({ page }: { page: Page }) {
       return <WordPage theme={page.theme} measureId={page.measureId} />;
     case 'story':
       return <StoryPage monday={page.monday} />;
-    case 'passport':
-      return <PassportPage />;
-    case 'resolutions':
-      return <ResolutionsPage />;
+    case 'done':
+      return <DonePage />;
+    case 'borrow':
+      return <BorrowPage date={page.date} />;
     case 'balance':
       return <BalancePage monday={page.monday} />;
     case 'ring':

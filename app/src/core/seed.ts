@@ -1,4 +1,4 @@
-/** Chance that always falls the same way for the same words, so that a stamp keeps its shape and a book its cover. */
+/** Chance that always falls the same way for the same words, so that a stamp keeps its shape. */
 export function seeded(text: string): () => number {
   let state = 2166136261;
   for (const letter of text) state = Math.imul(state ^ letter.codePointAt(0)!, 16777619);

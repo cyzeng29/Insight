@@ -73,7 +73,7 @@ export type Tab = 'today' | 'week' | 'journal' | 'life';
 export type Page =
   | { name: 'plan' }
   | { name: 'new-event'; date?: string; startTime?: string; endTime?: string; kind?: Kind; item?: LifeItem }
-  | { name: 'life-item'; itemId?: string }
+  | { name: 'life-item'; itemId?: string; type?: LifeItem['type'] }
   | { name: 'event'; eventId: string; date: string }
   | { name: 'entries' }
   /** Every question that was once asked, to answer again. */
@@ -97,9 +97,9 @@ export type Page =
   /** A week told back in a minute. */
   | { name: 'story'; monday: string }
   /** What was done from the bucket list, as stamps. */
-  | { name: 'passport' }
-  /** Resolutions as a track, a shelf and stones. */
-  | { name: 'resolutions' }
+  | { name: 'done' }
+  /** Lays the life of a good past day over a coming one. */
+  | { name: 'borrow'; date: string }
   /** The work and life hours of a week, next to the goal. */
   | { name: 'balance'; monday: string }
   /** What was planned on a day, next to what became of it. */

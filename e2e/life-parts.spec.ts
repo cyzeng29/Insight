@@ -1,0 +1,259 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { breakStorage, fakeServer, setUp } from './helpers.ts';
+import { addEntry, addMeasure, addRating, change } from './saved.ts';
+import { addEvent } from './hung.ts';
+
+test.describe.configure({ timeout: 40_000 });
+
+/** The saved items of these tests. `at` keeps them in order. */
+const addWish = (id: string, title: string, at: number, doneOn = '') =>
+  `INSERT INTO life_items (id, type, title, estimate_minutes, target_count, target_period, done_on, hidden_until, created_at) VALUES ('${id}', 'bucket', '${title}', 60, NULL, NULL, ${doneOn ? `'${doneOn}'` : 'NULL'}, NULL, '2026-03-01T12:00:0${at}.000Z');`;
+const addGoal = (id: string, title: string, count: number, period: string) =>
+  `INSERT INTO life_items (id, type, title, estimate_minutes, target_count, target_period, done_on, hidden_until, created_at) VALUES ('${id}', 'resolution', '${title}', NULL, ${count}, '${period}', NULL, NULL, '2026-03-01T12:01:00.000Z');`;
+const HARD_DAY = `INSERT OR REPLACE INTO settings (key, value) VALUES ('supportDate', '"2026-12-27"');`;
+
+async function start(page: Page, sql: string, tab: 'Life' | 'Today' = 'Life') {
+  await fakeServer(page);
+  await setUp(page);
+  // On Sunday and Monday, Today tells the story of the week in place of the ticket.
+  if (tab === 'Today') await page.clock.setFixedTime(new Date('2026-12-29T09:41:00-05:00'));
+  await change(page, sql);
+  await page.getByRole('button', { name: tab, exact: true }).click();
+}
+
+/** A real finger, from the middle of something. */
+async function finger(page: Page, target: Locator, moves: [number, number][], lift = true) {
+  await target.scrollIntoViewIfNeeded();
+  const box = (await target.boundingBox())!;
+  const chrome = await page.context().newCDPSession(page);
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) =>
+    chrome.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: box.x + box.width / 2 + x, y: box.y + box.height / 2 + y }] });
+  await send('touchStart');
+  let [fromX, fromY] = [0, 0];
+  for (const [x, y] of moves) {
+    for (let i = 1; i <= 8; i++) {
+      await send('touchMove', fromX + ((x - fromX) * i) / 8, fromY + ((y - fromY) * i) / 8);
+      await page.waitForTimeout(16);
+    }
+    [fromX, fromY] = [x, y];
+  }
+  if (lift) await send('touchEnd');
+  return () => send('touchEnd');
+}
+
+const wish = (page: Page, title: string) => page.getByRole('listitem').filter({ hasText: title });
+const stubOf = (page: Page, title: string) => page.getByRole('button', { name: new RegExp(`^Plan ${title}, `) });
+const bar = (page: Page, title: string) => page.getByRole('button', { name: new RegExp(`^${title}, \\d+ of`) });
+const idea = (page: Page) => page.getByRole('region', { name: 'An idea for your free time' });
+const noErrors = (page: Page) => {
+  const errors: string[] = [];
+  page.on('pageerror', ({ message }) => errors.push(message));
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  return errors;
+};
+
+/** Text on the screen in front. */
+const torn = (stub: Locator) => stub.evaluate((one: HTMLElement) => one.dataset.torn ?? '');
+
+test('what is done gets its stamp, and Undo takes it away', async ({ page }) => {
+  const errors = noErrors(page);
+  await start(page, addWish('a', 'Pottery', 1) + addWish('b', 'Kyoto', 2, '2026-04-09'));
+  await page.getByRole('button', { name: 'Pottery', exact: true }).click();
+  await page.getByRole('button', { name: 'I did it' }).click();
+  await expect(page.getByRole('heading', { name: 'Done' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pottery, done on December 27, 2026' })).toBeVisible();
+  await expect(page.locator('.is-fresh')).toHaveCount(0);
+  await expect(page.locator('.done-grid li')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.locator('.done-grid li')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Kyoto, done on April 9, 2026' }).click();
+  await page.getByRole('button', { name: 'Back' }).click();
+  // It is not stamped again by coming back.
+  await expect(page.locator('.is-fresh')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(stubOf(page, 'Pottery')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('saying yes on Life to a wish that was planned stamps it', async ({ page }) => {
+  await start(page, addWish('a', 'Pottery', 1) + addEvent('e', 'Pottery', 'life', '2026-12-26', '10:00', '11:00', 'a'));
+  await page.getByRole('region', { name: 'Did it happen?' }).getByRole('button', { name: 'Yes' }).click();
+  await expect(page.getByRole('button', { name: 'Pottery, done on December 26, 2026' })).toBeVisible();
+});
+
+test('nothing is stamped that was not saved', async ({ page }) => {
+  await start(page, addWish('a', 'Pottery', 1));
+  await page.getByRole('button', { name: 'Pottery', exact: true }).click();
+  await breakStorage(page);
+  await page.getByRole('button', { name: 'I did it' }).click();
+  await expect(page.getByText('This could not be saved. Please try again.')).toBeVisible();
+  await expect(page.locator('.done-grid')).toHaveCount(0);
+});
+
+test('a hard day offers nothing and has no celebration', async ({ page }) => {
+  await start(page, addWish('a', 'Pottery', 1) + addGoal('r', 'Run', 2, 'week') + HARD_DAY);
+  await expect(stubOf(page, 'Pottery')).toHaveCount(0);
+  await bar(page, 'Run').click();
+  await expect(bar(page, 'Run')).toHaveAccessibleName(/^Run, 1 of 2/);
+  await wish(page, 'Pottery').getByRole('button').click();
+  await page.getByRole('button', { name: 'I did it' }).click();
+  await expect(page.getByRole('heading', { name: 'Life' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Done 1' })).toBeVisible();
+});
+
+test('a stub is pulled off its ticket with a finger, once it is pulled far enough', async ({ page }) => {
+  const errors = noErrors(page);
+  await page.setViewportSize({ width: 393, height: 500 });
+  await start(page, addWish('a', 'Pottery', 1) + addWish('b', 'Kyoto', 2) + addGoal('r', 'Run', 2, 'week'));
+  // Which of the two is on the ticket depends on the day.
+  const stub = page.locator('.ticket-stub');
+  await expect(stub).toHaveAttribute('data-hint', '');
+  await finger(page, stub, [[30, 6]]);
+  await expect.poll(() => torn(stub)).toBe('');
+  await expect(page.getByText(/^Planned for/)).toHaveCount(0);
+  await expect(stub).not.toHaveAttribute('data-hint');
+  // It hangs by the last bits of the perforation.
+  const lift = await finger(page, stub, [[60, 10]], false);
+  expect(await torn(stub)).toBe('partly');
+  await lift();
+  await expect(page.getByText('Planned for today at 10 AM')).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Planned today' })).toHaveCount(1);
+  await expect(stub).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(393);
+  // Nobody has to be shown again.
+  await expect(stub).not.toHaveAttribute('data-hint');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('Planned today')).toHaveCount(0);
+  // The page still scrolls when a finger starts on the stub.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await stub.scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => window.scrollY);
+  await finger(page, stub, [[2, -110]]);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).not.toBe(before);
+  expect(errors).toEqual([]);
+});
+
+test('a stub that could not be saved goes back to its ticket', async ({ page }) => {
+  await start(page, addWish('a', 'Pottery', 1), 'Today');
+  const stub = idea(page).getByRole('button', { name: /^Plan Pottery/ });
+  await stub.scrollIntoViewIfNeeded();
+  await breakStorage(page);
+  await finger(page, stub, [[110, 10]]);
+  await expect(page.getByText('This could not be saved. Please try again.')).toBeVisible();
+  await expect.poll(() => stub.evaluate((one) => [one.dataset.torn, one.style.transform].join())).toBe(',');
+  await page.evaluate(() => (window as unknown as { fixStorage: () => void }).fixStorage());
+  await finger(page, stub, [[110, 10]]);
+  await expect(page.getByText(/^Planned for/)).toBeVisible();
+  await expect(idea(page)).toHaveCount(0);
+});
+
+test('a finger along a bar sets the number, and Undo sets it back', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 500 });
+  await start(page, addGoal('b', 'Read', 12, 'year') + addGoal('c', 'Call home', 4, 'month') + addGoal('r', 'Run', 9, 'week'));
+  await finger(page, bar(page, 'Read'), [[150, 4]]);
+  await expect(bar(page, 'Read')).toHaveAccessibleName(/^Read, 5 of 12/);
+  await finger(page, bar(page, 'Read'), [[-90, 0]]);
+  await expect(bar(page, 'Read')).toHaveAccessibleName(/^Read, 2 of 12/);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(bar(page, 'Read')).toHaveAccessibleName(/^Read, 5 of 12/);
+  // Up and down is scrolling, and counts nothing.
+  await finger(page, bar(page, 'Read'), [[4, -90]]);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(40);
+  await expect(bar(page, 'Read')).toHaveAccessibleName(/^Read, 5 of 12/);
+  await breakStorage(page);
+  await bar(page, 'Call home').click();
+  await expect(page.getByText('This could not be saved. Please try again.')).toBeVisible();
+  await expect(bar(page, 'Call home')).toHaveAccessibleName(/^Call home, 0 of 4/);
+  await page.waitForTimeout(1500);
+  // Nothing goes on moving.
+  expect(await page.evaluate(() => document.getAnimations().filter((one) => one.playState === 'running').length)).toBe(0);
+});
+
+test('of many wishes, one is a ticket and a few are lines', async ({ page }) => {
+  await start(page, Array.from({ length: 9 }, (_, i) => addWish(`w${i}`, `Wish ${i + 1}`, i)).join(''));
+  await expect(page.locator('.ticket')).toHaveCount(1);
+  await expect(page.locator('.wishes li')).toHaveCount(5);
+  await page.getByRole('button', { name: 'Show all 8' }).click();
+  await expect(page.locator('.wishes li')).toHaveCount(8);
+});
+
+/** A good Saturday in the past with two things in it, and a Tuesday to come with work. */
+const GOOD = [
+  addMeasure('sleep', 'Sleep', 'high', 1), addRating('sleep', '2026-12-19', 9),
+  addEvent('m', 'Market', 'life', '2026-12-19', '10:00', '11:00'), addEvent('w', 'Walk', 'life', '2026-12-19', '17:00', '18:00'), addEvent('c', 'Cook', 'life', '2026-12-19', '19:00', '20:00'),
+  addEvent('l', 'Lecture', 'work', '2026-12-29', '10:30', '12:00'),
+].join('');
+
+test('a good day is laid over a coming one, and what fits is kept', async ({ page }) => {
+  const errors = noErrors(page);
+  await start(page, GOOD);
+  await page.getByRole('button', { name: 'Week', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Add something' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Borrow a day' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Next week' }).click();
+  await page.getByRole('button', { name: /^Tuesday, December 29/ }).click();
+  await page.getByRole('button', { name: 'Borrow a day' }).click();
+  await expect(page.getByRole('button', { name: 'Sat, Dec 19 Sleep 9' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('checkbox', { name: 'Market work is there' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Keep these two' })).toBeVisible();
+  await page.getByRole('checkbox', { name: /^Walk/ }).uncheck();
+  await page.getByRole('button', { name: 'Keep this one' }).click();
+  await expect(page.getByText('Added to Tuesday')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Cook, 7:00 PM to 8:00 PM/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Walk, / })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('button', { name: /^Cook, / })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('no day is offered after a hard page, or on a hard day', async ({ page }) => {
+  const look = async () => {
+    await page.getByRole('button', { name: 'Week', exact: true }).click();
+    await page.getByRole('button', { name: 'Next week' }).click();
+    await expect(page.getByRole('button', { name: 'Add something' })).toBeVisible();
+    await page.waitForTimeout(400);
+  };
+  await start(page, GOOD + HARD_DAY);
+  await look();
+  await expect(page.getByRole('button', { name: 'Borrow a day' })).toHaveCount(0);
+  await change(page, "DELETE FROM settings WHERE key = 'supportDate';");
+  await look();
+  await expect(page.getByRole('button', { name: 'Borrow a day' })).toBeVisible();
+  await change(page, addEntry('x', '2026-12-19', 'A page.', 'flagged'));
+  await look();
+  await expect(page.getByRole('button', { name: 'Borrow a day' })).toHaveCount(0);
+});
+
+for (const width of [375, 440]) {
+  test(`everything fits at ${width}px, also with text twice as large`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+    await start(page, addWish('a', 'A week of walking in the mountains with Grandma', 1) + addWish('b', 'Kyoto', 2, '2026-04-09') + addWish('c', 'Pottery with somebody', 3) + addGoal('r', 'Run', 2, 'week') + addGoal('b2', 'Read a book', 24, 'year') + GOOD, 'Today');
+    const fits = async () => {
+      for (const size of ['200%', '100%']) {
+        await page.evaluate((value) => (document.documentElement.style.fontSize = value), size);
+        await page.waitForTimeout(500);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), size).toBeLessThanOrEqual(width);
+        // What is clipped does not count there.
+        for (const box of await page.locator('.ticket, .ticket-stub, .goal, .done-grid li, .borrow-list').filter({ visible: true }).all()) {
+          const { x, width: wide } = (await box.boundingBox())!;
+          expect(x + wide, size).toBeLessThanOrEqual(width);
+        }
+      }
+    };
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(idea(page)).toBeVisible();
+    await fits();
+    await page.getByRole('button', { name: 'Life', exact: true }).click();
+    await fits();
+    await page.locator('.ticket-stub').filter({ visible: true }).click();
+    await fits();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('button', { name: 'Done 1' }).click();
+    await fits();
+    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('button', { name: 'Week', exact: true }).click();
+    await page.getByRole('button', { name: /^Thursday, December 31/ }).click();
+    await page.getByRole('button', { name: 'Borrow a day' }).click();
+    await fits();
+  });
+}

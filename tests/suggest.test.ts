@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { addDays } from '../app/src/core/dates.ts';
 import type { LifeItem } from '../app/src/core/life.ts';
 import type { Occurrence } from '../app/src/core/schedule.ts';
-import { suggest } from '../app/src/core/suggest.ts';
+import { freeTimes, suggest } from '../app/src/core/suggest.ts';
 
 const today = '2026-12-30'; // a Wednesday
 const item = (over: Partial<LifeItem> = {}): LifeItem => ({
@@ -52,6 +52,12 @@ test('a resolution is offered until its target is met or planned', () => {
   // This week is covered, so the offer moves to next week.
   expect(suggest([run({ progress: 1, plannedDates: ['2027-01-01'] })], [], today, 600)?.date).toBe('2027-01-04');
   expect(suggest([run({ progress: 2 })], [], today, 600)?.date).toBe('2027-01-04');
+});
+
+test('gives other free times, one a day, the nearest first', () => {
+  const times = freeTimes(item(), [busy(addDays(today, 1), 0, 1440)], today, 600);
+  expect(times.map(({ date }) => date)).toEqual([0, 2, 3, 4].map((n) => addDays(today, n)));
+  expect(times[0]).toEqual(suggest([item()], [], today, 600));
 });
 
 test('never overlaps anything, over many made-up weeks', () => {

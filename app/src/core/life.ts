@@ -1,5 +1,5 @@
 import type { Db, SqlValue, Statement } from '../platform/db.ts';
-import { addDays, localDate, type Clock } from './dates.ts';
+import { addDays, daysBetween, localDate, type Clock } from './dates.ts';
 import type { Events } from './events.ts';
 import { occurrences, weekStart } from './schedule.ts';
 
@@ -59,6 +59,23 @@ export const PERIOD_NAMES: Record<Period, string> = { week: 'this week', month: 
 const TIMES = ['', 'once', 'twice', 'three times', 'four times', 'five times'];
 /** "Run twice a week" */
 export const goalName = (title: string, { count, period }: Target): string => `${title} ${TIMES[count] ?? `${count} times`} a ${period}`;
+
+/** What is next, without a word about what was not done: "1 more this week". */
+export function nextLine({ progress, target }: LifeItem): string {
+  const { count, period } = target!;
+  if (progress >= count) return `Done for ${PERIOD_NAMES[period]}`;
+  if (progress > 0) return `${count - progress} more ${PERIOD_NAMES[period]}`;
+  const times = TIMES[count] ?? `${count} times`;
+  return `${times[0]!.toUpperCase()}${times.slice(1)} ${PERIOD_NAMES[period]}`;
+}
+
+/** The weeks before this one, oldest first, from the week it was set or first counted. */
+export function pastWeeks({ history, since }: LifeItem, today: string): number[] {
+  const past = history.slice(0, -1);
+  const weeks = daysBetween(weekStart(since), weekStart(today)) / 7;
+  const first = past.findIndex((done) => done > 0);
+  return past.slice(Math.min(Math.max(0, past.length - weeks), first < 0 ? past.length : first));
+}
 
 const ASK_BACK_DAYS = 14;
 /** For repeats, counted from today or from their first date. */
@@ -166,6 +183,44 @@ export class Life {
       localDate(this.clock()),
     ]);
     return () => this.db.run('DELETE FROM life_progress WHERE id = ?', [progressId]);
+  }
+
+  /**
+   * Corrects how often a resolution was done in its current week, month or year. What is too much goes, the newest
+   * first. An answer to "Did it happen?" stays as a "no". Returns the way back.
+   */
+  async setCount(id: string, count: number): Promise<() => Promise<void>> {
+    const item = await this.get(id);
+    const today = localDate(this.clock());
+    if (!item?.target || !Number.isInteger(count) || count < 0) throw new Error('This cannot be counted');
+    const rows = await this.db.all<{ id: string; date: string; amount: number; event_id: string | null }>(
+      'SELECT id, date, amount, event_id FROM life_progress WHERE item_id = ? AND amount > 0 AND date BETWEEN ? AND ? ORDER BY event_id IS NOT NULL, date DESC',
+      [id, periodStart(today, item.target.period), today],
+    );
+    const there: Statement[] = [];
+    const back: Statement[] = [];
+    let much = rows.reduce((sum, row) => sum + row.amount, 0) - count;
+    for (const row of rows) {
+      if (much <= 0) break;
+      const left = Math.max(0, row.amount - much);
+      much -= row.amount - left;
+      if (row.event_id || left > 0) {
+        there.push({ sql: 'UPDATE life_progress SET amount = ? WHERE id = ?', params: [left, row.id] });
+        back.push({ sql: 'UPDATE life_progress SET amount = ? WHERE id = ?', params: [row.amount, row.id] });
+      } else {
+        there.push({ sql: 'DELETE FROM life_progress WHERE id = ?', params: [row.id] });
+        back.push({ sql: 'INSERT INTO life_progress (id, item_id, date, amount, event_id) VALUES (?, ?, ?, ?, NULL)', params: [row.id, id, row.date, row.amount] });
+      }
+    }
+    if (much < 0) {
+      const progressId = crypto.randomUUID();
+      there.push({ sql: 'INSERT INTO life_progress (id, item_id, date, amount, event_id) VALUES (?, ?, ?, ?, NULL)', params: [progressId, id, today, -much] });
+      back.push({ sql: 'DELETE FROM life_progress WHERE id = ?', params: [progressId] });
+    }
+    if (there.length > 0) await this.db.batch(there);
+    return async () => {
+      if (back.length > 0) await this.db.batch(back);
+    };
   }
 
   /** "Not this week". Returns the way to take that back. */
