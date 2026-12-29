@@ -114,7 +114,7 @@ test.each(THEMES)('%s forms are readable in the color of work and life', (theme)
     const tone = palette[kind]!;
     const page = over(tone, palette.bg!, 0.15);
     for (const ground of [page, ...['lit', 'dim', 'low'].map((one) => over(sheen, page, part(one, theme)))]) {
-      const soft = (below: string) => over(palette.text!, below, 0.84);
+      const soft = (below: string) => over(palette.text!, below, 0.88);
       const marked = over(tone, ground, 0.13);
       const pairs = [[soft(ground), ground], [soft(marked), marked], [palette.text!, marked], [over(tone, palette.text!, 0.74), ground], [over(palette.alert!, palette.text!, 0.52), ground]];
       expect(pairs.map(([ink, below]) => Number(contrast(ink!, below!).toFixed(2))).filter((ratio) => ratio < 4.5), `${kind} on ${ground}`).toEqual([]);

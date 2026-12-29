@@ -45,7 +45,7 @@
 /* Small text on the colored light */
 .form,
 .event-form {
-  --muted: color-mix(in srgb, var(--text) 84%, transparent);
+  --muted: color-mix(in srgb, var(--text) 88%, transparent);
 }
 .event-form {
   display: flex;
@@ -141,6 +141,9 @@
   margin-left: -0.875rem;
   background: none;
   font: 400 1.1875rem/1.2 var(--serif);
+}
+[data-touch] .event-form .value-pill:has(:focus-visible) {
+  background: color-mix(in srgb, var(--tone) 24%, transparent);
 }
 .form-row > .value-pill:first-child:hover {
   background: color-mix(in srgb, var(--tone) 10%, transparent);
