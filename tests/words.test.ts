@@ -2,7 +2,6 @@ import { expect, test } from 'vitest';
 import { addDays, greeting } from '../app/src/core/dates.ts';
 import { introEntry } from '../app/src/core/intro.ts';
 import { markWords } from '../app/src/core/plan.ts';
-import { shortDays } from '../app/src/core/words.ts';
 
 test('the first entry holds only what was answered', () => {
   expect(introEntry({ name: 'Colin', mind: 'the new job', reflect: 'what I want' })).toBe(
@@ -32,10 +31,4 @@ test('the words behind each plan are marked in the sentence', () => {
     { text: 'start running', kind: 'life' },
   ]);
   expect(markWords('gym', [])).toEqual([{ text: 'gym', kind: null }]);
-});
-
-test('repeats are written short', () => {
-  expect(shortDays(['mon', 'tue', 'wed', 'thu', 'fri'])).toBe('M–F');
-  expect(shortDays(['sat', 'tue'])).toBe('Tue·Sat');
-  expect(shortDays(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'])).toBe('Daily');
 });

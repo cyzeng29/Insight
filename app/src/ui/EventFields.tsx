@@ -63,7 +63,16 @@ export function EventFields({ value, onChange, repeat = true, itself, fresh }: P
         <TitleField label="What" placeholder="What is it?" autoFocus={fresh && matchMedia('(pointer: fine)').matches} value={value.title} onChange={(title) => set({ title })} />
         <p className="form-line">{whenLine({ ...value, repeatDays }, today)}</p>
       </div>
-      <KindPicker value={value.kind} onChange={(kind) => set({ kind })} />
+      <Choice<Kind>
+        className="sliding"
+        label="Kind"
+        options={[
+          ['work', 'Work'],
+          ['life', 'Life'],
+        ]}
+        value={value.kind}
+        onChange={(kind) => set({ kind })}
+      />
       <div className="form-sheet glass">
         <div className="form-row">
           <Picker
@@ -156,21 +165,6 @@ const ChevronIcon = () => (
     <path d="M2.5 4.5L6 8l3.5-3.5" />
   </svg>
 );
-
-export function KindPicker({ value, onChange }: { value: Kind; onChange: (kind: Kind) => void }) {
-  return (
-    <Choice
-      className="sliding"
-      label="Kind"
-      options={[
-        ['work', 'Work'],
-        ['life', 'Life'],
-      ]}
-      value={value}
-      onChange={onChange}
-    />
-  );
-}
 
 interface ChoiceProps<T extends string> {
   label: string;

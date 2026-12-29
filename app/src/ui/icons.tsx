@@ -18,5 +18,4 @@ export const PlusIcon = icon(<path d="M12 5v14M5 12h14" />);
 export const BalanceIcon = icon(<path d="M4 9h9M4 15h5M17 9h3M13 15h7" />);
 export const StopIcon = icon(<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" />);
 export const FaceDownIcon = icon(<><rect x="3" y="13.5" width="18" height="4" rx="2" /><path d="M8 9.5a5.5 5.5 0 0 1 8 0" /><path d="M5.5 7a9.5 9.5 0 0 1 13 0" /></>);
-export const MoreIcon = icon(<path d="M6 12h.01M12 12h.01M18 12h.01" />);
 export const MinusIcon = icon(<path d="M5 12h14" />);

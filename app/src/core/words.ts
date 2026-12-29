@@ -1,4 +1,4 @@
-import { WEEKDAYS, type Weekday } from '../../../shared/contracts.ts';
+import { type Weekday } from '../../../shared/contracts.ts';
 import { freeGaps, longest, nextBlock, type DayPlan, type Occurrence, type Span } from './schedule.ts';
 
 /** Turning times and plans into words. */
@@ -22,13 +22,6 @@ export const formatBlock = (block: Occurrence): string =>
 
 const DAY_NAMES: Record<Weekday, string> = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };
 export const dayName = (day: Weekday) => DAY_NAMES[day];
-
-/** For small labels: "M–F", "Tue·Sat". */
-export function shortDays(days: Weekday[]): string {
-  const sorted = WEEKDAYS.filter((day) => days.includes(day));
-  if (sorted.length === 7) return 'Daily';
-  return sorted.join() === WEEKDAYS.slice(0, 5).join() ? 'M–F' : sorted.map(dayName).join('·');
-}
 
 /** For small labels: "7 PM". */
 export const shortTime = (minutes: number): string => formatTime(minutes).replace(':00', '');

@@ -211,6 +211,11 @@
   scroll-snap-align: start;
   cursor: pointer;
 }
+.day-strip button::after {
+  content: '';
+  position: absolute;
+  inset: 0 -0.125rem;
+}
 .day-strip button > span:first-child {
   color: var(--muted);
   font-size: 0.75rem;

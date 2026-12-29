@@ -149,6 +149,12 @@ function Heard({ text, drafts, onChange }: HeardProps) {
   const dayless = drafts.filter((draft) => openQuestions(draft).includes('date'));
   const events = drafts.filter((draft) => draft.placed).map(({ input }) => ({ ...input, date: input.date ?? '' }));
 
+  // A card that goes, or the question once it is answered, takes the focus with it. The page has it then.
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (document.activeElement === document.body) title.current?.focus({ preventScroll: true });
+  }, [drafts.length, dayless.length]);
+
   /** One answer is enough for all plans without a day. */
   function answer(date: string) {
     const now = clock();
@@ -191,7 +197,9 @@ function Heard({ text, drafts, onChange }: HeardProps) {
   return (
     <main className="screen plain talk-page">
       <PageBar label="Plan" close onBack={() => onChange(undefined)} />
-      <h1 className="hidden">Your plans</h1>
+      <h1 ref={title} className="hidden" tabIndex={-1}>
+        Your plans
+      </h1>
       <div className="stack fits heard-list">
         {drafts.map((draft, at) => (
           <Card
@@ -398,14 +406,14 @@ function Slice({ event, planned }: { event: { date: string; startTime: string | 
   const step = half > 240 ? 180 : 60;
   const hours = Array.from({ length: 24 * 60 / step }, (_, i) => i * step).filter((hour) => hour >= from + 20 && hour <= from + half * 2 - 20);
   return (
-    <div className="slice" aria-hidden="true">
-      <div className="slice-track">
+    <div className="heard-slice" aria-hidden="true">
+      <div className="heard-slice-track">
         {others.map((one, i) => (
           <i key={i} className={one.kind} style={place(one.start, Math.max(one.end, one.start + 15))} />
         ))}
         <b style={place(start, end)} />
       </div>
-      <div className="slice-hours">
+      <div className="heard-slice-hours">
         {hours.map((hour) => (
           <span key={hour} style={{ left: at(hour) }}>
             {shortTime(hour).replace(' ', '\u00a0')}

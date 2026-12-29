@@ -134,6 +134,7 @@ test('what was left open is answered with one tap, and a wrong plan goes with on
   await readPlans(page, 'run every Tuesday at 7, museum, and I want to learn to bake bread someday');
   await page.getByRole('button', { name: 'Remove Dentist' }).click();
   await expect(page.getByRole('region', { name: 'Dentist' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Your plans' })).toBeFocused();
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByRole('region', { name: 'Dentist' })).toBeVisible();
   await page.getByRole('button', { name: 'Remove Dentist' }).click();
