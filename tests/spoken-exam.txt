@@ -1,0 +1,113 @@
+# The exam: fifty sentences set aside, same form as spoken-people.txt.
+> okay so friday i have a biology quiz at nine and then lunch with tess and then i'm working from three to eight
+Biology quiz | fri | 9:00
+Lunch with Tess | fri | 12:00
+Working/Work | fri | 15:00-20:00
+> put the electrician down for thursday between eight and ten
+Electrician | thu | 8:00-10:00
+> date night saturday seven thirty at that new thai place
+Date night/Date night at that new Thai place | sat | 19:30
+> jog tomorrow at like six ish in the morning for half an hour
+Jog | tomorrow | 6:00-6:30
+> i've got to drop the car off at the garage monday morning before nine
+Drop the car off at the garage | mon | am
+> Um, movies with Kai. On Friday, 9 PM. No, 9:30.
+Movies with Kai | fri | 21:30
+> dinner at my parents on sunday
+Dinner at my parents | sun | eve
+> skype with dad tomorrow night
+Skype with dad | tomorrow | eve
+> every monday at seven pm i've got choir
+Choir | mon | 19:00
+> read a chapter then lights out by eleven tonight
+Read a chapter | today | eve
+Lights out | today | 23:00
+> group therapy wednesday next week at five thirty
+Group therapy | wed | 17:30
+> tomorrow i want to paint the fence it'll take the whole morning
+Paint the fence | tomorrow | am
+> quick call with jen at two fifteen like fifteen minutes
+Quick call with Jen/Call with Jen | today | 14:15-14:30
+> volleyball tuesdays and thursdays six to eight at the sports hall
+Volleyball/Volleyball at the sports hall | tue,thu | 18:00-20:00
+> I have an eye doctor appointment on March 24th at 10:15 AM
+Eye doctor appointment | 2026-03-24 | 10:15
+> meal prep on sunday around four then call mia after
+Meal prep | sun | 16:00
+Call Mia | sun | 17:00
+> walk the dog at seven and again at six
+Walk the dog | today/tomorrow | 7:00/19:00
+Walk the dog | today | 18:00
+> can i get an hour of piano in before dinner
+Piano | today | pm 60
+> the kids have a birthday party saturday two to four thirty at the trampoline park
+Birthday party/Kids birthday party/Birthday party at the trampoline park | sat | 14:00-16:30
+> lecture at noon seminar at two gym at four
+Lecture | today | 12:00
+Seminar | today | 14:00
+Gym | today | 16:00
+> do the dishes after dinner
+Do the dishes/Dishes | today | eve
+> Stretch for ten minutes. Every morning. At seven thirty.
+Stretch | daily | 7:30-7:40
+> hike with the boys this weekend probably sunday at ten
+Hike with the boys | sun | 10:00
+> bus to boston leaves at 1 40 tomorrow afternoon
+Bus to Boston/Bus to Boston leaves | tomorrow | 13:40
+> i promised amy i'd help her move saturday from ten till two
+Help her move/Help Amy move | sat | 10:00-14:00
+> book club the day after tomorrow at seven
+Book club | fri | 19:00
+> send the invoice by end of day
+Send the invoice | today | any
+> work tomorrow eight to four then nap then pick up sophie at five thirty
+Work | tomorrow | 8:00-16:00
+Nap | tomorrow | 16:00
+Pick up Sophie | tomorrow | 17:30
+> hm let me think
+none
+> it was a pretty long day at work
+none
+> coffee with ben at eleven actually twelve today
+Coffee with Ben | today | 12:00
+> dermatologist next tuesday quarter to ten
+Dermatologist | tue | 9:45
+> practice my presentation tonight for like forty five minutes after dinner
+Practice my presentation | today | eve 45
+> Lunch at Rosie's. With Paul and Kate. Tomorrow at one.
+Lunch at Rosie's with Paul and Kate | tomorrow | 13:00
+> i wanna wake up at five and go surfing tomorrow
+Wake up/Wake up and go surfing | tomorrow | 5:00
+Go surfing/Surfing | tomorrow | am
+> night shift friday eleven to seven
+Night shift | fri | 23:00-7:00
+> garden stuff sometime saturday maybe an hour or two
+Garden stuff | sat | any
+> interview at google on the seventeenth at two thirty pm wish me luck
+Interview at Google | 2026-03-17 | 14:30
+> bake a cake for noah's birthday tomorrow at three
+Bake a cake for Noah's birthday | tomorrow | 15:00
+> standup every weekday at nine fifteen for fifteen minutes
+Standup | mon,tue,wed,thu,fri | 9:15-9:30
+> so uh i'm supposed to meet my advisor thursday at one then i have class until four thirty
+Meet my advisor | thu | 13:00
+Class | thu | any-16:30
+> buy flowers on my way to anna's at six
+Buy flowers/Buy flowers on my way to Anna's | today | 18:00
+> hockey game tonight puck drops at seven
+Hockey game | today | 19:00
+> an hour of reading tomorrow evening please
+Reading | tomorrow | eve 60
+> oil change thursday 3pm grocery run after
+Oil change | thu | 15:00
+Grocery run | thu | 16:00
+> put down thirty minutes for emails at eight thirty tomorrow
+Emails | tomorrow | 8:30-9:00
+> board games at ours friday from like seven until whenever
+Board games at ours | fri | 19:00
+> guitar lesson got moved to monday at five fifteen
+Guitar lesson | mon | 17:15
+> clean my room before mom gets home at five
+Clean my room | today | pm
+> i have to feed the neighbors cat friday saturday and sunday at nine am
+Feed the neighbors cat | fri,sat,sun | 9:00

@@ -1,0 +1,238 @@
+# How people really speak. Written before looking at the reader. Now is Wednesday 11 March 2026, 10:00.
+# A sentence, then one line per event: Title or a second title | day | time | extra
+# day: today, tomorrow, thu.., +N, a date, or a list for a repeat (mon,wed). time: 17:00-18:00, 17:00, am, pm, eve, any.
+> so i've got chem lab thursday two to five and then i need to study for the midterm after that for like two hours
+Chem lab | thu | 14:00-17:00
+Study for the midterm | thu | 17:00-19:00
+> gym before class tomorrow class is at 10
+Gym | tomorrow | am
+Class | tomorrow | 10:00
+> pick up the kids at quarter past three
+Pick up the kids | today | 15:15
+> dentist for maya friday at 8 30 in the morning and then drop her at school
+Dentist for Maya | fri | 8:30
+Drop her at school | fri | am
+> hey can you add uh dinner with mom and dad on saturday like sevenish
+Dinner with mom and dad | sat | 19:00
+> I'm gonna go for a walk around lunchtime
+Walk/Go for a walk | today | 12:00
+> Haircut. Saturday. Eleven AM.
+Haircut | sat | 11:00
+> tomorrow wake up at six thirty then yoga at seven then breakfast with lena at eight fifteen
+Wake up | tomorrow | 6:30
+Yoga | tomorrow | 7:00
+Breakfast with Lena | tomorrow | 8:15
+> study group monday no wait tuesday at 6 at the library
+Study group/Study group at the library | tue | 18:00
+> call the bank sometime this afternoon
+Call the bank | today | pm
+> every tuesday and thursday i have swim practice from five thirty to seven
+Swim practice | tue,thu | 17:30-19:00
+> put gym on monday wednesday and friday mornings at 7 for an hour
+Gym | mon,wed,fri | 7:00-8:00
+> lunch with jonas somewhere around noon
+Lunch with Jonas | today | 12:00
+> dentist at three tomorrow and coffee after that with sam
+Dentist | tomorrow | 15:00
+Coffee with Sam | tomorrow | 16:00
+> i want to take a nap tomorrow afternoon
+Nap/Take a nap | tomorrow | pm
+> we're going to grandma's this weekend
+Grandma's/Going to grandma's/Go to grandma's | sat | any
+> sometime next week i should really clean the garage
+Clean the garage | +5..+11 | any
+> meeting with professor klein at 2 pm on thursday the 12th in room 204
+Meeting with Professor Klein/Meeting with Professor Klein in room 204 | thu | 14:00
+> flight to denver is friday at 6 45 am so i need to leave the house by 4 30
+Flight to Denver | fri | 6:45
+Leave the house | fri | 4:30
+> so tonight we're having people over like eight ish probably until midnight
+Having people over/People over | today | 20:00-24:00
+> Okay, um, tomorrow. I have a job interview at, uh, 11, and I want to prep for an hour before that.
+Job interview | tomorrow | 11:00
+Prep | tomorrow | 10:00-11:00
+> laundry
+Laundry | today | any
+> remind me to call grandma sunday evening
+Call grandma | sun | eve
+> soccer practice for leo is wednesdays at four thirty and saturdays at nine
+Soccer practice for Leo | wed | 16:30
+Soccer practice for Leo | sat | 9:00
+> I need to finish my essay tonight and then maybe watch a movie
+Finish my essay | today | eve
+Watch a movie/Movie | today | eve
+> physio at half past four on friday it takes about forty five minutes
+Physio | fri | 16:30-17:15
+> run tomorrow morning before work
+Run | tomorrow | am
+> tomorrow i work from nine to five and then i'm meeting dave for a beer
+Work | tomorrow | 9:00-17:00
+Meeting Dave for a beer/Meet Dave for a beer/Beer with Dave | tomorrow | 17:00
+> block two hours for deep work tomorrow at ten
+Deep work | tomorrow | 10:00-12:00
+> can we do the zoo on saturday maybe ten to one
+Zoo | sat | 10:00-13:00
+> Lunch with, um, Priya at 1230.
+Lunch with Priya | today | 12:30
+> church sunday ten a m then brunch at the smiths
+Church | sun | 10:00
+Brunch at the Smiths | sun | 11:00
+> actually make it a run no a bike ride at five
+Bike ride | today | 17:00
+> doctor's appointment the day after tomorrow at nine
+Doctor's appointment | fri | 9:00
+> i have a shift from ten pm to six am tonight
+Shift | today | 22:00-6:00
+> parent teacher conference thursday five forty to six
+Parent teacher conference | thu | 17:40-18:00
+> water the plants every sunday
+Water the plants | sun | any
+> Dinner at Luigi's with Anna and Tom Friday at 7:30 PM
+Dinner at Luigi's with Anna and Tom | fri | 19:30
+> read for thirty minutes before bed
+Read | today | eve
+> ok so monday is crazy i have standup at nine thirty then the client call at eleven lunch with rosa at twelve thirty and the dentist at four
+Standup | mon | 9:30
+Client call | mon | 11:00
+Lunch with Rosa | mon | 12:30
+Dentist | mon | 16:00
+> i want to go to bed at ten thirty tonight
+Go to bed/Bed | today | 22:30
+> math exam on march 20th from 1 to 3
+Math exam | 2026-03-20 | 13:00-15:00
+> math homework after school and then piano at five
+Math homework | today | pm
+Piano | today | 17:00
+> um so i was thinking maybe i could like do some groceries right after work tomorrow
+Groceries/Do some groceries/Do groceries | tomorrow | 17:00
+> movie night with the roommates on friday
+Movie night with the roommates | fri | eve
+> take the dog to the vet monday at eleven fifteen
+Take the dog to the vet | mon | 11:15
+> pay rent on the first
+Pay rent | 2026-04-01 | any
+> Can you schedule. A meeting with Mark tomorrow at 3 PM. For one hour?
+Meeting with Mark | tomorrow | 15:00-16:00
+> ballet drop off at four pick up at five fifteen
+Ballet drop off | today | 16:00
+Pick up/Ballet pick up | today | 17:15
+> coffee with nina tomorrow or no make that friday at nine
+Coffee with Nina | fri | 9:00
+> three to four today i'm on a call with the insurance people
+Call with the insurance people/On a call with the insurance people | today | 15:00-16:00
+> we should bake cookies on sunday afternoon the kids would love that
+Bake cookies | sun | pm
+> write my journal every night at nine thirty
+Write my journal | daily | 21:30
+> Tomorrow, 8 AM, spin class. 9:30, shower and breakfast. 11, office hours.
+Spin class | tomorrow | 8:00
+Shower and breakfast | tomorrow | 9:30
+Office hours | tomorrow | 11:00
+> the plumber is coming between two and four on thursday
+Plumber/The plumber/Plumber is coming | thu | 14:00-16:00
+> bbq at jake's place next saturday afternoon
+BBQ at Jake's place | +3/+10 | pm
+> i've got nothing on friday so maybe a hike in the morning
+Hike | fri | am
+> meditate for ten minutes at seven am every day
+Meditate | daily | 7:00-7:10
+> Pick up package from the post office before five.
+Pick up package from the post office | today | pm
+> work out six to seven then shower then dinner at eight
+Work out | today | 18:00-19:00
+Shower | today | 19:00
+Dinner | today | 20:00
+> weekdays at eight walk the kids to school
+Walk the kids to school | mon,tue,wed,thu,fri | 8:00
+> karaoke with the girls friday ten p.m. no matter what
+Karaoke with the girls | fri | 22:00
+> i need like an hour tomorrow to do my taxes
+Do my taxes/Taxes | tomorrow | any 60
+> therapy at noon tomorrow and i want to go for a walk right after
+Therapy | tomorrow | 12:00
+Walk/Go for a walk | tomorrow | 13:00
+> happy hour with the team thursday at five at the rooftop bar
+Happy hour with the team/Happy hour with the team at the rooftop bar | thu | 17:00
+> tuesday tennis with omar eight in the morning court three
+Tennis with Omar/Tennis with Omar court three | tue | 8:00
+> practice guitar half an hour this evening
+Practice guitar | today | eve 30
+> Let's see. I have Spanish at two, and then history at three thirty, and then I'm free, so I want to go climbing around five.
+Spanish | today | 14:00
+History | today | 15:30
+Climbing/Go climbing | today | 17:00
+> oh and babysitting for the millers saturday night seven to eleven
+Babysitting for the Millers | sat | 19:00-23:00
+> kids bath at six thirty bedtime story at seven
+Kids bath | today | 18:30
+Bedtime story | today | 19:00
+> get gas on the way home from work
+Get gas/Get gas on the way home from work | today | any
+> i want to learn italian for twenty minutes on tuesdays and fridays at lunch
+Learn Italian | tue,fri | 12:00-12:20
+> lunch break run tomorrow twelve to twelve forty five
+Lunch break run | tomorrow | 12:00-12:45
+> Mom's birthday dinner is on the 21st at six
+Mom's birthday dinner | 2026-03-21 | 18:00
+> team sync moved to thursday at 1 so put that in please
+Team sync | thu | 13:00
+> i'd like to cook dinner with jess at like six thirty maybe seven
+Cook dinner with Jess | today | 18:30/19:00
+> put study on my calendar from 7 to 9 tonight please and thank you
+Study | today | 19:00-21:00
+> library until six then gym
+Library | today | any-18:00
+Gym | today | 18:00
+> on friday i'm driving to portland i want to leave at three
+Driving to Portland/Drive to Portland | fri | 15:00
+> my sister lands at 9 20 pm on saturday i have to get her from the airport
+My sister lands/Sister lands | sat | 21:20
+Get her from the airport | sat | eve
+> um never mind
+none
+> what do i have tomorrow
+none
+> i feel really tired today
+none
+> do nothing at all on sunday morning just rest
+Rest/Do nothing at all/Just rest | sun | am
+> Rehearsal at the Old Theatre. Thursday evening. Seven to nine thirty.
+Rehearsal at the Old Theatre | thu | 19:00-21:30
+> i'm seeing doctor okafor at one tomorrow for my knee
+Seeing Doctor Okafor/Seeing Doctor Okafor for my knee/Doctor Okafor/See Doctor Okafor for my knee | tomorrow | 13:00
+> skate park with eli after lunch
+Skate park with Eli | today | pm
+> finals week starts monday so every day next week i want to study from nine to noon
+Study | mon,tue,wed,thu,fri | 9:00-12:00
+> call with tokyo at 11 pm tonight half an hour
+Call with Tokyo | today | 23:00-23:30
+> i have to be at the airport at five am on sunday
+Be at the airport/At the airport/Airport | sun | 5:00
+> put in a facetime with my brother tomorrow at eight pm he's in london
+FaceTime with my brother | tomorrow | 20:00
+> pilates at nine then i'm getting my nails done at eleven then nothing
+Pilates | tomorrow/today | 9:00
+Getting my nails done/Get my nails done | tomorrow/today | 11:00
+> tomorrow early morning swim
+Swim/Early morning swim | tomorrow | am
+> trash out tonight
+Trash out | today | eve
+> thursday same thing gym at seven am and work at nine
+Gym | thu | 7:00
+Work | thu | 9:00
+> sat 10am farmers market w/ kim
+Farmers market with Kim/Farmers market w/ Kim | sat | 10:00
+> I want to. Go for a run at 6. 6 PM. For 40 minutes.
+Run/Go for a run | today | 18:00-18:40
+> group project meeting tomorrow at four in the student center should take ninety minutes
+Group project meeting/Group project meeting in the student center | tomorrow | 16:00-17:30
+> vacuum and then mop the floors tomorrow morning
+Vacuum | tomorrow | am
+Mop the floors | tomorrow | am
+> breakfast with grandpa sunday at half eight
+Breakfast with grandpa | sun | 8:30
+> i might take a long bath tonight around nine
+Take a long bath/Long bath | today | 21:00
+> tomorrow is my day off so sleep in and then lunch with carla at one
+Sleep in | tomorrow | am
+Lunch with Carla | tomorrow | 13:00
