@@ -252,11 +252,11 @@
 }
 .goals[data-few='one'] .goal {
   display: grid;
-  grid-template: 1fr auto auto 1fr / 7.5rem minmax(0, 1fr);
+  grid-template: 1fr auto 1fr / 7.5rem minmax(0, 1fr);
   padding: 0.875rem 1.125rem 0.875rem 0.375rem;
 }
 .goals[data-few='one'] .goal-glass {
-  grid-row: 1 / -1;
+  grid-row: 1 / 4;
   justify-self: center;
 }
 .goals[data-few='one'] :is(.goal-name, .goal-count, .goal-steps) {
@@ -279,6 +279,7 @@
 }
 .goals[data-few='one'] .goal-steps {
   grid-row: 3;
+  align-self: start;
   justify-content: flex-start;
   gap: 0.75rem;
 }
@@ -785,6 +786,13 @@
   .goals[data-few='one'] .goal {
     display: flex;
     padding: 0.875rem 0.375rem 0.375rem;
+  }
+  .goals[data-few='one'] :is(.goal-name, .goal-count, .goal-steps) {
+    align-self: center;
+  }
+  .goals[data-few='one'] .goal-name {
+    align-items: center;
+    text-align: center;
   }
 }
 
