@@ -162,7 +162,7 @@ function nearTime(text: string, title: string, today: boolean, now: number): num
     if (today && /\b(?:tonight|evening|afternoon)\b/.test(text)) return pm;
     if (today) return [am, pm].find((time) => time > now) ?? pm;
     const hour = Math.floor(am / 60);
-    return (hour >= 6 && hour <= 8 && /\b(?:run|running|jog|gym|workout|work|swim|yoga|pilates|spin|surf(?:ing)?|doctor|dentist|haircut|school|class|breakfast|flight|train|bus|vitamins?|wake up|get up|standup)\b/.test(title)) || (hour >= 9 && hour < 12) ? am : pm;
+    return (hour >= 6 && hour <= 8 && /\b(?:run|running|jog|gym|workout|work|swim|yoga|pilates|spin|surf(?:ing)?|doctor|dentist|haircut|school|class|breakfast|flight|train|bus|vitamins?|wake up|get up|standup)\b/.test(title)) || (hour >= 9 && hour < 12) || (hour >= 7 && /\bbetween\b/.test(text)) ? am : pm;
   }
   const beside = BESIDE.find(([words]) => words.test(text))?.[1];
   if (beside) return minutesOf(beside);
@@ -196,7 +196,9 @@ export function assume(drafts: Draft[], today: string, now: number): Draft[] {
     const text = said(input.sourceText ?? '');
     const title = plain(input.title);
     const before = done.findLast(({ placed, input: { date, startTime } }) => placed && date && startTime);
-    const other = namedIn(text, drafts, at) ?? (draft.beside && !draft.beside.so && before ? { ...draft.beside, input: before.input } : null);
+    // "Wake up at 5 and go surfing"
+    const awake = before && done.at(-1) === before && /^(?:wake|get) up$/.test(plain(before.input.title)) ? { way: 'after' as const, sure: false, input: before.input } : null;
+    const other = namedIn(text, drafts, at) ?? (draft.beside && !draft.beside.so && before ? { ...draft.beside, input: before.input } : awake);
     if (!input.date) {
       const hint = nearDay(text, today);
       // Plans in one message are mostly about one day: the one before, or else the next.
@@ -261,6 +263,12 @@ function inOrder(drafts: Draft[], today: string, now: number): Draft[] {
   for (let at = all.length - 2; at >= 0; at--) {
     const [one, two] = [all[at]!, all[at + 1]!];
     const [start, then] = [one.input.startTime, two.input.startTime];
+    // "Read a chapter, then lights out at 11"
+    const free = then && !start && one.input.allDay && one.assumed.includes('startTime') && two.beside?.way === 'after' && one.input.date === two.input.date;
+    if (free) {
+      const from = minutesOf(then) - (minutesSaid(said(one.input.sourceText ?? '')) ?? LONG);
+      if (from >= (one.input.date === today ? now : 5 * 60)) Object.assign(one.input, { startTime: timeOf(from), allDay: false });
+    }
     if (two.beside?.way !== 'after' || !start || !then || one.input.date !== two.input.date || start <= then) continue;
     const early = timeOf(minutesOf(start) - 12 * 60);
     const text = said(one.input.sourceText ?? '');
@@ -303,7 +311,7 @@ function placeBeside({ way, gap, sure, input }: Other, text: string, title: stri
   if (to < from) return null;
   const usual = USUAL.find(([name]) => name.test(title))?.[1];
   const start = !sure && usual && minutesOf(usual) >= to ? minutesOf(usual) : to + (gap ?? 0);
-  return start >= 24 * 60 ? null : { startTime: timeOf(start), endTime: until ?? (length ? timeOf(start + length) : null) };
+  return start >= 24 * 60 ? null : { startTime: timeOf(start), endTime: until ?? endSaid(text, start) };
 }
 
 const HOUR = String.raw`(\d{1,2})(?::(\d\d))?(?: ?-?ish| ?o'?clock)?(?![\w:]| ?(?:minutes?|mins?|hours?|[ap]\.?m\b))`;
@@ -313,14 +321,15 @@ const NUMBERED = new RegExp(`${COUNTED.source.replace(' *$', '')} \\d+(?: ?(?:-|
 /** Both sides of noon for an hour like "at 7". After "no, 8" only the 8 counts. */
 function hoursSaid(text: string): string[] | null {
   const now = new RegExp(String.raw`.*\b(?:no|wait|sorry|actually|i mean|make it|scratch that),? (?:at )?(?=${HOUR})`).exec(text);
-  const words = now ? `at ${text.slice(now[0].length)}` : text;
-  const found = new RegExp(String.raw`\b(?:at|around|about|from|by|before|starting) (?:about |around |maybe |like )?${HOUR}`).exec(words) ?? new RegExp(String.raw`(?<![\w:/]|\b(?:until|till|to) (?:about |around |like )?)${HOUR}(?=(?: ?(?:-|to|until|till) ?(?:\d))|,? (?:tonight|this (?:evening|afternoon)|in the evening)|$)`).exec(words.replace(NUMBERED, '')) ?? /\b(\d{1,2}):(\d\d)\b/.exec(words);
+  const words = (now ? `at ${text.slice(now[0].length)}` : text).replace(UNTIL, '');
+  const found = new RegExp(String.raw`\b(?:at|around|about|from|between|by|before|starting) (?:about |around |maybe |like )?${HOUR}`).exec(words) ?? new RegExp(String.raw`(?<![\w:/]|\b(?:until|till|to) (?:about |around |like )?)${HOUR}(?=(?: ?(?:-|to) ?(?:\d))|,? (?:tonight|this (?:evening|afternoon)|in the evening)|$)`).exec(words.replace(NUMBERED, '')) ?? /\b(\d{1,2}):(\d\d)\b/.exec(words);
   return found && bothHalves(found);
 }
 function bothHalves([, name, minutes = '00']: RegExpExecArray): string[] | null {
   const hour = Number(name);
   return hour >= 1 && hour <= 12 && Number(minutes) < 60 ? [hour % 12, (hour % 12) + 12].map((one) => `${String(one).padStart(2, '0')}:${minutes}`) : null;
 }
+const UNTIL = /\b(?:until|till) (?:about |around |like )?\d{1,2}(?::\d\d)?/g;
 /** "Until 6", without a start. */
 function untilSaid(text: string): number | null {
   const found = new RegExp(String.raw`\b(?:until|till) (?:about |around |like )?(?:(noon|midnight)|(\d{1,2})(?::(\d\d))? ?([ap])?\.?m?\b)`).exec(text);
@@ -333,7 +342,7 @@ function untilSaid(text: string): number | null {
 }
 /** The end of "from 7 to 8" or "for half an hour". */
 function endSaid(text: string, start: number): string | null {
-  const end = new RegExp(String.raw`(?:\b(?:to|until|till)|-) ?(?:about |around |like )?${HOUR}`).exec(text);
+  const end = new RegExp(String.raw`(?:\b(?:to|until|till)|-|\bbetween \S+ and) ?(?:about |around |like )?${HOUR}`).exec(text);
   const to = (end && bothHalves(end))?.map(minutesOf).find((time) => time > start);
   const length = minutesSaid(text);
   const until = untilSaid(text);

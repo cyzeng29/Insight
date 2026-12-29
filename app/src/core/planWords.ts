@@ -234,7 +234,7 @@ const OTHERS: Rule[] = [
   rule(raw`(?:about |around )?(?:half an hour|(?:an?|${NUMBER}) (?:hours?|minutes?|mins?)) (before|earlier|after|afterwards?|later)(?: (?:that|it|this))?(?= *(?:$|[,.;!?]|and\b|then\b|i\b|we\b))`, ([, way]) => ({ order: /^(?:before|earlier)/.test(way!) ? 'before' : 'after' })),
   rule(raw`(?:${SOON})?(?:after|before) (?:that|this|it|which)(?! \w+(?:ing|s)\b)|(?:${SOON})?afterwards?|beforehand|(?:${SOON})?(?:after|before)(?= *(?:$|[,.;!?]|and\b|then\b|with\b))|${SOON}(?:after|before)(?! (?:my |the )?\w)`, ([all]) => ({ order: /before/.test(all!) ? 'before' : 'after' })),
   rule(raw`(?:${SOON})?(?:after|before) (?:my )?${DOINGS}(?! (?:with|gets?|starts?|ends?)\b)|(?:at|over|during) lunch(?! with\b)|(?:at |around |on )?(?:my )?lunch ?time|first thing(?: in the morning)?|(?:at |by |before )?(?:the )?end of (?:the )?day|on (?:the|my) way (?:home|back)(?: from ${DOINGS})?`, () => ({ around: true })),
-  rule(`(?:the |my |for the |take the |takes the )?(?:whole|entire) (?:(${PART})|day)|all (?:day(?: long)?|(morning|afternoon|evening|night))`, ([, a, b]) => ({ part: (a ?? b) as Part, around: true })),
+  rule(`(?:(?:it |it'll |it will |will |should )?takes? |for )?(?:the |my )?(?:whole|entire) (?:(${PART})|day)|all (?:day(?: long)?|(morning|afternoon|evening|night))`, ([, a, b]) => ({ part: (a ?? b) as Part, around: true })),
   LENGTH,
   rule('some ?day|one day|eventually|at some point', () => ({ someday: true })),
 ];
@@ -359,6 +359,8 @@ const ASIDES = [
   raw`(?:on|in|to|into|onto|for|off) (?:my|the|this) (?:calendar|schedule|day|agenda|planner|plans)(?! \w+ing\b)(?! after)`,
   raw`(?:or something(?: like that)?|or whatever|or so|and stuff|i think|i guess|i suppose|i believe|for me|please|thank you|thanks|as well|if possible|for sure|definitely|basically|probably|kind of|sort of|you know|real quick)`,
   raw`(?:exactly|sharp|on the dot)`,
+  // "Game tonight, puck drops at 7"
+  raw`(?:puck drops|doors? opens?|doors? open|(?:kick|tip)-? ?off(?: is)?|curtain(?: is)?|first pitch(?: is)?)(?= (?:is )?(?:at|around)\b)`,
   raw`(?:let's see|let me (?:see|think)|same (?:thing|as (?:always|usual|last week|every week))|wish me luck|fingers crossed|can't wait|sometime|(?:then |and )*(?:i'm|we're) free|until (?:whenever|late|i'm done)|or whenever)`,
   // "So put that in please", "got moved to Thursday"
   raw`(?:so |and |can you |could you )*(?:put|add|write|pencil|get) (?:that|it|this) (?:in|down|on)(?: there)?`,
@@ -493,10 +495,10 @@ const blank = (text: string, plan: Plan) => {
 };
 
 function titleOf(text: string, plan: Plan): string {
-  let title = blank(text, plan).replace(/\s+/g, ' ').replace(/ (?=[,.;:!?])/g, '').replace(/,{2,}/g, ',');
+  let title = blank(text, plan).replace(/\s+/g, ' ').replace(/ (?=[,.;:!?])/g, '').replace(/,{2,}/g, ',').replace(/[.!?](?= (?:with|at|in|near) )/gi, '');
   for (let before = ''; before !== title; ) {
     before = title;
-    title = title.replace(JOIN, '').replace(LEAD, '').replace(/^[\s,.:;!?–-]+|[\s,.:;!?–-]+$/g, '').replace(PHRASAL.test(title) ? /$^/ : HANGING, '');
+    title = title.replace(/^(?:put|pencil) (.+) down(?: for)?$/i, '$1').replace(JOIN, '').replace(LEAD, '').replace(/^[\s,.:;!?–-]+|[\s,.:;!?–-]+$/g, '').replace(PHRASAL.test(title) ? /$^/ : HANGING, '');
   }
   if (NOTHING.test(title) || HOLLOW.test(title)) return '';
   return title && title[0]!.toUpperCase() + title.slice(1);
@@ -562,7 +564,7 @@ function pieces(text: string, from: number, to: number, tokens: Token[], sentenc
     // "Gym before class tomorrow class is at 10"
     const subject = /^(.+) (?:is|are|starts|begins)(?: at)?$/i.exec(words)?.[1];
     const named = !!token.from && !!subject && !HOLLOW.test(subject) && !!last && text.slice(plan.start, last.start).trim() !== '';
-    const ordered = !!token.order && says(plan, 'from') && words === '';
+    const ordered = !!token.order && says(plan, 'from') && !/^(?:with|at|in|for|near)\b/i.test(words);
     if (last && (second || another || named || ordered)) cutAt(words ? last.end : token.start);
     plan.tokens.push(token);
   }
@@ -586,7 +588,11 @@ interface Named {
 /** Whether the words about when say only what the plan has not said yet. */
 const adds = (plan: Plan, more: Plan) =>
   !(hasDay(plan) && hasDay(more)) && (['from', 'to', 'length', 'part', 'around'] as const).every((what) => !says(more, what) || !says(plan, what));
-const sameWhen = (a: Plan, b: Plan) => JSON.stringify([a.tokens.find((one) => one.dates)?.dates, a.tokens.find((one) => one.from)?.from]) === JSON.stringify([b.tokens.find((one) => one.dates)?.dates, b.tokens.find((one) => one.from)?.from]);
+const sameWhen = (a: Plan, b: Plan) =>
+  (['dates', 'repeat', 'from', 'to', 'length', 'part'] as const).every((what) => {
+    const [one, two] = [a, b].map(({ tokens }) => tokens.find((token) => token[what] !== undefined)?.[what]);
+    return two === undefined || JSON.stringify(one) === JSON.stringify(two);
+  });
 
 /** Puts together what a comma tore apart, and hands on a day that stands on its own: "On Friday, dentist at 3". */
 function join(text: string, plans: Plan[]): Named[] {
@@ -620,6 +626,8 @@ function join(text: string, plans: Plan[]): Named[] {
     if (!title) {
       if (plan.tokens.length === 0 || (last && sameWhen(last.plan, plan))) return;
       if (before && ((!hasDay(before.plan) && hasDay(plan)) || (!says(before.plan, 'from') && !hasDay(plan)) || adds(before.plan, plan))) extend(before, before.title);
+      // "Walk the dog at 7 and again at 6"
+      else if (before && says(plan, 'from') && (/\bagain\b/i.test(words) || CONNECT.test(words))) found.push({ plan: { ...plan, tokens: [...before.plan.tokens.filter((one) => one.dates || one.repeat).map((one) => ({ ...one, start: plan.end, end: plan.end })), ...plan.tokens] }, title: before.title });
       // "Physio Tuesday at 3 and Thursday at 4"
       else if (before && hasDay(plan)) found.push({ plan: { ...plan, tokens: [...before.plan.tokens.filter((one) => !one.dates && !one.repeat && !(one.from && says(plan, 'from'))), ...plan.tokens] }, title: before.title });
       // "Dentist tomorrow. It's at 3."
@@ -631,6 +639,12 @@ function join(text: string, plans: Plan[]): Named[] {
       return;
     }
     if (before && / with /i.test(` ${before.title} `) && isNames(title) && !(before.plan.tokens.length > 0 && plan.tokens.length > 0)) return extend(before);
+    // "Lunch at Rosie's. With Paul and Kate."
+    if (last && !before && last.plan.sentence === sentence - 1 && plan.tokens.length === 0 && /^(?:with|near) /i.test(title)) {
+      extend(last);
+      last.plan.sentence = sentence;
+      return;
+    }
     // "Study group tomorrow, at the library"
     if (before && plan.tokens.length === 0 && /^(?:at|in|with|near) /i.test(title)) return extend(before);
     if (loose) {
@@ -699,7 +713,7 @@ const WORK = either(`work class(?:es)? lecture lab exams? midterms? finals? test
   projects? presentation slides deadline shift interview study studying seminar thesis client boss review emails? submit invoice sync conference tutorial recitation problem.set due`);
 const LEISURE = /\b(?:yoga|dance|dancing|cooking|pottery|pilates|spin|swim(?:ming)?|gym|fitness|art|guitar|piano)\b/i;
 const EARLY = either('breakfast sunrise standup get.up wake.up');
-const LATE = either('dinner drinks party concert movies? cinema theater theatre supper bar show');
+const LATE = either('night dinner drinks party concert movies? cinema theater theatre supper bar show');
 const WHOLE_DAY = either('birthday anniversary deadline holiday vacation trip due');
 
 /** Which half of the day it is, if the plan says so. Null means the user has to say it. */
