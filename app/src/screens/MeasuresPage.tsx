@@ -26,7 +26,7 @@ export function MeasuresPage() {
 
   return (
     <main className="screen plain">
-      <PageBar label="Check-in" />
+      <PageBar />
       <h1>What you rate</h1>
       {shown.length > 0 && <ul className="glass measures">
         {shown.map((measure) => (

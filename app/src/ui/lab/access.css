@@ -4,6 +4,7 @@
 @media (prefers-reduced-transparency: reduce) {
   :root {
     --glass: linear-gradient(var(--solid) 0 0);
+    --flat: var(--solid);
     --glass-blur: none;
     --tint-base: var(--solid);
     --tint-light: none;

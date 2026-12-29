@@ -55,7 +55,7 @@ export function LifeScreen() {
       <section className="life-part fits">
         <Heading title="Resolutions" line="Things to keep doing. Tap to add one." add="Add a resolution" onAdd={() => nav.open({ name: 'life-item', type: 'resolution' })} />
         {goals.length > 0 ? (
-          <ul className="goals glass">
+          <ul className="goals glass lead">
             {goals.map((item) => (
               <GoalStrip key={item.id} item={item} onCount={(next) => count(item, next)} onOpen={() => edit(item)} />
             ))}

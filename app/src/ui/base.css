@@ -117,12 +117,10 @@ h2 {
 .top + h1 + .notebook {
   margin-top: -0.25rem;
 }
-/* Small capitals above a title. */
+/* A small line above a title. */
 .eyebrow {
   color: var(--muted);
-  font: 600 0.6875rem/1.5 'DM Sans', sans-serif;
-  letter-spacing: 0.115em;
-  text-transform: uppercase;
+  font: 500 0.8125rem/1.5 'DM Sans', sans-serif;
 }
 .paper .eyebrow,
 .slip .eyebrow,
@@ -991,9 +989,6 @@ legend {
   min-height: 3rem;
   padding: 0.5rem 1rem;
   border: 0;
-  border-left: 4px solid var(--kind);
-  border-radius: 0.25rem;
-  background: var(--card);
   text-align: left;
   overflow-wrap: anywhere;
 }
@@ -1010,9 +1005,6 @@ button.event-row {
 }
 .phone {
   --kind: var(--muted);
-}
-.event-row.phone {
-  border-left-style: dashed;
 }
 
 /* Planning from a sentence */

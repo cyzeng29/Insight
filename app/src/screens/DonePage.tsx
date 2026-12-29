@@ -17,7 +17,7 @@ export function DonePage() {
   if (!items) return null;
   return (
     <main className="screen plain">
-      <PageBar label="Life" />
+      <PageBar />
       <h1>Done</h1>
       {items.length === 0 && <p className="muted">Nothing here yet.</p>}
       <ul className="done-grid">

@@ -61,9 +61,7 @@ export function JournalScreen() {
       {!!data?.wave?.moments.length && <WavePanel wave={data.wave} onOpen={(entryId) => nav.open({ name: 'entry', entryId })} />}
       <section aria-labelledby="earlier">
         <div className="top">
-          <h2 id="earlier" className="eyebrow">
-            Earlier
-          </h2>
+          <h2 id="earlier">Earlier</h2>
           {!!data?.entries.length && (
             <span className="earlier-links">
               {(data.past || data.rated.length > 0) && (
@@ -113,9 +111,7 @@ function UnfinishedPages({ pages, onChange }: { pages: Unfinished[]; onChange: (
 
   return (
     <section className="fits" aria-labelledby="unfinished">
-      <h2 id="unfinished" className="eyebrow">
-        Unfinished
-      </h2>
+      <h2 id="unfinished">Unfinished</h2>
       <ul className="unfinished">
         {pages.map((page) => (
           <li key={page.key}>
@@ -163,7 +159,7 @@ export function EntriesPage() {
   });
   return (
     <main className="screen plain">
-      <PageBar label="Journal" />
+      <PageBar />
       <h1>All entries</h1>
       {!!entries?.length && (
         <label className="field search">

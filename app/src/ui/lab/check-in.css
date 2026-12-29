@@ -228,7 +228,7 @@
   background: var(--glass), color-mix(in srgb, var(--bg) 70%, transparent);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-edge), var(--glass-shadow);
+  box-shadow: var(--float);
   font: 400 1.625rem/1 var(--serif);
   opacity: 0;
   transform: translateY(0.75rem) scale(0.7);
@@ -290,11 +290,10 @@
   position: absolute;
   inset: 0.75rem 0;
   border-radius: 0.625rem;
-  background: var(--glass);
-  box-shadow: var(--glass-edge);
+  background: var(--soft);
 }
 .bar-track i {
-  background: linear-gradient(rgb(255 255 255 / 0.35), transparent 55%), var(--work);
+  background: var(--work);
   transform: scaleX(var(--part));
   transform-origin: left;
   transition: transform 0.35s var(--glide);
@@ -366,8 +365,7 @@
 }
 .reading-steps .icon-button {
   border-radius: 50%;
-  background: color-mix(in srgb, var(--sheen) 10%, transparent);
-  box-shadow: var(--glass-edge);
+  background: var(--soft);
 }
 .reading-steps svg {
   fill: none;

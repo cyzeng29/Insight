@@ -91,9 +91,7 @@
 }
 .wheel-day {
   color: var(--muted);
-  font: 600 min(0.625rem, 2.9cqw) / 1.4 'DM Sans', sans-serif;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font: 500 min(0.8125rem, 3.4cqw) / 1.4 'DM Sans', sans-serif;
   white-space: nowrap;
 }
 .wheel-center[data-place='middle'] .wheel-day {

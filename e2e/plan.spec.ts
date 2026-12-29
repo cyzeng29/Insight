@@ -466,3 +466,16 @@ test('no form is wider than the screen', async ({ page }) => {
   await page.getByRole('radio', { name: 'All dates' }).check();
   await fits();
 });
+
+test('what is planned for today from Today lands on the clock there', async ({ page }) => {
+  const server = await fakeServer(page);
+  server.plan = { items: [planItem({ title: 'Run', kind: 'life', sourceText: 'run today at 5', date: '2026-12-27', weekday: 'sun', startTime: '17:00', endTime: '17:30' })] };
+  await setUp(page);
+  await readPlans(page, 'run today at 5');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByRole('heading', { name: /Colin/ })).toBeVisible();
+  await expect(page.getByText('Added')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Your day' })).toContainText('Run in 7 h');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('region', { name: 'Your day' })).not.toContainText('Run');
+});

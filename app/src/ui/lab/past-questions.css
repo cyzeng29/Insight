@@ -114,8 +114,7 @@
   padding: 0.875rem 1rem;
   border: 0;
   border-radius: 1rem;
-  background: var(--glass);
-  box-shadow: var(--glass-edge);
+  background: var(--soft);
   text-align: left;
   cursor: pointer;
 }
@@ -140,8 +139,7 @@
 .before {
   margin: 0.25rem 1.25rem 0.75rem;
   border-radius: 1rem;
-  background: var(--glass);
-  box-shadow: var(--glass-edge);
+  background: var(--soft);
   font-size: 0.875rem;
 }
 .before summary {

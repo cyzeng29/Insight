@@ -110,6 +110,8 @@ interface Props {
   onFill?: () => Promise<void>;
   /** Goes up when the user leaves Today for another tab. The next time, the wheel stands on now again. */
   turns?: number;
+  /** Events that were just planned elsewhere. They come down onto the ring once. */
+  newEvents?: string[];
 }
 export interface Memory {
   days: Map<string, DayMemory>;
@@ -142,7 +144,7 @@ const LEVEL_ZOOMS: Record<Level, number> = { hours: PERIOD_ZOOM, day: 0, week: W
  * dragged, thrown, pinched and tapped, and goes on into other days. Farther out, the seven days of the week lie
  * in rows, and then comes a season.
  */
-export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns = 0 }: Props) {
+export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns = 0, newEvents }: Props) {
   const { agenda, events, lived } = useApp();
   const { run } = useAction();
   const nav = useNav();
@@ -1040,6 +1042,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
   // What was loaded, and the clock, change the picture too.
   const today = useRef(date);
   const before = useRef(now);
+  const landed = useRef<string[]>(undefined);
   useLayoutEffect(() => {
     const passed = daysBetween(today.current, date);
     today.current = date;
@@ -1051,6 +1054,12 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     if (s.held?.saved && content.blocks.some(({ key }) => key === s.held!.saved)) {
       s.landing.set(s.held.saved, 0.9);
       s.held = undefined;
+    }
+    const added = landed.current === newEvents ? [] : content.blocks.filter(({ event }) => newEvents?.includes(event.eventId));
+    if (added.length > 0) {
+      landed.current = newEvents;
+      // Not before the screen has come in.
+      for (const { key } of added) s.landing.set(key, 2.2);
     }
     if (!s.awake) return void draw(0), request();
     if (passed) {

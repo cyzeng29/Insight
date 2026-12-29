@@ -110,7 +110,7 @@ function LifeForm({ item, type = 'bucket' }: { item: LifeItem | null; type?: Lif
           />
         )}
         {input.type === 'resolution' && (
-          <div className="form-sheet glass">
+          <div className="form-sheet glass lead">
             <TargetFields value={target} onChange={(next) => set({ target: next })} />
             <StripBar value={counted ? count : 0} count={Math.max(1, target.count)} />
             {counted && (
@@ -132,7 +132,7 @@ function LifeForm({ item, type = 'bucket' }: { item: LifeItem | null; type?: Lif
             )}
           </div>
         )}
-        <div className="form-sheet glass" ref={showChosen}>
+        <div className={input.type === 'bucket' ? 'form-sheet glass lead' : 'form-sheet glass'} ref={showChosen}>
           <p className="form-row" aria-hidden="true">
             Time it takes
           </p>
