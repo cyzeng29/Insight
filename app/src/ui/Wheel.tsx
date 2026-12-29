@@ -1,19 +1,25 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
-import { useApp, useLoad, useNav } from '../app.ts';
+import { useAction, useApp, useLoad, useNav } from '../app.ts';
 import { addDays, daysBetween, formatDate } from '../core/dates.ts';
 import type { Measure, Rating } from '../core/ratings.ts';
 import {
   cellUnder, grooveUnder, grown, levelOf, mondayOf, opened, RECORD, recordTotals, SEASON, SEASON_ZOOM, seasonEdges, seasonOf, spokeOf, WEEK, WEEK_ZOOM,
   weekOf, type DayMemory, type Level,
 } from '../core/record.ts';
-import { DAY, dayPlan, weekdayOf, type DayPlan } from '../core/schedule.ts';
-import { formatSpan, formatTime, shortSpan, splitLine } from '../core/words.ts';
+import { snap, timeOf } from '../core/carry.ts';
+import { fitNear, freeParts, partsIn, slotAt } from '../core/rail.ts';
+import { DAY, dayPlan, weekdayOf, type DayPlan, type Span } from '../core/schedule.ts';
+import { formatSpan, formatTime, shortSpan, shortTime, splitLine } from '../core/words.ts';
 import { WEEKDAYS } from '../../../shared/contracts.ts';
 import {
-  blocksOf, clamp, clockOf, dayOf, ease, glideAt, inDay, leapOf, letGo, letGoDays, mix, momentAt, onRing, periodAt, PERIOD_ZOOM, PERIODS, pinchZoom, polar,
+  angleAt, blocksOf, clamp, clockOf, dayOf, ease, glideAt, inDay, leapOf, letGo, letGoDays, detent, mix, momentAt, onRing, periodAt, PERIOD_ZOOM, PERIODS, pinchZoom, pointAt, polar,
   restingZoom, ringAt, smooth, speedOf, timeAt, turnAt, turnTime, MINUTES_PER_RADIAN, wrap, type Block, type Glide, type View,
 } from '../core/wheel.ts';
+import { tapHand } from '../platform/device.ts';
 import { DayDial, freeLine, VIEW } from './DayDial.tsx';
+import { moveOne, Rail, type Dial, type Slot } from './Rail.tsx';
+import { ringPainter, type RingPainter } from './ringGl.ts';
+import { bodyOf, materialOf, type Material } from './wheelBody.ts';
 import { outsideNames, paint, readColors, type Colors, type Fades, type Scene } from './wheelPaint.ts';
 import { freshSoft, seasonTurn, type Season, type Soft } from './wheelRecord.ts';
 
@@ -40,7 +46,7 @@ interface State extends View {
   follows: boolean;
   motion?: Motion;
   fingers: Map<number, Finger>;
-  drag?: { id: number; angle: number; from: Finger; moved: boolean; began: number; samples: { at: number; time: number }[] };
+  drag?: { id: number; angle: number; from: Finger; moved: boolean; began: number; samples: { at: number; time: number }[]; raw: number; piece?: { block: Block; grab: number } };
   pinch?: { distance: number; zoom: number; time: number; aim: number; lowest: number; highest: number };
   /** The last tap on the ring, to notice a second one. */
   tap?: { at: number; x: number; y: number; time: number; zoom: number };
@@ -49,10 +55,33 @@ interface State extends View {
   frame: number;
   last: number;
   colors?: Colors;
+  material?: Material;
+  /** Where the light is, and where it goes: it follows the pointer a little. */
+  light: Finger;
+  aim: Finger;
+  /** Pieces that are coming down onto the ring. */
+  landing: Map<string, number>;
+  /** The piece in the hand. Once it was let go, it waits there until it is saved. */
+  held?: Scene['held'] & { title?: string; saved?: string };
+  /** How much the free time that is being filled glows, and the free time under a mouse. */
+  glow: number;
+  hover: number;
+  over: boolean;
+  /** The hour that was last felt. */
+  notch?: number;
+  felt: number;
+  /** How long a frame takes while it moves, in milliseconds. After slow ones, the next seconds are drawn more simply. */
+  pace: number;
+  slowUntil: number;
   fades: Fades;
   soft: Soft;
   /** How much lower the time stands on the untouched dial. */
   lower: number;
+}
+
+function fitTo(face: HTMLCanvasElement, width: number, height: number, sharp: number): void {
+  const [wide, high] = [Math.round(width * sharp), Math.round(height * sharp)];
+  if (face.width !== wide || face.height !== high) [face.width, face.height] = [wide, high];
 }
 
 /** What the buttons need to know. */
@@ -79,6 +108,8 @@ interface Props {
   /** The rating that the season shows. */
   measure?: Measure;
   onVisit?: (visit: Visit) => void;
+  /** Lets free time be filled from Life, and is called after a change. Without it, that is not offered. */
+  onFill?: () => Promise<void>;
   /** Goes up when the user leaves Today for another tab. The next time, the wheel stands on now again. */
   turns?: number;
 }
@@ -104,13 +135,18 @@ const LEVEL_ZOOMS: Record<Level, number> = { hours: PERIOD_ZOOM, day: 0, week: W
  * dragged, thrown, pinched and tapped, and goes on into other days. Farther out it is a record of seven days,
  * and then a season.
  */
-export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: Props) {
-  const { agenda } = useApp();
+export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns = 0 }: Props) {
+  const { agenda, events } = useApp();
+  const { run } = useAction();
   const nav = useNav();
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  /** The solid ring lies on a canvas of its own, below the words. Null where the browser cannot draw it. */
+  const body = useRef<HTMLCanvasElement>(null);
+  const painter = useRef<RingPainter | null>(undefined);
   const center = useRef<HTMLDivElement>(null);
   const dayText = useRef<HTMLParagraphElement>(null);
+  const heldText = useRef<HTMLDivElement>(null);
   const [timeText, halfText, whatText, whenText] = [
     useRef<HTMLSpanElement>(null), useRef<HTMLSpanElement>(null), useRef<HTMLSpanElement>(null), useRef<HTMLSpanElement>(null),
   ];
@@ -124,7 +160,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
   const [stop, setStop] = useState<number>();
 
   // The plan is a new one whenever Today loads again, also when the user comes back.
-  const [all] = useLoad(() => agenda.between(addDays(date, anchor - AROUND), addDays(date, anchor + AROUND)), [date, anchor, plan]);
+  const [all, reloadAll] = useLoad(() => agenda.between(addDays(date, anchor - AROUND), addDays(date, anchor + AROUND)), [date, anchor, plan]);
   const content = useMemo(() => {
     const planned = all ?? [...plan.blocks, ...plan.allDay];
     const free = Array.from({ length: 2 * AROUND + 1 }, (_, i) => anchor - AROUND + i)
@@ -159,12 +195,28 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
     return { key: JSON.stringify([measure.id, weeks]), slot: measure.slot, weeks, edges: seasonEdges(weeks, 168) };
   }, [memory, measure, date, weekday]);
 
-  /** How bright the light on the ring is in this theme. Read again with the colors. */
-  const gloss = useRef<number>(undefined);
-  const latest = useRef({ date, now, weekday, memory, measure, season, ...content, ...written });
-  latest.current = { date, now, weekday, memory, measure, season, ...content, ...written };
+  /** The free time that is being filled, and the piece on the ring that was tapped. */
+  const [slot, setSlot] = useState<Slot>();
+  const [chosenId, setChosenId] = useState<string>();
+  const filling = useMemo(() => {
+    if (!slot || !onFill) return undefined;
+    const day = dayOf(slot.start);
+    const parts = freeParts(content.blocks, day, now);
+    const room = partsIn(slot, parts);
+    // Where something was just planned, the next free time after it comes next.
+    const at = room.some(({ start, end }) => slot.at >= start && slot.at < end) ? slot.at : (room.find(({ start }) => start >= slot.at)?.start ?? room.at(-1)?.start ?? slot.at);
+    const chosen = content.blocks.find(({ event }) => event.eventId === chosenId && event.date === addDays(date, day));
+    return { day, parts, room, slot: { ...slot, at }, chosen };
+  }, [slot, chosenId, content, now, date, !onFill]);
+  /** Ends when the ring has what was changed. */
+  async function changed() {
+    await onFill?.();
+    await reloadAll();
+  }
+  const latest = useRef({ filling, fills: !!onFill, date, now, weekday, memory, measure, season, ...content, ...written });
+  latest.current = { filling, fills: !!onFill, date, now, weekday, memory, measure, season, ...content, ...written };
   const state = useRef<State>({
-    time: now, zoom: 0, home: now, live: 0, awake: false, follows: true, fingers: new Map(), pressedRing: false, frame: 0, last: 0, fades: new Map(), soft: freshSoft(), lower: 0,
+    time: now, zoom: 0, home: now, live: 0, awake: false, follows: true, fingers: new Map(), pressedRing: false, frame: 0, last: 0, light: { x: 0, y: 0 }, aim: { x: 0, y: 0 }, landing: new Map(), glow: 0, hover: 0, over: false, felt: 0, pace: 16, slowUntil: 0, fades: new Map(), soft: freshSoft(), lower: 0,
   });
 
   /* Drawing */
@@ -181,7 +233,17 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
       weekday, pages, written, season,
       rated: memory?.measures.map(({ id }) => ({ id, value: values?.get(id) })) ?? [],
       spoke: weeks.get(weekOf(dayOf(time), weekday))?.spoke,
-      gloss: (gloss.current ??= Number(getComputedStyle(root.current!).getPropertyValue('--gloss')) || 0),
+      landing: state.current.landing,
+      // A piece that is moved leaves its own place free.
+      slots: latest.current.filling ? [...latest.current.filling.room, ...blocks.filter(({ key }) => key === state.current.held?.key)] : [],
+      peg: latest.current.filling && !latest.current.filling.chosen && !state.current.held && latest.current.filling.room.length > 0 ? latest.current.filling.slot.at : undefined,
+      chosen: latest.current.filling?.chosen?.key,
+      glow: state.current.glow,
+      fills: !!latest.current.fills,
+      hover: state.current.hover,
+      held: state.current.held,
+      solid: !!painter.current,
+      bare: !state.current.awake,
       dayName: (day) => formatDate(addDays(date, day), { weekday: 'short' }),
     };
   };
@@ -191,28 +253,52 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
   const lineAt = (time: number) => (pageAt(time) ? 'You wrote here' : momentAt(latest.current.blocks, time, latest.current.now).text);
   const isNow = () => Math.abs(state.current.time - latest.current.now) < 0.5;
 
+  /** Says if something is still changing. */
   function draw(elapsed: number): boolean {
-    const [face, wheel] = [canvas.current, root.current];
+    const [face, wheel, ring] = [canvas.current, root.current, body.current];
     const s = state.current;
-    if (!face || !wheel || !s.awake) return false;
+    if (!face || !wheel || !ring) return false;
     const { clientWidth: width, clientHeight: height } = face;
     if (!width) return false;
     const sharp = Math.min(devicePixelRatio, 3);
-    if (face.width !== Math.round(width * sharp) || face.height !== Math.round(height * sharp)) {
-      face.width = Math.round(width * sharp);
-      face.height = Math.round(height * sharp);
-    }
     const unit = wheel.clientWidth / VIEW.width;
+    painter.current ??= ringPainter(ring);
+    if (!painter.current) wheel.dataset.flat = '';
+    const now = { ...scene(), solid: !!painter.current };
+    s.colors ??= readColors(wheel);
+    sayHeld();
+    if (painter.current) {
+      // Where there is no fast graphics chip, the ring is a little softer while it moves, and sharp again as it stops.
+      const moving = !!(s.motion || s.pinch || s.drag?.moved);
+      const fine = moving && s.last < s.slowUntil ? Math.min(sharp, 1.25) : sharp;
+      fitTo(ring, width, height, fine);
+      s.material ??= materialOf(s.colors, wheel);
+      // Turned, the ring catches the light a little differently.
+      const turn = (now.view.time - now.now) / MINUTES_PER_RADIAN;
+      const tilt = { x: s.light.x + 0.7 * Math.sin(turn), y: s.light.y + 0.35 * (1 - Math.cos(turn)) };
+      painter.current.draw(bodyOf(now, s.material, tilt), width / unit, height / unit, unit * fine);
+      if (!s.awake) return false;
+    }
+    fitTo(face, width, height, sharp);
     const pen = face.getContext('2d')!;
     pen.setTransform(1, 0, 0, 1, 0, 0);
     pen.clearRect(0, 0, face.width, face.height);
     pen.setTransform(unit * sharp, 0, 0, unit * sharp, face.width / 2, face.height / 2);
-    const now = scene();
-    const moving = paint(pen, now, (s.colors ??= readColors(wheel)), s.fades, s.soft, unit * sharp, elapsed);
-    write(now, unit);
+    const moving = paint(pen, now, s.colors, s.fades, s.soft, unit * sharp, elapsed);
+    if (s.awake) write(now, unit);
     return moving;
   }
 
+  /** While a piece is in the hand, the middle says when it would start. */
+  function sayHeld() {
+    const { held } = state.current;
+    const words = heldText.current!;
+    root.current!.toggleAttribute('data-held', !!held?.title);
+    if (!held?.title) return;
+    const [clock, half] = formatTime(inDay(held.start)).split(' ') as [string, string];
+    words.children[0]!.textContent = held.alpha === 1 ? `${clock} ${half}` : 'No room here';
+    words.children[1]!.textContent = held.title;
+  }
   /** The words in the middle, or above the arc close up. */
   function write({ view: { time, zoom }, live, accent }: Scene, unit: number) {
     const { date, weekday, weeks } = latest.current;
@@ -273,17 +359,54 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
     const at = performance.now();
     const elapsed = clamp(at - s.last, 1, 50);
     s.last = at;
+    // The first frame after a rest says nothing about it.
+    if (s.motion || s.drag?.moved) s.pace = mix(s.pace, Math.min(elapsed, 60), 0.15);
+    if (s.pace > 21) s.slowUntil = at + 10_000;
+    const settling = settle(elapsed);
+    if (!s.awake) {
+      draw(elapsed);
+      if (settling) request();
+      return;
+    }
     if (s.motion) move(s.motion, at);
     const leaving = s.motion?.kind === 'turn' && s.motion.home && at - s.motion.began > s.motion.ms - 200;
     const goal = leaving || (!s.motion && atHome() && !s.drag && !s.pinch) ? 0 : 1;
     s.live = clamp(s.live + (goal ? 1 : -1) * (elapsed / 180), 0, 1);
+    // Every hour can be felt as it goes by.
+    const notch = Math.floor(s.time / 60);
+    if (notch !== s.notch && s.notch !== undefined && (s.drag?.moved || s.motion?.kind === 'glide') && at - s.felt > 45) {
+      tapHand();
+      s.felt = at;
+    }
+    s.notch = notch;
     const fading = draw(elapsed);
     tell();
     if (!s.motion && s.live === 0 && goal === 0) return sleep();
-    if (s.motion || fading || s.live !== goal) request();
+    if (s.motion || fading || settling || s.live !== goal) request();
+  }
+  /** The light glides after the pointer. Says if anything has not arrived yet. */
+  function settle(elapsed: number): boolean {
+    const { light, aim } = state.current;
+    const part = calm() ? 1 : 1 - Math.exp(-elapsed / 140);
+    for (const way of ['x', 'y'] as const) light[way] = Math.abs(aim[way] - light[way]) < 0.004 ? aim[way] : mix(light[way], aim[way], part);
+    const s = state.current;
+    const step = (from: number, to: number, ms: number) => (calm() ? to : clamp(from + Math.sign(to - from) * (elapsed / ms), Math.min(from, to), Math.max(from, to)));
+    const [glow, hover] = [Number(!!latest.current.filling), Number(s.over)];
+    [s.glow, s.hover] = [step(s.glow, glow, 240), step(s.hover, hover, 180)];
+    for (const [key, high] of s.landing) {
+      if (high <= 0 || calm()) s.landing.delete(key);
+      else s.landing.set(key, high - elapsed / 260);
+    }
+    return light.x !== aim.x || light.y !== aim.y || s.glow !== glow || s.hover !== hover || s.landing.size > 0;
+  }
+  /** The light leans to where the pointer or the finger is, and back when it leaves. */
+  function lean(finger?: Finger) {
+    state.current.aim = finger ? { x: clamp(finger.x / 170, -1, 1), y: clamp(finger.y / 150, -1, 1) } : { x: 0, y: 0 };
+    request();
   }
   function request() {
     if (state.current.frame || document.hidden) return;
+    if (!state.current.awake) state.current.last = performance.now() - 16;
     state.current.frame = requestAnimationFrame(frame);
   }
   const atHome = () => state.current.zoom === 0 && state.current.time === latest.current.now;
@@ -314,8 +437,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
     s.motion = undefined;
     if (!s.awake) {
       const { now } = latest.current;
-      Object.assign(s, { awake: true, follows: true, time: now, home: now, zoom: 0, live: 0, colors: undefined, last: performance.now() });
-      gloss.current = undefined;
+      Object.assign(s, { awake: true, follows: true, time: now, home: now, zoom: 0, live: 0, colors: undefined, material: undefined, last: performance.now() });
       s.fades.clear();
       s.soft = { ...freshSoft(), trunk: s.soft.trunk };
       s.lower = 0;
@@ -480,12 +602,100 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
     if (s.fingers.size === 2) return startPinch();
     if (s.fingers.size > 2 || !hitsRing(finger)) return;
     s.pressedRing = true;
+    s.pace = 16;
     root.current!.setPointerCapture(event.pointerId);
     // A finger stops a wheel that turns, like a hand on a real one.
     const moving = !!s.motion && s.motion.kind === 'glide';
     if (moving) s.motion = undefined;
-    s.drag = { id: event.pointerId, angle: angleOf(finger), from: finger, moved: moving, began: performance.now(), samples: [] };
+    s.drag = { id: event.pointerId, angle: angleOf(finger), from: finger, moved: moving, began: performance.now(), samples: [], raw: s.time };
+    if (moving || !onFill) return;
+    // While the rail is open, what came from it can be moved. Otherwise a drag on it turns the wheel.
+    const time = timeUnder(finger);
+    const block = latest.current.filling && blockAt(time);
+    if (block && movable(block)) s.drag.piece = { block, grab: time - block.start };
   }
+
+  /** What is planned at a time. A short piece is a little larger under a finger. */
+  const blockAt = (time: number) => {
+    const { blocks } = latest.current;
+    return blocks.findLast(({ start, end }) => start <= time && time < end) ?? (latest.current.filling && blocks.find(({ start, end }) => time > start - 8 && time < end + 8 && end - start < 45));
+  };
+  /** Something from Life that was planned for one day, and is still to come. */
+  const movable = ({ event, start }: Block) => event.kind === 'life' && !!event.lifeItemId && !event.repeats && !event.openEnded && start >= latest.current.now;
+
+  /** Shows a piece at the free time closest to a wish. */
+  function hold(key: string, wish: number, minutes: number, title: string, parts: Span[]): number | undefined {
+    const s = state.current;
+    const start = fitNear(parts, snap(wish), minutes);
+    const good = start !== null && Math.abs(start - wish) < 90;
+    const at = good ? start : snap(wish);
+    if (good && s.held?.start !== at) tapHand();
+    s.held = { key, start: at, end: at + minutes, lift: 0.8, alpha: good ? 1 : 0.4, title };
+    request();
+    return good ? at : undefined;
+  }
+  function letDown() {
+    state.current.held = undefined;
+    request();
+  }
+  /** What the rail may ask of the ring. */
+  const dial: Dial = {
+    carry(at, minutes, title) {
+      const finger = place(at);
+      const ring = ringAt(Math.max(0, state.current.zoom));
+      const { distance } = polar(ring, finger.x, finger.y);
+      if (distance < ring.inner - 45 || distance > ring.outer + 45) return void letDown();
+      const time = timeUnder(finger);
+      const { blocks, now } = latest.current;
+      return hold('new', time - minutes / 2, minutes, title, freeParts(blocks, dayOf(time), now));
+    },
+    hint(start, minutes = 0) {
+      if (start === undefined) return letDown();
+      state.current.held = { key: 'hint', start, end: start + minutes, lift: 0.15, alpha: 0.5 };
+      request();
+    },
+    spot(time) {
+      const s = state.current;
+      const view = s.awake ? s : { time: latest.current.now, home: latest.current.now, zoom: 0 };
+      const ring = ringAt(Math.max(0, view.zoom));
+      const angle = wrap(angleAt(view, time));
+      const { x, y } = pointAt(ring, angle, ring.radius);
+      const box = canvas.current!.getBoundingClientRect();
+      const unit = root.current!.clientWidth / VIEW.width;
+      return { x: box.left + box.width / 2 + x * unit, y: box.top + box.height / 2 + y * unit, angle };
+    },
+    land(key) {
+      // Until the ticket is there, the piece is not seen.
+      state.current.landing.set(key, calm() ? 0 : 2.2);
+      state.current.held = undefined;
+      request();
+    },
+  };
+  function fill(time: number): boolean {
+    const { blocks, now, free } = latest.current;
+    if (!onFill) return false;
+    // The free time that is named beside the ring is meant as a whole.
+    const named = free.find(({ start, end }) => time >= start && time < end);
+    const found = named ?? slotAt(blocks, time, now);
+    if (!found) return false;
+    setChosenId(undefined);
+    setSlot({ start: Math.ceil(found.start / 15) * 15, end: found.end, at: Math.max(Math.ceil(found.start / 15) * 15, Math.floor(time / 30) * 30) });
+    return true;
+  }
+  function choose(block: Block) {
+    const { blocks, now, filling } = latest.current;
+    if (!filling) {
+      const around = slotAt(blocks.filter((one) => one !== block), block.start, now);
+      if (!around) return;
+      setSlot({ ...around, at: block.end });
+    }
+    setChosenId(block.event.eventId);
+  }
+  const closeRail = () => {
+    setSlot(undefined);
+    setChosenId(undefined);
+    letDown();
+  };
 
   function startPinch() {
     const s = state.current;
@@ -512,8 +722,10 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
 
   function onPointerMove(event: PointerEvent) {
     const s = state.current;
-    if (!s.fingers.has(event.pointerId)) return;
     const finger = place(event);
+    lean(finger);
+    if (event.pointerType === 'mouse' && s.fingers.size === 0) point(event, finger);
+    if (!s.fingers.has(event.pointerId)) return;
     s.fingers.set(event.pointerId, finger);
     if (s.pinch) {
       const [a, b] = [...s.fingers.values()] as [Finger, Finger];
@@ -531,23 +743,46 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
       if (Math.hypot(finger.x - drag.from.x, finger.y - drag.from.y) < SLOP) return;
       // The first little bit counts too, so that the ring stays right under the finger.
       drag.moved = true;
-      wake();
-      s.follows = false;
+      if (!drag.piece) {
+        wake();
+        s.follows = false;
+        drag.raw = s.time;
+      }
+    }
+    if (drag.piece) {
+      const { block, grab } = drag.piece;
+      const free = freeParts(latest.current.blocks.filter((one) => one !== block), dayOf(block.start), latest.current.now);
+      hold(block.key, timeUnder(finger) - grab, block.end - block.start, block.event.title, free);
+      return;
     }
     const angle = angleOf(finger);
     // Close to the middle, a small move would be a large turn.
     const grip = Math.min(1, polar(ringAt(s.zoom), finger.x, finger.y).distance / 50);
     const season = levelOf(s.zoom) === 'season';
-    s.time -= wrap(angle - drag.angle) * MINUTES_PER_RADIAN * grip * (season ? 7 : 1);
-    if (season) s.time = clamp(s.time, seasonStart(), latest.current.now);
+    drag.raw -= wrap(angle - drag.angle) * MINUTES_PER_RADIAN * grip * (season ? 7 : 1);
+    if (season) drag.raw = clamp(drag.raw, seasonStart(), latest.current.now);
+    // The hours hold the ring back a little.
+    s.time = levelOf(s.zoom) === 'day' || levelOf(s.zoom) === 'hours' ? detent(drag.raw, s.zoom) : drag.raw;
     drag.angle = angle;
-    const at = performance.now();
-    drag.samples = [...drag.samples.slice(-7), { at, time: s.time }];
+    // When the finger was there, not when a busy phone gets to it.
+    drag.samples = [...drag.samples.slice(-7), { at: event.timeStamp, time: drag.raw }];
     request();
   }
 
+  /** The mouse shows what the ring does here: free time and events can be pressed, the rest can be turned. */
+  function point(event: PointerEvent, finger: Finger) {
+    const s = state.current;
+    const level = levelOf(s.zoom);
+    const one = (level === 'day' || level === 'hours') && hitsRing(finger);
+    const time = one ? timeUnder(finger) : 0;
+    const block = one ? blockAt(time) : undefined;
+    s.over = one && !!onFill && !block && latest.current.free.some(({ start, end }) => time >= start && time < end);
+    const onButton = !!(event.target as Element).closest('button');
+    root.current!.style.cursor = onButton ? '' : block && latest.current.filling && movable(block) ? 'grab' : s.over || block || (one && slotAt(latest.current.blocks, time, latest.current.now)) ? 'pointer' : hitsRing(finger) ? 'grab' : '';
+  }
   function onPointerUp(event: PointerEvent) {
     const s = state.current;
+    if (event.pointerType !== 'mouse') lean();
     if (!s.fingers.delete(event.pointerId)) return;
     const lost = event.type === 'pointercancel';
     if (s.pinch) {
@@ -564,10 +799,35 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
     if (drag?.id !== event.pointerId) return;
     s.drag = undefined;
     const at = performance.now();
-    if (drag.moved) return release(lost ? 0 : speedOf(drag.samples, at));
+    if (drag.piece && drag.moved) return void putDown(drag.piece.block, lost);
+    if (drag.moved) return release(lost ? 0 : speedOf(drag.samples, event.timeStamp));
     if (lost || at - drag.began > 500) return;
     if (s.zoom < -0.5) tapDisc(drag.from);
     else tapRing(drag.from, at);
+  }
+  /** Saves the new time of a piece. It stays where it was let go until the day is read again. */
+  function putDown(block: Block, lost: boolean) {
+    const { held } = state.current;
+    if (!held || lost || held.alpha < 1 || held.start === block.start) return letDown();
+    held.title = undefined;
+    const own = held.start - dayOf(block.start) * DAY;
+    held.saved = `${block.event.eventId} ${block.event.date} ${own}`;
+    let began = false;
+    void run(async () => {
+      began = true;
+      try {
+        await moveOne(events, block.event, own);
+      } catch (error) {
+        letDown();
+        throw error;
+      }
+      const back = { ...block.event, start: own, end: own + block.end - block.start, realEnd: undefined };
+      nav.say(`${block.event.title}, ${shortTime(own)}`, () => moveOne(events, back, block.event.start), true);
+      await changed();
+    });
+    // Something else is still being saved.
+    if (!began) return letDown();
+    request();
   }
   function release(speed: number) {
     const s = state.current;
@@ -618,7 +878,8 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
     const reach = s.zoom > 0.3 ? 8 : block ? 14 : 28;
     const page = s.awake ? latest.current.pages.find((one) => Math.abs(one.time - exact) < reach) : undefined;
     if (page) return Math.abs(s.time - page.time) < 1 ? read(page.id) : turnTo({ time: page.time });
-    if (!block) return turnTo({ time });
+    if (block && onFill && movable(block) && (latest.current.filling || s.zoom < 0.3)) return choose(block);
+    if (!block) return void (fill(exact) || turnTo({ time }));
     if (s.zoom > 0.3 && block.event.kind !== 'phone') return open(block.event);
     showBlock(block);
   }
@@ -638,7 +899,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
     else if (page) read(page.id);
     else if (name) {
       const span = latest.current.free.find(({ start }) => name.key === `free ${dayOf(start)}`)!;
-      turnTo({ time: Math.round((span.start + span.end) / 30) * 15, zoom: PERIOD_ZOOM });
+      if (!fill(span.start)) turnTo({ time: Math.round((span.start + span.end) / 30) * 15, zoom: PERIOD_ZOOM });
     } else if (Math.hypot(x, y) < ringAt(0).inner) goHome();
   }
 
@@ -649,9 +910,9 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
     if (action?.kind === 'open') return open(action);
     if (action?.kind === 'read') return read(action.entryId);
     const time = Math.round(heading().time / 5) * 5;
-    const at = inDay(time);
-    const startTime = `${String(Math.floor(at / 60)).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}`;
-    nav.open({ name: 'new-event', date: addDays(date, dayOf(time)), startTime });
+    // Exactly here: the ring stands on the time that is meant.
+    if (fill(time)) return setSlot((one) => one && { ...one, at: Math.max(one.start, time) });
+    nav.open({ name: 'new-event', date: addDays(date, dayOf(time)), startTime: timeOf(time) });
   }
 
   function onKeyDown(event: KeyboardEvent) {
@@ -659,6 +920,8 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
     if (steps) nudge(steps);
     else if (event.key === '+' || event.key === '=') zoomBy(1);
     else if (event.key === '-') zoomBy(-1);
+    else if (event.key === 'Enter') fill(heading().time) || (action && act());
+    else if (event.key === 'Escape' && slot) closeRail();
     else if (event.key === 'Escape' || event.key === 'Home') goHome();
     else return;
     event.preventDefault();
@@ -688,10 +951,9 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
     wheel.addEventListener('touchstart', keep, { passive: false });
     document.addEventListener('visibilitychange', onVisible);
     size.observe(wheel);
-    if (s.awake) {
-      s.colors = gloss.current = undefined;
-      request();
-    }
+    // Back from Settings, the theme may be another one.
+    s.colors = s.material = undefined;
+    request();
     return () => {
       hide();
       size.disconnect();
@@ -704,12 +966,14 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
   useLayoutEffect(() => {
     if (seen.current === turns) return;
     seen.current = turns;
+    closeRail();
     const s = state.current;
     if (!s.awake) return;
     cancelAnimationFrame(s.frame);
     Object.assign(s, { frame: 0, motion: undefined, time: now, home: now, zoom: 0, live: 0, follows: true });
     loadAround(0);
     sleep();
+    draw(0);
   }, [turns]);
   // What was loaded, and the clock, change the picture too.
   const today = useRef(date);
@@ -720,7 +984,11 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
     const s = state.current;
     const then = before.current - passed * DAY;
     before.current = now;
-    if (!s.awake) return;
+    if (s.held?.saved && content.blocks.some(({ key }) => key === s.held!.saved)) {
+      s.landing.set(s.held.saved, 0.9);
+      s.held = undefined;
+    }
+    if (!s.awake) return void draw(0), request();
     if (passed) {
       s.time -= passed * DAY;
       if (s.motion && !s.follows) s.motion = undefined;
@@ -742,6 +1010,11 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
   useEffect(() => onVisit?.({ day: shown.day, level: shown.level, awake: shown.awake }), [shown.day, shown.level, shown.awake]);
 
   const { level, above, away, action, period } = shown;
+  // Far out, there is no free time to fill.
+  useEffect(() => {
+    if (level === 'week' || level === 'season') closeRail();
+  }, [level]);
+  useEffect(() => request(), [filling]);
   /** The names of the periods take the place of the button that shows them, so the focus goes there. */
   const row = useRef<HTMLDivElement>(null);
   const [follow, setFollow] = useState(false);
@@ -774,9 +1047,11 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        onPointerLeave={() => ((state.current.over = false), lean())}
         onClick={onClick}
       >
-        <DayDial plan={plan} now={now} />
+        <canvas ref={body} className="wheel-body" aria-hidden="true" />
+        <DayDial plan={plan} now={now} fills={!!onFill && !filling} />
         <canvas ref={canvas} aria-hidden="true" />
         {/* VoiceOver and the keyboard turn the wheel with this. Any change is one step, in that direction. */}
         <input
@@ -800,39 +1075,62 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
             <span ref={whatText} /> <span ref={whenText} />
           </p>
         </div>
+        <div ref={heldText} className="wheel-held" aria-hidden="true">
+          <p className="dial-now" />
+          <p className="dial-next life" />
+        </div>
         {away && (
           <button className="wheel-back" onClick={goHome}>
             <span>Back to now</span>
           </button>
         )}
-        {action && (
+        {action && !filling && (
           <button className={`button wheel-act ${action.kind !== 'add' ? 'quiet' : ''}`} onClick={act}>
             {action.kind === 'open' ? `Open ${action.title}` : action.kind === 'read' ? 'Read this page' : 'Add something here'}
           </button>
         )}
       </div>
-      <div ref={row} className="wheel-levels" role="group" aria-label="How much to see">
-        {level === 'hours' ? (
-          <>
-            <button className="wheel-out" onClick={() => showLevel('day')}>
-              <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M7.5 2.5L4 6l3.5 3.5" />
-              </svg>
-              Day
-            </button>
-            {PERIODS.map(({ name }) => (
-              <button key={name} aria-pressed={period === name} onClick={() => showPeriod(name)}>
-                {name}
+      <div className="wheel-foot">
+        <div ref={row} className="wheel-levels" inert={!!filling} role="group" aria-label="How much to see">
+          {level === 'hours' ? (
+            <>
+              <button className="wheel-out" onClick={() => showLevel('day')}>
+                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M7.5 2.5L4 6l3.5 3.5" />
+                </svg>
+                Day
               </button>
-            ))}
-          </>
-        ) : (
-          LEVELS.filter((one) => one !== 'season' || season).map((one) => (
-            // The dock has a Week too.
-            <button key={one} aria-label={one === 'week' ? 'Week, as rings' : undefined} aria-pressed={level === one} onClick={() => (showLevel(one), setFollow(one === 'hours'))}>
-              {LEVEL_NAMES[one]}
-            </button>
-          ))
+              {PERIODS.map(({ name }) => (
+                <button key={name} aria-pressed={period === name} onClick={() => showPeriod(name)}>
+                  {name}
+                </button>
+              ))}
+            </>
+          ) : (
+            LEVELS.filter((one) => one !== 'season' || season).map((one) => (
+              // The dock has a Week too.
+              <button key={one} aria-label={one === 'week' ? 'Week, as rings' : undefined} aria-pressed={level === one} onClick={() => (showLevel(one), setFollow(one === 'hours'))}>
+                {LEVEL_NAMES[one]}
+              </button>
+            ))
+          )}
+        </div>
+        {filling && (
+          <Rail
+            key={filling.day}
+            date={addDays(date, filling.day)}
+            slot={filling.slot}
+            parts={filling.parts}
+            chosen={filling.chosen?.event}
+            dial={dial}
+            onAt={(at) => setSlot((one) => one && { ...one, at })}
+            onDone={() => setChosenId(undefined)}
+            onClose={() => {
+              closeRail();
+              root.current!.querySelector<HTMLElement>('.wheel-slider')?.focus({ preventScroll: true });
+            }}
+            onChange={changed}
+          />
         )}
       </div>
       <p className="hidden" role="status">

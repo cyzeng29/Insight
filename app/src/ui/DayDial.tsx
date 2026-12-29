@@ -4,7 +4,7 @@ import { clockTime, dialLabel, formatSpan, freeTime, shortSpan, splitLine } from
 export const COLORS: Record<Occurrence['kind'], string> = { work: 'var(--work)', life: 'var(--life)', phone: 'var(--muted)' };
 
 /** One unit is one pixel on a 393 px wide iPhone. */
-const RING = { outer: 131, middle: 118, inner: 105, width: 26 };
+const OUTER = 131;
 export const VIEW = { width: 353, height: 300 };
 /** A small gap, in minutes, between the free time and what is beside it. */
 export const FREE_INSET = 10;
@@ -14,32 +14,6 @@ export const NIGHT = { start: 23 * 60, end: 31 * 60 };
 function point(minutes: number, radius: number): [number, number] {
   const angle = (minutes / DAY) * 2 * Math.PI;
   return [radius * Math.sin(angle), -radius * Math.cos(angle)];
-}
-
-function arc(start: number, end: number, radius: number): string {
-  // A full circle would start and end at the same point, and draw nothing.
-  const stop = Math.min(end, start + DAY - 1);
-  return `M ${point(start, radius)} A ${radius} ${radius} 0 ${stop - start > DAY / 2 ? 1 : 0} 1 ${point(stop, radius)}`;
-}
-
-/** The outline of a piece of the ring. */
-function piece(start: number, end: number): string {
-  const large = end - start > DAY / 2 ? 1 : 0;
-  const { outer, inner } = RING;
-  return `${arc(start, end, outer)} L ${point(end, inner)} A ${inner} ${inner} 0 ${large} 0 ${point(start, inner)} Z`;
-}
-
-function Blocks({ blocks, width }: { blocks: Occurrence[]; width: number }) {
-  return blocks.map((block) => (
-    <path
-      key={`${block.eventId}-${block.start}`}
-      d={arc(block.start, block.end, RING.middle)}
-      stroke={COLORS[block.kind]}
-      strokeWidth={width}
-      strokeDasharray={block.kind === 'phone' ? '3 3' : undefined}
-      fill="none"
-    />
-  ));
 }
 
 interface Label {
@@ -84,7 +58,7 @@ export function fit(text: string, room: number): string {
 export function labels(names: { text: string; color: string; at: number; keep?: boolean }[]): Label[] {
   const placed: (Label & { left: number; right: number })[] = [];
   for (const { text, color, at, keep } of names) {
-    const [far, beside] = point(at, RING.outer + 14);
+    const [far, beside] = point(at, OUTER + 14);
     // The free time is always named, even where the edge of the screen is close.
     const side = Math.sin((at / DAY) * 2 * Math.PI);
     const anchor = side > 0.25 ? 'start' : side < -0.25 ? 'end' : 'middle';
@@ -95,7 +69,7 @@ export function labels(names: { text: string; color: string; at: number; keep?: 
     const x = keep ? Math.max(-edge, Math.min(edge, far)) : far;
     const two = short.includes('\n');
     // Two lines need a little more distance above and below the ring.
-    const y = beside + (two ? 7 * Math.sign(beside) * (beside / (RING.outer + 14)) ** 2 : 0);
+    const y = beside + (two ? 7 * Math.sign(beside) * (beside / (OUTER + 14)) ** 2 : 0);
     const width = widthOf(short);
     const left = anchor === 'start' ? x : anchor === 'end' ? x - width : x - width / 2;
     const label = { text: short, color, x, y, anchor, left, right: left + width } as const;
@@ -119,30 +93,8 @@ export function freeLine(plan: DayPlan, now: number): Span | null {
   return longest && longest.end - longest.start >= 60 ? longest : null;
 }
 
-/** Bands on top of each other, from the outer edge, so that the light fades out inward. */
-export const SHEEN = [3, 6, 9, 12, 15];
-
-/** Soft light on the glass of the ring, from the top left. The canvas has the same: `gloss` in wheelPaint.ts. */
-function Gloss() {
-  return (
-    <g className="dial-gloss" fill="none">
-      <defs>
-        <linearGradient id="ring-light" x1="0.15" y1="0.05" x2="0.85" y2="0.95">
-          <stop offset="0" stopColor="white" stopOpacity="1" />
-          <stop offset="0.45" stopColor="white" stopOpacity="0.12" />
-          <stop offset="1" stopColor="white" stopOpacity="0.4" />
-        </linearGradient>
-      </defs>
-      <circle r={RING.outer - 0.5} stroke="url(#ring-light)" />
-      <circle r={RING.inner + 0.5} stroke="url(#ring-light)" opacity="0.5" />
-      {SHEEN.map((width) => (
-        <circle key={width} r={RING.outer - width / 2} stroke="url(#ring-light)" strokeWidth={width} opacity="0.07" />
-      ))}
-    </g>
-  );
-}
-
-export function DayDial({ plan, now }: { plan: DayPlan; now: number }) {
+/** The words of the untouched dial. The ring itself is drawn by Wheel.tsx, on the canvas below it. */
+export function DayDial({ plan, now, fills }: { plan: DayPlan; now: number; fills: boolean }) {
   const next = nextLine(plan, now);
   const [what, when] = splitLine(next.text);
   const free = freeLine(plan, now);
@@ -151,15 +103,9 @@ export function DayDial({ plan, now }: { plan: DayPlan; now: number }) {
     ...plan.blocks.map((block) => ({ text: block.title, color: COLORS[block.kind], at: middle(block) })),
     ...(free ? [{ text: `free · ${shortSpan(free.end - free.start)}`, color: 'var(--life)', at: middle(free), keep: true }] : []),
   ]);
-  const [dotX, dotY] = point(now, RING.middle);
   return (
     <div className="dial" role="img" aria-label={dialLabel(plan, now)}>
       <svg viewBox={`${-VIEW.width / 2} ${-VIEW.height / 2} ${VIEW.width} ${VIEW.height}`}>
-        <circle r={RING.middle} fill="none" stroke="var(--ring)" strokeWidth={RING.width} />
-        <path d={arc(NIGHT.start, NIGHT.end, RING.middle)} stroke="var(--night)" strokeWidth={RING.width} fill="none" />
-        {free && <path d={piece(free.start + FREE_INSET, free.end - FREE_INSET)} className="dial-free" />}
-        <Blocks blocks={plan.blocks} width={RING.width} />
-        <Gloss />
         {Array.from({ length: 24 }, (_, hour) => {
           const [x, y] = point(hour * 60, 95);
           return <circle key={hour} cx={x} cy={y} r={hour % 6 === 0 ? 2 : 1} fill="var(--muted)" opacity={hour % 6 === 0 ? 0.8 : 0.45} />;
@@ -172,8 +118,8 @@ export function DayDial({ plan, now }: { plan: DayPlan; now: number }) {
             </text>
           );
         })}
-        <circle cx={dotX} cy={dotY} r="11" fill="var(--text)" opacity="0.25" />
-        <circle cx={dotX} cy={dotY} r="5.5" fill="var(--text)" />
+        {/* The hollow of the free time takes something. */}
+        {free && fills && <path className="dial-plus" d="M-4 0h8M0 -4v8" transform={`translate(${point(middle(free), 118).join(' ')})`} />}
         {names.map(({ text, color, x, y, anchor }) => (
           <text key={`${text}${x}`} textAnchor={anchor} fill={color} className="dial-name">
             {text.split('\n').map((line, i, { length }) => (

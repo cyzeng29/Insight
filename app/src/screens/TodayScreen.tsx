@@ -88,7 +88,7 @@ export function TodayScreen({ turns = 0 }: { turns?: number }) {
             <DayList plan={data.plan} now={minutes} />
           ) : (
             <>
-              <Wheel date={date} plan={data.plan} now={minutes} memory={memory} measure={measure} onVisit={setVisit} turns={turns} />
+              <Wheel date={date} plan={data.plan} now={minutes} memory={memory} measure={measure} onVisit={setVisit} onFill={data.support ? undefined : reload} turns={turns} />
               {data.plan.allDay.length > 0 && (
                 <p className="center muted small">All day: {data.plan.allDay.map((one) => one.title).join(', ')}</p>
               )}

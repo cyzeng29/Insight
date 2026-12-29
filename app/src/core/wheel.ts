@@ -112,6 +112,9 @@ export const restingZoom = (zoom: number) =>
 
 /* Motion */
 
+/** Near a whole hour the wheel holds back a little, and between two hours it catches up: a notch that can be felt. */
+export const detent = (time: number, zoom: number) => time - mix(4.2, 2.4, clamp(zoom, 0, 1)) * Math.sin((time * 2 * Math.PI) / 60);
+
 /** A turned wheel comes to rest on a quarter of an hour, or on five minutes close up. */
 export const stepAt = (zoom: number) => (zoom < 0.5 ? 15 : 5);
 /** How long the wheel keeps turning, in milliseconds. After this time about a third of the speed is left. */

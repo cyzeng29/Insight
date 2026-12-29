@@ -27,8 +27,6 @@ html {
   --serif: 'Lora', serif;
   --line: color-mix(in srgb, var(--text) 14%, transparent);
   --gap: 1.25rem;
-  --ring: color-mix(in srgb, var(--text) 9%, transparent);
-  --night: color-mix(in srgb, var(--text) 6%, transparent);
 }
 
 button,
@@ -942,11 +940,6 @@ legend {
 .dial-name {
   font-size: 11.5px;
   font-weight: 600;
-}
-.dial-free {
-  fill: color-mix(in srgb, var(--life) 16%, var(--bg));
-  stroke: var(--life);
-  stroke-dasharray: 4 3;
 }
 .dial-center {
   position: absolute;

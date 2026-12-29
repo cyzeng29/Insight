@@ -88,7 +88,9 @@ export function paintWeek(pen: CanvasRenderingContext2D, scene: Scene, colors: C
     const thin = (band.outer - band.inner) / 7;
     return { radius: mix(radius, band.inner + thin * (at + 0.5), closing), width: mix(width, thin, closing) };
   };
-  const strength = 1 - closing;
+  // The solid ring of the day gives way to flat ones.
+  const veil = scene.solid ? smooth(open, 0.04, 0.3) : 1;
+  const strength = (1 - closing) * veil;
   const stroke = (from: number, to: number, radius: number, width: number, color: string, alpha: number) => {
     if (to <= from || alpha < 0.01) return;
     pen.beginPath();
@@ -116,12 +118,12 @@ export function paintWeek(pen: CanvasRenderingContext2D, scene: Scene, colors: C
         stroke(first, last, radius, width, colors.ring, strength);
         stroke(first, last, radius, width, colors.lit, strength * glow * open);
         for (let night = dayOf(start) - 1; night <= dayOf(start + DAY); night++) {
-          stroke(Math.max(first, angle(night * DAY + NIGHT.start)), Math.min(last, angle(night * DAY + NIGHT.end)), radius, width, colors.night, inSight ? 1 - smooth(open, 0, 0.6) : 0);
+          stroke(Math.max(first, angle(night * DAY + NIGHT.start)), Math.min(last, angle(night * DAY + NIGHT.end)), radius, width, colors.night, inSight ? veil * (1 - smooth(open, 0, 0.6)) : 0);
         }
       }
       if (current && inSight) {
         for (const span of free) {
-          stroke(Math.max(first, angle(span.start + 10)), Math.min(last, angle(span.end - 10)), radius, width, colors.free, 1 - smooth(open, 0, 0.4));
+          stroke(Math.max(first, angle(span.start + 10)), Math.min(last, angle(span.end - 10)), radius, width, colors.free, veil * (1 - smooth(open, 0, 0.4)));
         }
       }
       const visible = strength * alpha;
