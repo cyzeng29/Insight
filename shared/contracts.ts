@@ -18,7 +18,12 @@ export const QuestionRequest = z.object({
 export type QuestionRequest = z.infer<typeof QuestionRequest>;
 
 export const QuestionReply = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('question'), text: z.string().trim().min(1).max(400) }),
+  z.object({
+    kind: z.literal('question'),
+    text: z.string().trim().min(1).max(400),
+    /** The entries it is about, by their place in the request. Without it, all of them. */
+    from: z.array(z.number().int().min(0).max(MAX_SOURCES - 1)).min(1).max(MAX_SOURCES).optional(),
+  }),
   z.object({ kind: z.literal('support') }),
 ]);
 export type QuestionReply = z.infer<typeof QuestionReply>;

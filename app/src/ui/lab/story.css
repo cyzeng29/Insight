@@ -1,0 +1,201 @@
+/* Lab: the story of a week */
+
+.story-link {
+  align-self: flex-start;
+  margin: -0.75rem 0 -0.5rem;
+  color: var(--work);
+  font: italic 400 1.0625rem/1.2 var(--serif);
+}
+
+.story {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 0.25rem) var(--gap) calc(env(safe-area-inset-bottom) + 1.25rem);
+  overflow: hidden auto;
+  overscroll-behavior: none;
+  /* Its own light, because the tab lies below it. */
+  background: var(--bg);
+  transition:
+    transform 0.3s cubic-bezier(0.2, 0.8, 0.3, 1),
+    opacity 0.3s;
+}
+.story .bar {
+  flex: none;
+  position: relative;
+  z-index: 2;
+}
+.story .bar > :last-child:not(.story-bars) {
+  justify-self: end;
+  margin-right: -0.625rem;
+  color: var(--muted);
+}
+.story-bars {
+  display: flex;
+  gap: 0.25rem;
+  width: min(9rem, 40vw);
+}
+.story-bars i {
+  flex: 1;
+  height: 0.1875rem;
+  overflow: hidden;
+  border-radius: 0.125rem;
+  background: color-mix(in srgb, var(--text) 18%, transparent);
+}
+.story-bars b {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text);
+  transform: scaleX(0);
+  transform-origin: 0 0;
+}
+
+.story-stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+/* The left third goes back, and the rest goes on. */
+.story-tap {
+  position: absolute;
+  inset: 0 calc(-1 * var(--gap)) 0 33%;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.story-tap.back {
+  inset: 0 67% 0 calc(-1 * var(--gap));
+}
+.story-tap:focus-visible {
+  outline-offset: -4px;
+}
+.story-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+  padding-top: 0.5rem;
+  animation: story-in 0.5s ease-out;
+}
+.is-quiet .story-panel {
+  animation-duration: 0.9s;
+}
+@keyframes story-in {
+  from {
+    opacity: 0;
+  }
+}
+.story-picture {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+}
+.story-detail {
+  min-height: 3em;
+  text-align: center;
+  text-wrap: balance;
+}
+.story-panel > button {
+  position: relative;
+  z-index: 2;
+  align-self: center;
+}
+.story-panel > .button {
+  align-self: stretch;
+}
+
+.story-shape {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  width: min(100%, 50dvh, 26rem);
+}
+.story-shape > :is(.shape, .shape-small) {
+  width: 100%;
+}
+.story-days {
+  display: flex;
+  gap: min(0.875rem, 3.5vw);
+  color: var(--muted);
+  font-size: min(0.8125rem, 4.2vw);
+}
+.story-days span {
+  position: relative;
+  transition: color 0.25s;
+}
+.story-days .is-now {
+  color: var(--text);
+}
+.story-days span::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: -0.25rem;
+  left: 0;
+  height: 1.5px;
+  background: var(--work);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.story-days .is-now::after {
+  opacity: 1;
+}
+
+.story-word {
+  width: 100%;
+  max-width: 30rem;
+  aspect-ratio: 353 / 330;
+}
+
+.story-line {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+  min-height: 13.5rem;
+  padding: 1.75rem 1.5rem 1.25rem;
+}
+.story-line .question {
+  flex: 1;
+  font-size: min(1.625rem, 7.4vw);
+  line-height: 1.42;
+}
+.story-line span {
+  display: inline-block;
+  white-space: pre-wrap;
+}
+.story-end {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  text-align: center;
+  text-wrap: balance;
+}
+.story-end .question {
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story,
+  .story-panel {
+    animation: none;
+    transition: none;
+  }
+}

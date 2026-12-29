@@ -4,18 +4,20 @@ import { useLanding } from './focus.ts';
 import { BackIcon, CloseIcon } from './icons.tsx';
 
 interface Props {
-  /** The part of the app this page belongs to. */
-  label: string;
+  /** What is on this page, if no large title says it. */
+  label?: string;
   /** A cross instead of an arrow, for pages where something is being made. */
   close?: boolean;
   live?: boolean;
+  /** The label is the title of the page, which has no larger one. */
+  title?: boolean;
   onBack?: () => void;
   /** A button on the right. */
   children?: ReactNode;
 }
 
 /** The top of every page that covers a tab. */
-export function PageBar({ label, close, live, onBack, children }: Props) {
+export function PageBar({ label, close, live, title, onBack, children }: Props) {
   const nav = useNav();
   useLanding();
   return (
@@ -23,7 +25,7 @@ export function PageBar({ label, close, live, onBack, children }: Props) {
       <button className="icon-button round" aria-label="Back" onClick={onBack ?? nav.back}>
         {close ? <CloseIcon /> : <BackIcon />}
       </button>
-      <p className={live ? 'eyebrow live' : 'eyebrow'}>{label}</p>
+      {title ? <h1>{label}</h1> : label && <p className={live ? 'eyebrow live' : 'eyebrow'}>{label}</p>}
       {children}
     </header>
   );

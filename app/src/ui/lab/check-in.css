@@ -1,0 +1,453 @@
+/* Lab: check-in */
+
+.spot {
+  display: inline-block;
+  flex: none;
+  width: 0.5625rem;
+  height: 0.5625rem;
+  border-radius: 50%;
+}
+
+/* The shape of a day */
+
+.shape {
+  position: relative;
+  /* The lowest name can have two lines. */
+  margin-bottom: 1rem;
+  container-type: inline-size;
+}
+.shape > svg,
+.shape-small {
+  display: block;
+  overflow: visible;
+}
+.web path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 11%, transparent);
+}
+.web .web-edge {
+  fill: color-mix(in srgb, var(--sheen) 5%, transparent);
+  stroke: color-mix(in srgb, var(--text) 24%, transparent);
+}
+.shape-from {
+  stop-color: var(--work);
+  stop-opacity: 0.78;
+}
+.shape-to {
+  stop-color: color-mix(in srgb, var(--work) 80%, var(--life));
+  stop-opacity: 0.42;
+}
+.shape-edge {
+  stroke: color-mix(in srgb, white 22%, var(--work));
+  stroke-width: 1.25px;
+  stroke-linejoin: round;
+}
+[data-theme='light'] .shape-edge,
+[data-theme='beach'] .shape-edge {
+  stroke: var(--work);
+}
+.shape-usual {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.25px;
+  stroke-linejoin: round;
+  opacity: 0.42;
+  stroke-dasharray: 1 4;
+  stroke-linecap: round;
+}
+.shape-tick {
+  stroke: var(--text);
+  stroke-width: 9px;
+  stroke-linecap: round;
+}
+.shape-leaf {
+  fill: var(--leaf, var(--life));
+  transform: scale(0);
+  transition: transform 0.5s var(--glide);
+}
+.shape-leaf[data-on] {
+  transform: none;
+}
+.shape-leaf-line {
+  fill: none;
+  stroke: var(--bg);
+  stroke-linecap: round;
+  opacity: 0.45;
+}
+.shape-small .web path {
+  stroke-width: 2.5px;
+}
+.shape-small .shape-edge {
+  stroke-width: 5px;
+}
+.shape-bar path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 13%, transparent);
+  stroke-width: 30px;
+  stroke-linecap: round;
+}
+.shape-bar .shape-bar-on {
+  stroke: var(--work);
+}
+
+/* The name and the number at a corner */
+.corner {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 23.5cqw;
+  text-align: center;
+  transform: translate(-50%, 0);
+  pointer-events: none;
+}
+.corner[data-above] {
+  transform: translate(-50%, -100%);
+}
+.corner span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--muted);
+  font-size: min(0.8125rem, 3.9cqw);
+  font-weight: 500;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  transition: color 0.2s;
+}
+.corner b {
+  font: 400 min(1.25rem, 6cqw) / 1.15 var(--serif);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.corner[data-active] span {
+  color: var(--text);
+}
+
+/* Today */
+
+.day-card {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem 0.75rem 0.75rem;
+  border-radius: 0.875rem;
+  background: var(--card);
+}
+.day-card .shape-small {
+  flex: none;
+  width: 6rem;
+}
+.day-card > div {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+.day-card-title {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 400 1.1875rem/1.3 var(--serif);
+  text-align: left;
+  cursor: pointer;
+}
+/* Rating a day */
+
+.dial {
+  position: relative;
+  container-type: inline-size;
+  /* A finger that moves up or down here scrolls the page. Only the corners hold on to it. */
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: pointer;
+}
+/* The corners are measured from the middle of the web, so the room below it lies outside. */
+.dial:has(> .knob) {
+  margin-bottom: 1rem;
+}
+.dial > .shape:has(~ .knob) {
+  margin-bottom: 0;
+}
+.knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -1.375rem;
+  touch-action: none;
+  cursor: grab;
+}
+.is-pulled .knob {
+  cursor: grabbing;
+}
+.knob::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  /* A tick across its line, like the needle on the clock. */
+  width: 1.25rem;
+  height: 0.25rem;
+  margin: auto;
+  border-radius: 0.125rem;
+  background: var(--text);
+  transform: rotate(var(--turn, 0deg));
+  transition: transform 0.25s var(--glide);
+}
+.knob[data-active] {
+  z-index: 1;
+}
+.knob[data-active]::before {
+  transform: rotate(var(--turn, 0deg)) scale(1.35, 1.2);
+}
+.knob[data-held]::before {
+  transform: rotate(var(--turn, 0deg)) scale(1.6, 1.5);
+}
+/* Not rated yet: a short, quiet one to take hold of. */
+.knob[data-empty]::before {
+  background: color-mix(in srgb, var(--text) 50%, var(--bg));
+  transform: rotate(var(--turn, 0deg)) scaleX(0.6);
+}
+.knob[data-empty][data-active]::before {
+  background: var(--text);
+  transform: rotate(var(--turn, 0deg));
+}
+/* The number above the finger */
+.knob output {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin: 0 -1.5rem 0.25rem;
+  border-radius: 50%;
+  background: var(--glass), color-mix(in srgb, var(--bg) 70%, transparent);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--float);
+  font: 400 1.625rem/1 var(--serif);
+  opacity: 0;
+  transform: translateY(0.75rem) scale(0.7);
+  transition:
+    opacity 0.15s,
+    transform 0.25s var(--glide);
+  pointer-events: none;
+}
+.knob[data-held] output {
+  opacity: 1;
+  transform: none;
+}
+.knob input,
+.bar-track input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.knob:has(:focus-visible) {
+  outline: 2px solid var(--work);
+  outline-offset: -4px;
+  border-radius: 50%;
+}
+[data-touch] .knob:has(:focus-visible) {
+  outline: 0;
+}
+
+/* One or two things */
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.bar-row p {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  overflow-wrap: anywhere;
+}
+.bar-row b {
+  font: 400 1.375rem/1 var(--serif);
+}
+.bar-track {
+  position: relative;
+  height: 2.75rem;
+  touch-action: pan-y;
+  cursor: pointer;
+}
+.bar-track::before,
+.bar-track i {
+  content: '';
+  position: absolute;
+  inset: 0.75rem 0;
+  border-radius: 0.625rem;
+  background: var(--soft);
+}
+.bar-track i {
+  background: var(--work);
+  transform: scaleX(var(--part));
+  transform-origin: left;
+  transition: transform 0.35s var(--glide);
+}
+.bar-track[data-empty] i {
+  opacity: 0.3;
+}
+.is-pulled .bar-track i {
+  transition: none;
+}
+.bar-track:has(:focus-visible) {
+  outline: 2px solid var(--work);
+  border-radius: 0.75rem;
+}
+
+/* What the outline is, and what the leaves say. */
+/* Always two lines, so that nothing below it moves. */
+.compared {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 2.625rem;
+  text-align: center;
+}
+.bars + .compared {
+  min-height: 1.3125rem;
+}
+.compared i {
+  display: inline-block;
+  width: 1.25rem;
+  margin-right: 0.25rem;
+  border-top: 2px dotted currentColor;
+  vertical-align: 0.25em;
+}
+
+/* The chosen one, with an exact number */
+.reading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 1rem;
+  padding: 0.75rem 0.75rem 0.375rem 1.125rem;
+}
+/* With very large text, the buttons go below the name. */
+@container (max-width: 16rem) {
+  .reading {
+    grid-template-columns: minmax(0, 1fr);
+    padding-right: 1.125rem;
+  }
+  .reading-steps {
+    margin: 0.375rem -0.375rem;
+  }
+}
+.reading h2 {
+  overflow-wrap: anywhere;
+}
+.reading h2 small {
+  color: var(--muted);
+  font: 400 0.8125rem/1 'DM Sans', sans-serif;
+}
+.reading-steps {
+  display: flex;
+  align-items: center;
+}
+.reading-steps output {
+  min-width: 2.25rem;
+  font: 400 1.625rem/1 var(--serif);
+  text-align: center;
+}
+.reading-steps .icon-button {
+  border-radius: 50%;
+  background: var(--soft);
+}
+.reading-steps svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75px;
+  stroke-linecap: round;
+}
+.reading :disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.reading-ends span {
+  display: block;
+}
+.reading .soft-link {
+  min-width: 2.75rem;
+  justify-self: center;
+}
+
+.check-in {
+  gap: 1rem;
+}
+.check-in .arrows {
+  grid-column: 3;
+  justify-self: end;
+  margin-right: -0.625rem;
+}
+.check-in .arrows :disabled {
+  opacity: 0.3;
+}
+.check-in-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.check-in-next .button {
+  flex: 1 1 8rem;
+  padding-inline: 0.75rem;
+}
+
+/* What is rated */
+
+.measures {
+  padding: 0.25rem 1.125rem;
+  list-style: none;
+}
+.measures li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1rem;
+}
+.measures li + li {
+  border-top: 1px solid var(--line);
+}
+.measures li > button:first-child {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  flex: 1;
+  align-items: center;
+  gap: 0 0.75rem;
+  min-width: 0;
+  min-height: 3.75rem;
+  padding: 0.5rem 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.measures .serif:only-child {
+  grid-column: 1 / -1;
+}
+.measures .small {
+  grid-column: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shape-leaf,
+  .knob::before,
+  .knob output,
+  .bar-track i {
+    transition: none;
+  }
+}

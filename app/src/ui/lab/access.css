@@ -1,0 +1,144 @@
+/* What the phone's own settings ask for: less transparency, more contrast, or colors of the system. Loaded last. */
+
+/* Nothing shines through, and nothing is blurred. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass: linear-gradient(var(--solid) 0 0);
+    --flat: var(--solid);
+    --glass-blur: none;
+    --tint-base: var(--solid);
+    --tint-light: none;
+  }
+  .top-edge::before {
+    background: var(--bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* The colors for this are in themes.css. Here every box and every chosen thing gets a clear edge. */
+@media (prefers-contrast: more) {
+  :root {
+    --edge: 55%;
+    --line: color-mix(in srgb, var(--text) 45%, transparent);
+    --glass-blur: none;
+  }
+  .dock,
+  .toast,
+  dialog,
+  .week-panel,
+  .week-add,
+  .talk-glass {
+    background: var(--glass), var(--bg);
+  }
+  .top-edge::before {
+    background: var(--bg);
+  }
+  .choice :checked + span,
+  .wheel-levels [aria-pressed='true'],
+  .season-names :checked + span,
+  .dock-lens,
+  .week-lens {
+    box-shadow: inset 0 0 0 1.5px var(--text);
+  }
+  .switch:not(:checked) {
+    box-shadow: inset 0 0 0 1.5px var(--text);
+  }
+  .event,
+  .ticket-stub[data-open] {
+    box-shadow: inset 0 0 0 1.5px var(--kind, var(--life));
+  }
+  .rows > * + *,
+  .rows > * + button.row:nth-child(n),
+  .rows > * + label.row:nth-child(n):has(> *),
+  .heard .rows + .rows,
+  .wave-day,
+  .borrow-list li + li {
+    border-top-color: var(--line);
+  }
+  .web path,
+  .web .web-edge {
+    stroke: color-mix(in srgb, var(--text) 45%, transparent);
+  }
+  .shape-usual,
+  .strand-mean {
+    opacity: 1;
+  }
+  :is(.button, .icon-button, .rows button.row, .order-lengths button):disabled {
+    opacity: 0.6;
+  }
+}
+
+/* Colors of the system, as on Windows. Pictures and what work and life look like keep the theme. */
+@media (forced-colors: active) {
+  :root {
+    --glass: none;
+  }
+  .glass,
+  .paper,
+  .slip,
+  .day-card,
+  .group,
+  .heard,
+  .dock,
+  .toast,
+  .week-panel,
+  .choice,
+  .button,
+  .is-ahead,
+  .wheel-levels,
+  .event,
+  .ticket-main,
+  .ticket-stub,
+  .icon-button.round::before,
+  dialog {
+    border: 1px solid ButtonBorder;
+  }
+  .choice :checked + span,
+  .days :checked + span,
+  .wheel-levels [aria-pressed='true'],
+  .went-states [aria-pressed='true'],
+  .plan-times label:has(:checked),
+  .borrow-days [aria-pressed='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .dock-lens,
+  .week-lens {
+    border: 2px solid Highlight;
+  }
+  .wheel,
+  .rail,
+  .wave-stage,
+  .goal-bar,
+  .shape,
+  .shape-small,
+  .story-stage,
+  .strands,
+  .switch,
+  .themes,
+  .spot,
+  .field input[type='range'],
+  .balance-bar,
+  .balance-side i,
+  .week-tubes,
+  .pair-bar i,
+  .wave-legend i,
+  .borrow-dial,
+  .face-down,
+  .dock .dock-main,
+  .borrow-list input {
+    forced-color-adjust: none;
+  }
+  /* They bring their page with them. */
+  .wheel,
+  .rail,
+  .wave-stage,
+  .shape,
+  .story-stage,
+  .strands,
+  .borrow-dial {
+    background: var(--bg);
+    color: var(--text);
+  }
+}

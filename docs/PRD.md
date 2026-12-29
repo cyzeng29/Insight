@@ -44,7 +44,7 @@ Requirement IDs match the feature IDs in the discovery report (R-02 covers F-02)
 
 - Each date has at most one active question, and reopening the app shows the same one.
 - The AI receives the newest entry plus up to three others chosen at random. This mix is what Colin asked for on June 18. An entry the AI has not read yet goes before the random ones, so that R-18 covers every entry.
-- The question is 15 to 30 words and refers to something in those entries.
+- The question is about 20 words at most, says one thing, and refers to something in those entries ([the rules](questions.md)).
 - Every saved or edited entry remakes tomorrow's question, if a connection is available. Today's question stays.
 - One phone can ask for 8 questions a day. This counts saved entries and "Ask me something else" together. After that, entries are still saved, and tomorrow's question is the last one made. If there is none, the app asks for it the next day.
 - "Ask me something else" replaces the question, up to twice a day.
@@ -243,7 +243,7 @@ Checked against the code and tests on December 27, 2026. "Met" means met in the 
 | --- | --- | --- |
 | R-14 Start | Met | iPhone |
 | R-01 Journal | Met | iPhone: a restart, and an update over the installed app |
-| R-02 Question | Met, except below | No real AI has been asked. The prompt asks for 15 to 30 words about something specific, but nothing checks the reply |
+| R-02 Question | Met, except below | No real AI has been asked. The server checks every reply against [the rules](questions.md), and falls back on a plain question |
 | R-03, R-04 Answer and sources | Met | iPhone |
 | R-18 Care | Met for clear words of danger and for a pretend AI flag | Colin's approval of the wording. The real AI's judgment (T-07) |
 | R-15, R-16 Settings | Met | iPhone: the share sheet and choosing a file |

@@ -1,45 +1,20 @@
 import { DAY, nextBlock, type DayPlan, type Occurrence, type Span } from '../core/schedule.ts';
-import { clockTime, dialLabel, formatSpan, freeTime, shortSpan } from '../core/words.ts';
+import { clockTime, dialLabel, formatSpan, freeTime, shortSpan, splitLine } from '../core/words.ts';
 
-const COLORS: Record<Occurrence['kind'], string> = { work: 'var(--work)', life: 'var(--life)', phone: 'var(--muted)' };
+export const COLORS: Record<Occurrence['kind'], string> = { work: 'var(--work)', life: 'var(--life)', phone: 'var(--muted)' };
 
 /** One unit is one pixel on a 393 px wide iPhone. */
-const RING = { outer: 131, middle: 118, inner: 105, width: 26 };
-const VIEW = { width: 353, height: 300 };
+const OUTER = 131;
+export const VIEW = { width: 353, height: 300 };
 /** A small gap, in minutes, between the free time and what is beside it. */
-const FREE_INSET = 10;
-const NIGHT = { start: 23 * 60, end: 31 * 60 };
+export const FREE_INSET = 10;
+/** How far inside of the ring its hours are written. */
+export const HOURS_IN = 16;
 
 /** A point on the 24-hour face. Midnight is at the top. */
 function point(minutes: number, radius: number): [number, number] {
   const angle = (minutes / DAY) * 2 * Math.PI;
   return [radius * Math.sin(angle), -radius * Math.cos(angle)];
-}
-
-function arc(start: number, end: number, radius: number): string {
-  // A full circle would start and end at the same point, and draw nothing.
-  const stop = Math.min(end, start + DAY - 1);
-  return `M ${point(start, radius)} A ${radius} ${radius} 0 ${stop - start > DAY / 2 ? 1 : 0} 1 ${point(stop, radius)}`;
-}
-
-/** The outline of a piece of the ring. */
-function piece(start: number, end: number): string {
-  const large = end - start > DAY / 2 ? 1 : 0;
-  const { outer, inner } = RING;
-  return `${arc(start, end, outer)} L ${point(end, inner)} A ${inner} ${inner} 0 ${large} 0 ${point(start, inner)} Z`;
-}
-
-function Blocks({ blocks, width }: { blocks: Occurrence[]; width: number }) {
-  return blocks.map((block) => (
-    <path
-      key={`${block.eventId}-${block.start}`}
-      d={arc(block.start, block.end, RING.middle)}
-      stroke={COLORS[block.kind]}
-      strokeWidth={width}
-      strokeDasharray={block.kind === 'phone' ? '3 3' : undefined}
-      fill="none"
-    />
-  ));
 }
 
 interface Label {
@@ -51,38 +26,55 @@ interface Label {
 }
 
 /** From the middle to just inside the edge of the screen, on every iPhone. */
-const EDGE = VIEW.width / 2 + 16;
+export const EDGE = VIEW.width / 2 + 16;
 
 const pen = document.createElement('canvas').getContext('2d')!;
 /** How wide a name is, in the font that `.dial-name` has. */
-function widthOf(text: string): number {
+export function widthOf(text: string): number {
   pen.font = "600 11.5px 'DM Sans', sans-serif";
-  return pen.measureText(text).width;
+  return Math.max(...text.split('\n').map((line) => pen.measureText(line).width));
 }
 
-function shorten(text: string, room: number): string {
+/** From one line of a name to the next. */
+export const LINE = 14;
+
+export function shorten(text: string, room: number): string {
   if (widthOf(text) <= room) return text;
   let short = text;
   while (short && widthOf(`${short}…`) > room) short = short.slice(0, -1).trimEnd();
   return `${short}…`;
 }
 
+/** A name in the room beside the ring: on two lines before anything is cut off. */
+export function fit(text: string, room: number): string {
+  if (widthOf(text) <= room) return text;
+  // A dot between two words is not needed between two lines.
+  const words = text.replace(' · ', ' ').split(' ');
+  const ways = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')].map((line) => shorten(line, room)).join('\n'));
+  const whole = ways.filter((way) => !way.includes('…')).sort((a, b) => widthOf(a) - widthOf(b))[0];
+  return whole ?? ways.find((way) => !way.split('\n')[0]!.includes('…')) ?? shorten(text, room);
+}
+
 /** Names around the ring. One that would not fit, or would touch another, is left to the list. */
-function labels(names: { text: string; color: string; at: number; keep?: boolean }[]): Label[] {
+export function labels(names: { text: string; color: string; at: number; keep?: boolean }[]): Label[] {
   const placed: (Label & { left: number; right: number })[] = [];
   for (const { text, color, at, keep } of names) {
-    const [far, y] = point(at, RING.outer + 14);
+    const [far, beside] = point(at, OUTER + 14);
     // The free time is always named, even where the edge of the screen is close.
-    const edge = EDGE - widthOf(text);
-    const x = keep ? Math.max(-edge, Math.min(edge, far)) : far;
     const side = Math.sin((at / DAY) * 2 * Math.PI);
     const anchor = side > 0.25 ? 'start' : side < -0.25 ? 'end' : 'middle';
-    const room = anchor === 'middle' ? 110 : EDGE - Math.abs(x);
-    const short = keep ? text : shorten(text, room);
+    const room = anchor === 'middle' ? 110 : EDGE - Math.abs(far);
+    const near = fit(text, room);
+    const short = keep && near.includes('…') ? text : near;
+    const edge = EDGE - widthOf(short);
+    const x = keep ? Math.max(-edge, Math.min(edge, far)) : far;
+    const two = short.includes('\n');
+    // Two lines need a little more distance above and below the ring.
+    const y = beside + (two ? 7 * Math.sign(beside) * (beside / (OUTER + 14)) ** 2 : 0);
     const width = widthOf(short);
     const left = anchor === 'start' ? x : anchor === 'end' ? x - width : x - width / 2;
     const label = { text: short, color, x, y, anchor, left, right: left + width } as const;
-    if (!placed.some((other) => Math.abs(other.y - y) < 15 && left < other.right + 6 && other.left < label.right + 6)) placed.push(label);
+    if (!placed.some((other) => Math.abs(other.y - y) < 15 + (two ? 7 : 0) + (other.text.includes('\n') ? 7 : 0) && left < other.right + 6 && other.left < label.right + 6)) placed.push(label);
   }
   return placed;
 }
@@ -102,55 +94,49 @@ export function freeLine(plan: DayPlan, now: number): Span | null {
   return longest && longest.end - longest.start >= 60 ? longest : null;
 }
 
-export function DayDial({ plan, now }: { plan: DayPlan; now: number }) {
+/** The words of the untouched dial. The ring itself is drawn by Wheel.tsx, on the canvas below it. */
+export function DayDial({ plan, now, fills }: { plan: DayPlan; now: number; fills: boolean }) {
   const next = nextLine(plan, now);
+  const [what, when] = splitLine(next.text);
   const free = freeLine(plan, now);
   const middle = ({ start, end }: { start: number; end: number }) => (start + end) / 2;
   const names = labels([
     ...plan.blocks.map((block) => ({ text: block.title, color: COLORS[block.kind], at: middle(block) })),
     ...(free ? [{ text: `free · ${shortSpan(free.end - free.start)}`, color: 'var(--life)', at: middle(free), keep: true }] : []),
   ]);
-  const [dotX, dotY] = point(now, RING.middle);
   return (
     <div className="dial" role="img" aria-label={dialLabel(plan, now)}>
       <svg viewBox={`${-VIEW.width / 2} ${-VIEW.height / 2} ${VIEW.width} ${VIEW.height}`}>
-        <circle r={RING.middle} fill="none" stroke="var(--ring)" strokeWidth={RING.width} />
-        <path d={arc(NIGHT.start, NIGHT.end, RING.middle)} stroke="var(--night)" strokeWidth={RING.width} fill="none" />
-        {free && <path d={piece(free.start + FREE_INSET, free.end - FREE_INSET)} className="dial-free" />}
-        <Blocks blocks={plan.blocks} width={RING.width} />
         {Array.from({ length: 24 }, (_, hour) => {
           const [x, y] = point(hour * 60, 95);
-          return <circle key={hour} cx={x} cy={y} r={hour % 6 === 0 ? 2 : 1} fill="var(--muted)" opacity={hour % 6 === 0 ? 0.8 : 0.45} />;
+          return hour % 6 > 0 && <circle key={hour} cx={x} cy={y} r={1} fill="var(--muted)" opacity={0.45} />;
         })}
         {['12a', '6a', '12p', '6p'].map((text, i) => {
-          const [x, y] = point(i * 6 * 60, 79);
+          const [x, y] = point(i * 6 * 60, 105 - HOURS_IN);
           return (
             <text key={text} x={x} y={y} className="dial-hour">
               {text}
             </text>
           );
         })}
-        <circle cx={dotX} cy={dotY} r="11" fill="var(--text)" opacity="0.25" />
-        <circle cx={dotX} cy={dotY} r="5.5" fill="var(--text)" />
+        {/* The hollow of the free time takes something. */}
+        {free && fills && <path className="dial-plus" d="M-4 0h8M0 -4v8" transform={`translate(${point(middle(free), 118).join(' ')})`} />}
         {names.map(({ text, color, x, y, anchor }) => (
-          <text key={`${text}${x}`} x={x} y={y} textAnchor={anchor} fill={color} className="dial-name">
-            {text}
+          <text key={`${text}${x}`} textAnchor={anchor} fill={color} className="dial-name">
+            {text.split('\n').map((line, i, { length }) => (
+              <tspan key={i} x={x} y={y + (i - (length - 1) / 2) * LINE}>
+                {line}
+              </tspan>
+            ))}
           </text>
         ))}
       </svg>
       <div className="dial-center">
         <p className="dial-now">{clockTime(now)}</p>
-        <p className={`dial-next ${next.kind ?? ''}`}>{next.text}</p>
+        <p className={`dial-next ${next.kind ?? ''}`}>
+          <span>{what}</span> {when && <span>{when}</span>}
+        </p>
       </div>
     </div>
-  );
-}
-
-export function MiniDial({ plan }: { plan: DayPlan }) {
-  return (
-    <svg viewBox="-140 -140 280 280" aria-hidden="true">
-      <circle r={RING.middle} fill="none" stroke="var(--ring)" strokeWidth="38" />
-      <Blocks blocks={plan.blocks} width={38} />
-    </svg>
   );
 }

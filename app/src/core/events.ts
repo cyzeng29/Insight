@@ -83,10 +83,14 @@ export class Events {
     return added.map(({ id }) => id);
   }
 
-  /** Changes every date of an event. */
-  async change(id: string, input: EventInput): Promise<void> {
+  /**
+   * Changes every date of an event. `skips` replaces the dates that were taken out of a repeat. With `shift`, one of
+   * its weekdays moved: the answers for those dates go along, so that nothing is asked or counted twice.
+   */
+  async change(id: string, input: EventInput, skips?: string[], shift?: Shift): Promise<void> {
     const columns = columnsOf(input);
     await this.db.batch([
+      ...(shift ? shiftAnswers(id, shift) : []),
       {
         // Something that is known to have happened keeps its answer on its new date.
         sql: `UPDATE OR IGNORE life_progress SET date = ? WHERE event_id = ? AND amount > 0
@@ -94,14 +98,20 @@ export class Events {
         params: [columns.date!, id, id],
       },
       {
+        sql: `UPDATE OR IGNORE lived SET date = ? WHERE event_id = ? AND state <> 'slipped'
+              AND date = (SELECT date FROM events WHERE id = ? AND repeat_days = '[]')`,
+        params: [columns.date!, id, id],
+      },
+      {
         sql: `UPDATE events SET ${Object.keys(columns).map((name) => `${name} = ?`).join(', ')} WHERE id = ?`,
         params: [...Object.values(columns), id],
       },
+      ...(skips ? [{ sql: 'DELETE FROM event_skips WHERE event_id = ?', params: [id] }, ...skips.map((date) => skip(id, date))] : []),
     ]);
   }
 
-  /** Changes one date of a repeat, by taking it out and adding a single event in its place. */
-  async changeOne(id: string, date: string, input: EventInput): Promise<void> {
+  /** Changes one date of a repeat, by taking it out and adding a single event in its place. Returns the new id. */
+  async changeOne(id: string, date: string, input: EventInput): Promise<string> {
     const newId = crypto.randomUUID();
     await this.db.batch([
       skip(id, date),
@@ -111,7 +121,34 @@ export class Events {
         sql: 'UPDATE life_progress SET event_id = ?, date = ? WHERE event_id = ? AND date = ? AND (amount > 0 OR date = ?)',
         params: [newId, input.date, id, date, input.date],
       },
+      {
+        // So does the answer from closing the ring.
+        sql: "UPDATE lived SET event_id = ?, date = ? WHERE event_id = ? AND date = ? AND (state <> 'slipped' OR date = ?)",
+        params: [newId, input.date, id, date, input.date],
+      },
     ]);
+    return newId;
+  }
+
+  /** Puts a date back into its repeat, after `changeOne`. Its answers go back too. */
+  async putBack(id: string, date: string, newId: string): Promise<void> {
+    await this.db.batch([
+      ...['life_progress', 'lived'].map((table) => ({ sql: `UPDATE OR IGNORE ${table} SET event_id = ?, date = ? WHERE event_id = ?`, params: [id, date, newId] })),
+      { sql: 'DELETE FROM events WHERE id = ?', params: [newId] },
+      { sql: 'DELETE FROM event_skips WHERE event_id = ? AND date = ?', params: [id, date] },
+    ]);
+  }
+
+  /** Remembers an event with its cancelled dates and answers. What comes back puts all of it as it was, also after `remove`. */
+  async remember(id: string): Promise<() => Promise<void>> {
+    const kept: Statement[] = [];
+    for (const [table, column] of [['events', 'id'], ['event_skips', 'event_id'], ['lived', 'event_id'], ['life_progress', 'event_id']] as const) {
+      for (const row of await this.db.all<Record<string, SqlValue>>(`SELECT * FROM ${table} WHERE ${column} = ?`, [id])) {
+        const names = Object.keys(row);
+        kept.push({ sql: `INSERT OR REPLACE INTO ${table} (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`, params: Object.values(row) });
+      }
+    }
+    return () => this.db.batch([{ sql: 'DELETE FROM events WHERE id = ?', params: [id] }, ...kept]);
   }
 
   async removeOne(id: string, date: string): Promise<void> {
@@ -122,6 +159,20 @@ export class Events {
     await this.db.batch(ids.map((id) => ({ sql: 'DELETE FROM events WHERE id = ?', params: [id] })));
   }
 }
+
+/** The weekday of `from` moves by some days. */
+export interface Shift {
+  from: string;
+  by: number;
+}
+
+/** Only a "no" for the date itself stays: on its new one, it is asked again. */
+const shiftAnswers = (id: string, { from, by }: Shift): Statement[] =>
+  [['life_progress', 'amount > 0'], ['lived', "state <> 'slipped'"]].map(([table, happened]) => ({
+    sql: `UPDATE OR IGNORE ${table} SET date = date(date, ? || ' days')
+          WHERE event_id = ? AND strftime('%w', date) = strftime('%w', ?) AND (date <> ? OR ${happened})`,
+    params: [by, id, from, from],
+  }));
 
 const skip = (id: string, date: string): Statement => ({
   sql: 'INSERT OR IGNORE INTO event_skips (event_id, date) VALUES (?, ?)',

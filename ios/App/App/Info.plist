@@ -37,6 +37,10 @@
     <true/>
     <key>NSCalendarsFullAccessUsageDescription</key>
     <string>Insight+ shows your calendar events next to your plans and finds free time around them. It only reads them, and they never leave your iPhone.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Insight+ listens while you talk to your journal or say your plans, and only then. It keeps the words, not the sound.</string>
+    <key>NSSpeechRecognitionUsageDescription</key>
+    <string>Insight+ turns what you say into text for your journal and your plans. This happens on your iPhone. If your iPhone cannot do it alone, Insight+ asks you before it uses Apple’s servers.</string>
     <key>UIApplicationSceneManifest</key>
     <dict>
       <key>UIApplicationSupportsMultipleScenes</key>

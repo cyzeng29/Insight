@@ -1,17 +1,23 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useApp, useLoad, useNav, useNow, useOnReturn, useSetting } from '../app.ts';
-import { formatDate, greeting, localDate } from '../core/dates.ts';
-import { todayLine } from '../core/headlines.ts';
+import { addDays, formatDate, greeting, localDate } from '../core/dates.ts';
+import { mayClose } from '../core/lived.ts';
 import { dayPlan } from '../core/schedule.ts';
-import { DayDial } from '../ui/DayDial.tsx';
 import { DayList } from '../ui/DayList.tsx';
 import { useLanding } from '../ui/focus.ts';
 import { SettingsIcon } from '../ui/icons.tsx';
-import { Headline } from '../ui/Notebook.tsx';
+import { Wheel, type Visit } from '../ui/Wheel.tsx';
+import { CheckInCard, showsSupport } from './CheckInCard.tsx';
+import { DaySlip, useMemory } from './DaySlip.tsx';
 import { LifeNudge } from './LifeNudge.tsx';
 import { QuestionCard } from './QuestionCard.tsx';
+import { StoryCard } from './StoryCard.tsx';
+import { SupportCard } from './SupportCard.tsx';
 
-export function TodayScreen() {
-  const { agenda, settings } = useApp();
+/** `turns` goes up whenever the user leaves for another tab. */
+export function TodayScreen({ turns = 0, newEvents }: { turns?: number; newEvents?: string[] }) {
+  const app = useApp();
+  const { agenda, settings } = app;
   const nav = useNav();
   const now = useNow();
   const date = localDate(now);
@@ -19,15 +25,32 @@ export function TodayScreen() {
   const [view, setView] = useSetting('dayView');
   const [data, reload] = useLoad(
     async () => ({
+      support: await showsSupport(app, date),
       name: await settings.get('name'),
       plan: dayPlan(await agenda.between(date, date), date),
     }),
     [date, nav.changes],
   );
   useOnReturn(reload);
-  const line = data && todayLine(data.plan);
   const list = view === 'list';
   useLanding(!!data);
+
+  const memory = useMemory();
+  const [visit, setVisit] = useState<Visit>({ day: 0, level: 'day', awake: false });
+  /** Away from today, the cards of today make room for what the other day left behind. */
+  const away = memory && !list && visit.day !== 0;
+
+  const day = useRef<HTMLElement>(null);
+  const [switched, setSwitched] = useState(false);
+  function show(next: 'list' | 'dial') {
+    setSwitched(true);
+    void setView(next);
+  }
+  // The button is below the cards, and what it changes may be out of sight above.
+  useLayoutEffect(() => {
+    if (!switched || !day.current || day.current.getBoundingClientRect().top >= 0) return;
+    window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [list]);
 
   return (
     <main className="screen">
@@ -42,14 +65,24 @@ export function TodayScreen() {
           </button>
         </span>
       </header>
-      {line && <Headline lead={`${greeting(now)}${data.name ? `, ${data.name}` : ''}. ${line.lead}`} accent={line.accent} tone="life" />}
+      {data?.support && (
+        <>
+          <h1 className="hidden">Today</h1>
+          <SupportCard />
+        </>
+      )}
+      {data && !data.support && (
+        <div className="today-head">
+          <h1>{[greeting(now), data.name].filter(Boolean).join(', ')}</h1>
+        </div>
+      )}
       {data && view !== undefined && (
-        <section aria-label="Your day">
+        <section ref={day} aria-label="Your day" key={view} className={switched ? 'day-switched' : undefined}>
           {list ? (
             <DayList plan={data.plan} now={minutes} />
           ) : (
             <>
-              <DayDial plan={data.plan} now={minutes} />
+              <Wheel date={date} plan={data.plan} now={minutes} memory={memory} onVisit={setVisit} onFill={data.support ? undefined : reload} turns={turns} newEvents={newEvents} />
               {data.plan.allDay.length > 0 && (
                 <p className="center muted small">All day: {data.plan.allDay.map((one) => one.title).join(', ')}</p>
               )}
@@ -57,15 +90,36 @@ export function TodayScreen() {
           )}
         </section>
       )}
-      <QuestionCard />
-      <LifeNudge onChange={reload} />
-      <div className="under">
-        <button className="soft-link" onClick={() => setView(list ? 'dial' : 'list')}>
-          {list ? 'Show the day as a dial' : 'Show the day as a list'}
-        </button>
-        <button className="soft-link" onClick={() => nav.open({ name: 'new-event', date })}>
-          Add something
-        </button>
+      {/* Both lie in the same place, so that the page never jumps. The cards of today stay as they are. */}
+      <div className="day-cards">
+        <div className="days-today" inert={away} data-away={away || undefined}>
+          {/* The question, how the day was, and at most one thing more. Only the support card above, on a day that needs it. */}
+          {data && !data.support && (
+            <>
+              <QuestionCard onSupport={reload} />
+              <CheckInCard />
+              <StoryCard otherwise={<LifeNudge onChange={reload} />} />
+            </>
+          )}
+          <div className="under">
+            <button className="soft-link" onClick={() => show(list ? 'dial' : 'list')}>
+              {list ? 'Show the day as a dial' : 'Show the day as a list'}
+            </button>
+            <button className="soft-link" onClick={() => nav.open({ name: 'new-event', date })}>
+              Add something
+            </button>
+            {data && !data.support && mayClose(data.plan, date, now) && (
+              <button className="soft-link" onClick={() => nav.open({ name: 'ring', date })}>
+                How it went
+              </button>
+            )}
+          </div>
+        </div>
+        {away && (
+          <div className="days-other">
+            <DaySlip date={addDays(date, visit.day)} memory={memory} />
+          </div>
+        )}
       </div>
     </main>
   );

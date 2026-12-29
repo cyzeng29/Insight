@@ -1,4 +1,5 @@
 import type { Db } from '../platform/db.ts';
+import type { Shown } from './stillTrue.ts';
 
 export const THEMES = ['dark', 'ocean', 'forest', 'fiery', 'light', 'beach'] as const;
 export type Theme = (typeof THEMES)[number];
@@ -20,6 +21,12 @@ export interface SettingValues {
   hideWidgetText: boolean;
   /** The date on which the support card replaced the question. */
   supportDate: string;
+  /** The user removed something they rated, so an empty list is what they want. */
+  measuresChosen: boolean;
+  /** A ticket on Life was pulled off once, so nobody has to be shown how. */
+  ticketTorn: boolean;
+  /** What "Still true?" brought back in the last weeks, so that it stays rare. See stillTrue.ts. */
+  stillShown: Shown[];
 }
 export const DEFAULT_LIFE_GOAL = 30;
 

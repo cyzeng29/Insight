@@ -1,0 +1,47 @@
+# The last twenty. First run: 16 of 20 (the reader before round 7: 9).
+> i need to get up at five thirty tomorrow because my train is at seven
+Get up | tomorrow | 5:30
+> friday drinks with the lab people around eight ish after the seminar
+Drinks with the lab people/Drinks with the lab people after the seminar | fri | 20:00
+> could you schedule in some piano practice every weekday from six to six thirty
+Piano practice | mon,tue,wed,thu,fri | 18:00-18:30
+> remind me saturday morning to call the plumber about the sink
+Call the plumber about the sink | sat | am
+> appointment with doctor singh april second at two forty five
+Appointment with Doctor Singh | 2026-04-02 | 14:45
+> tomorrow breakfast at seven thirty gym at nine and then lunch at noon with my sister
+Breakfast | tomorrow | 7:30
+Gym | tomorrow | 9:00
+Lunch with my sister | tomorrow | 12:00
+> i'm picking up the cake at four and the party starts at six on sunday
+Picking up the cake/Pick up the cake | sun | 16:00
+Party | sun | 18:00
+> we're going camping next weekend
+Camping/Going camping/Go camping | +10 | any
+> laundry tonight, dishes too.
+Laundry | today | eve
+Dishes | today | any
+> i have to work a double on saturday so noon to midnight
+Work a double | sat | 12:00-24:00
+> Eye exam. Next Monday. Three fifteen PM.
+Eye exam | mon | 15:15
+> movie with dana at nine no nine thirty tonight
+Movie with Dana | today | 21:30
+> i wanna spend two hours on my portfolio tomorrow evening
+Portfolio/My portfolio/Spend on my portfolio | tomorrow | eve 120
+> car inspection is due by the end of the month
+Car inspection | 2026-03-31 | any
+> guitar with leo monday at six and drums with max tuesday at seven
+Guitar with Leo | mon | 18:00
+Drums with Max | tue | 19:00
+> put parents evening in for the twenty fifth half six to eight
+Parents evening | 2026-03-25 | 18:30-20:00
+> maybe like a quick jog before dinner today
+Quick jog | today | 18:00
+> the cleaners come every thursday at one
+Cleaners/The cleaners come/Cleaners come | thu | 13:00
+> study session with priya tomorrow three thirty ish at the coffee shop for a couple hours
+Study session with Priya at the coffee shop | tomorrow | 15:30-17:30
+> ugh i forgot i have a paper due friday so i need to write thursday night
+Paper | fri | any
+Write | thu | eve

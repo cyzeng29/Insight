@@ -30,9 +30,9 @@ export function Welcome({ onDone }: { onDone: () => void }) {
     });
     return (
       <main className="screen plain">
-        <WelcomeBar label="Welcome" />
-        <h1>One question a day, from your own words</h1>
-        <p className="muted">These answers become your first journal entry. Skip any you like. You can edit or delete it later.</p>
+        <WelcomeBar label="1 of 2" />
+        <h1>Welcome</h1>
+        <p className="muted">Insight+ asks you one question a day, from your own words. These answers become your first journal entry. Skip any you like. You can edit or delete it later.</p>
         <form
           className="stack"
           onSubmit={(event) => {
@@ -60,9 +60,10 @@ export function Welcome({ onDone }: { onDone: () => void }) {
 
   return (
     <main className="screen plain">
-      <WelcomeBar label="Your privacy" />
-      <h1>May AI read what you write here?</h1>
-      <div className="stack">
+      <WelcomeBar label="2 of 2" />
+      <h1>Your privacy</h1>
+      <div className="glass sheet">
+        <h2>May AI read what you write here?</h2>
         <p>
           Each time you save an entry, Insight+ sends it, with up to three others, to its own server. The server passes
           them to an AI service called Groq, which writes your next question. When you plan by typing a sentence, that

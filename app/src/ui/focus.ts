@@ -16,7 +16,7 @@ export function useLanding(ready = true): void {
   useEffect(() => {
     if (!ready) return;
     // A field that opens with the keyboard already has the focus.
-    if (!inView(document.activeElement?.closest('main'))) land(left.current ?? pressed);
+    if (!inView(document.activeElement?.closest('main'))) land(origin(left.current));
     // The button may go once the screen has loaded again, such as the one for an entry that was just deleted.
     const [button, before] = [left.current, pressed];
     const watch = new MutationObserver(() => {
@@ -33,8 +33,14 @@ export function useLanding(ready = true): void {
   }, [ready]);
 }
 
-/** False for what is covered or gone. */
-const inView = (element?: Element | null) => !!element?.getClientRects().length;
+/** A tab in the dock is only a way to the screen it was just pressed for. */
+const origin = (left: HTMLElement | null) => {
+  const tab = '.dock button:not(.dock-main)';
+  return left && !left.matches(tab) && !(inView(pressed) && pressed!.matches(tab)) ? left : pressed;
+};
+
+/** False for what is covered, leaving or gone. */
+const inView = (element?: Element | null) => !!element?.getClientRects().length && !element.closest('[inert]');
 
 function land(button: HTMLElement | null): void {
   const place = inView(button) ? button : [...document.querySelectorAll<HTMLElement>('main h1')].find(inView);

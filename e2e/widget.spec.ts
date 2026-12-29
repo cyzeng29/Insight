@@ -128,7 +128,7 @@ test('on a day with the support card, a link opens Today', async ({ page }) => {
   await comeBack(page);
   await expect.poll(async () => (await widget(page))?.days.some((day) => day.questionId === id) ?? false).toBe(false);
   await follow(page, `insightplus://write?question=${id}`);
-  await expect(page.getByRole('heading', { name: /Colin/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
   await expect(page.getByLabel('Your entry')).toBeHidden();
 });
 
@@ -140,7 +140,7 @@ test('a link that arrives while writing keeps both drafts apart', async ({ page 
   await openWriting(page);
   await field.fill('A thought of my own');
   await follow(page, `insightplus://write?question=${id}`);
-  await expect(page.getByText('Question number 1?')).toBeVisible();
+  await expect(shown(page, 'Question number 1?')).toBeVisible();
   await expect(field).toHaveValue('');
   await field.fill('An answer');
   // The same link again must not lose what is on the page.
@@ -174,7 +174,7 @@ test('a tap on the widget does not lose an event or a Life item that is being ty
   await back.click();
 
   await page.getByRole('button', { name: 'Life', exact: true }).click();
-  await page.getByRole('button', { name: 'Add to Life' }).click();
+  await page.getByRole('button', { name: 'Add to Someday' }).click();
   await field.fill('Pottery class');
   await follow(page, `insightplus://write?question=${id}`);
   await write(page, 'From the widget');
@@ -184,17 +184,18 @@ test('a tap on the widget does not lose an event or a Life item that is being ty
 
 test('a tap on the widget does not lose a plan that is being checked', async ({ page }) => {
   const server = await fakeServer(page);
-  server.plan = { items: [planItem({ title: 'Dinner', sourceText: 'dinner', date: '2026-12-28', unclear: ['startTime'] })] };
+  server.plan = { items: [planItem({ title: 'Dinner', sourceText: 'dinner', date: '2026-12-28', weekday: 'mon', unclear: ['startTime'] })] };
   await setUp(page);
   const id = await questionId(page);
   await page.getByRole('button', { name: 'Plan', exact: true }).click();
   await page.getByLabel('Your plans').fill('dinner tomorrow');
   await page.getByRole('button', { name: 'Read my plans' }).click();
-  await page.getByLabel('What time?').fill('18:00');
+  await page.getByRole('button', { name: '7 PM' }).click();
+  await page.getByLabel('From').fill('18:00');
   await follow(page, `insightplus://write?question=${id}`);
   await expect(page.getByLabel('Your entry')).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).click();
-  await expect(page.getByLabel('What time?')).toHaveValue('18:00');
+  await expect(page.getByRole('region', { name: 'Dinner' })).toContainText(/Tomorrow\s*6 PM/);
 });
 
 test('the licences can be read from Settings', async ({ page }) => {

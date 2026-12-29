@@ -98,9 +98,9 @@ If the phone has no connection, it keeps the old token beside the one in use unt
 ```
 
 - 1 to 4 entries, each up to 2,000 characters. The phone shortens longer ones.
-- `avoid` holds up to 5 recent questions.
+- `avoid` holds up to 5 earlier questions, the newest first.
 
-Reply: `{ "kind": "question", "text": "..." }` or `{ "kind": "support" }` when R-18 applies.
+Reply: `{ "kind": "question", "text": "...", "from": [0] }`, where `from` names the entries it is about by their place in the request, or `{ "kind": "support" }` when R-18 applies.
 
 ### `POST /v1/plan`
 

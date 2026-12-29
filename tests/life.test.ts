@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import { exportData, importData } from '../app/src/core/backup.ts';
 import { Events } from '../app/src/core/events.ts';
-import { Life, type LifeInput } from '../app/src/core/life.ts';
+import { Life, pastWeeks, type LifeInput } from '../app/src/core/life.ts';
 import { checkPlan } from '../app/src/core/plan.ts';
+import { readPlans } from '../app/src/core/planWords.ts';
 import { place } from '../app/src/core/place.ts';
 import type { EventInput } from '../app/src/core/schedule.ts';
 import type { Db } from '../app/src/platform/db.ts';
@@ -164,10 +165,11 @@ describe('asking whether it happened', () => {
     });
   });
 
-  test('asks only about the last two weeks', async () => {
+  test('asks only about the last three days', async () => {
     const id = await life.add(run);
-    await events.add([event({ date: '2026-12-01', lifeItemId: id })]);
-    expect(await life.waiting()).toEqual([]);
+    await events.add([event({ date: '2026-12-26', lifeItemId: id }), event({ date: '2026-12-27', lifeItemId: id })]);
+    clock.set('2026-12-30T21:00:00');
+    expect((await life.waiting()).map(({ date }) => date)).toEqual(['2026-12-27']);
   });
 });
 
@@ -192,6 +194,27 @@ test('a plan can add an event and its resolution together, and undo both', async
   expect(await events.list()).toHaveLength(1);
 });
 
+test('"someday" in a message goes to Someday, and undo takes it back', async () => {
+  const text = 'I want to learn to bake bread someday';
+  const drafts = checkPlan(readPlans(text, '2026-12-30'), text, '2026-12-30');
+  const undo = await place(db, clock, drafts);
+  expect(await life.list()).toMatchObject([{ type: 'bucket', title: 'Learn to bake bread' }]);
+  expect(await events.list()).toEqual([]);
+  await undo();
+  expect(await life.list()).toEqual([]);
+});
+
+test('a planned run counts for the resolution “Run”, and work with the same name does not', async () => {
+  const id = await life.add(run);
+  await life.add(pottery);
+  const text = 'run today from 9 to 9:30 am';
+  await place(db, clock, checkPlan(readPlans(text, '2026-12-30'), text, '2026-12-30'));
+  expect(await events.list()).toMatchObject([{ title: 'Run', lifeItemId: id }]);
+  const [draft] = checkPlan(readPlans(text, '2026-12-30'), text, '2026-12-30');
+  await place(db, clock, [{ ...draft!, input: { ...draft!.input, kind: 'work' } }, { ...draft!, input: { ...draft!.input, title: 'Running shoes' } }]);
+  expect((await events.list()).filter(({ lifeItemId }) => lifeItemId)).toHaveLength(1);
+});
+
 test('Life survives export and import', async () => {
   const id = await life.add(run);
   await events.add([event({ lifeItemId: id })]);
@@ -208,4 +231,46 @@ test('a weekly resolution remembers its last eight weeks', async () => {
   clock.set('2027-01-06T10:00:00');
   await life.record(id);
   expect((await life.get(id))!.history).toEqual([0, 0, 0, 0, 0, 0, 2, 1]);
+});
+
+describe('correcting a number', () => {
+  test('goes up and down, and back again', async () => {
+    const id = await life.add(run);
+    const number = async () => (await life.get(id))!.progress;
+    const undo = await life.setCount(id, 3);
+    expect(await number()).toBe(3);
+    await life.record(id);
+    const undoLess = await life.setCount(id, 1);
+    expect(await number()).toBe(1);
+    await undoLess();
+    expect(await number()).toBe(4);
+    await life.setCount(id, 3);
+    await undo();
+    expect(await number()).toBe(0);
+    await expect(life.setCount(id, -1)).rejects.toThrow();
+    await expect(life.setCount(await life.add(pottery), 1)).rejects.toThrow();
+  });
+
+  test('leaves other weeks alone, and an answer becomes a no that is not asked again', async () => {
+    const id = await life.add(run);
+    clock.set('2026-12-22T12:00:00');
+    await life.record(id);
+    clock.set('2026-12-30T12:00:00');
+    await events.add([event({ lifeItemId: id })]);
+    const [asked] = await life.waiting();
+    await life.answer(asked!, true);
+    const undo = await life.setCount(id, 0);
+    expect(await life.get(id)).toMatchObject({ progress: 0, history: [0, 0, 0, 0, 0, 0, 1, 0] });
+    expect(await life.waiting()).toEqual([]);
+    await undo();
+    expect((await life.get(id))!.progress).toBe(1);
+  });
+
+  test('knows the weeks before, from the first one that counts', async () => {
+    const id = await life.add(run);
+    const item = (await life.get(id))!;
+    expect(pastWeeks({ ...item, history: [0, 0, 0, 0, 0, 0, 0, 1] }, '2026-12-30')).toEqual([]);
+    expect(pastWeeks({ ...item, since: '2026-12-14', history: [0, 0, 0, 0, 0, 0, 1, 0] }, '2026-12-30')).toEqual([0, 1]);
+    expect(pastWeeks({ ...item, history: [0, 0, 0, 0, 2, 0, 1, 0] }, '2026-12-30')).toEqual([2, 0, 1]);
+  });
 });

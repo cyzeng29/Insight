@@ -1,4 +1,7 @@
-/* Text is checked to have a contrast of at least 4.5:1 in tests/themes.test.ts. */
+/*
+ * Text is checked to have a contrast of at least 4.5:1 in tests/themes.test.ts, also on glass over the glows, and work and
+ * life to be told apart with every kind of color blindness. Colors here are written as #rrggbb, because canvases read them.
+ */
 
 :root,
 [data-theme='dark'] {
@@ -6,15 +9,28 @@
   --bg: #0e0d0b;
   --card: #1d1a15;
   --text: #f2ede4;
-  --muted: #a89f90;
-  --work: #c9b99a;
+  --muted: #b6aea2;
+  --work: #decfad;
   --on-work: #1d1a15;
-  --life: #8fbf8f;
+  --life: #82bf86;
   --on-life: #10200f;
-  --alert: #e8836b;
+  --alert: #ec9b87;
   --paper: #efe6d3;
   --ink: #1d1a15;
   --ink-muted: #675b45;
+  --m1: #6b90eb;
+  --m2: #b24f0b;
+  --m3: #33b099;
+  --m4: #c19236;
+  --m5: #ac5f9e;
+  --m6: #347c4e;
+  --glow-a: #8a6a44;
+  --glow-b: #2b3a5e;
+  --glow-c: #4a3350;
+  --muted-more: #c4bcb0;
+  --work-more: #e8ddc4;
+  --life-more: #8fc393;
+  --alert-more: #f0ab9a;
 }
 
 [data-theme='ocean'] {
@@ -22,15 +38,28 @@
   --bg: #0b132b;
   --card: #1c2541;
   --text: #e6ebf2;
-  --muted: #a3afc6;
-  --work: #7fd0ce;
+  --muted: #abb6cb;
+  --work: #61cdcb;
   --on-work: #0b132b;
   --life: #9ed69a;
   --on-life: #0f2410;
-  --alert: #f59a85;
+  --alert: #f69f8b;
   --paper: #e3edf0;
   --ink: #14213d;
   --ink-muted: #4a5a73;
+  --m1: #3d72ca;
+  --m2: #ba5313;
+  --m3: #01abbd;
+  --m4: #b89a2e;
+  --m5: #e17499;
+  --m6: #31814f;
+  --glow-a: #2c7f96;
+  --glow-b: #3a4fa8;
+  --glow-c: #1d6f7a;
+  --muted-more: #b9c3d5;
+  --work-more: #74d6d4;
+  --life-more: #a6dca2;
+  --alert-more: #f8b0a0;
 }
 
 [data-theme='forest'] {
@@ -38,15 +67,28 @@
   --bg: #0b2b0d;
   --card: #14401f;
   --text: #eaf3ea;
-  --muted: #afc8b2;
-  --work: #e0c88f;
+  --muted: #b9cfbb;
+  --work: #ebc66a;
   --on-work: #22200f;
   --life: #9bdcaf;
   --on-life: #0b2b0d;
-  --alert: #ffa78f;
+  --alert: #ffb8a4;
   --paper: #eef0dc;
   --ink: #1d2b17;
   --ink-muted: #53614a;
+  --m1: #918df5;
+  --m2: #cf652f;
+  --m3: #04a9c2;
+  --m4: #b19e00;
+  --m5: #df73aa;
+  --m6: #329551;
+  --glow-a: #5b8a3e;
+  --glow-b: #0f6455;
+  --glow-c: #6f7a2c;
+  --muted-more: #c8dbc9;
+  --work-more: #eecf82;
+  --life-more: #a8e2ba;
+  --alert-more: #ffcabb;
 }
 
 [data-theme='fiery'] {
@@ -55,14 +97,29 @@
   --card: #6b1622;
   --text: #fff1e6;
   --muted: #efbfae;
-  --work: #ffc14d;
+  --work: #ffd65e;
   --on-work: #3a0a12;
-  --life: #ffb199;
+  --life: #ffab91;
   --on-life: #3a0a12;
   --alert: #ffb3a8;
   --paper: #ffe9d1;
   --ink: #3a0a12;
   --ink-muted: #7c3f38;
+  --m1: #8193f8;
+  --m2: #d16438;
+  --m3: #37b0b7;
+  --m4: #b59c0f;
+  --m5: #b765ac;
+  --m6: #0f964f;
+  --glow-a: #c24a26;
+  --glow-b: #7d1550;
+  --glow-c: #a85a1a;
+  --muted-more: #f4cdbf;
+  --work-more: #ffdf80;
+  --life-more: #ffc2af;
+  --alert-more: #ffc5bd;
+  /* Life is not green here, and a leaf is. */
+  --leaf: #a5cf8c;
 }
 
 [data-theme='light'] {
@@ -70,15 +127,28 @@
   --bg: #fbf3f0;
   --card: #f9dfdf;
   --text: #2b1d22;
-  --muted: #6e545c;
-  --work: #8e3f8e;
+  --muted: #674d55;
+  --work: #843784;
   --on-work: #ffffff;
-  --life: #2f6b43;
+  --life: #27613b;
   --on-life: #ffffff;
-  --alert: #a8321f;
+  --alert: #9d2e1c;
   --paper: #fffaf2;
   --ink: #2b1d22;
-  --ink-muted: #6e545c;
+  --ink-muted: #674d55;
+  --m1: #5970cf;
+  --m2: #9d3202;
+  --m3: #00908c;
+  --m4: #a27711;
+  --m5: #964087;
+  --m6: #166338;
+  --glow-a: #f9d2e2;
+  --glow-b: #d9d0fb;
+  --glow-c: #ffd9bd;
+  --muted-more: #594149;
+  --work-more: #6f2e6f;
+  --life-more: #215132;
+  --alert-more: #832718;
 }
 
 [data-theme='beach'] {
@@ -86,13 +156,40 @@
   --bg: #dcebe6;
   --card: #c4ded8;
   --text: #22302e;
-  --muted: #455a56;
-  --work: #74492a;
+  --muted: #3f5450;
+  --work: #7a3d10;
   --on-work: #ffffff;
-  --life: #1f5f4c;
+  --life: #0f594c;
   --on-life: #ffffff;
-  --alert: #9a2f1c;
+  --alert: #922b19;
   --paper: #fdf6e6;
   --ink: #2f2a20;
   --ink-muted: #665a45;
+  --m1: #586ec7;
+  --m2: #a63431;
+  --m3: #028776;
+  --m4: #9b7107;
+  --m5: #782f7a;
+  --m6: #106301;
+  --glow-a: #b4e0f2;
+  --glow-b: #fbeecb;
+  --glow-c: #a9dccb;
+  --muted-more: #324441;
+  --work-more: #66330d;
+  --life-more: #0c493e;
+  --alert-more: #752415;
+}
+
+/* "Increase Contrast" on the phone: text at 7:1 or more, on a page without lights. */
+@media (prefers-contrast: more) {
+  :root,
+  [data-theme] {
+    --muted: var(--muted-more);
+    --work: var(--work-more);
+    --life: var(--life-more);
+    --alert: var(--alert-more);
+    --glow-a: var(--bg);
+    --glow-b: var(--bg);
+    --glow-c: var(--bg);
+  }
 }

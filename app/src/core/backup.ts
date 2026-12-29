@@ -4,6 +4,7 @@ import { Weekday } from '../../../shared/contracts.ts';
 import { localDate, type Clock } from './dates.ts';
 import { isTime } from './events.ts';
 import { insertOldEntry, OldEntry } from './oldData.ts';
+import { FIRST_MEASURES, MOST_MEASURES } from './ratings.ts';
 import { PORTABLE_SETTINGS, THEMES, type SettingKey } from './settings.ts';
 
 const FORMAT = 1;
@@ -51,6 +52,9 @@ const TABLES = {
     // Older files do not have the date.
     .transform(({ date, ...row }) => ({ ...row, date: date ?? localDate(new Date(row.created_at)) })),
   question_sources: z.strictObject({ question_id: text, entry_id: text }),
+  still_true: z
+    .strictObject({ entry_id: text, date: z.iso.date(), now_id: text.nullable() })
+    .refine((row) => row.now_id !== row.entry_id),
   life_items: z
     .strictObject({
       id: text,
@@ -79,6 +83,9 @@ const TABLES = {
     life_item_id: text.nullable().default(null),
   }),
   event_skips: z.strictObject({ event_id: text, date: z.iso.date() }),
+  lived: z
+    .strictObject({ event_id: text, date: z.iso.date(), state: z.enum(['kept', 'moved', 'slipped']), start_time: time.nullable(), updated_at: when })
+    .refine((row) => (row.state === 'moved') === (row.start_time !== null)),
   life_progress: z.strictObject({
     id: text,
     item_id: text,
@@ -86,6 +93,17 @@ const TABLES = {
     amount: z.number().int(),
     event_id: text.nullable(),
   }),
+  measures: z.strictObject({
+    id: text,
+    name: text,
+    low: z.string(),
+    high: z.string(),
+    better: z.enum(['high', 'low']),
+    slot: z.number().int().min(1).max(6),
+    hidden: z.union([z.literal(0), z.literal(1)]),
+    created_at: when,
+  }),
+  ratings: z.strictObject({ measure_id: text, date: z.iso.date(), value: z.number().int().min(0).max(10), updated_at: when }),
   settings: z
     .strictObject({ key: z.enum(PORTABLE_SETTINGS as [SettingKey, ...SettingKey[]]), value: jsonOf(z.unknown()) })
     .refine(({ key, value }) => SETTINGS[key] && jsonOf(SETTINGS[key]).safeParse(value).success),
@@ -101,10 +119,14 @@ const Backup = z.object({
     questions: z.array(TABLES.questions),
     entries: z.array(TABLES.entries),
     question_sources: z.array(TABLES.question_sources),
+    still_true: z.array(TABLES.still_true).default([]),
     life_items: z.array(TABLES.life_items).default([]),
     events: z.array(TABLES.events).default([]),
     event_skips: z.array(TABLES.event_skips).default([]),
+    lived: z.array(TABLES.lived).default([]),
     life_progress: z.array(TABLES.life_progress).default([]),
+    measures: z.array(TABLES.measures).default([]),
+    ratings: z.array(TABLES.ratings).default([]),
     settings: z.array(TABLES.settings),
   }),
 });
@@ -150,21 +172,48 @@ function readFile(file: string): Statement[] {
   }
   const backup = Backup.safeParse(data);
   if (!backup.success) throw notABackup();
-  return TABLE_NAMES.flatMap((name) => backup.data.tables[name].map((row) => insertRow(name, row)));
+  const rows = TABLE_NAMES.flatMap((name) => backup.data.tables[name].map((row) => insertRow(name, row)));
+  return backup.data.tables.measures.length > 0 ? [dropUntouchedMeasures, ...rows] : rows;
 }
 
-function insertRow(table: string, row: Record<string, SqlValue>): Statement {
+/**
+ * Today fills a new phone with the usual things to rate before anyone can import. As long as nobody rated or
+ * changed anything, they make room for those of the file, or what the user removed or renamed would be back.
+ */
+const dropUntouchedMeasures: Statement = {
+  sql: `DELETE FROM measures WHERE NOT EXISTS (SELECT 1 FROM ratings) AND NOT EXISTS (
+    SELECT 1 FROM measures WHERE hidden = 1 OR (id, name, low, high, better) NOT IN (VALUES ${FIRST_MEASURES.map(() => '(?, ?, ?, ?, ?)').join(', ')})
+  )`,
+  params: FIRST_MEASURES.flatMap(({ id, name, low, high, better }) => [id, name, low, high, better]),
+};
+
+type Row = Record<string, SqlValue>;
+const SHOWN = 'SELECT slot FROM measures WHERE hidden = 0';
+
+/** Columns that depend on what is on this phone already. What is here wins. */
+const FITTED: Record<string, (row: Row) => { sql: string; params: SqlValue[] }> = {
+  // A date can have one active question.
+  'questions.state': (row) => ({
+    sql: "CASE WHEN EXISTS (SELECT 1 FROM questions WHERE for_date = ? AND state = 'active') THEN 'replaced' ELSE ? END",
+    params: [row.for_date!, row.state!],
+  }),
+  // Everything that is rated has a color of its own.
+  'measures.slot': ({ hidden, slot }) => ({
+    sql: `CASE WHEN ? = 1 OR ? NOT IN (${SHOWN}) THEN ? ELSE COALESCE(
+      (SELECT MIN(column1) FROM (VALUES (1), (2), (3), (4), (5), (6)) WHERE column1 NOT IN (${SHOWN})), ?) END`,
+    params: [hidden!, slot!, slot!, slot!],
+  }),
+  // Without a free color it waits in "Not asked anymore", with its history.
+  'measures.hidden': ({ hidden }) => ({ sql: `CASE WHEN (SELECT COUNT(*) FROM (${SHOWN})) >= ${MOST_MEASURES} THEN 1 ELSE ? END`, params: [hidden!] }),
+};
+
+function insertRow(table: string, row: Row): Statement {
   const columns = Object.keys(row);
-  // A date can have one active question. The one already on this phone wins.
-  const values = columns.map((column) =>
-    table === 'questions' && column === 'state'
-      ? "CASE WHEN EXISTS (SELECT 1 FROM questions WHERE for_date = ? AND state = 'active') THEN 'replaced' ELSE ? END"
-      : '?',
-  );
-  const params = columns.flatMap((column) =>
-    table === 'questions' && column === 'state' ? [row.for_date!, row.state!] : [row[column]!],
-  );
-  return { sql: `INSERT OR IGNORE INTO ${table} (${columns.join(', ')}) VALUES (${values.join(', ')})`, params };
+  const values = columns.map((column) => FITTED[`${table}.${column}`]?.(row) ?? { sql: '?', params: [row[column]!] });
+  return {
+    sql: `INSERT OR IGNORE INTO ${table} (${columns.join(', ')}) VALUES (${values.map(({ sql }) => sql).join(', ')})`,
+    params: values.flatMap(({ params }) => params),
+  };
 }
 
 const notABackup = () => new Error('This is not an Insight+ export file');

@@ -85,6 +85,60 @@ export const VERSIONS: string[][] = [
     `ALTER TABLE entries ADD COLUMN ai_check TEXT NOT NULL DEFAULT 'settled'
       CHECK (ai_check IN ('waiting', 'settled', 'flagged'))`,
   ],
+  [
+    // Lab: things rated from 0 to 10, once a day each.
+    `CREATE TABLE measures (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      low TEXT NOT NULL,
+      high TEXT NOT NULL,
+      better TEXT NOT NULL CHECK (better IN ('high', 'low')),
+      slot INTEGER NOT NULL CHECK (slot BETWEEN 1 AND 6),
+      hidden INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE TABLE ratings (
+      measure_id TEXT NOT NULL REFERENCES measures (id) ON DELETE CASCADE,
+      date TEXT NOT NULL,
+      value INTEGER NOT NULL CHECK (value BETWEEN 0 AND 10),
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (measure_id, date)
+    )`,
+    `CREATE INDEX ratings_by_date ON ratings (date)`,
+  ],
+  [
+    // Lab: what became of a planned event on one date. `start_time` is when it really began, if it moved.
+    `CREATE TABLE lived (
+      event_id TEXT NOT NULL REFERENCES events (id) ON DELETE CASCADE,
+      date TEXT NOT NULL,
+      state TEXT NOT NULL CHECK (state IN ('kept', 'moved', 'slipped')),
+      start_time TEXT,
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (event_id, date)
+    )`,
+  ],
+  [
+    // Lab: a sixth thing to rate, only for those who still have the usual five just as they came.
+    `INSERT INTO measures (id, name, low, high, better, slot, hidden, created_at)
+      SELECT 'focus', 'Focus', 'Scattered', 'Absorbed', 'high', 6, 0, (SELECT MAX(created_at) FROM measures)
+      WHERE (SELECT COUNT(*) FROM measures) = 5
+        AND NOT EXISTS (SELECT 1 FROM settings WHERE key = 'measuresChosen')
+        AND NOT EXISTS (SELECT 1 FROM measures WHERE hidden = 1 OR (id, name, low, high, better) NOT IN (VALUES
+          ('sleep', 'Sleep', 'Barely slept', 'Slept deeply', 'high'),
+          ('stress', 'Stress', 'Calm', 'Stretched thin', 'low'),
+          ('energy', 'Energy', 'Empty', 'Full', 'high'),
+          ('balance', 'Work-life balance', 'All work', 'Room to live', 'high'),
+          ('people', 'People', 'Distant', 'Close', 'high')))`,
+  ],
+  [
+    // Lab: what the user said when an old answer came back. `now_id` is the page that says what changed. Without it, it was still true.
+    `CREATE TABLE still_true (
+      entry_id TEXT NOT NULL REFERENCES entries (id) ON DELETE CASCADE,
+      date TEXT NOT NULL,
+      now_id TEXT REFERENCES entries (id) ON DELETE CASCADE,
+      PRIMARY KEY (entry_id, date)
+    )`,
+  ],
 ];
 
 export async function migrate(db: Db, versions: string[][] = VERSIONS): Promise<void> {

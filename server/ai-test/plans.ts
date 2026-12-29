@@ -137,4 +137,39 @@ export const PLAN_CASES: PlanCase[] = [
   plan('P30', 'a change of mind', SUN, 'Drinks with Leo on Friday, no wait, Saturday at 7:30pm', [
     item(/drinks|leo/i, { kind: 'life', date: '2027-01-02', startTime: '19:30' }),
   ]),
+  // Spoken: false starts, repeats, remarks and corrections
+  plan('P31', 'one run in three pieces', SUN,
+    'Can I have today? I want at 5 p.m. no matter what event there is. I want to schedule a 30 minute run from 5 p.m. to 5:30.', [
+      item(/run/i, { kind: 'life', date: SUN, startTime: '17:00', endTime: '17:30' }),
+    ]),
+  plan('P32', 'the same without any punctuation', SUN,
+    'can i have today i want at 5 pm no matter what event there is i want to schedule a 30 minute run from 5 pm to 5 30', [
+      item(/run/i, { kind: 'life', date: SUN, startTime: '17:00', endTime: '17:30' }),
+    ]),
+  plan('P33', 'a corrected time and a length', WED, 'Dentist tomorrow at 3 p.m. Actually, make it 4. It takes, um, about an hour.', [
+    item(/dentist/i, { kind: 'life', date: '2027-03-11', startTime: '16:00', endTime: '17:00' }),
+  ]),
+  plan('P34', 'the day only at the start', SUN, 'So tomorrow, uh, class from 10 to 11:30, then coffee with Theo at 1 p.m., and I want to, I want to study at 3 p.m. for like two hours', [
+    item(/class/i, { kind: 'work', date: '2026-12-28', startTime: '10:00', endTime: '11:30' }),
+    item(/coffee|theo/i, { kind: 'life', date: '2026-12-28', startTime: '13:00' }),
+    item(/study/i, { kind: 'work', date: '2026-12-28', startTime: '15:00', endTime: '17:00' }),
+  ]),
+  plan('P35', 'a remark and a reason are no plans', WED, "I'm so tired but I need to study today from 7 to 9 p.m. because my exam is on Friday", [
+    item(/study/i, { kind: 'work', date: WED, startTime: '19:00', endTime: '21:00' }),
+  ]),
+  plan('P36', 'a question about the calendar', SUN, 'What do I have tomorrow at 5?', []),
+  plan('P37', 'mornings of three days, with no pause', SUN, 'put gym on monday wednesday and friday mornings at 7 for an hour', [
+    item(/gym/i, { kind: 'life', date: '2026-12-28', startTime: '07:00', endTime: '08:00', repeatDays: ['mon', 'wed', 'fri'] }),
+  ]),
+  plan('P38', '"somewhere" is no plan', SUN, 'Lunch with Jonas tomorrow, somewhere around noon', [
+    item(/lunch|jonas/i, { kind: 'life', date: '2026-12-28', startTime: '12:00' }),
+  ]),
+  plan('P39', 'one after the other', SUN, 'dentist at 3 pm tomorrow and coffee after that with sam', [
+    item(/dentist/i, { kind: 'life', date: '2026-12-28', startTime: '15:00' }),
+    item(/coffee|sam/i, { kind: 'life', date: '2026-12-28' }),
+  ]),
+  plan('P40', 'numbers as words', SUN, 'parent meeting tuesday five forty to six pm then lunch with rosa wednesday at twelve thirty', [
+    item(/meeting/i, { date: '2026-12-29', startTime: '17:40', endTime: '18:00' }),
+    item(/lunch|rosa/i, { kind: 'life', date: '2026-12-30', startTime: '12:30' }),
+  ]),
 ];

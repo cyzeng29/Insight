@@ -66,17 +66,6 @@ describe('journal', () => {
     await journal.remove(saved.id);
     expect(await journal.draft(`entry:${saved.id}`)).toBe('');
   });
-
-  test('counts nights in a row, allowing today to be unwritten', async () => {
-    for (const day of ['24', '25', '26']) {
-      clock.set(`2026-12-${day}T22:00:00`);
-      await journal.create({ text: `day ${day}` });
-    }
-    clock.set('2026-12-27T08:00:00');
-    expect(await journal.streak()).toBe(3);
-    clock.set('2026-12-28T08:00:00');
-    expect(await journal.streak()).toBe(0);
-  });
 });
 
 describe('when the phone travels', () => {
@@ -96,15 +85,5 @@ describe('when the phone travels', () => {
     const other = await freshDb();
     await importData(other, await exportData(db, clock));
     expect(await new Journal(other, clock).list()).toEqual(await journal.list());
-  });
-
-  test('the streak stays', async () => {
-    for (const day of ['26', '27']) {
-      clock.set(`2026-12-${day}T22:00:00`);
-      await journal.create({ text: day });
-    }
-    process.env.TZ = 'Asia/Tokyo';
-    clock.set('2026-12-28T20:00:00');
-    expect(await journal.streak()).toBe(2);
   });
 });

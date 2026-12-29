@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { fakeServer, openWriting, SERVER, setUp, shown, stored, write } from './helpers.ts';
+import { fakeServer, openWriting, SERVER, setUp, shown, still, stored, write } from './helpers.ts';
 
 test('from first launch to an answered question that survives a restart', async ({ page }) => {
   const server = await fakeServer(page);
@@ -17,7 +17,7 @@ test('from first launch to an answered question that survives a restart', async 
   await page.reload();
   await expect(page.getByText('Question number 1?')).toBeVisible();
   await page.getByRole('button', { name: 'Journal', exact: true }).click();
-  await page.getByText('Because I am scared').click();
+  await page.locator('.slip').getByText('Because I am scared').click();
   await expect(shown(page, 'Question number 1?')).toBeVisible();
 });
 
@@ -36,7 +36,7 @@ test('taking back an edit or clearing a new page leaves nothing unfinished', asy
   await fakeServer(page);
   await setUp(page, { mind: 'the lighthouse' });
   await page.getByRole('button', { name: 'Journal', exact: true }).click();
-  await page.getByText('the lighthouse').click();
+  await page.locator('.slip').getByText('the lighthouse').click();
   await page.getByRole('button', { name: 'Edit' }).click();
   const field = page.getByLabel('Your entry');
   const original = await field.inputValue();
@@ -52,7 +52,7 @@ test('taking back an edit or clearing a new page leaves nothing unfinished', asy
   await field.fill('Never mind');
   await field.fill('');
   await page.getByRole('button', { name: 'Back' }).click();
-  await expect(page.getByRole('heading', { name: 'Tonight’s page' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Journal', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Unfinished' })).toHaveCount(0);
 });
 
@@ -75,7 +75,7 @@ test('an unfinished answer can be found, finished or discarded on a later day', 
   await expect(shown(page, 'Question number 1?')).toBeVisible();
   await expect(page.getByLabel('Your entry')).toHaveValue('Half an answer about the lighthouse');
   await write(page, 'A whole answer');
-  await expect(page.getByText('A whole answer')).toBeVisible();
+  await expect(page.locator('.slip').getByText('A whole answer')).toBeVisible();
   await expect(unfinished).toHaveCount(0);
 });
 
@@ -88,7 +88,7 @@ test('the question changes at midnight with the date, on Today and in Journal', 
   await expect(page.getByText('Monday · Dec 28')).toBeVisible();
   await expect(page.getByText('Question number 2?')).toBeVisible();
   await page.getByRole('button', { name: 'Journal', exact: true }).click();
-  await expect(page.getByText('Question number 2?')).toBeVisible();
+  await expect(shown(page, 'Question number 2?')).toBeVisible();
   await page.clock.setSystemTime(new Date('2026-12-29T00:01:00-05:00'));
   await page.clock.runFor(25_000);
   await expect(page.getByText('Question number 3?')).toBeVisible();
@@ -100,9 +100,11 @@ test('going back returns to the same place in the list', async ({ page }) => {
   await setUp(page);
   await page.getByRole('button', { name: 'Journal', exact: true }).click();
   await page.getByRole('button', { name: 'See all' }).scrollIntoViewIfNeeded();
-  const place = await page.evaluate(() => window.scrollY);
+  // Playwright may scroll a little more before it clicks, so the place is taken at the click itself.
+  await page.evaluate(() => addEventListener('click', () => Object.assign(window, { place: window.scrollY }), { capture: true, once: true }));
+  await page.locator('.slip').getByText('whether to change majors').click();
+  const place = await page.evaluate(() => (window as unknown as { place: number }).place);
   expect(place).toBeGreaterThan(0);
-  await page.getByText('whether to change majors').click();
   await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await page.getByRole('button', { name: 'Back' }).click();
@@ -113,7 +115,7 @@ test('an entry can be edited and deleted', async ({ page }) => {
   await fakeServer(page);
   await setUp(page);
   await page.getByRole('button', { name: 'Journal', exact: true }).click();
-  await page.getByText('whether to change majors').click();
+  await page.locator('.slip').getByText('whether to change majors').click();
   await page.getByRole('button', { name: 'Edit' }).click();
   await write(page, 'Changed my mind');
   await expect(page.getByText('Changed my mind')).toBeVisible();
@@ -142,17 +144,24 @@ test('source dates open their entry', async ({ page }) => {
   await expect(page.getByLabel('Your entry')).toHaveValue('Half an answer');
 });
 
-test('the journal shows the streak and lists all entries', async ({ page }) => {
+test('the journal lists all entries, and finds words and months in them', async ({ page }) => {
   await fakeServer(page);
   await setUp(page);
   await page.getByRole('button', { name: 'Journal', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Tonight’s page' })).toBeVisible();
-  await expect(page.getByText('1-day streak')).toBeVisible();
-  await page.getByRole('button', { name: 'or talk it out' }).click();
-  await expect(page.getByPlaceholder('Tap the microphone on your keyboard, and talk…')).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Journal', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Write', exact: true }).click();
+  await expect(page.getByPlaceholder('Start writing…')).toBeFocused();
   await page.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: 'See all' }).click();
-  await shown(page, 'whether to change majors').click();
+  await expect(shown(page, /reflection/i)).toHaveCount(0);
+  const search = page.getByRole('searchbox', { name: 'Search' });
+  await search.fill('pottery');
+  await expect(shown(page, 'Nothing found.')).toBeVisible();
+  await search.fill('december');
+  await expect(page.locator('.entry-row')).toHaveCount(1);
+  await search.fill('MAJORS change');
+  await expect(page.locator('.entry-row mark')).toHaveText(['change', 'majors']);
+  await page.locator('.entry-row').click();
   await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible();
 });
 
@@ -185,7 +194,7 @@ for (const width of [375, 440]) {
     const check = async () => {
       for (const size of ['100%', '125%', '150%', '175%', '200%']) {
         await page.evaluate((next) => (document.documentElement.style.fontSize = next), size);
-        const words = await shown(page, /^(Journal|Work and life)$/).and(page.locator('.bar p')).evaluateAll((all) =>
+        const words = await shown(page, /^(Journal|Plan)$/).and(page.locator('.bar p')).evaluateAll((all) =>
           all.map((element) => {
             const range = document.createRange();
             range.selectNodeContents(element);
@@ -209,15 +218,53 @@ for (const width of [375, 440]) {
   });
 }
 
+test('an answered question shows the answer, and offers to write more or another question', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await page.getByRole('button', { name: 'Journal', exact: true }).click();
+  await page.getByRole('button', { name: 'Write', exact: true }).click();
+  await write(page, 'I would keep the piano.');
+  const today = page.getByRole('region', { name: 'Today’s page' });
+  await expect(today.getByRole('button', { name: 'Your answer I would keep the piano.' })).toBeVisible();
+  await expect(today.getByText('Start writing…')).toHaveCount(0);
+  await today.getByRole('button', { name: 'Write more' }).click();
+  await page.keyboard.type(' And the river.');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(today.getByText('I would keep the piano. And the river.')).toBeVisible();
+  await page.getByRole('button', { name: 'Another question' }).click();
+  await expect(today.getByText(/Question number [2-9]\?/)).toBeVisible();
+  await expect(today.getByText('Start writing…')).toBeVisible();
+});
+
+test('an old entry shows the plans and the ratings of its day', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await page.getByRole('button', { name: 'Add something' }).click();
+  await page.getByLabel('What').fill('Choir');
+  await page.getByLabel('From').fill('18:00');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Today', exact: true }).click();
+  await page.getByRole('button', { name: 'Rate today' }).click();
+  await page.getByRole('slider', { name: 'Sleep' }).press('7');
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Journal', exact: true }).click();
+  await page.locator('.slip').click();
+  const day = page.getByRole('region', { name: 'That day' });
+  await expect(day).toContainText(/Choir.*Sleep 7/);
+  await day.getByRole('button', { name: /Choir/ }).click();
+  await expect(page.getByRole('button', { name: /^Choir, 6:00 PM/ })).toBeVisible();
+});
+
 test('a question can be swapped twice', async ({ page }) => {
   await fakeServer(page);
   await setUp(page);
   await page.getByRole('button', { name: 'Journal', exact: true }).click();
-  await page.getByRole('button', { name: /2 left/ }).click();
+  await page.getByRole('button', { name: 'Another question' }).click();
   await expect(page.getByText('Question number 2?')).toBeVisible();
-  await page.getByRole('button', { name: /1 left/ }).click();
+  await page.getByRole('button', { name: 'Another question' }).click();
   await expect(page.getByText('Question number 3?')).toBeVisible();
-  await expect(page.getByRole('button', { name: /something else/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Another question' })).toHaveCount(0);
+  await expect(page.getByText('No more for today')).toBeVisible();
 });
 
 test('another question is only offered while one can be asked', async ({ page }) => {
@@ -228,8 +275,8 @@ test('another question is only offered while one can be asked', async ({ page })
   await page.getByRole('switch', { name: 'Let AI' }).click();
   await page.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: 'Journal', exact: true }).click();
-  await expect(page.getByText('Question number 1?')).toBeVisible();
-  await expect(page.getByRole('button', { name: /something else/ })).toHaveCount(0);
+  await expect(shown(page, 'Question number 1?')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Another question' })).toHaveCount(0);
 });
 
 test('without permission nothing is sent, and journaling works', async ({ page }) => {
@@ -298,7 +345,7 @@ test('an entry whose check failed is checked when the app is started again', asy
   await expect(page.getByRole('link', { name: 'call 988' })).toBeVisible();
   expect(server.asked.at(-1)!.entries.some(({ text }) => text.includes('goodbye letters'))).toBe(true);
   await page.getByRole('button', { name: 'Close' }).click();
-  await expect(page.getByRole('heading', { name: /Colin/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
 });
 
 test('a question whose entries were deleted is not called a blank page', async ({ page }) => {
@@ -310,10 +357,10 @@ test('a question whose entries were deleted is not called a blank page', async (
   await page.getByRole('button', { name: 'Delete entry' }).click();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(shown(page, 'Your entries will be kept on this page.')).toBeVisible();
-  await expect(shown(page, 'A question for tonight')).toBeVisible();
+  await expect(shown(page, 'Today’s question')).toBeVisible();
   await page.getByRole('button', { name: 'Write', exact: true }).click();
   await expect(shown(page, 'Question number 1?')).toBeVisible();
-  await expect(shown(page, 'A question for tonight')).toBeVisible();
+  await expect(shown(page, 'Today’s question')).toBeVisible();
 });
 
 test('a name is kept when the page closes while it is being typed', async ({ page }) => {
@@ -358,7 +405,7 @@ test('the focus follows the pages, without an outline after a touch', async ({ p
   await page.locator('.slip').click();
   await page.getByRole('button', { name: 'Delete entry' }).click();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Tonight’s page' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Journal', exact: true })).toBeFocused();
 });
 
 test('export, delete everything and import', async ({ page }) => {
@@ -467,15 +514,16 @@ test('entries from the first version arrive on launch', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'No, keep AI off' }).click();
   await page.getByRole('button', { name: 'Journal', exact: true }).click();
-  await expect(page.getByText('From the old app')).toBeVisible();
+  await expect(page.locator('.slip').getByText('From the old app')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'ocean');
   expect(await page.evaluate(() => localStorage.getItem('groq_key'))).toBeNull();
 });
 
-test('works from its own files, with no other site', async ({ page }) => {
+test('works from its own files, with no other site', async ({ page, baseURL }) => {
+  const own = [baseURL!, SERVER, 'data:', 'blob:'];
   const outside: string[] = [];
   page.on('request', (request) => {
-    if (!/^(http:\/\/localhost:(4173|8787)|data:|blob:)/.test(request.url())) outside.push(request.url());
+    if (!own.some((start) => request.url().startsWith(start))) outside.push(request.url());
   });
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));
@@ -496,6 +544,7 @@ for (const width of [375, 440]) {
       await page.evaluate((value) => (document.documentElement.style.fontSize = value), size);
       const settings = page.getByRole('button', { name: 'Settings' });
       if (await settings.isVisible()) await settings.click();
+      await still(page);
       for (const control of await page.locator('button:visible, input:visible, .theme').all()) {
         await control.scrollIntoViewIfNeeded();
         const box = (await control.boundingBox())!;

@@ -1,0 +1,270 @@
+/* Today: the ring and the list come in where the other one was. */
+.day-switched {
+  animation: day-switch 0.25s ease-out;
+}
+@keyframes day-switch {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .day-switched {
+    animation: none;
+  }
+}
+
+/* Forms and settings: rows on sheets of glass, with thin lines between them */
+
+.rows {
+  /* The room beside the rows. */
+  --side: 1.125rem;
+  display: flex;
+  flex-direction: column;
+  padding: 0.25rem var(--side);
+}
+.rows > * + * {
+  border-top: 1px solid color-mix(in srgb, var(--text) 9%, transparent);
+}
+.rows .row {
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.25rem 0;
+}
+.rows .row > span:first-child {
+  font-weight: 400;
+}
+/* A long question beside a switch wraps, and the switch stays beside it. */
+.rows .row:has(> .switch) {
+  flex-wrap: nowrap;
+}
+.rows .row .small {
+  display: block;
+}
+/* A row that is a button */
+.rows button.row,
+.rows label.row:has(> .hidden-input) {
+  border: 0;
+  background: none;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.rows > * + button.row:nth-child(n),
+.rows > * + label.row:nth-child(n):has(> *) {
+  border-top: 1px solid color-mix(in srgb, var(--text) 9%, transparent);
+}
+.rows .row:is(button, :has(> .hidden-input)):active {
+  opacity: 0.6;
+}
+.rows button.row:disabled {
+  opacity: 0.45;
+}
+.rows .to-page::after {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.1875rem;
+  border: solid var(--muted);
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+/* What is typed in a row stands at its end. */
+.rows .row > input:not(.switch, .hidden-input) {
+  flex: 1;
+  min-width: 7rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  text-align: right;
+}
+.rows .row > input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.rows .row:has(> input:not(.switch):focus-visible) > span {
+  color: var(--work);
+}
+.rows > .field {
+  padding: 0.75rem 0 0.25rem;
+}
+.rows > .field > span {
+  font-weight: 400;
+}
+.rows > .themes {
+  padding: 0.875rem 0;
+}
+.rows > .alert.small {
+  padding: 0.75rem 0;
+}
+
+.rows-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.rows-group > h2 {
+  padding-left: 1.125rem;
+  color: var(--muted);
+  font: 600 0.8125rem/1.4 'DM Sans', sans-serif;
+}
+.rows-group > p {
+  padding: 0 1.125rem;
+  font-size: 0.8125rem;
+}
+
+/* The name of what is made, as it will be read */
+.title-field {
+  width: 100%;
+  min-width: 0;
+  padding: 1rem 0 0.875rem;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: 400 1.625rem/1.3 var(--serif);
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+}
+.title-field::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.rows > .title-field:only-child {
+  padding: 0.875rem 0;
+}
+/* Below the name: all of the width, in equal parts */
+.rows > .choice {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(7.5rem, 100%), 1fr));
+  align-self: stretch;
+  margin-bottom: 0.875rem;
+  border-top: 0;
+}
+.rows .choice {
+  padding: 0.1875rem;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  box-shadow: none;
+}
+.rows .row > .choice {
+  margin-left: auto;
+}
+
+/* A picker as a small button. The field itself lies over it, unseen. */
+.value-pill {
+  position: relative;
+  display: inline-grid;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0 0.875rem;
+  border-radius: 1.125rem;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.value-pill[data-empty] {
+  color: var(--muted);
+  font-weight: 400;
+}
+.value-pill > input {
+  position: absolute;
+  inset: -0.25rem 0;
+  width: 100%;
+  min-width: 0;
+  height: calc(100% + 0.5rem);
+  padding: 0 0.5rem;
+  border: 0;
+  outline: 0;
+  background: none;
+  opacity: 0;
+  cursor: pointer;
+}
+.value-pill:has(:focus-visible) {
+  outline: 2px solid var(--work);
+  outline-offset: 1px;
+}
+[data-touch] .value-pill:has(:focus-visible) {
+  background: color-mix(in srgb, var(--work) 24%, transparent);
+  outline: 0;
+}
+/* With a keyboard, what is typed has to be seen. */
+@media (hover: hover) and (pointer: fine) {
+  .value-pill:has(> input:focus) {
+    min-width: 8.5rem;
+  }
+  .value-pill > input:focus {
+    opacity: 1;
+  }
+  .value-pill > input:focus-visible {
+    outline: 0;
+  }
+  .value-pill:has(> input:focus) > span {
+    visibility: hidden;
+  }
+}
+.stepper {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  border-radius: 1.375rem;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+.stepper input,
+.stepper output {
+  width: 2.5rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  appearance: textfield;
+  background: none;
+  color: inherit;
+  font: 400 1.25rem/2.25rem var(--serif);
+  text-align: center;
+}
+.stepper input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.stepper:has(input:focus-visible) {
+  outline: 2px solid var(--work);
+}
+.stepper .icon-button svg {
+  width: 1.125rem;
+}
+.stepper .icon-button:disabled {
+  opacity: 0.35;
+}
+
+/* The title of a page that has no larger one */
+.bar > h1 {
+  overflow: hidden;
+  font: 600 min(1.0625rem, 4.9cqw) / 1.4 'DM Sans', sans-serif;
+  letter-spacing: 0;
+  text-align: center;
+  text-overflow: ellipsis;
+}
+
+/* On a card of a plan */
+.heard .field.ask {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.heard .field.ask input {
+  width: auto;
+  /* An iPhone shows nothing in an empty one. */
+  min-width: 7.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border-radius: 1.375rem;
+}
+/* The number stays beside its name for as long as there is room. */
+.rows .row:has(> .stepper) > span:first-child {
+  flex: 1 1 7rem;
+}

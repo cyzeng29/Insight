@@ -1,0 +1,724 @@
+/* Life: resolutions as strips that fill, tickets for someday, what is done, and borrowing a day. */
+
+.life-screen {
+  /* A stub on its way out must not make the page wider. */
+  overflow-x: clip;
+}
+.life-screen h1 + * {
+  margin-top: -0.25rem;
+}
+.life-part {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+.life-part + .life-part {
+  margin-top: 0.5rem;
+}
+.life-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.life-heading .icon-button {
+  margin: -0.25rem -0.625rem -0.25rem 0;
+  color: var(--muted);
+}
+.life-heading p {
+  grid-column: 1 / -1;
+}
+
+/* The question about something planned */
+
+.asked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem 0.5rem 1.125rem;
+}
+.asked p {
+  flex: 1 1 9rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.asked p span {
+  display: block;
+}
+.asked .button {
+  min-height: 2.75rem;
+  padding: 0.5rem 1.125rem;
+}
+
+/* An empty list */
+
+.first {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  min-height: 4.25rem;
+  padding: 0.75rem 1.125rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.first > svg {
+  flex: none;
+  width: 1.25rem;
+  color: var(--life);
+}
+.first span span {
+  display: block;
+  font-weight: 400;
+}
+
+/* A resolution: one slim strip that fills */
+
+.goals {
+  padding: 0.375rem 0;
+  list-style: none;
+}
+.goal {
+  position: relative;
+  display: grid;
+  grid-template: 'name count less add' auto 'bar bar bar bar' auto / minmax(0, 1fr) auto 2.5rem 2.75rem;
+  align-items: center;
+  padding: 0.375rem 0.625rem 0.9375rem 1.125rem;
+}
+.goal button {
+  display: grid;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.goal .goal-name {
+  z-index: 1;
+  grid-area: name;
+  justify-self: start;
+  max-width: 100%;
+  padding-right: 0.75rem;
+  font: 400 1.1875rem/1.2 var(--serif);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.goal-count {
+  grid-area: count;
+  margin-right: 0.375rem;
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.goal-count b {
+  display: inline-block;
+  font-weight: 600;
+  animation: fade-in 0.3s;
+}
+.goal-count .small {
+  display: block;
+  font-size: 0.8125rem;
+}
+.goal .goal-less,
+.goal .goal-add {
+  justify-items: center;
+}
+.goal .goal-less {
+  z-index: 1;
+  grid-area: less;
+  color: var(--muted);
+}
+.goal .goal-less:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.goal .goal-add {
+  grid-area: add;
+  color: var(--life);
+}
+.goal-add::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.goal-add:focus-visible {
+  outline-offset: -3px;
+}
+.goal svg {
+  width: 1.125rem;
+  transition: transform 0.3s var(--glide);
+}
+.goal button:active svg {
+  transform: scale(0.8);
+}
+.goal-bar {
+  grid-area: bar;
+  display: flex;
+  gap: 0.25rem;
+  margin-right: 0.5rem;
+}
+.goal-bar i {
+  position: relative;
+  flex: 1;
+  height: 0.375rem;
+  overflow: hidden;
+  border-radius: 0.1875rem;
+  background: color-mix(in srgb, var(--life) 16%, transparent);
+}
+.goal-bar i::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--life);
+  transform: translateX(calc((var(--part) - 1) * 101%));
+  transition: transform 0.6s var(--glide);
+}
+
+/* Tickets. Pulling one and its stub apart plans it. */
+
+.tickets {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 0;
+  list-style: none;
+}
+.ticket {
+  position: relative;
+  display: flex;
+  min-height: 6rem;
+}
+/* Two round bites where the stub comes off, half in the ticket and half in the stub. */
+.ticket-main,
+.ticket-stub {
+  --bite: #0000 0.4375rem, #000 0.4775rem;
+  position: relative;
+  border: 0;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform 0.35s var(--glide);
+}
+.ticket-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.1875rem;
+  min-width: 0;
+  padding: 0.75rem 1.125rem;
+  border-radius: var(--glass-round) 0 0 var(--glass-round);
+  background: var(--flat);
+  text-align: left;
+  overflow-wrap: anywhere;
+  -webkit-mask:
+    radial-gradient(circle at 100% 0, var(--bite)) 0 0 / 100% 51% no-repeat,
+    radial-gradient(circle at 100% 100%, var(--bite)) 0 100% / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle at 100% 0, var(--bite)) 0 0 / 100% 51% no-repeat,
+    radial-gradient(circle at 100% 100%, var(--bite)) 0 100% / 100% 51% no-repeat;
+}
+.ticket-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font: 400 1.1875rem/1.22 var(--serif);
+}
+.ticket-short {
+  color: var(--life);
+  font-weight: 600;
+  animation: fade-in 0.2s;
+}
+.ticket-stub {
+  z-index: 1;
+  display: flex;
+  flex: 0 0 7.5rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.625rem 0.5rem;
+  border-radius: 0 var(--glass-round) var(--glass-round) 0;
+  background: var(--life);
+  color: var(--on-life);
+  -webkit-mask:
+    radial-gradient(circle at 0 0, var(--bite)) 0 0 / 100% 51% no-repeat,
+    radial-gradient(circle at 0 100%, var(--bite)) 0 100% / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle at 0 0, var(--bite)) 0 0 / 100% 51% no-repeat,
+    radial-gradient(circle at 0 100%, var(--bite)) 0 100% / 100% 51% no-repeat;
+}
+/* Without a time it is glass in the same color. */
+.ticket-stub[data-open] {
+  background: var(--tint-light), color-mix(in srgb, var(--life) 20%, var(--tint-base));
+  color: var(--text);
+}
+/* The perforation: small holes between the bites. */
+.ticket-stub::before {
+  content: '';
+  position: absolute;
+  top: 0.8125rem;
+  bottom: 0.8125rem;
+  left: 0;
+  width: 0.1875rem;
+  background: radial-gradient(circle at 0 50%, color-mix(in srgb, currentColor 65%, transparent) 0.09rem, #0000 0.11rem) 0 0 / 100% 0.5rem repeat-y;
+}
+.ticket-stub:focus-visible {
+  outline-color: currentColor;
+  outline-offset: -5px;
+}
+/* A mouse near it lifts the stub a little: it comes off. */
+@media (hover: hover) {
+  .ticket:hover .ticket-stub {
+    transform-origin: 0 0;
+    transform: translateX(4px) rotate(-2deg);
+  }
+}
+.ticket:active :is(.ticket-main, .ticket-stub) {
+  cursor: grabbing;
+}
+.ticket [data-torn] {
+  z-index: 3;
+}
+.ticket-time {
+  font: 400 1.25rem/1.3 var(--serif);
+  white-space: nowrap;
+}
+.ticket-pick {
+  font-weight: 600;
+}
+.ticket-pull {
+  margin-top: 0.125rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+/* Until the first ticket was pulled, the stub shows how. */
+.ticket-stub[data-hint] {
+  transform-origin: 0 0;
+  animation: pull-me 1.5s 0.9s var(--glide) 2;
+}
+@keyframes pull-me {
+  0%, 60%, 100% { transform: none; }
+  25%, 35% { transform: translateX(6px) rotate(-3.5deg); }
+}
+/* What is left when the stub is off: it is planned. */
+.torn {
+  display: flex;
+  align-items: center;
+  animation: fade-in 0.35s;
+}
+.torn-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 3.75rem;
+  padding: 0.625rem 0 0.625rem 1.125rem;
+  border: 0;
+  background: none;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.torn-main > span {
+  display: block;
+}
+.torn-see {
+  align-self: stretch;
+  min-width: 2.75rem;
+  padding: 0 1.125rem;
+  border: 0;
+  background: none;
+  color: var(--life);
+  font-weight: 600;
+  cursor: pointer;
+}
+/* The message about it has two buttons, which stay beside each other. */
+.toast:has(.link + .link) {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.75rem 0.75rem 0.75rem 1.125rem;
+  font-size: 0.875rem;
+  text-wrap: balance;
+}
+.toast .link + .link,
+.toast:has(.link + .link) .link {
+  flex: none;
+  margin: -0.75rem 0;
+}
+
+/* On Today, "Not this week" stands below it. */
+.nudge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  container-type: inline-size;
+}
+.nudge .ticket {
+  align-self: stretch;
+}
+.screen:has(.nudge) {
+  overflow-x: clip;
+}
+
+/* The way to what is done */
+
+.done-row {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 3.25rem;
+  padding: 0.5rem 1.125rem;
+  text-align: left;
+  cursor: pointer;
+}
+.done-row > :first-child {
+  flex: 1;
+}
+.done-row svg {
+  width: 1rem;
+  color: var(--muted);
+  transform: scaleX(-1);
+}
+
+/* When? */
+
+.plan-sheet {
+  margin-bottom: calc(env(safe-area-inset-bottom) + 1.25rem);
+}
+.plan-sheet[open] {
+  animation: sheet-in 0.35s var(--glide);
+}
+.plan-sheet[open]::backdrop {
+  animation: fade-in 0.25s;
+}
+@keyframes sheet-in {
+  from { opacity: 0; transform: translateY(2rem); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+.plan-sheet h2 {
+  overflow-wrap: anywhere;
+}
+.plan-sheet .under {
+  margin: -0.25rem 0 -0.75rem;
+}
+.plan-sheet .under > :only-child {
+  margin-inline: auto;
+}
+.plan-times {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.plan-times legend {
+  margin-bottom: 0.25rem;
+  padding: 0;
+}
+.plan-times label {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+  min-height: 3rem;
+  padding: 0.5rem 1rem;
+  border-radius: 1rem;
+  cursor: pointer;
+}
+.plan-times input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.plan-times label:has(:checked) {
+  background: color-mix(in srgb, var(--life) 24%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--life);
+}
+.plan-times label:has(:focus-visible) {
+  outline: 2px solid var(--work);
+  outline-offset: 2px;
+}
+
+/* Done */
+
+.done-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr));
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+.done-grid button {
+  display: block;
+  width: 100%;
+  padding: 0.75rem 0.5rem;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: color-mix(in srgb, var(--color) 55%, var(--text));
+  cursor: pointer;
+}
+.done-grid svg {
+  display: block;
+  width: 100%;
+}
+.done-grid text {
+  fill: currentColor;
+}
+.stamp-title {
+  font-family: var(--serif);
+}
+.stamp-small {
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+.stamp-line,
+.stamp-thin {
+  fill: none;
+  stroke: currentColor;
+}
+.stamp-line {
+  fill: color-mix(in srgb, var(--color) 16%, transparent);
+  stroke-width: 2;
+}
+.stamp-thin {
+  stroke-width: 0.8;
+}
+.is-fresh {
+  animation: stamp-down 0.6s 0.2s cubic-bezier(0.5, 0, 0.2, 1) both;
+}
+@keyframes stamp-down {
+  0% { opacity: 0; transform: scale(1.5); }
+  55% { opacity: 1; transform: scale(0.96); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* One of them, on its own page */
+
+.memory figure {
+  padding: 0.75rem 0.5rem;
+  color: color-mix(in srgb, var(--color) 55%, var(--text));
+}
+.memory svg:not(.bar *) {
+  display: block;
+  width: min(17rem, 100%);
+  margin: 0 auto;
+}
+.memory text {
+  fill: currentColor;
+}
+.memory > .small {
+  margin-top: -0.25rem;
+  text-align: center;
+}
+.memory .bar .soft-link {
+  justify-self: end;
+  min-width: 2.75rem;
+}
+.memory section,
+.memory ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+.memory li button {
+  width: 100%;
+  padding: 1rem 1.125rem;
+  text-align: left;
+  cursor: pointer;
+}
+.memory li span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  font: 400 1rem/1.5 var(--serif);
+  overflow-wrap: anywhere;
+}
+
+/* Borrow a day */
+
+.borrow-days {
+  display: flex;
+  gap: 0.625rem;
+  margin: 0 calc(-1 * var(--gap));
+  padding: 0.25rem var(--gap) 0.5rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.borrow-days button {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-height: 3.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 1.125rem;
+  text-align: left;
+  cursor: pointer;
+}
+.borrow-days b {
+  font-weight: 500;
+}
+.borrow-days .small {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.borrow-days [aria-pressed='true'] {
+  background: var(--tint-light), color-mix(in srgb, var(--life) 20%, var(--tint-base));
+  box-shadow: inset 0 0 0 1.5px var(--life);
+}
+.borrow-days [aria-pressed='true'] .small {
+  color: var(--text);
+}
+.borrow-ring {
+  fill: none;
+  stroke: color-mix(in srgb, var(--sheen) 10%, transparent);
+  stroke-width: 26;
+}
+[data-theme='light'] .borrow-ring,
+[data-theme='beach'] .borrow-ring {
+  stroke: color-mix(in srgb, white 70%, transparent);
+}
+/* The good day comes down onto the ring. */
+.borrow-over {
+  animation: lay-over 0.55s var(--glide);
+}
+@keyframes lay-over {
+  from { opacity: 0; transform: scale(1.12) rotate(-6deg); }
+}
+.borrow-over path {
+  fill: color-mix(in srgb, var(--life) 14%, transparent);
+  stroke: var(--life);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  cursor: pointer;
+  transition: fill 0.25s;
+}
+.borrow-over .is-kept {
+  fill: var(--life);
+}
+.borrow-over .is-taken {
+  fill: none;
+  stroke: var(--muted);
+  cursor: default;
+}
+.borrow-title {
+  font: 400 1.375rem/1.2 var(--serif);
+}
+.borrow-list {
+  padding: 0.25rem 0;
+  list-style: none;
+}
+.borrow-list li {
+  margin: 0 1.125rem;
+}
+.borrow-list li + li {
+  border-top: 1px solid color-mix(in srgb, var(--text) 9%, transparent);
+}
+.borrow-list label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+  min-height: 3rem;
+  padding: 0.375rem 0;
+  cursor: pointer;
+}
+.borrow-list label > :nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.borrow-list label:has(:disabled) {
+  color: var(--muted);
+  cursor: default;
+}
+.borrow-list input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  appearance: none;
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--muted);
+}
+.borrow-list input:checked {
+  background: var(--life);
+  box-shadow: none;
+}
+.borrow-list input:checked::before {
+  content: '';
+  display: block;
+  width: 0.375rem;
+  height: 0.6875rem;
+  margin: 0.1875rem 0 0 0.4375rem;
+  border: solid var(--on-life);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.borrow-list input:disabled {
+  opacity: 0.5;
+}
+
+/* With very large text, things go below each other. */
+@container (max-width: 16rem) {
+  .goal {
+    grid-template: 'name name name' auto 'count less add' auto 'bar bar bar' auto / minmax(0, 1fr) auto auto;
+  }
+  .goal-count {
+    text-align: left;
+  }
+  .ticket {
+    flex-direction: column;
+  }
+  .ticket-main {
+    border-radius: var(--glass-round) var(--glass-round) 0 0;
+    -webkit-mask: none;
+    mask: none;
+  }
+  .ticket-stub {
+    flex: none;
+    border-radius: 0 0 var(--glass-round) var(--glass-round);
+    -webkit-mask: none;
+    mask: none;
+  }
+  .ticket-stub::before {
+    display: none;
+  }
+  .life-heading h2 {
+    font-size: 1.1875rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goal svg,
+  .goal-bar i::before,
+  .ticket-main,
+  .ticket-stub,
+  .borrow-over path {
+    transition: none;
+  }
+  .goal-count b,
+  .ticket-short,
+  .ticket-stub[data-hint],
+  .torn,
+  .plan-sheet[open],
+  .plan-sheet[open]::backdrop,
+  .is-fresh,
+  .borrow-over {
+    animation: none;
+  }
+}

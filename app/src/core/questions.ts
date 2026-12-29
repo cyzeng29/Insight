@@ -1,9 +1,12 @@
 import { MAX_AVOID, MAX_ENTRY_CHARS, MAX_SOURCES } from '../../../shared/contracts.ts';
 import { AiOff, ApiError, type ApiErrorCode, type InsightApi } from '../platform/api.ts';
 import type { Db, Statement } from '../platform/db.ts';
+import { isAfterTicket, NOT_AFTER_TICKET, type AfterTicket } from './afterTicket.ts';
 import { needsSupport } from './care.ts';
+import { echoes, forPictures, mayShow, readAhead } from './patterns.ts';
 import { addDays, localDate, type Clock } from './dates.ts';
 import { UNANSWERED, type AiCheck, type Entry, type Journal } from './journal.ts';
+import { seeded } from './seed.ts';
 import { setSetting, type Settings } from './settings.ts';
 
 export const REPLACEMENTS_PER_DAY = 2;
@@ -16,6 +19,15 @@ export interface Question {
 export interface Source {
   entryId: string;
   date: string;
+}
+
+/** A question that was once asked, with every answer to it, newest first. */
+export interface PastQuestion {
+  id: string;
+  text: string;
+  /** The day it was asked, or asked last. */
+  askedOn: string;
+  answers: Entry[];
 }
 
 export type Today =
@@ -38,11 +50,11 @@ type Outcome = 'question' | 'support' | 'changed';
 
 export class Questions {
   private readonly db: Db;
-  private readonly api: Pick<InsightApi, 'question'>;
+  private readonly api: Pick<InsightApi, 'question' | 'pages'>;
   private readonly journal: Journal;
   private readonly settings: Settings;
   private readonly clock: Clock;
-  private readonly random: () => number;
+  private readonly random: (() => number) | undefined;
   /** One request at a time per date, so opening the app twice cannot ask twice. */
   private readonly pending = new Map<string, Promise<Outcome>>();
   /** When the daily limit that the server spoke of is over. */
@@ -51,16 +63,20 @@ export class Questions {
   private running: Promise<boolean> | null = null;
   private next: Promise<boolean> | null = null;
   private readonly onChange: () => void;
+  private readonly afterTicket: AfterTicket | undefined;
 
   constructor(
     db: Db,
-    api: Pick<InsightApi, 'question'>,
+    api: Pick<InsightApi, 'question' | 'pages'>,
     journal: Journal,
     settings: Settings,
     clock: Clock,
-    random: () => number = Math.random,
+    /** Without it, the entries for a question are always the same ones for a day, until another is asked for. */
+    random?: () => number,
     /** Called after saved questions or `supportDate` may have changed. */
     onChange: () => void = () => {},
+    /** The question about something from Life, which goes before the others. */
+    afterTicket?: AfterTicket,
   ) {
     this.db = db;
     this.api = api;
@@ -69,11 +85,13 @@ export class Questions {
     this.clock = clock;
     this.random = random;
     this.onChange = onChange;
+    this.afterTicket = afterTicket;
   }
 
   async today(): Promise<Today> {
     const date = localDate(this.clock());
     if ((await this.settings.get('supportDate')) === date || (await this.noticeDanger())) return { state: 'support' };
+    if (await this.afterTicket?.settle()) this.onChange();
     const saved = await this.saved(date);
     if (saved) return saved;
 
@@ -89,6 +107,9 @@ export class Questions {
     }
     return outcome === 'support' ? { state: 'support' } : this.today();
   }
+
+  /** Changes when something from Life is over and can be asked about. */
+  due = async (): Promise<string | null> => (await this.afterTicket?.due()) ?? null;
 
   /** "Ask me something else". Keeps the current question if this fails. */
   async replace(): Promise<Today> {
@@ -125,6 +146,9 @@ export class Questions {
     const today = localDate(this.clock());
     if ((await this.settings.get('supportDate')) === today) return { support: false };
     if (await this.noticeDanger()) return { support: true };
+    // The app was just opened, so a large journal is read in short steps.
+    await readAhead(await this.journal.list());
+    // Another check may have finished meanwhile.
     const entries = (await this.journal.list()).filter(usable);
     const missing = entries.some((entry) => entry.date === today) && !(await this.saved(addDays(today, 1)));
     if (!missing && !entries.some(waiting)) return { support: false };
@@ -187,6 +211,56 @@ export class Questions {
     return row ?? null;
   }
 
+  /**
+   * Every question that was once asked, the last answered first, then those without an answer. Not today's open
+   * question, which has its own place, and none about a ticket, which belongs to its day. Nothing about danger: not such an answer, and not a question made from one.
+   */
+  async past(): Promise<PastQuestion[]> {
+    const today = localDate(this.clock());
+    if ((await this.settings.get('supportDate')) === today) return [];
+    const rows = await this.db.all<{ id: string; text: string; askedOn: string; state: string }>(
+      'SELECT id, text, for_date AS askedOn, state FROM questions WHERE for_date <= ? ORDER BY for_date DESC, created_at DESC, rowid DESC',
+      [today],
+    );
+    if (rows.length === 0) return [];
+    const all = await this.journal.list();
+    const safe = new Set(await forPictures(all));
+    const hidden = new Set(all.flatMap((entry) => (safe.has(entry) ? [] : entry.id)));
+    const from = await this.db.all<{ question: string; entry: string }>('SELECT question_id AS question, entry_id AS entry FROM question_sources');
+    const unfit = new Set(from.flatMap(({ question, entry }) => (hidden.has(entry) ? question : [])));
+    for (const { id, questionId } of all) if (questionId && hidden.has(id)) unfit.add(questionId);
+
+    // The same words count as the same question.
+    const found = new Map<string, PastQuestion>();
+    for (const { id, text, askedOn, state } of rows) {
+      if (unfit.has(id) || isAfterTicket(id) || needsSupport(text)) continue;
+      const answers = all.filter((entry) => entry.questionId === id);
+      if (askedOn === today && state === 'active' && answers.length === 0) continue;
+      const same = found.get(text);
+      if (same) same.answers.push(...answers);
+      else found.set(text, { id, text, askedOn, answers });
+    }
+    const last = ({ answers }: PastQuestion) => answers[0]?.createdAt ?? '';
+    for (const one of found.values()) one.answers.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return [...found.values()].sort((a, b) => last(b).localeCompare(last(a)));
+  }
+
+  /** The answer to compare an entry with: the one before it, or else the newest after it. Null on a hard day. */
+  async otherAnswer(entry: Entry): Promise<Entry | null> {
+    if (!entry.questionId || !mayShow(entry) || (await this.settings.get('supportDate')) === localDate(this.clock())) return null;
+    const rows = await this.db.all<{ id: string }>(
+      `SELECT entries.id FROM entries JOIN questions ON questions.id = question_id
+       WHERE questions.text = (SELECT text FROM questions WHERE id = ?) AND entries.id <> ? ORDER BY entries.created_at DESC`,
+      [entry.questionId, entry.id],
+    );
+    const others: Entry[] = [];
+    for (const { id } of rows) {
+      const one = await this.journal.get(id);
+      if (one && mayShow(one)) others.push(one);
+    }
+    return others.find((one) => one.createdAt <= entry.createdAt) ?? others[0] ?? null;
+  }
+
   /** The entries a question came from, oldest first. */
   sources(id: string): Promise<Source[]> {
     return this.db.all<Source>(
@@ -203,15 +277,17 @@ export class Questions {
     );
     if (!question) return null;
     const [replaced] = await this.db.all<{ count: number }>(
-      "SELECT COUNT(*) AS count FROM questions WHERE for_date = ? AND state = 'replaced'",
-      [date],
+      // The question about a ticket came by itself, so it took nobody's turn.
+      `SELECT COUNT(*) - EXISTS (SELECT 1 FROM questions WHERE for_date = ? AND NOT ${NOT_AFTER_TICKET}) AS count
+       FROM questions WHERE for_date = ? AND state = 'replaced'`,
+      [date, date],
     );
     const canAsk = (await this.settings.get('aiConsent')) && (await this.journal.list()).some(usable);
     return {
       state: 'ready',
       question,
       sources: await this.sources(question.id),
-      replacementsLeft: canAsk ? Math.max(0, REPLACEMENTS_PER_DAY - (replaced?.count ?? 0)) : 0,
+      replacementsLeft: canAsk ? Math.max(0, REPLACEMENTS_PER_DAY - Math.max(0, replaced?.count ?? 0)) : 0,
     };
   }
 
@@ -233,16 +309,16 @@ export class Questions {
   }
 
   private async request(date: string, replace: boolean): Promise<Outcome> {
-    const sources = this.pick((await this.journal.list()).filter(usable));
+    const entries = (await this.journal.list()).filter(usable);
+    const wanted = (await this.api.pages?.(entries))?.map((n) => entries[n]!);
+    if (!wanted) await readAhead(entries);
+    const sources = this.pick(entries, await this.chance(date), wanted);
     if (sources.length === 0) return 'changed';
-    const earlier = await this.db.all<{ text: string }>(
-      'SELECT text FROM questions ORDER BY created_at DESC, rowid DESC LIMIT ?',
-      [MAX_AVOID],
-    );
+    const avoid = await this.earlier(sources);
     const supportDate = await this.settings.get('supportDate');
     const reply = await this.api.question({
       entries: sources.map((entry) => ({ date: entry.date, text: shorten(entry.text) })),
-      avoid: earlier.map((q) => q.text),
+      avoid,
     });
     if (!(await this.unchanged(sources))) return 'changed';
     if (reply.kind === 'support') {
@@ -253,6 +329,9 @@ export class Questions {
     }
     if (!(await this.settings.get('aiConsent'))) return 'changed';
     await this.db.batch(sources.map(settle));
+    // Only the pages it is really about are named below it.
+    const { from } = reply;
+    const about = sources.filter((_, i) => !from || from.includes(i));
     // Danger found while this was on its way: the question no longer fits.
     if ((await this.settings.get('supportDate')) !== supportDate) return 'changed';
 
@@ -275,7 +354,7 @@ export class Questions {
           params: [id, date, reply.text, this.clock().toISOString()],
         },
         // Fails, and saves nothing, if an entry was deleted a moment ago.
-        ...sources.map((entry) => ({ sql: 'INSERT INTO question_sources (question_id, entry_id) VALUES (?, ?)', params: [id, entry.id] })),
+        ...about.map((entry) => ({ sql: 'INSERT INTO question_sources (question_id, entry_id) VALUES (?, ?)', params: [id, entry.id] })),
       ]);
     } catch (error) {
       if (await this.unchanged(sources)) throw error;
@@ -283,6 +362,26 @@ export class Questions {
     }
     this.onChange();
     return 'question';
+  }
+
+  /** What not to ask again, the newest first: the last two questions, then those from the same pages, then others. */
+  private async earlier(sources: Entry[]): Promise<string[]> {
+    const rows = await this.db.all<{ text: string; same: number }>(
+      // What is on a ticket stays on the phone.
+      `SELECT text, id IN (SELECT question_id FROM question_sources WHERE entry_id IN (${sources.map(() => '?').join(', ')})) AS same
+       FROM questions WHERE ${NOT_AFTER_TICKET} ORDER BY created_at DESC, rowid DESC`,
+      sources.map(({ id }) => id),
+    );
+    const [last, before] = [rows.slice(0, 2), rows.slice(2)];
+    const all = [...last, ...before.filter(({ same }) => same), ...before.filter(({ same }) => !same)];
+    return [...new Set(all.map(({ text }) => text))].slice(0, MAX_AVOID);
+  }
+
+  /** Opening the app twice asks about the same entries, also if the first question could not be kept. */
+  private async chance(date: string): Promise<() => number> {
+    if (this.random) return this.random;
+    const [asked] = await this.db.all<{ n: number }>('SELECT COUNT(*) AS n FROM questions WHERE for_date = ?', [date]);
+    return seeded(`${date} ${asked!.n}`);
   }
 
   private async unchanged(sources: Entry[]): Promise<boolean> {
@@ -298,13 +397,16 @@ export class Questions {
     return rows.length > 0;
   }
 
-  /** The newest entry, those that still need their check, last written first, and others chosen at random. */
-  private pick(entries: Entry[]): Entry[] {
+  /** The newest entry, those that still need their check, last written first, the one most like the newest, and others chosen at random. */
+  private pick(entries: Entry[], random: () => number, wanted?: Entry[]): Entry[] {
     const unread = entries.slice(1).filter(waiting).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     const first = [...entries.slice(0, 1), ...unread].slice(0, MAX_SOURCES);
+    // A question can only see a change or a contradiction between pages that have something in common.
+    const like = wanted ?? (entries[0] ? echoes(entries[0], entries, 3).map(({ entry }) => entry).filter((entry) => !first.includes(entry)).slice(0, 1) : []);
+    for (const entry of like) if (first.length < MAX_SOURCES && !first.includes(entry)) first.push(entry);
     const others = entries.filter((entry) => !first.includes(entry));
     while (first.length < MAX_SOURCES && others.length > 0) {
-      first.push(...others.splice(Math.floor(this.random() * others.length), 1));
+      first.push(...others.splice(Math.floor(random() * others.length), 1));
     }
     return first;
   }

@@ -1,0 +1,166 @@
+/* Lab: wheel */
+
+.wheel {
+  position: relative;
+  container-type: inline-size;
+  /* A finger beside the ring scrolls the page. Wheel.tsx keeps the touches on the ring. */
+  touch-action: pan-y;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.wheel canvas {
+  position: absolute;
+  top: -0.75rem;
+  left: calc(-1 * var(--gap));
+  width: calc(100% + 2 * var(--gap));
+  /* That of the dial, also while the rows of a week are taller. */
+  height: calc(100cqw * 300 / 353 + 1.5rem);
+  pointer-events: none;
+}
+.wheel[data-awake] .dial {
+  visibility: hidden;
+}
+/* On a wide screen the arc ends softly beside the page. */
+@media (min-width: 34.5rem) {
+  .wheel canvas {
+    mask-image: linear-gradient(90deg, transparent, #000 12% 88%, transparent);
+  }
+}
+
+.wheel-slider {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+.wheel:has(.wheel-slider:focus-visible) {
+  outline: 2px solid var(--work);
+  outline-offset: 2px;
+  border-radius: 1rem;
+}
+[data-touch] .wheel:has(.wheel-slider:focus-visible) {
+  outline: 0;
+}
+
+/* The same place as the words in the middle of the untouched dial. */
+.wheel-center {
+  position: absolute;
+  inset: 26% 30%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  visibility: hidden;
+  pointer-events: none;
+}
+.wheel[data-awake] .wheel-center {
+  visibility: visible;
+}
+.wheel-center[data-place='above'] {
+  inset: 26% 0;
+}
+.wheel-center .dial-now,
+.wheel-center .dial-next {
+  transition: color 0.2s;
+}
+.wheel-center .dial-now {
+  position: relative;
+  color: var(--tone);
+  /* The digits stay in place while they count. */
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+}
+.wheel-center .dial-next {
+  color: color-mix(in srgb, var(--tone) 75%, var(--text));
+}
+.wheel-center[data-tone='text'] {
+  --tone: var(--text);
+}
+.wheel-center[data-tone='muted'] {
+  --tone: var(--muted);
+}
+.wheel-center[data-tone='work'] {
+  --tone: var(--work);
+}
+.wheel-center[data-tone='life'] {
+  --tone: var(--life);
+}
+.wheel-day {
+  color: var(--muted);
+  font: 500 min(0.8125rem, 3.4cqw) / 1.4 'DM Sans', sans-serif;
+  white-space: nowrap;
+}
+.wheel-center[data-place='middle'] .wheel-day {
+  position: absolute;
+  bottom: calc(50% + min(2.25rem, 10.2cqw));
+}
+.wheel-half {
+  position: absolute;
+  left: calc(100% + 0.3em);
+  bottom: 0.72em;
+  font: 600 min(0.6875rem, 4cqw) / 1 'DM Sans', sans-serif;
+  letter-spacing: 0.06em;
+}
+
+.wheel-back {
+  position: absolute;
+  top: calc(50% + 12.75cqw);
+  left: 50%;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: min(0.71875rem, 4cqw);
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  transform-origin: center;
+  cursor: pointer;
+  animation: wheel-in 0.25s;
+}
+.wheel-back span {
+  padding: 0.3125rem 0.6875rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--card);
+}
+.wheel[data-above] .wheel-back {
+  top: -1cqw;
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.wheel-act {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  max-width: 62cqw;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.375rem;
+  overflow: hidden;
+  font-size: min(0.875rem, 5cqw);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: wheel-in 0.25s;
+}
+.wheel-act.quiet {
+  background: var(--card);
+}
+@keyframes wheel-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel-back,
+  .wheel-act {
+    animation: none;
+  }
+}

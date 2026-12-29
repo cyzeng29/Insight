@@ -1,0 +1,44 @@
+/* The ring of the day: a groove in the page, and what lies in it. See wheelRing.ts. */
+
+.wheel {
+  /* Its floor, by day and at night */
+  --dial-day: rgb(255 228 184 / 0.19);
+  --dial-night: rgb(214 214 255 / 0.055);
+  --dial-pocket: color-mix(in srgb, var(--life) 34%, var(--bg));
+  --dial-chosen: color-mix(in srgb, var(--life) 50%, var(--bg));
+  --dial-phone: color-mix(in srgb, var(--muted) 42%, var(--card));
+  --dial-page: var(--page);
+  /* The walls throw a shadow on it, and so does every piece. */
+  --dial-dark: 0 0 0;
+  --dial-shade: 0.5;
+  --dial-drop: 0.75;
+}
+[data-theme='ocean'] .wheel,
+[data-theme='forest'] .wheel {
+  --dial-day: rgb(255 255 255 / 0.15);
+  --dial-night: rgb(255 255 255 / 0.05);
+}
+[data-theme='fiery'] .wheel {
+  --dial-day: rgb(255 214 170 / 0.19);
+  --dial-night: rgb(255 200 200 / 0.06);
+}
+[data-theme='light'] .wheel {
+  --dial-day: rgb(255 255 255 / 0.72);
+  --dial-night: rgb(150 118 190 / 0.3);
+  --dial-pocket: oklch(from var(--life) 0.88 0.05 h);
+  --dial-chosen: oklch(from var(--life) 0.81 0.08 h);
+  --dial-page: color-mix(in srgb, var(--text) 62%, var(--bg));
+  --dial-dark: 84 38 92;
+  --dial-shade: 0.27;
+  --dial-drop: 0.42;
+}
+[data-theme='beach'] .wheel {
+  --dial-day: rgb(255 255 255 / 0.66);
+  --dial-night: rgb(60 118 128 / 0.28);
+  --dial-pocket: oklch(from var(--life) 0.87 0.055 h);
+  --dial-chosen: oklch(from var(--life) 0.82 0.07 h);
+  --dial-page: color-mix(in srgb, var(--text) 62%, var(--bg));
+  --dial-dark: 18 62 66;
+  --dial-shade: 0.27;
+  --dial-drop: 0.42;
+}

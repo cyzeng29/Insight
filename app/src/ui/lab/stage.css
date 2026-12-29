@@ -1,0 +1,17 @@
+/* Lab: while the wheel is turned, it has the stage. Nothing here changes the layout of Today. */
+
+/* With large text, the button below the time moves out of the way of the words, and the one below the arc keeps all of its own. */
+.wheel:not([data-above], [data-level='week']) .wheel-back {
+  top: calc(50% + clamp(12.75cqw, 1.6rem, 14.9cqw));
+}
+.wheel-back {
+  height: min(2.75rem, 50px);
+}
+.wheel-back span {
+  padding: min(0.3125rem, 1.5cqw) min(0.6875rem, 3.3cqw);
+}
+.wheel-act {
+  max-width: 72cqw;
+  min-height: min(2.75rem, 50px);
+  padding-inline: min(1.375rem, 6.5cqw);
+}

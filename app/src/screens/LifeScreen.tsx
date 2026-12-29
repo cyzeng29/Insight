@@ -1,178 +1,179 @@
-import type { ReactNode } from 'react';
-import { useAction, useApp, useLoad, useNav, useOnReturn } from '../app.ts';
-import { formatDate, localDate } from '../core/dates.ts';
-import { goalName, type LifeItem, type Period, type Target } from '../core/life.ts';
-import type { Suggestion } from '../core/suggest.ts';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { useApp, useDate, useLoad, useNav, useOnReturn } from '../app.ts';
+import { addDays, formatDate, localDate } from '../core/dates.ts';
+import type { LifeItem } from '../core/life.ts';
+import type { Occurrence } from '../core/schedule.ts';
+import { doneItems } from '../core/stamps.ts';
 import { aboutSpan, shortTime } from '../core/words.ts';
 import { useLanding } from '../ui/focus.ts';
-import { PlusIcon } from '../ui/icons.tsx';
+import { GoalStrip } from '../ui/GoalStrip.tsx';
+import { BackIcon, PlusIcon } from '../ui/icons.tsx';
+import { Ticket } from '../ui/Ticket.tsx';
+import { useArrival } from '../ui/useArrival.ts';
 import { DidItHappen, useNudge } from './LifeNudge.tsx';
 
-const PERIOD_NAMES: Record<Period, string> = { week: 'this week', month: 'this month', year: 'this year' };
+/** How many wishes show before "Show all". */
+const FEW = 4;
 
-export function LifeScreen() {
+export function LifeScreen({ newItems = [] }: { newItems?: string[] }) {
   const { life } = useApp();
   const nav = useNav();
-  const { run } = useAction();
-  const [items, reload] = useLoad(() => life.list(), [nav.changes]);
+  const today = useDate();
+  const [items, reload] = useLoad(() => life.list(), [today, nav.changes]);
   useOnReturn(reload);
-  const { waiting, idea, answer, add } = useNudge(reload, 'bucket');
-  useLanding(!!items);
-  if (!items) return null;
-  const resolutions = items.filter((item) => item.type === 'resolution');
-  // What can be booked now comes first, and what is done comes last.
-  const rank = ({ item }: { item: LifeItem }) => (item.doneOn ? 2 : item.id === idea?.item.id ? 0 : 1);
-  const bucket = items
-    .filter((item) => item.type === 'bucket')
-    .map((item, index) => ({ item, number: index + 1 }))
-    .sort((a, b) => rank(a) - rank(b));
+  const nudge = useNudge(reload, 'bucket');
+  const [all, setAll] = useState(false);
+  const someday = useRef<HTMLElement>(null);
+  useGlide(someday);
+  // Both at once, so that nothing moves when the free times are there.
+  const ready = !!items && !!nudge.times;
+  useLanding(ready);
+  const fresh = ready ? items.find(({ id }) => newItems.includes(id)) : undefined;
+  useArrival(newItems, fresh && `[data-item="${fresh.id}"]`);
+  if (!ready) return null;
+  const goals = items.filter((item) => item.type === 'resolution' && item.target);
+  const open = items.filter((item) => item.type === 'bucket' && !item.doneOn);
+  const times = nudge.times!;
+  /** The next idea first, then what has a time, then the others. What is planned comes last. */
+  const place = (item: LifeItem) => (item.plannedFor ? `3 ${item.plannedFor}` : item.id === nudge.idea?.item.id ? '0' : `${times.get(item.id)?.[0] ? 1 : 2} ${times.get(item.id)?.[0]?.date ?? ''}`);
+  const wishes = [...open].sort((a, b) => place(a).localeCompare(place(b)));
+  const shown = all || wishes.length <= FEW + 1 ? wishes : wishes.filter((item, i) => i < FEW || item === fresh);
+  const first = wishes[0] && !wishes[0].plannedFor && times.has(wishes[0].id) ? wishes[0] : undefined;
+  const done = doneItems(items).length;
+  const edit = (item: LifeItem) => nav.open({ name: 'life-item', itemId: item.id });
 
-  async function record(item: LifeItem) {
-    const undo = await life.record(item.id);
-    nav.say(`${item.title}: counted`, undo);
+  /** The number itself shows it, and the minus takes it back. */
+  const count = async (item: LifeItem, next: number) => {
+    await life.setCount(item.id, next);
     await reload();
-  }
+  };
 
   return (
-    <main className="screen">
+    <main className="screen life-screen">
       <header className="top">
-        <p className="eyebrow">Life · Outside of work</p>
-        <button className="icon-button" aria-label="Add to Life" onClick={() => nav.open({ name: 'life-item' })}>
-          <PlusIcon />
-        </button>
+        <p className="eyebrow">{formatDate(today, { weekday: 'long', month: 'short', day: 'numeric' }).replace(',', ' ·')}</p>
       </header>
-      <h1 className="life-title">
-        Things you said you’d do <em className="life">someday.</em>
-      </h1>
-      {waiting && <DidItHappen waiting={waiting} answer={answer} />}
-      {items.length === 0 && (
-        <>
-          <p className="muted">
-            Keep things you want to do here, such as a pottery class, or running twice a week. When your week has room,
-            Insight+ will suggest a time.
-          </p>
-          <button className="button" onClick={() => nav.open({ name: 'life-item' })}>
-            Add the first one
-          </button>
-        </>
-      )}
-      {bucket.length > 0 && (
-        <ul className="tickets fits">
-          {bucket.map(({ item, number }) => (
-            <Ticket key={item.id} item={item} number={number} idea={idea?.item.id === item.id ? idea : null} onAdd={add} />
-          ))}
-        </ul>
-      )}
-      {resolutions.length > 0 && (
-        <section>
-          <h2>Resolutions</h2>
-          <ul className="resolutions">
-            {resolutions.map((item) => (
-              <li key={item.id}>
-                <button className="resolution-open" onClick={() => nav.open({ name: 'life-item', itemId: item.id })}>
-                  <span>{goalName(item.title, item.target!)}</span>
-                  <span className="muted small">
-                    {item.progress} of {item.target!.count} {PERIOD_NAMES[item.target!.period]}
-                  </span>
-                </button>
-                <Progress item={item} target={item.target!} />
-                <button className="icon-button" aria-label={`Count ${item.title} once`} onClick={() => run(() => record(item))}>
-                  <PlusIcon />
-                </button>
+      <h1>Life</h1>
+      {nudge.waiting && <DidItHappen waiting={nudge.waiting} told={nudge.told} answer={(one, happened) => nudge.answer(one, happened, true)} />}
+      <section className="life-part fits">
+        <Heading title="Resolutions" line="Things to keep doing. Tap to add one." add="Add a resolution" onAdd={() => nav.open({ name: 'life-item', type: 'resolution' })} />
+        {goals.length > 0 ? (
+          <ul className="goals glass lead">
+            {goals.map((item) => (
+              <GoalStrip key={item.id} item={item} onCount={(next) => count(item, next)} onOpen={() => edit(item)} />
+            ))}
+          </ul>
+        ) : (
+          <First example="Run twice a week" onAdd={() => nav.open({ name: 'life-item', type: 'resolution' })} />
+        )}
+      </section>
+      <section className="life-part fits" ref={someday}>
+        <Heading
+          title="Someday"
+          line={first ? 'Things to do once. Pull a ticket apart to plan it.' : 'Things to do once, when there is time.'}
+          add="Add to Someday"
+          onAdd={() => nav.open({ name: 'life-item', type: 'bucket' })}
+        />
+        {open.length === 0 && <First example="A pottery class" onAdd={() => nav.open({ name: 'life-item', type: 'bucket' })} />}
+        {open.length > 0 && (
+          <ul className="tickets">
+            {shown.map((item) => (
+              <li key={item.id} data-item={item.id} data-glide={`${item.id} ${item.plannedFor ? 'planned' : ''}`}>
+                {!item.plannedFor && times.has(item.id) ? (
+                  <Ticket item={item} times={times.get(item.id)!} find={(minutes) => nudge.free!(item, minutes)} onTake={nudge.add} onOpen={() => edit(item)} first={item === first} />
+                ) : (
+                  <Torn item={item} plan={nudge.planned!.find((one) => one.lifeItemId === item.id && one.date === item.plannedFor)} onOpen={() => edit(item)} />
+                )}
               </li>
             ))}
           </ul>
-        </section>
-      )}
+        )}
+        {shown.length < wishes.length && (
+          <button className="soft-link" onClick={() => setAll(true)}>
+            Show all {wishes.length}
+          </button>
+        )}
+        {done > 0 && (
+          <button className="done-row glass" data-glide="done" onClick={() => nav.open({ name: 'done' })}>
+            <span>Done</span>
+            <span className="muted">{done}</span>
+            <BackIcon />
+          </button>
+        )}
+      </section>
     </main>
   );
 }
 
-interface TicketProps {
-  item: LifeItem;
-  number: number;
-  idea: Suggestion | null;
-  onAdd: (idea: Suggestion) => void;
+/** When something above goes or changes its place, the others glide to theirs. */
+function useGlide(within: { current: HTMLElement | null }) {
+  const places = useRef(new Map<string, number>());
+  useLayoutEffect(() => {
+    if (!within.current) return;
+    const top = within.current.getBoundingClientRect().top;
+    const next = new Map<string, number>();
+    for (const one of within.current.querySelectorAll<HTMLElement>('[data-glide]')) {
+      // Where it will be, not where it is on the way.
+      const moving = one.getAnimations();
+      const way = moving.length > 0 ? new DOMMatrix(getComputedStyle(one).transform).f : 0;
+      const place = one.getBoundingClientRect().top - way - top;
+      const before = places.current.get(one.dataset.glide!);
+      next.set(one.dataset.glide!, place);
+      if (before === undefined || Math.abs(before - place) < 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) continue;
+      for (const animation of moving) animation.cancel();
+      one.animate([{ transform: `translateY(${before - place + way}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(0.3, 0.9, 0.3, 1)' });
+    }
+    places.current = next;
+  });
 }
 
-function Ticket({ item, number, idea, onAdd }: TicketProps) {
+function Heading({ title, line, add, onAdd }: { title: string; line: string; add: string; onAdd: () => void }) {
+  return (
+    <div className="life-heading">
+      <h2>{title}</h2>
+      <button className="icon-button" aria-label={add} onClick={onAdd}>
+        <PlusIcon />
+      </button>
+      <p className="muted small">{line}</p>
+    </div>
+  );
+}
+
+/** In place of a list that is still empty. */
+function First({ example, onAdd }: { example: string; onAdd: () => void }) {
+  return (
+    <button className="first glass" onClick={onAdd}>
+      <PlusIcon />
+      <span>
+        Add the first one
+        <span className="muted small">{example}</span>
+      </span>
+    </button>
+  );
+}
+
+/** A ticket without its stub: it is planned. Also one that is not to be offered now. */
+function Torn({ item, plan, onOpen }: { item: LifeItem; plan?: Occurrence; onOpen: () => void }) {
   const { clock } = useApp();
   const nav = useNav();
-  const day = (date: string) => formatDate(date, { month: 'short', day: 'numeric' });
-  const since =
-    item.since.slice(0, 7) === localDate(clock()).slice(0, 7) ? `Added ${day(item.since)}` : `On your list since ${formatDate(item.since, { month: 'long' })}`;
-  const about = item.estimateMinutes ? aboutSpan(item.estimateMinutes) : null;
+  const { plannedFor } = item;
+  const today = localDate(clock());
+  const day =
+    plannedFor === today ? 'today'
+    : plannedFor === addDays(today, 1) ? 'tomorrow'
+    : plannedFor && formatDate(plannedFor, plannedFor < addDays(today, 7) ? { weekday: 'long' } : { month: 'short', day: 'numeric' });
+  const when = plannedFor && `Planned for ${day}${plan && !plan.allDay ? ` at ${shortTime(plan.start)}` : ''}`;
   return (
-    <li className={item.doneOn ? 'ticket is-done' : 'ticket'}>
-      <button className="ticket-main whole" onClick={() => nav.open({ name: 'life-item', itemId: item.id })}>
-        <span className="eyebrow">Bucket list · Nº {String(number).padStart(2, '0')}</span>
-        <span className="ticket-title">{item.title}</span>
-        <span className="small muted">
-          {item.doneOn ? `You did it on ${day(item.doneOn)}` : [since, about].filter(Boolean).join(' · ')}
-        </span>
+    <div className="torn glass">
+      <button className="torn-main" aria-label={item.title} onClick={onOpen}>
+        <span>{item.title}</span>
+        {(when || item.estimateMinutes) && <span className="muted small">{when ?? aboutSpan(item.estimateMinutes!).replace('~', 'about ')}</span>}
       </button>
-      {item.doneOn ? (
-        <Stub top={formatDate(item.doneOn, { month: 'short' })} main={item.doneOn.slice(0, 4)}>
-          <b className="stamp">Done</b>
-        </Stub>
-      ) : idea ? (
-        <button
-          className="stub free-stub"
-          aria-label={`Add ${item.title} on ${formatDate(idea.date, { weekday: 'long' })} at ${shortTime(idea.start)}`}
-          onClick={() => onAdd(idea)}
-        >
-          <span className="eyebrow">Free</span>
-          <span className="stub-main">
-            {formatDate(idea.date, { weekday: 'short' })} {shortTime(idea.start)}
-          </span>
-          <span className="tiny">tap to book</span>
+      {plannedFor && (
+        <button className="torn-see small" aria-label={`See it, ${item.title}`} onClick={() => nav.tab('week', plannedFor, plan ? [plan.eventId] : [])}>
+          See it
         </button>
-      ) : item.plannedFor ? (
-        <Stub top="Planned" main={day(item.plannedFor)} />
-      ) : (
-        <Stub top="Someday" main={about ?? 'any day'} />
       )}
-    </li>
-  );
-}
-
-function Stub({ top, main, children }: { top: string; main: string; children?: ReactNode }) {
-  return (
-    <span className="stub">
-      <span className="eyebrow">{top}</span>
-      <span className="stub-main">{main}</span>
-      {children}
-    </span>
-  );
-}
-
-/** Eight weeks of dots for a small weekly goal. Otherwise books on a shelf, or a bar if there are too many. */
-function Progress({ item, target: { count, period } }: { item: LifeItem; target: Target }) {
-  if (period === 'week' && count <= 3) {
-    return (
-      <span className="dots" aria-hidden="true">
-        {item.history.map((done, week) => (
-          <span key={week}>
-            {Array.from({ length: count }, (_, i) => (
-              <i key={i} className={i < done ? 'on' : undefined} />
-            ))}
-          </span>
-        ))}
-      </span>
-    );
-  }
-  if (count <= 31) {
-    return (
-      <span className="shelf" aria-hidden="true">
-        {Array.from({ length: count }, (_, i) => (
-          <i key={i} className={i < item.progress ? 'on' : undefined} />
-        ))}
-      </span>
-    );
-  }
-  return (
-    <span className="bar-goal" aria-hidden="true">
-      <i style={{ width: `${Math.min(100, (item.progress / count) * 100)}%` }} />
-    </span>
+    </div>
   );
 }

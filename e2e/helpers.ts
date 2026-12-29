@@ -45,14 +45,34 @@ export const planItem = (over: Record<string, unknown>) => ({
   repeatDays: [], repeatUntil: null, resolution: null, unclear: [], ...over,
 });
 
+/** A test browser has no microphone to listen with, so its own recognition always says no. Pretend ones stay. */
+const noMicrophone = (page: Page) =>
+  page.addInitScript(() => {
+    const at = window as unknown as Record<string, unknown>;
+    // A test can also have taken it away.
+    if (!/native code/.test(String(at.webkitSpeechRecognition))) return;
+    at.SpeechRecognition = at.webkitSpeechRecognition = class {
+      onerror?: (event: { error: string }) => void;
+      onend?: () => void;
+      start() {
+        this.onerror?.({ error: 'not-allowed' });
+        this.onend?.();
+      }
+      stop() {}
+    };
+  });
+
 export async function setUp(page: Page, { mind = 'whether to change majors', ai = true } = {}) {
   await page.clock.install({ time: NOW });
+  await noMicrophone(page);
   await page.goto('/');
   await page.getByLabel('What should I call you?').fill('Colin');
   await page.getByLabel('What has been on your mind?').fill(mind);
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('button', { name: ai ? 'Yes, use AI' : 'No, keep AI off' }).click();
-  await expect(page.getByRole('heading', { name: /Colin/ })).toBeVisible();
+  // On a hard day, the support card stands there instead of the greeting.
+  await expect(page.getByRole('heading', { name: /Colin|^Today$/ })).toBeVisible();
+  await still(page);
 }
 
 export async function write(page: Page, text: string) {
@@ -83,6 +103,10 @@ export const stored = (page: Page) =>
 
 /** Text on the screen in front. Covered pages stay in the document, out of sight. */
 export const shown = (page: Page, text: string | RegExp) => page.getByText(text).filter({ visible: true });
+
+/** Waits until the screen has glided in and stands where it stays. */
+export const still = (page: Page) =>
+  page.waitForFunction(() => !document.querySelector('.leaving') && document.getAnimations().every((one) => one.playState !== 'running' || one.effect?.getTiming().iterations === Infinity));
 
 /** Two taps with nothing in between, as with a nervous finger while the phone is still saving. */
 export const doubleTap = (button: Locator) =>

@@ -1,6 +1,8 @@
 import { beforeEach, expect, test } from 'vitest';
 import { exportData, importData } from '../app/src/core/backup.ts';
 import { Events } from '../app/src/core/events.ts';
+import { Life } from '../app/src/core/life.ts';
+import { Lived } from '../app/src/core/lived.ts';
 import type { EventInput } from '../app/src/core/schedule.ts';
 import type { Db } from '../app/src/platform/db.ts';
 import { clockAt, freshDb } from './helpers.ts';
@@ -80,4 +82,38 @@ test('an export made before planning existed still imports', async () => {
   delete file.tables.events;
   delete file.tables.event_skips;
   expect(await importData(db, JSON.stringify(file))).toEqual({ added: 0 });
+});
+
+test('what was changed or deleted comes back whole, with its cancelled dates and its answers', async () => {
+  const lived = new Lived(db, clock);
+  const [id] = await events.add([weekly]);
+  await events.removeOne(id!, '2027-01-04');
+  await lived.set({ eventId: id!, date: '2026-12-28', lifeItemId: null }, { state: 'kept', start: null });
+  const [before, back] = [await events.get(id!), await events.remember(id!)];
+
+  await events.change(id!, { ...weekly, title: 'Other', repeatDays: ['tue'] }, []);
+  await back();
+  expect(await events.get(id!)).toEqual(before);
+  await events.remove([id!]);
+  await back();
+  expect(await events.get(id!)).toEqual(before);
+  expect((await lived.on('2026-12-28')).get(id!)).toEqual({ state: 'kept', start: null });
+  await events.removeOne(id!, '2027-01-11');
+  await back();
+  expect(await events.get(id!)).toEqual(before);
+});
+
+test('something from Life that is deleted and brought back counts as before', async () => {
+  const life = new Life(db, events, clock);
+  await life.add({ type: 'resolution', title: 'Run', estimateMinutes: null, target: { count: 2, period: 'week' } });
+  const [item] = await life.list();
+  const [id] = await events.add([input({ date: '2026-12-26', lifeItemId: item!.id })]);
+  await new Lived(db, clock).set({ eventId: id!, date: '2026-12-26', lifeItemId: item!.id }, { state: 'kept', start: null });
+  const [counted] = await life.list();
+  expect(counted!.progress).toBe(1);
+  const back = await events.remember(id!);
+  await events.remove([id!]);
+  await back();
+  expect(await life.list()).toEqual([counted]);
+  expect((await new Lived(db, clock).on('2026-12-26')).get(id!)?.state).toBe('kept');
 });

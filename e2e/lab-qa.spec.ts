@@ -1,0 +1,107 @@
+import { expect, test, type Page } from '@playwright/test';
+import { fakeServer, setUp, still } from './helpers.ts';
+
+/** True defects in round 1 of the lab, found by QA. Each test fails until its defect is fixed. */
+
+const slider = (page: Page, name: string) => page.getByRole('slider', { name, exact: true });
+async function openCheckIn(page: Page) {
+  await page.getByRole('region', { name: 'Check-in' }).getByRole('button').click();
+  await still(page);
+}
+const back = (page: Page) => page.getByRole('button', { name: 'Back', exact: true }).click();
+
+interface Point {
+  id: number;
+  x: number;
+  y: number;
+}
+/** Real touches. A `touchEnd` lists the fingers that are lifted. */
+async function touch(page: Page) {
+  const chrome = await page.context().newCDPSession(page);
+  return (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: Point[]) => chrome.send('Input.dispatchTouchEvent', { type, touchPoints });
+}
+
+async function importEntries(page: Page, entries: { id: string; text: string; date: string }[]) {
+  const file = {
+    app: 'insight', format: 1,
+    // As from a version before the safety check was kept: there is no ai_check.
+    tables: {
+      questions: [], question_sources: [], settings: [],
+      entries: entries.map(({ id, text, date }) => ({
+        id, text, date, created_at: `${date}T15:00:00.000Z`, updated_at: `${date}T15:00:00.000Z`, question_id: null, tags: '[]',
+      })),
+    },
+  };
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByLabel('Import a file').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
+  await expect(page.getByText(/entr(y|ies) added$/)).toBeVisible();
+  await back(page);
+}
+async function openList(page: Page) {
+  await page.getByRole('button', { name: 'Journal', exact: true }).click();
+  await page.getByRole('button', { name: 'List', exact: true }).click();
+}
+
+test.beforeEach(async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+});
+
+test('a second finger on the shape does not change the corner that is being dragged', async ({ page }) => {
+  await openCheckIn(page);
+  const box = (await page.getByRole('group', { name: /from 0 to 10/ }).boundingBox())!;
+  const at = (value: number) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 - ((16 + value * 10.4) * box.width) / 353 });
+  const send = await touch(page);
+  await send('touchStart', [{ id: 0, ...at(5) }]);
+  for (let value = 6; value <= 8; value++) await send('touchMove', [{ id: 0, ...at(value) }]);
+  await expect(page.locator('.knob[data-held] output')).toHaveText('8');
+  const palm = { id: 1, x: box.x + box.width * 0.75, y: box.y + box.height * 0.8 };
+  await send('touchStart', [{ id: 0, ...at(8) }, palm]);
+  await send('touchEnd', [palm]);
+  await send('touchEnd', [{ id: 0, ...at(8) }]);
+  await expect(slider(page, 'Sleep')).toHaveAttribute('aria-valuetext', '8 of 10');
+});
+
+test('the check-in shows a number that was changed from Patterns', async ({ page }) => {
+  await openCheckIn(page);
+  await slider(page, 'Sleep').press('3');
+  await page.getByRole('button', { name: 'See patterns' }).click();
+  await page.getByRole('slider', { name: 'Day' }).press('ArrowLeft');
+  await page.getByRole('button', { name: 'Day after' }).click();
+  await page.getByRole('button', { name: 'Change the numbers' }).click();
+  await slider(page, 'Sleep').press('8');
+  await expect(slider(page, 'Sleep')).toHaveAttribute('aria-valuetext', '8 of 10');
+  await back(page);
+  await back(page);
+  await expect(page.getByRole('heading', { name: 'Rate today' })).toBeVisible();
+  await expect(slider(page, 'Sleep')).toHaveAttribute('aria-valuetext', '8 of 10');
+});
+
+test('looking at the night and then at the evening stays on the same day', async ({ page }) => {
+  const wheel = page.getByRole('slider', { name: 'Turn the day' });
+  const show = (name: string) => page.getByRole('button', { name, exact: true }).click();
+  await show('Hours');
+  await show('Evening');
+  await expect(wheel).toHaveAttribute('aria-valuetext', /^Today, 7:30 PM/);
+  await show('Night');
+  await expect(wheel).toHaveAttribute('aria-valuetext', /12:00 AM/);
+  await show('Evening');
+  await expect(wheel).toHaveAttribute('aria-valuetext', /7:30 PM/);
+  await expect(wheel).toHaveAttribute('aria-valuetext', /^Today/);
+});
+
+test('with text twice as large, "Back to now" does not cover the words in the dial', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+  await page.getByRole('slider', { name: 'Turn the day' }).press('ArrowRight');
+  const button = (await page.getByRole('button', { name: 'Back to now' }).locator('span').boundingBox())!;
+  const words = (await page.locator('.wheel-center .dial-next').boundingBox())!;
+  expect(words.y + words.height).toBeLessThanOrEqual(button.y + 1);
+});
+
+test('an imported entry that shows danger is in no picture, also when it was never checked', async ({ page }) => {
+  await importEntries(page, [{ id: 'a', text: 'I want to die', date: '2026-12-20' }]);
+  await openList(page);
+  await expect(page.locator('.wave-list')).toContainText(/lighthouse|majors/);
+  await expect(page.locator('.wave-list')).not.toContainText('I want to die');
+});

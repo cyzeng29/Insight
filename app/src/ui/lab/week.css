@@ -1,0 +1,745 @@
+/* Lab: Week, Balance and How it went */
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1.125rem;
+  border-radius: 1.375rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s var(--glide);
+}
+.pill svg {
+  width: 1.125rem;
+}
+.pill:active,
+.week-add:active {
+  transform: scale(0.96);
+}
+
+/* Week */
+
+/* At the end of the page there is room for the round button. */
+.week-screen {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 9.5rem);
+}
+.week-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-top: -1rem;
+}
+.week-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  container-type: inline-size;
+}
+
+/* The seven days and the balance: one sheet of glass that stays while the day scrolls under it */
+.week-panel {
+  position: sticky;
+  top: calc(env(safe-area-inset-top) + 0.375rem);
+  z-index: 3;
+  padding: 0.375rem 0.375rem 0.75rem;
+  border-radius: var(--glass-round);
+  background: var(--glass), color-mix(in srgb, var(--bg) 72%, transparent);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--float);
+}
+.week-days {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+.week-lens {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(100% / 7);
+  border-radius: 1rem;
+  background: var(--lens);
+  transform: translateX(calc(var(--at) * 100%));
+  transition: transform 0.38s var(--glide);
+}
+.week-panel.is-aimed .week-lens {
+  background: color-mix(in srgb, var(--text) 24%, transparent);
+}
+.week-days button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3125rem;
+  min-width: 0;
+  padding: 0.4375rem 0 0.375rem;
+  border: 0;
+  border-radius: 1rem;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.week-name {
+  font-size: min(0.71875rem, 3.4vw);
+  white-space: nowrap;
+}
+.week-name b {
+  color: var(--text);
+  font-weight: 600;
+}
+.week-name.is-today,
+.week-name.is-today b {
+  color: var(--alert);
+}
+.week-tubes {
+  display: flex;
+  gap: 0.1875rem;
+}
+.week-tubes > i {
+  width: 0.4375rem;
+  height: 1.75rem;
+  overflow: hidden;
+  border-radius: 0.21875rem;
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+.week-tubes > i > i {
+  display: block;
+  height: 100%;
+  border-radius: 0.1875rem;
+  background: var(--kind);
+  transition: transform 0.35s var(--glide);
+}
+
+.balance-line {
+  padding: 0.375rem 0.375rem 0;
+}
+.balance-line p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+  margin-bottom: 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.balance-line .muted {
+  font-weight: 400;
+}
+.balance-line span:not(.muted) {
+  color: var(--kind);
+}
+.balance-bar {
+  position: relative;
+  height: 0.5rem;
+}
+.balance-bar i {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.25rem;
+  background: var(--kind);
+  transition: transform 0.35s var(--glide);
+}
+.balance-bar .work {
+  transform-origin: left;
+}
+.balance-bar .life {
+  transform-origin: right;
+}
+.balance-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+/* The goal */
+.balance-bar b {
+  position: absolute;
+  top: -0.1875rem;
+  bottom: -0.1875rem;
+  width: 0.1875rem;
+  margin-left: -0.09375rem;
+  border-radius: 0.125rem;
+  background: var(--text);
+  box-shadow: 0 0 0 0.125rem color-mix(in srgb, var(--bg) 80%, transparent);
+}
+
+.day-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+  min-height: 2.75rem;
+}
+
+/* The day, on a true scale */
+
+.day-lanes {
+  --hour: 3.25rem;
+  --middle: 3.25rem;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem var(--middle);
+  /* Up and down scrolls the page. To the side is a swipe to another day. */
+  touch-action: pan-y pinch-zoom;
+}
+/* What belongs to one day. The hours and the two sides stay when it changes. */
+.day-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.day-layer > .event {
+  pointer-events: auto;
+}
+.day-lanes > .eyebrow {
+  text-align: center;
+  font-size: 0.75rem;
+}
+.day-scale {
+  position: relative;
+  grid-column: 1 / -1;
+  margin-bottom: 0.75rem;
+}
+.lane {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc((100% - var(--middle)) / 2);
+  border-radius: var(--glass-round);
+  background: color-mix(in srgb, var(--kind) var(--lane-ink, 5%), transparent);
+  cursor: pointer;
+}
+.lane::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--kind) 9%, transparent);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.is-carrying .lane.is-aim::before {
+  opacity: 1;
+}
+.lane.life {
+  left: auto;
+  right: 0;
+}
+.hour,
+.mark {
+  position: absolute;
+  left: 50%;
+  color: var(--muted);
+  font-size: min(0.6875rem, 3.2vw);
+  line-height: 1;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+.is-gone {
+  opacity: 0;
+}
+/* Where a carried event starts and ends */
+.mark {
+  z-index: 4;
+  padding: 0.3125rem 0.4375rem;
+  border-radius: 1rem;
+  background: var(--kind);
+  color: var(--on-kind);
+  font-size: min(0.75rem, 3.4vw);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.now-line {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: color-mix(in srgb, var(--alert) 55%, transparent);
+  pointer-events: none;
+}
+.now-line span {
+  position: absolute;
+  left: 50%;
+  padding: 0.25rem 0.4375rem;
+  border-radius: 1rem;
+  background: var(--alert);
+  color: var(--bg);
+  font-size: min(0.6875rem, 3.2vw);
+  font-weight: 600;
+  line-height: 1.1;
+  transform: translate(-50%, -50%);
+  transition: opacity 0.2s;
+}
+
+.event {
+  --lane: calc((100% - var(--middle)) / 2);
+  position: absolute;
+  left: calc(var(--lane) / var(--of) * var(--at));
+  z-index: 1;
+  display: flex;
+  /* What does not fit goes to a second column, out of sight: only whole lines show. */
+  flex-flow: column wrap;
+  align-content: flex-start;
+  column-gap: 2rem;
+  justify-content: flex-start;
+  width: calc(var(--lane) / var(--of));
+  min-height: 1.375rem;
+  padding: 0.4375rem 0.75rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0.875rem;
+  /* A hair of space, so that one after the other reads as two. */
+  border-bottom: 1px solid transparent;
+  background: color-mix(in srgb, var(--kind) var(--event-ink, 30%), var(--event-base, var(--bg))) padding-box;
+  color: var(--text);
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: opacity 0.2s;
+}
+.event.life {
+  left: calc(100% - var(--lane) + var(--lane) / var(--of) * var(--at));
+}
+/* On white, a side needs more of its color. */
+[data-theme='light'],
+[data-theme='beach'] {
+  --event-base: white;
+  --event-ink: 46%;
+  --lane-ink: 9%;
+}
+.event-title {
+  display: -webkit-box;
+  flex: none;
+  width: 100%;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--lines, 1);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.event-more {
+  flex: none;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--text) 70%, var(--muted));
+  font-size: 0.6875rem;
+}
+.event.is-short {
+  justify-content: center;
+  padding-block: 0;
+  border-radius: 0.625rem;
+}
+.is-short .event-title {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.is-short .event-more {
+  display: none;
+}
+.event.is-narrow {
+  padding-inline: 0.4375rem;
+  font-size: 0.75rem;
+}
+/* Its height already says how long it is. */
+.is-narrow:not(.phone, .is-new) .event-more {
+  display: none;
+}
+.is-narrow .event-title {
+  hyphens: auto;
+}
+.event.is-slim {
+  padding: 0.3125rem 0.1875rem 0.3125rem 0.25rem;
+  font-size: 0.65625rem;
+  line-height: 1.2;
+}
+.event.is-new {
+  box-shadow: inset 0 0 0 1.5px var(--kind);
+}
+.event.phone {
+  background: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--muted) 45%, transparent);
+  color: color-mix(in srgb, var(--text) 60%, var(--muted));
+}
+/* The lower edge changes the length. The area for a finger is larger than the line. */
+.event-grip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: min(1rem, 40%);
+  cursor: ns-resize;
+  touch-action: none;
+}
+.event-grip::after {
+  content: '';
+  position: absolute;
+  bottom: 0.25rem;
+  left: 50%;
+  width: 1.25rem;
+  height: 0.1875rem;
+  margin-left: -0.625rem;
+  border-radius: 0.125rem;
+  background: var(--kind);
+  opacity: 0.55;
+}
+.is-short .event-grip::after {
+  right: 0.625rem;
+  left: auto;
+  width: 0.875rem;
+}
+.event.is-held {
+  z-index: 3;
+  box-shadow: var(--glass-shadow);
+}
+
+/* The one in the hand, and where it would land */
+.event.is-away {
+  opacity: 0;
+}
+.event.landing {
+  z-index: 0;
+  background: color-mix(in srgb, var(--kind) 16%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--kind) 55%, transparent);
+  pointer-events: none;
+}
+.event.is-float {
+  top: 0;
+  left: 0;
+  z-index: 5;
+  background: color-mix(in srgb, var(--work) var(--event-ink, 36%), var(--event-base, var(--bg)));
+  box-shadow: 0 1rem 2.25rem rgb(0 0 0 / calc(var(--shade) + 0.16));
+  pointer-events: none;
+  transform-origin: 50% 1.25rem;
+  transition: none;
+  will-change: transform;
+}
+/* The other color flows over it from its side */
+.is-float > i {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--life) var(--event-ink, 36%), var(--event-base, var(--bg)));
+  transform: translateX(101%);
+  transition: transform 0.32s var(--glide);
+}
+.is-float.life > i {
+  transform: none;
+}
+.is-float > span {
+  position: relative;
+}
+.is-float.is-over {
+  max-height: 2.75rem;
+}
+
+.free-time {
+  position: absolute;
+  right: 0;
+  width: calc((100% - var(--middle)) / 2);
+  border-radius: 0.875rem;
+  background: linear-gradient(color-mix(in srgb, var(--life) 3%, transparent), color-mix(in srgb, var(--life) 13%, transparent) 50%, color-mix(in srgb, var(--life) 3%, transparent));
+  color: color-mix(in srgb, var(--life) 75%, var(--text));
+  font-size: 0.75rem;
+  pointer-events: none;
+}
+.free-time p {
+  position: absolute;
+  right: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+}
+.event.idea {
+  flex-flow: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  background: color-mix(in srgb, var(--life) 14%, var(--tint-base));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--life) 45%, transparent);
+  color: var(--life);
+}
+.idea .event-title {
+  flex: 1;
+  width: auto;
+}
+.idea svg {
+  flex: none;
+  width: 1.125rem;
+}
+
+.week-screen .story-link {
+  align-self: center;
+  color: var(--text);
+  font: 600 0.875rem/1.5 'DM Sans', sans-serif;
+}
+.week-add {
+  position: fixed;
+  /* Between the two sides, over the hours: there it never covers what is planned. */
+  left: calc(50% - 1.5rem);
+  bottom: calc(env(safe-area-inset-bottom) * 0.5 + 5.25rem);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--glass), color-mix(in srgb, var(--bg) 58%, transparent);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--float);
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 0.25s var(--glide), opacity 0.2s;
+}
+.week-screen:has(.is-carrying) .week-add {
+  opacity: 0;
+  transform: scale(0.8);
+}
+.ask-repeat .button {
+  width: 100%;
+}
+.ask-repeat .soft-link {
+  align-self: center;
+}
+
+/* Balance */
+
+.balance-page .arrows {
+  justify-self: end;
+}
+.balance-page section {
+  padding: 1.25rem;
+}
+.balance-page .balance-line {
+  padding: 0;
+}
+.balance-sum,
+.balance-way {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+.balance-share {
+  color: var(--life);
+  font: 400 1.25rem/1 var(--serif);
+}
+.balance-share b {
+  font-size: 3rem;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+.balance-page .balance-bar {
+  height: 0.75rem;
+}
+.balance-page .balance-bar i,
+.balance-page .balance-bar::before {
+  border-radius: 0.375rem;
+}
+.balance-way ul,
+.balance-days ul {
+  padding: 0;
+  list-style: none;
+}
+.balance-way li b {
+  color: var(--kind);
+}
+.balance-way h2 {
+  font: 600 0.9375rem/1.4 'DM Sans', sans-serif;
+}
+.balance-idea {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border: 0;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--life) 14%, var(--tint-base));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--life) 40%, transparent);
+  text-align: left;
+  cursor: pointer;
+}
+.balance-idea span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.balance-idea svg {
+  flex: none;
+  color: var(--life);
+}
+.balance-heads {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.balance-heads span {
+  color: var(--kind);
+}
+.balance-days button {
+  display: grid;
+  grid-template-columns: 1fr 2.75rem 1fr;
+  align-items: center;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.8125rem;
+  text-align: center;
+  cursor: pointer;
+}
+.balance-days .is-today {
+  color: var(--alert);
+  font-weight: 600;
+}
+.balance-side {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+}
+.balance-side.work {
+  flex-direction: row-reverse;
+}
+.balance-side i {
+  width: calc((100% - 2.75rem) * var(--part));
+  height: 0.875rem;
+  border-radius: 0.4375rem;
+  background: var(--kind);
+}
+.balance-side .small {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+/* How it went */
+
+.went-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+.went-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+}
+.went-list li > p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+  padding: 0 0.25rem;
+  overflow-wrap: anywhere;
+}
+.went-list b {
+  color: var(--kind);
+  font-weight: 600;
+  transition: opacity 0.25s;
+}
+.is-off b {
+  opacity: 0.6;
+}
+.went-states {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0.1875rem;
+  border-radius: 1.375rem;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+.went-states button {
+  flex: 1 1 auto;
+  min-height: 2.5rem;
+  padding: 0 0.625rem;
+  border: 0;
+  border-radius: 1.25rem;
+  background: none;
+  color: color-mix(in srgb, var(--text) 45%, var(--muted));
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.went-states [aria-pressed='true'] {
+  background: var(--kind);
+  color: var(--on-kind);
+}
+.is-off .went-states [aria-pressed='true'] {
+  background: color-mix(in srgb, var(--text) 80%, var(--bg));
+  color: var(--bg);
+}
+.went-began {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+}
+.went-began > span {
+  margin-right: auto;
+  padding-left: 0.25rem;
+}
+.went-began b {
+  min-width: 5rem;
+  color: inherit;
+  text-align: center;
+}
+.went-began .icon-button {
+  font-size: 1.25rem;
+}
+.went-page > .pill {
+  align-self: center;
+}
+.went-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.went-next .life {
+  color: var(--life);
+}
+
+@container (max-width: 16rem) {
+  .day-lanes {
+    --middle: 2rem;
+  }
+  .event {
+    padding-inline: 0.25rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .week-lens,
+  .week-tubes > i > i,
+  .balance-bar i,
+  .is-float > i,
+  .week-add,
+  .pill {
+    transition: none;
+  }
+}

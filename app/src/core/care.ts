@@ -303,12 +303,29 @@ function withoutEverydayReadings(sentence: string): string {
   return DESPAIR.test(rest) ? serious : rest;
 }
 
-export const needsSupport = (text: string): boolean => {
+function readsAsDanger(text: string): boolean {
   const plain = text.trim().replace(/[‘’ʼ`´]/g, "'").replace(/ -+ |--+/g, ', ');
-  // A new line can end a thought, or come in the middle of one.
-  return [plain.replace(/\s*\n(?=\s*[a-z])/g, ' '), plain].some((version) => {
+  // A new line can end a thought, or come in the middle of one. Without such a line there is one way to read it.
+  const versions = new Set([plain.replace(/\s*\n(?=\s*[a-z])/g, ' '), plain]);
+  return [...versions].some((version) => {
     const line = version.replace(/\s*\n\s*/g, '. ').replace(/\s+/g, ' ');
     const serious = line.split(SENTENCES).map(withoutEverydayReadings).join(' ');
     return DANGER.some((danger) => danger.test(serious));
   });
-};
+}
+
+/**
+ * Reading a long entry takes close to a millisecond, and several screens ask about all of them. The answer depends
+ * on nothing but the words, so it is remembered by the words themselves, until the app closes.
+ */
+const answers = new Map<string, boolean>();
+const MOST_ANSWERS = 20_000;
+
+export function needsSupport(text: string): boolean {
+  const known = answers.get(text);
+  if (known !== undefined) return known;
+  const answer = readsAsDanger(text);
+  if (answers.size >= MOST_ANSWERS) answers.clear();
+  answers.set(text, answer);
+  return answer;
+}

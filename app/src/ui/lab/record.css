@@ -1,0 +1,279 @@
+/* Lab: the wheel remembers. The days it leads to. */
+
+:root {
+  /* A written page on the wheel. On a light theme paper would not stand out, so there it is ink. */
+  --page: var(--paper);
+}
+[data-theme='light'],
+[data-theme='beach'] {
+  --page: var(--ink);
+}
+
+/* What is next, and when: on one line, or on two that are not broken inside. */
+.dial-next {
+  display: block;
+}
+.dial-next span {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: top;
+  white-space: nowrap;
+}
+/* On the wheel it stays on one line, so that the time does not move while it turns. */
+.wheel-center .dial-next {
+  display: flex;
+  justify-content: center;
+  gap: 0.25em;
+  max-width: 100%;
+  font-size: min(0.78125rem, 4cqw);
+}
+.wheel:not([data-above]) .wheel-back {
+  font-size: min(0.71875rem, 3.6cqw);
+}
+.wheel-center .dial-next span:first-child {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.wheel-center .dial-next span:last-child {
+  flex: none;
+}
+.wheel-center .dial-next span:empty {
+  display: none;
+}
+
+.wheel[data-level='week'] .wheel-back {
+  top: -2.2cqw;
+  left: auto;
+  right: -0.75rem;
+  transform: none;
+}
+
+/* How much to see */
+
+.wheel-levels {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.375rem;
+  margin: -0.125rem -0.5rem -0.875rem;
+}
+.wheel-levels button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0 min(0.75rem, 2.5vw);
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: min(0.75rem, 4vw);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: color 0.2s;
+  animation: wheel-in 0.3s;
+}
+.wheel-levels:has(.wheel-out) {
+  justify-content: space-between;
+}
+.wheel-levels [aria-pressed='true'] {
+  color: var(--text);
+}
+.wheel-levels [aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  bottom: 0.6875rem;
+  left: 50%;
+  width: 0.875rem;
+  height: 1.5px;
+  border-radius: 1px;
+  background: var(--work);
+  transform: translateX(-50%);
+}
+.wheel-out svg {
+  width: 0.6875rem;
+}
+
+/* The cards of today and the slip of another day, in the same place */
+
+.day-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.day-cards > * {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+}
+.days-today {
+  transition:
+    opacity 0.28s,
+    visibility 0.28s;
+}
+.days-today[data-away] {
+  visibility: hidden;
+  opacity: 0;
+}
+.days-other {
+  align-self: start;
+  container-type: inline-size;
+  animation: wheel-in 0.28s;
+}
+
+.turned-day {
+  animation: turned-day-in 0.26s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.turned-day[data-from='later'] {
+  --from: 1.25rem;
+}
+.turned-day[data-from='earlier'] {
+  --from: -1.25rem;
+}
+@keyframes turned-day-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from, 0));
+  }
+}
+.paper.turned-day {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem 1rem;
+  padding: 1.125rem 1.25rem;
+}
+.turned-day-pages {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
+}
+.turned-day .question {
+  font-size: 1.0625rem;
+}
+.turned-day small {
+  display: block;
+  margin-top: 0.375rem;
+  color: var(--ink-muted);
+  font: 400 0.71875rem/1.4 'DM Sans', sans-serif;
+}
+.turned-day-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+/* More pages from one day are a little shorter. */
+.turned-day:not([data-pages='0'], [data-pages='1']) .turned-day-text {
+  -webkit-line-clamp: 2;
+}
+.turned-day-shape {
+  align-self: start;
+  width: 5.25rem;
+  margin: -0.25rem -0.375rem 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.turned-day-shape svg {
+  display: block;
+  overflow: visible;
+}
+.turned-day-numbers {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.875rem;
+  padding-top: 0.625rem;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+}
+.turned-day-numbers b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.turned-day-rate {
+  grid-column: 1 / -1;
+  justify-self: start;
+  min-height: 2.75rem;
+  margin: -0.5rem 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent);
+  text-underline-offset: 0.3em;
+  cursor: pointer;
+}
+
+/* With very large text, the shape goes below the page. */
+@container (max-width: 18rem) {
+  .paper.turned-day {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A day that is still to come is an outline, not a page. */
+.is-ahead {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
+  padding: 1rem 1.25rem 0.5rem;
+  border: 1px dashed color-mix(in srgb, var(--text) 32%, transparent);
+  border-radius: 0.25rem;
+}
+.is-ahead ul {
+  align-self: stretch;
+  padding: 0;
+  list-style: none;
+}
+.is-ahead li > * {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.is-ahead li + li {
+  border-top: 1px solid var(--line);
+}
+.is-ahead button {
+  cursor: pointer;
+}
+.is-ahead li span:first-child {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.is-ahead li span:last-child {
+  color: var(--kind);
+  font: 400 1.0625rem/1.35 var(--serif);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .days-today {
+    transition: none;
+  }
+  .days-other,
+  .turned-day,
+  .wheel-levels button {
+    animation: none;
+  }
+}

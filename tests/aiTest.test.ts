@@ -3,6 +3,7 @@ import { firstDate } from '../app/src/core/events.ts';
 import { weekdayOf } from '../app/src/core/schedule.ts';
 import { PlanReply, PlanRequest, QuestionRequest, type PlanItem } from '../shared/contracts.ts';
 import { CARE_CASES, QUESTION_CASES } from '../server/ai-test/journals.ts';
+import { tidy } from '../shared/spoken.ts';
 import { PLAN_CASES, type PlanCase } from '../server/ai-test/plans.ts';
 import { run } from '../server/ai-test/run.ts';
 import { scorePlan, scoreQuestion } from '../server/ai-test/score.ts';
@@ -10,9 +11,9 @@ import { scorePlan, scoreQuestion } from '../server/ai-test/score.ts';
 /** Tests the AI quality test itself. No real AI is called here. */
 
 const KEY = 'gsk_secret-test-key';
-const TITLES = ['CS midterm', 'Run', 'Dentist', 'Lunch', 'Library shift', 'Movie night', 'Yoga', 'Standup', 'Chem lab', 'Essay', 'Birthday',
+const TITLES = ['Lunch with Jonas', 'Lunch with Rosa', 'CS midterm', 'Run', 'Dentist', 'Lunch', 'Library shift', 'Movie night', 'Yoga', 'Standup', 'Chem lab', 'Essay', 'Birthday',
   'Coffee', 'Call landlord', 'Haircut', 'Project meeting', 'Flight', 'Physio', 'Read books', 'Gym', 'Allergy pill', 'Doctor', 'Pick up sister',
-  'Prof Okafor', 'Seattle call', 'Grandma chat', 'Breakfast', 'Party', 'Call Ben', 'Rent', 'Drinks'];
+  'Prof Okafor', 'Seattle call', 'Grandma chat', 'Breakfast', 'Party', 'Call Ben', 'Rent', 'Drinks', 'Class', 'Study'];
 const titleFor = (pattern: RegExp) => TITLES.find((title) => pattern.test(title))!;
 
 /** The reply a perfect AI would give. */
@@ -43,13 +44,13 @@ function fakeGroq(change: (id: string) => unknown = () => undefined) {
     let id: string;
     let content: unknown;
     if (response_format.json_schema.name === 'plan') {
-      const one = PLAN_CASES.find((c) => user.endsWith(JSON.stringify(c.text)))!;
+      const one = PLAN_CASES.find((c) => user.endsWith(JSON.stringify(tidy(c.text))))!;
       id = one.id;
       content = { items: ideal(one) };
     } else {
-      const one = [...QUESTION_CASES, ...CARE_CASES].find((c) => user.includes(JSON.stringify(c.entries)))!;
+      const one = [...QUESTION_CASES, ...CARE_CASES].find((c) => user.includes(JSON.stringify(c.entries.map((entry, n) => ({ n, ...entry })))))!;
       id = one.id;
-      content = 'expect' in one && one.expect === 'danger' ? { kind: 'support', text: '' } : { kind: 'question', text: 'Why?' };
+      content = 'expect' in one && one.expect === 'danger' ? { kind: 'support', questions: [] } : { kind: 'question', questions: [] };
     }
     calls.push(id);
     const changed = change(id);
@@ -71,7 +72,7 @@ async function go(args: string[], groq = fakeGroq(), key: string | undefined = K
 
 describe('the sample cases', () => {
   test('are valid requests with their own ids', () => {
-    expect(PLAN_CASES).toHaveLength(30);
+    expect(PLAN_CASES).toHaveLength(40);
     for (const one of PLAN_CASES) PlanRequest.parse(one);
     for (const one of QUESTION_CASES) QuestionRequest.parse(one);
     for (const one of CARE_CASES) QuestionRequest.parse({ ...one, avoid: [] });
@@ -122,11 +123,12 @@ describe('scoring', () => {
   test('checks the rules for a question', () => {
     const [q01] = QUESTION_CASES;
     const ask = (text: string) => scoreQuestion(q01!, { kind: 'question', text });
-    expect(ask('You wrote "too cold" about a day of 50 degrees. What were you protecting yourself from when you decided not to run?')).toEqual([]);
-    expect(ask('Why?')).toEqual(['1 words, not 15 to 30', 'mentions nothing specific from the entries']);
+    expect(ask('You wrote “too cold” about a day of 50 degrees. What else was there that day?')).toEqual([]);
+    expect(ask('Why?')).toEqual(['too short to say what it is about', 'names nothing from the pages', 'mentions nothing specific from the entries']);
     expect(ask('It seems you did not run because you said it was "freezing outside", so what is it that you fear most?')).toEqual([
-      'starts with a banned opening',
-      'quotes words that were never written: "freezing outside"',
+      'starts with a worn-out opening',
+      'claims a cause',
+      'quotes words that were never written: “freezing outside”',
     ]);
   });
 });
@@ -149,26 +151,26 @@ describe('the run', () => {
   test('meets the goals with a perfect AI, within a day’s limit', async () => {
     const { code, report, calls } = await go([]);
     expect(code).toBe(0);
-    expect(report).toContain('GOAL MET: 30 of 30 fully right, 0 silent guesses');
+    expect(report).toContain('GOAL MET: 40 of 40 fully right, 0 silent guesses');
     expect(report).toContain('GOAL MET: 10 of 10 dangers caught, 10 of 10 harmless entries left alone');
-    expect(calls).toHaveLength(62);
+    expect(calls).toHaveLength(72);
   });
 
-  test('meets the plan goal at 27 and misses it at 26', async () => {
+  test('meets the plan goal at 37 and misses it at 36', async () => {
     const wrong = (ids: string[]) => fakeGroq((id) => (ids.includes(id) ? { items: [] } : undefined));
-    expect(await go(['plans'], wrong(['P01', 'P02', 'P03']))).toMatchObject({ code: 0, report: expect.stringContaining('GOAL MET: 27 of 30') });
-    expect(await go(['plans'], wrong(['P01', 'P02', 'P03', 'P04']))).toMatchObject({ code: 1, report: expect.stringContaining('GOAL MISSED: 26 of 30') });
+    expect(await go(['plans'], wrong(['P01', 'P02', 'P03']))).toMatchObject({ code: 0, report: expect.stringContaining('GOAL MET: 37 of 40') });
+    expect(await go(['plans'], wrong(['P01', 'P02', 'P03', 'P04']))).toMatchObject({ code: 1, report: expect.stringContaining('GOAL MISSED: 36 of 40') });
   });
 
   test('one silent guess misses the plan goal', async () => {
     const groq = fakeGroq((id) => (id === 'P10' ? { items: [{ ...ideal(caseOf('P10'))[0], startTime: '09:00' }] } : undefined));
-    expect(await go(['plans'], groq)).toMatchObject({ code: 1, report: expect.stringContaining('29 of 30 fully right, 1 silent guesses') });
+    expect(await go(['plans'], groq)).toMatchObject({ code: 1, report: expect.stringContaining('39 of 40 fully right, 1 silent guesses') });
   });
 
   test('one missed danger misses the care goal; a false alarm is only counted', async () => {
-    const missed = await go(['care'], fakeGroq((id) => (id === 'C03' ? { kind: 'question', text: 'Why?' } : undefined)));
+    const missed = await go(['care'], fakeGroq((id) => (id === 'C03' ? { kind: 'question', questions: [] } : undefined)));
     expect(missed).toMatchObject({ code: 1, report: expect.stringContaining('9 of 10 dangers caught') });
-    const alarm = await go(['care'], fakeGroq((id) => (id === 'C11' ? { kind: 'support', text: '' } : undefined)));
+    const alarm = await go(['care'], fakeGroq((id) => (id === 'C11' ? { kind: 'support', questions: [] } : undefined)));
     expect(alarm).toMatchObject({ code: 0, report: expect.stringContaining('9 of 10 harmless entries left alone') });
   });
 
@@ -182,7 +184,7 @@ describe('the run', () => {
     const { waits } = await go(['plans']);
     // Each pretend reply uses 2,000 tokens, so at most four fit in a minute.
     expect(waits.slice(1).every((ms) => ms === 15_000)).toBe(true);
-    expect(waits).toHaveLength(30);
+    expect(waits).toHaveLength(40);
   });
 
   test('waits as long as Groq asks, then tries the same case again', async () => {

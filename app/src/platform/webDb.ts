@@ -1,56 +1,10 @@
 import initSqlJs from 'sql.js';
 import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
-import type { Db, SqlValue, Statement } from './db.ts';
+import type { Db } from './db.ts';
+import { openFiles, openSqlJsDb } from './sqlJsDb.ts';
 
 /** A stand-in for the iPhone's database, for development and tests in a browser. */
 export async function openWebDb(): Promise<Db> {
   const SQL = await initSqlJs({ locateFile: () => wasmUrl });
-  const files = await openFiles();
-  const sqlite = new SQL.Database(await files.read());
-  sqlite.run('PRAGMA foreign_keys = ON');
-
-  const batch = async (statements: Statement[]) => {
-    sqlite.run('BEGIN');
-    try {
-      for (const { sql, params = [] } of statements) sqlite.run(sql, params);
-      sqlite.run('COMMIT');
-    } catch (error) {
-      sqlite.run('ROLLBACK');
-      throw error;
-    }
-    const bytes = sqlite.export();
-    // Exporting switches foreign keys off again.
-    sqlite.run('PRAGMA foreign_keys = ON');
-    await files.write(bytes);
-  };
-  return {
-    batch,
-    run: (sql, params) => batch([{ sql, params }]),
-    async all<T>(sql: string, params: SqlValue[] = []) {
-      const statement = sqlite.prepare(sql, params);
-      const rows: T[] = [];
-      while (statement.step()) rows.push(statement.getAsObject() as T);
-      statement.free();
-      return rows;
-    },
-  };
-}
-
-async function openFiles() {
-  const store = await new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open('insight', 1);
-    request.onupgradeneeded = () => request.result.createObjectStore('files');
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-  const result = <T>(request: IDBRequest<T>) =>
-    new Promise<T>((resolve, reject) => {
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-  const files = (mode: IDBTransactionMode) => store.transaction('files', mode).objectStore('files');
-  return {
-    read: () => result<Uint8Array | undefined>(files('readonly').get('db')),
-    write: (bytes: Uint8Array) => result(files('readwrite').put(bytes, 'db')),
-  };
+  return openSqlJsDb(SQL, await openFiles('insight'));
 }

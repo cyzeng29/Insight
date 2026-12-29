@@ -1,8 +1,11 @@
 import { describe, expect, test } from 'vitest';
+import { addDays } from '../app/src/core/dates.ts';
 import {
-  dayPlan, freeGaps, nextBlock, occurrences, overlapping, weekStart, weekTotals, type PlannedEvent,
+  dayPlan, freeGaps, nextBlock, occurrences, overlapping, totalsOf, weekStart, type PlannedEvent,
 } from '../app/src/core/schedule.ts';
 import { dialLabel, formatBlock } from '../app/src/core/words.ts';
+
+const weekTotals = (events: PlannedEvent[], monday: string) => totalsOf(occurrences(events, monday, addDays(monday, 6)), monday);
 
 let n = 0;
 const event = (over: Partial<PlannedEvent>): PlannedEvent => ({

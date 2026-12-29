@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { checkPlan, openQuestions } from '../app/src/core/plan.ts';
+import { checkPlan, openQuestions, timeIdeas } from '../app/src/core/plan.ts';
 import type { PlanItem } from '../shared/contracts.ts';
 
 const message = "CS midterm Thursday at 2, and I want to start running again";
@@ -73,4 +73,12 @@ test.each(['2027-02-29', 'the end of February', '2026-01-01'])('a last date that
   expect(openQuestions({ ...draft, input: { ...draft.input, repeatDays: [] } })).toEqual([]);
   // "No end"
   expect(openQuestions({ ...draft, untilUnclear: false })).toEqual([]);
+});
+
+test('likely answers come from the words of the message', () => {
+  const input = (sourceText: string) => checkPlan([item({ sourceText, date: null, startTime: null })], sourceText, '2026-12-28')[0]!.input;
+  expect(timeIdeas(input('run every Tuesday at 7'))).toEqual(['07:00', '19:00']);
+  expect(timeIdeas(input('call Dad at eight thirty'))).toEqual(['08:30', '20:30']);
+  expect(timeIdeas(input('coffee Friday morning'))).toEqual(['08:00', '09:00', '10:00']);
+  expect(timeIdeas(input('coffee Friday'))).toEqual([]);
 });

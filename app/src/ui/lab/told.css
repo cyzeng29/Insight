@@ -1,0 +1,18 @@
+/* What the journal already says about something planned */
+
+.asked.is-told {
+  gap: 0.75rem 0.5rem;
+  padding: 1rem 1.125rem;
+}
+.is-told p {
+  flex: 1 0 100%;
+}
+.asked.is-told q {
+  display: block;
+  margin: 0.125rem 0 0.625rem;
+  font-size: 1.125rem;
+  line-height: 1.45;
+}
+.is-told .button {
+  flex: 1 1 auto;
+}
