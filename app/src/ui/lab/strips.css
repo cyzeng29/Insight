@@ -1,20 +1,14 @@
 /* Lab: the week as seven rows, from morning to night */
 
 :root {
-  /* The groove that a day lies in, and the light on the pieces in it. */
-  --groove: color-mix(in srgb, var(--text) 7%, transparent);
-  --groove-edge: inset 0 1px 2px rgb(0 0 0 / 0.5), inset 0 -1px 0 rgb(255 255 255 / 0.05);
-  --piece-light: 16%;
-  --piece-shade: 14%;
-  --piece-edge: inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 -1px 0 rgb(0 0 0 / 0.16), 0 1px 2px rgb(0 0 0 / 0.45);
+  /* The groove that a day lies in. Like the ring of the day, it has a soft shadow and no lines. */
+  --groove: rgb(255 238 214 / 0.11);
+  --groove-edge: inset 0 2px 5px rgb(0 0 0 / 0.4);
 }
 [data-theme='light'],
 [data-theme='beach'] {
-  --groove: color-mix(in srgb, var(--text) 9%, transparent);
-  --groove-edge: inset 0 1px 2px rgb(var(--dusk) / 0.24), inset 0 -1px 0 rgb(255 255 255 / 0.7);
-  --piece-light: 20%;
-  --piece-shade: 6%;
-  --piece-edge: inset 0 1px 0 rgb(255 255 255 / 0.36), inset 0 -1px 0 rgb(0 0 0 / 0.12), 0 1px 2px rgb(var(--dusk) / 0.35);
+  --groove: rgb(255 255 255 / 0.62);
+  --groove-edge: inset 0 2px 5px rgb(var(--dusk) / 0.18);
 }
 
 .strips {
@@ -136,7 +130,7 @@
   position: absolute;
   inset: 0 auto;
   width: 1px;
-  background: color-mix(in srgb, var(--text) 10%, transparent);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
 }
 
 /* A piece lies in the groove, with a little air around it. What is at the same time shares the height. */
@@ -153,12 +147,7 @@
   inset: 0 0.5px;
   border-radius: inherit;
   --own: var(--kind, var(--muted));
-  background: linear-gradient(
-    color-mix(in srgb, white var(--piece-light), var(--own)),
-    var(--own) 45%,
-    color-mix(in srgb, black var(--piece-shade), var(--own))
-  );
-  box-shadow: var(--piece-edge);
+  background: var(--own);
 }
 .strip-piece:not([style*='--lanes: 1']) {
   border-radius: 3px;

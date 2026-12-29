@@ -36,7 +36,7 @@
   --dial-day: rgb(255 255 255 / 0.66);
   --dial-night: rgb(60 118 128 / 0.28);
   --dial-pocket: oklch(from var(--life) 0.87 0.055 h);
-  --dial-chosen: oklch(from var(--life) 0.8 0.085 h);
+  --dial-chosen: oklch(from var(--life) 0.82 0.07 h);
   --dial-page: color-mix(in srgb, var(--text) 62%, var(--bg));
   --dial-dark: 18 62 66;
   --dial-shade: 0.27;
