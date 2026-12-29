@@ -119,6 +119,7 @@ Speech becomes text in the first of these ways that works: on the iPhone itself;
 | Spoken words in a text that is typed in at the same time | `app/src/core/dictation.ts`, `useTalk` in `app/src/ui/Talk.tsx` |
 | Spoken text without “um” and repeats, for the phone and the server | `shared/spoken.ts` |
 | What was left open in a plan, and what is likely | `assume` in `app/src/core/plan.ts`, `tests/spoken.test.ts` |
+| How people really speak: 220 sentences, and what each should become | `tests/spoken-*.txt`, checked by `tests/people.test.ts` |
 | The form: the strip of days, the slice of a day, and the line about it | `app/src/ui/DayStrip.tsx`, `app/src/ui/TimeSlice.tsx`, `app/src/core/when.ts`, `app/src/ui/lab/event-form.css` |
 | The strip of a resolution | `app/src/ui/GoalStrip.tsx` |
 | Whether a sentence says that something was done, and whether it is only a thought | `app/src/core/told.ts`, `app/src/core/verbs.ts` |

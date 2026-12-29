@@ -197,8 +197,8 @@ export function assume(drafts: Draft[], today: string, now: number): Draft[] {
     const title = plain(input.title);
     const before = done.findLast(({ placed, input: { date, startTime } }) => placed && date && startTime);
     // "Wake up at 5 and go surfing"
-    const awake = before && done.at(-1) === before && /^(?:wake|get) up$/.test(plain(before.input.title)) ? { way: 'after' as const, sure: false, input: before.input } : null;
-    const other = namedIn(text, drafts, at) ?? (draft.beside && !draft.beside.so && before ? { ...draft.beside, input: before.input } : awake);
+    const awake: Other | null = before && done.at(-1) === before && /^(?:wake|get) up$/.test(plain(before.input.title)) ? { way: 'after', sure: false, input: before.input } : null;
+    const other: Other | null = namedIn(text, drafts, at) ?? (draft.beside && !draft.beside.so && before ? { ...draft.beside, input: before.input } : awake);
     if (!input.date) {
       const hint = nearDay(text, today);
       // Plans in one message are mostly about one day: the one before, or else the next.

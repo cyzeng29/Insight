@@ -132,6 +132,7 @@ const DAYS: Rule[] = [
   })),
   rule(`(?:on )?next (${ANY})`, ([, day], today) => ({ dates: [inNextWeek(dayOf(day!), today)] })),
   rule(`(?:(?:on|this|coming) (${ANY})|(${SURE}))`, ([, a, b], today) => ({ dates: [next(dayOf((a ?? b)!), today)] })),
+  rule('(?:(?:by|at|before) )?(?:the )?end of (?:the |this |next )?(month|week)', ([, unit], today) => ({ dates: [unit === 'week' ? addDays(weekStart(today), 6) : addDays(addDays(`${today.slice(0, 8)}01`, 31).slice(0, 8) + '01', -1)] })),
   // "Sat 10am"
   rule(raw`(sat|sun)(?= (?:at )?\d| (?:morning|afternoon|evening|night|noon))`, ([, day], today) => ({ dates: [next(dayOf(day!), today)] })),
   rule('(?:(?:on|at|over|for|sometime) )?(?:the |this |next )?weekend|(?:sometime )?(?:later )?(?:this|next) (?:week|month)', () => ({ vague: true })),
@@ -479,7 +480,7 @@ const LEAD = new RegExp(
     `(?:i|we)(?:['’]m|['’]re| am| are) ${ADVERBS}(?=(?:\\w+ing|on|at|in|off|back|out|away)\\b)`,
     "(?:i|we)(?:['’]ve| have) (?:also )?got(?: to)?", "(?:i|we)['’]ll", "there(?:['’]s| is| will be)",
     `${WANT}(?:want|like)(?: it| that)?`, '(?:would|could|can|will) you(?: mind)?', "(?:can|could|may|shall|should) (?:i|we)(?: have| get)?", 'do you think (?:i|we|you) (?:can|could)', 'is it possible to', "is there (?:any|a) (?:way|chance)(?: that)?(?: (?:i|we|you) (?:can|could))?", "i (?:promised|told|agreed with) (?:\\w+ )?(?:that )?(?:i would|i['’]d|to)", "(?:i was )?wondering if (?:i|we|you) (?:can|could)",
-    'remind me (?:to|about|that)', "(?:make|be) sure(?: that)?(?: (?:i|we|to))?", '(?:find|give|get) me(?= (?:an?|some|to|\\w+ (?:hours?|minutes?))\\b)', '(?:i|we) (?:was|were) (?:gonna|going to|supposed to|about to)', '(?:gonna|wanna|gotta|going to)', '(?:try|trying)(?: and| to)', 'be(?= \\w+ing\\b)', "(?:don['’]t|do not) (?:let me )?forget(?: to| about)?", '(?:please )?remember to', '(?:what|how) about', 'spend(?:ing)?(?= \\w+ing\\b)', "let['’]?s(?: do| go with| say)?", 'please', PUT,
+    'remind me (?:to|about|that)', "(?:make|be) sure(?: that)?(?: (?:i|we|to))?", '(?:find|give|get) me(?= (?:an?|some|to|\\w+ (?:hours?|minutes?))\\b)', '(?:i|we) (?:was|were) (?:gonna|going to|supposed to|about to)', '(?:gonna|wanna|gotta|going to)', '(?:try|trying)(?: and| to)', 'be(?= \\w+ing\\b)', "(?:ugh|oops|damn|oh no)(?:,? (?:i|we) (?:almost )?forgot)?", "(?:i|we) (?:almost )?forgot(?: that| to| about)?", "(?:don['’]t|do not) (?:let me )?forget(?: to| about)?", '(?:please )?remember to', '(?:what|how) about', 'spend(?:ing)?(?= \\w+ing\\b)', "let['’]?s(?: do| go with| say)?", 'please', PUT,
     "(?:an? )?(?:new )?(?:event|time slot|slot|entry|reminder|some time|a little time|time|block)(?: (?:called|named|titled|to|for|of|about|where i))",
     '(?:go|going) (?:for|on)(?= (?:an? |my )?(?:\\w+ )?(?:run|jog|walk|swim|hike|ride|bike ride|drive)\\b)', '(?:do|doing)(?= an? )', "(?:have|having|get|do)(?= (?:an? )?(?:\\w+ )?(?:lunch|dinner|breakfast|brunch|coffee|drinks|meeting|call|appointment|haircut|class|exam)\\b)",
     `(?:i|we) ${ADVERBS}(?!${STATE}\\b)(?=\\w)`, 'so (?:that )?(?:i|we) can', 'an?', 'the', 'my', 'to', 'for', 'that', 'of', 'like', 'is',
