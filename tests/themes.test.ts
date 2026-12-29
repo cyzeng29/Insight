@@ -106,6 +106,22 @@ test.each(THEMES)('%s text is readable on soft areas of work and life', (theme) 
   expect(weak).toEqual([]);
 });
 
+/** A form: a light of work or life lies over the whole page, and pills of it on the glass. See event-form.css. */
+test.each(THEMES)('%s forms are readable in the color of work and life', (theme) => {
+  const palette = colors(theme);
+  const sheen = isLight(theme) ? '#ffffff' : palette.text!;
+  for (const kind of ['work', 'life']) {
+    const tone = palette[kind]!;
+    const page = over(tone, palette.bg!, 0.15);
+    for (const ground of [page, ...['lit', 'dim', 'low'].map((one) => over(sheen, page, part(one, theme)))]) {
+      const soft = (below: string) => over(palette.text!, below, 0.84);
+      const marked = over(tone, ground, 0.13);
+      const pairs = [[soft(ground), ground], [soft(marked), marked], [palette.text!, marked], [over(tone, palette.text!, 0.74), ground], [over(palette.alert!, palette.text!, 0.52), ground]];
+      expect(pairs.map(([ink, below]) => Number(contrast(ink!, below!).toFixed(2))).filter((ratio) => ratio < 4.5), `${kind} on ${ground}`).toEqual([]);
+    }
+  }
+});
+
 /** The darkest places that text was measured on in screenshots: in the shade of the ring, and where two lights meet. */
 test.each([['light', '#dacce4'], ['light', '#e4cad7'], ['beach', '#a0cfc2']])('%s text is readable on its darkest page, %s', (theme, page) => {
   const palette = colors(theme);

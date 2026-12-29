@@ -90,6 +90,12 @@ Speech becomes text in the first of these ways that works: on the iPhone itself;
 | You wrote it already | The question “Did it happen?” on Today and Life | If an entry of the same day plainly says so, the card shows that sentence and asks “Count Saturday’s run?” It never counts by itself. Plans, wishes, noes, other days and other people leave the ordinary question |
 | How did it turn out? | Today’s question | Once a ticket was done today, or its planned time is over, the question is about it, once. The answer is on its page in Done. It is made on the phone and never sent |
 
+## Round 7: adding and changing
+
+| Experiment | Where | What it does |
+| --- | --- | --- |
+| One form for everything | Adding or changing an event, a wish or a resolution | A large name to type into, and below it a line that says the result, such as “Tomorrow, 5 to 5:30 PM”. Work or life colors the whole page. The coming days are a strip to tap. The time is a piece on a slice of the day, between what is already planned: move it, or stretch it at its ends, with the arrow keys too. The exact time can still be typed. What is at the same time is said at once. A repeat is behind one line. Two other forms lost: the day from top to bottom, which looks like Week and catches the page while it scrolls, and a sentence with words to tap, where the time is not seen and every change takes more taps |
+
 ## Shared pieces
 
 | Piece | File |
@@ -110,6 +116,7 @@ Speech becomes text in the first of these ways that works: on the iPhone itself;
 | Colors of measures, `--m1` to `--m6` | `app/src/ui/themes.css` |
 | Speech to text, in three ways | `app/src/platform/speech.ts`, `ios/App/App/DevicePlugin.swift` |
 | Spoken words in a text that is typed in at the same time | `app/src/core/dictation.ts`, `useTalk` in `app/src/ui/Talk.tsx` |
+| The form: the strip of days, the slice of a day, and the line about it | `app/src/ui/DayStrip.tsx`, `app/src/ui/TimeSlice.tsx`, `app/src/core/when.ts`, `app/src/ui/lab/event-form.css` |
 | The strip of a resolution | `app/src/ui/GoalStrip.tsx` |
 | Whether a sentence says that something was done, and whether it is only a thought | `app/src/core/told.ts`, `app/src/core/verbs.ts` |
 | The question after a ticket | `app/src/core/afterTicket.ts`, plugged in through `Questions` in `app/src/app.ts` |
