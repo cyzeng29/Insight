@@ -26,6 +26,11 @@
   --dial-shade: 0.42;
   --dial-shine: 0.8;
 }
+/* The floor is green here already. */
+[data-theme='beach'] .wheel {
+  --dial-pocket: #bfdcb8;
+  --dial-chosen: #8cb98d;
+}
 /* Its two colors are close to each other here, so free time gets more of its own. */
 [data-theme='fiery'] .wheel {
   --dial-pocket: color-mix(in srgb, var(--life) 40%, var(--dial-floor));

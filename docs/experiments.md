@@ -24,7 +24,7 @@ The app already has one strong picture: time is a wheel. The experiments keep to
 
 | Experiment | Where | What it does |
 | --- | --- | --- |
-| The wheel turns | Today | Drag to spin the day with momentum, pinch or tap to zoom from 24 hours to about 3, carry on past midnight into other days |
+| The wheel turns | Today | A solid ring with a sunken track, where events lie as pieces and free time is a hollow with a plus. One light falls on it from the top left and follows the pointer a little. Drag to spin the day with momentum and a soft notch at every hour, pinch or tap to zoom from 24 hours to about 3, carry on past midnight into other days |
 | Rate a day | Today, own page | Up to six things from 0 to 10 on one shape, a hexagon at first. Drag a corner, tap, or use the buttons. A dotted line shows the usual of the last two weeks, and small leaves grow where a day is better. One or two things are bars. A day that is not rated has no shape |
 | Patterns | From the check-in and the Journal | Lines over time, the last 7 days as a shape against the 7 before, and what the words in the journal tend to go with |
 
@@ -34,6 +34,7 @@ The app already has one strong picture: time is a wheel. The experiments keep to
 | --- | --- | --- |
 | The wheel remembers | Today | A day in the past shows its pages on the ring and its ratings as a small shape, and lies as a slip below the wheel. Hours, Day, Week and Season zoom from three hours to seven rings of one week, and to a tree with a ring for each of the last twelve weeks |
 | The story of your week | Today on Sunday and Monday, and Week for past weeks | Up to five moving pictures in under a minute: the week as rings, the ratings, a word, a sentence, and an open question. Only what is true is shown, and a hard week is told more quietly |
+| Tickets for free time | A tap on free time on the wheel, also on a coming day | A metal rail opens below the ring. What is still open in Life hangs from it, with its length. A tap or a pull puts a ticket into the free time, one after another, and what is too long hangs at the end. A piece can be moved on the ring in steps of 15 minutes, or taken off again. Everything is saved at once and has Undo. Never on the day of the support card |
 | How was the day? | In the Journal | One line after writing, only until the day is rated |
 
 ## Round 4: the Journal
@@ -94,6 +95,8 @@ Speech becomes text in the first of these ways that works: on the iPhone itself;
 | Changes in how the writing sounds, and the shape of the wave | `app/src/core/wave.ts`, `app/src/ui/waveEngine.ts`, `app/src/ui/WavePanel.tsx` |
 | Grains that make way for a finger, and how they are drawn | `app/src/core/grains.ts`, `app/src/ui/grainPainter.ts` |
 | The sentence around a word | `app/src/core/quote.ts` |
+| The solid ring, drawn with WebGL, and what lies on it. Without WebGL `wheelPaint.ts` draws a flat one | `app/src/ui/ringGl.ts`, `app/src/ui/wheelBody.ts`, `app/src/ui/lab/dial.css` |
+| Free time that can be filled, and the rail | `app/src/core/rail.ts`, `app/src/ui/Rail.tsx` |
 | Colors of the theme, for a canvas | `app/src/ui/colors.ts` |
 | Colors of measures, `--m1` to `--m6` | `app/src/ui/themes.css` |
 | Speech to text, in three ways | `app/src/platform/speech.ts`, `ios/App/App/DevicePlugin.swift` |

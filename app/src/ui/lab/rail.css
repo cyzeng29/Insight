@@ -299,6 +299,11 @@
 body:has(.rail) .toast.is-high {
   top: calc(env(safe-area-inset-top) + 0.75rem);
   bottom: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: calc(100% - 1.5rem);
+  font-size: 0.9375rem;
 }
 
 /* What is in the hand, in the middle of the ring */

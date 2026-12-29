@@ -920,7 +920,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     if (steps) nudge(steps);
     else if (event.key === '+' || event.key === '=') zoomBy(1);
     else if (event.key === '-') zoomBy(-1);
-    else if (event.key === 'Enter') fill(heading().time) || act();
+    else if (event.key === 'Enter') fill(heading().time) || (action && act());
     else if (event.key === 'Escape' && slot) closeRail();
     else if (event.key === 'Escape' || event.key === 'Home') goHome();
     else return;

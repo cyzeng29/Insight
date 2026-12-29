@@ -127,7 +127,7 @@ void main() {
     float down = length(p + from * mix(7.0, 9.0, close)) - outer + 6.0;
     float near = length(p + from * 1.6) - outer;
     float dark = far > inner ? max(0.62 * exp(-max(down, 0.0) * max(down, 0.0) / 190.0), 0.5 * exp(-max(near, 0.0) / 1.6)) * shade : 0.0;
-    dark *= step(outer - 1.0, far);
+    dark *= smoothstep(outer - 1.5, outer - 0.5, far);
     if (far < inner + 1.0) {
       /* The face inside lies lower, so the ring shades it at the side of the light. */
       float deep = inner - far;
@@ -142,23 +142,20 @@ void main() {
     }
     float body = cover(far - outer) * cover(inner - far);
     if (body > 0.0) {
-      vec3 face;
-      if (far > track.y || far < track.x) {
-        float middle = far > track.y ? track.y + rim * 0.5 : track.x - rim * 0.5;
-        float bend = clamp((far - middle) / (rim * 0.5), -1.0, 1.0);
-        float lean = bend * bend * bend * 0.8;
-        face = lit(lip, vec3(away * lean, sqrt(1.0 - lean * lean)), 0.3);
-      } else {
-        /* The walls of the track: the one at the side of the light shades the floor, the other one catches it. */
-        float out_wall = track.y - far;
-        float in_wall = far - track.x;
-        float depth = mix(5.0, 8.0, close);
-        float dim = 0.45 + 0.7 * shade;
-        float hidden = 0.62 * max(0.0, facing) * exp(-out_wall / depth) + 0.62 * max(0.0, -facing) * exp(-in_wall / depth);
-        float seam = (0.2 + 0.45 * shade) * (exp(-out_wall / 0.9) + exp(-in_wall / 0.9));
-        float caught = 0.10 * (max(0.0, -facing) * exp(-out_wall / 2.5) + max(0.0, facing) * exp(-in_wall / 2.5));
-        face = mix(floor_color, shadow * 0.7, min(1.0, hidden * dim)) * (1.0 - seam) + bright * caught * shine;
-      }
+      float middle = far > (track.x + track.y) * 0.5 ? track.y + rim * 0.5 : track.x - rim * 0.5;
+      float bend = clamp((far - middle) / (rim * 0.5), -1.0, 1.0);
+      float lean = bend * bend * bend * 0.8;
+      vec3 edge_face = lit(lip, vec3(away * lean, sqrt(1.0 - lean * lean)), 0.3);
+      /* The walls of the track: the one at the side of the light shades the floor, the other one catches it. */
+      float out_wall = max(0.0, track.y - far);
+      float in_wall = max(0.0, far - track.x);
+      float depth = mix(5.0, 8.0, close);
+      float dim = 0.45 + 0.7 * shade;
+      float hidden = 0.62 * max(0.0, facing) * exp(-out_wall / depth) + 0.62 * max(0.0, -facing) * exp(-in_wall / depth);
+      float seam = (0.2 + 0.45 * shade) * (exp(-out_wall / 0.9) + exp(-in_wall / 0.9));
+      float caught = 0.10 * (max(0.0, -facing) * exp(-out_wall / 2.5) + max(0.0, facing) * exp(-in_wall / 2.5));
+      vec3 ground = mix(floor_color, shadow * 0.7, min(1.0, hidden * dim)) * (1.0 - seam) + bright * caught * shine;
+      vec3 face = mix(edge_face, ground, cover(far - track.y) * cover(track.x - far));
       paint = mix(paint, vec4(face, 1.0), body);
     }
   } else if (form == 1) {

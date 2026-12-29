@@ -14,8 +14,8 @@ import { barkAt, needleAngle, paintShape, paintSeason, paintWeek, seasonTurn, ty
  */
 
 const COLOR_NAMES = {
-  ring: 'var(--ring)',
-  night: 'var(--night)',
+  ring: 'var(--card)',
+  night: 'color-mix(in srgb, var(--work) 9%, var(--card))',
   free: 'color-mix(in srgb, var(--life) 16%, var(--bg))',
   bg: 'var(--bg)',
   text: 'var(--text)',
@@ -452,7 +452,7 @@ export function paint(pen: CanvasRenderingContext2D, scene: Scene, colors: Color
       write(key, { start: from, end: to }, event.title, times, color, colors[event.kind], lane, lanes);
     }
     for (const span of free) {
-      write(`free ${dayOf(span.start)}`, span, `Free · ${shortSpan(span.end - span.start)}`, `${clockOf(span.start)} to ${clockOf(span.end)}`, colors.life, colors.life);
+      write(`free ${dayOf(span.start)}`, span, `Free · ${shortSpan(span.end - span.start)}`, `${clockOf(span.start)} to ${clockOf(span.end)}`, scene.glow > 0.5 ? colors.text : colors.life, colors.life);
     }
   }
 
