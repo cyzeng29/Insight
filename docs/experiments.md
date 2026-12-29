@@ -82,6 +82,13 @@ Where an event may go and what is saved is in `app/src/core/carry.ts`, the hours
 
 Speech becomes text in the first of these ways that works: on the iPhone itself; with Claude's dictation in a page on claude.ai; or with the browser's own recognition, which may send the sound to its maker. The page says which one it is. A microphone that does not start says so after eight seconds, and typing always works. If an iPhone cannot do it alone, the app asks before it uses Apple's servers. This is the one exception to rule 5.
 
+## Round 6: the journal and Life know of each other
+
+| Experiment | Where | What it does |
+| --- | --- | --- |
+| You wrote it already | The question “Did it happen?” on Today and Life | If an entry of the same day plainly says so, the card shows that sentence and asks “Count Saturday’s run?” It never counts by itself. Plans, wishes, noes, other days and other people leave the ordinary question |
+| How did it turn out? | Today’s question | Once a ticket was done today, or its planned time is over, the question is about it, once. The answer is on its page in Done. It is made on the phone and never sent |
+
 ## Shared pieces
 
 | Piece | File |
@@ -102,6 +109,8 @@ Speech becomes text in the first of these ways that works: on the iPhone itself;
 | Speech to text, in three ways | `app/src/platform/speech.ts`, `ios/App/App/DevicePlugin.swift` |
 | Spoken words in a text that is typed in at the same time | `app/src/core/dictation.ts`, `useTalk` in `app/src/ui/Talk.tsx` |
 | The glass of a resolution: what the liquid does, how it is drawn, and the button | `app/src/core/liquid.ts`, `app/src/ui/vialPainter.ts` and `vial.ts`, `app/src/ui/GoalGlass.tsx` |
+| Whether a sentence says that something was done, and whether it is only a thought | `app/src/core/told.ts`, `app/src/core/verbs.ts` |
+| The question after a ticket | `app/src/core/afterTicket.ts`, plugged in through `Questions` in `app/src/app.ts` |
 | Stamps | `app/src/core/stamps.ts`, `app/src/ui/Stamp.tsx` |
 | A ticket, and choosing a free time | `app/src/core/ticket.ts`, `app/src/ui/Ticket.tsx`, `app/src/ui/useTear.ts` |
 | Good days, and laying one over another | `app/src/core/borrow.ts`, `app/src/ui/BorrowDial.tsx` |
