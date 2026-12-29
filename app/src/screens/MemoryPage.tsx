@@ -1,6 +1,8 @@
 import type { CSSProperties } from 'react';
 import { useApp, useLoad, useNav } from '../app.ts';
+import { answersTo } from '../core/afterTicket.ts';
 import { formatDate } from '../core/dates.ts';
+import type { Entry } from '../core/journal.ts';
 import { forPictures } from '../core/patterns.ts';
 import { doneItems, stampLook } from '../core/stamps.ts';
 import { PageBar } from '../ui/PageBar.tsx';
@@ -12,11 +14,13 @@ export function MemoryPage({ itemId }: { itemId: string }) {
   const nav = useNav();
   const [data] = useLoad(async () => {
     const item = doneItems(await life.list()).find(({ id }) => id === itemId) ?? null;
-    const written = item ? (await journal.list()).filter(({ date }) => date === item.doneOn) : [];
-    return { item, written: await forPictures(written) };
+    const all = item ? await journal.list() : [];
+    const answers = await forPictures(answersTo(itemId, all));
+    const written = await forPictures(all.filter((entry) => entry.date === item?.doneOn));
+    return { item, answers, written: written.filter((entry) => !answers.includes(entry)) };
   }, [itemId, nav.changes]);
   if (!data) return null;
-  const { item, written } = data;
+  const { item, answers, written } = data;
   if (!item) {
     return (
       <main className="screen plain">
@@ -40,20 +44,27 @@ export function MemoryPage({ itemId }: { itemId: string }) {
       <p className="muted small">
         On your list since {formatDate(item.since, { month: 'long', day: 'numeric' })}
       </p>
-      {written.length > 0 && (
-        <section aria-label="Written that day">
-          <h2>That day</h2>
-          <ul>
-            {written.map(({ id, text }) => (
-              <li key={id}>
-                <button className="glass" onClick={() => nav.open({ name: 'entry', entryId: id })}>
-                  <span>{text}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <Entries title="What you wrote" entries={answers} />
+      <Entries title="That day" entries={written} />
     </main>
+  );
+}
+
+function Entries({ title, entries }: { title: string; entries: Entry[] }) {
+  const nav = useNav();
+  if (entries.length === 0) return null;
+  return (
+    <section aria-label={title}>
+      <h2>{title}</h2>
+      <ul>
+        {entries.map(({ id, text }) => (
+          <li key={id}>
+            <button className="glass" onClick={() => nav.open({ name: 'entry', entryId: id })}>
+              <span>{text}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

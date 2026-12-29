@@ -80,7 +80,7 @@ test('a stamp opens a quiet page with what was written that day, and Edit is a s
   await start(page, addWish('b', 'Kyoto', 2, '2026-04-09') + addEntry('e', '2026-04-09', 'The temples were empty.') + addEntry('x', '2026-04-09', 'A hard page.', 'flagged'));
   await page.getByRole('button', { name: 'Done 1' }).click();
   await page.getByRole('button', { name: /^Kyoto, done on/ }).click();
-  const day = page.getByRole('region', { name: 'Written that day' });
+  const day = page.getByRole('region', { name: 'That day' });
   await expect(day.getByRole('button')).toHaveText(['The temples were empty.']);
   await expect(page.getByRole('button', { name: 'Delete' })).toHaveCount(0);
   await day.getByRole('button').click();

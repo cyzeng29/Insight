@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { AfterTicket } from './core/afterTicket.ts';
 import { Agenda } from './core/agenda.ts';
 import { localDate, type Clock } from './core/dates.ts';
 import { Events } from './core/events.ts';
@@ -53,9 +54,9 @@ export async function startApp(): Promise<App> {
       : createApi({ baseUrl: import.meta.env.VITE_SERVER_URL, tokens, allowed });
   const journal = new Journal(db, clock);
   const widget = new Widget(db, settings, clock, setWidget);
-  const questions = new Questions(db, api, journal, settings, clock, undefined, () => void widget.update());
   const events = new Events(db);
   const life = new Life(db, events, clock);
+  const questions = new Questions(db, api, journal, settings, clock, undefined, () => void widget.update(), new AfterTicket(db, events, life, clock));
   const ratings = new Ratings(db, clock);
   const lived = new Lived(db, clock);
   const agenda = new Agenda(events, phoneCalendar, settings);

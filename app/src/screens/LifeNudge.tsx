@@ -62,6 +62,8 @@ export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type'])
     }
     const item = await life.get(waiting.itemId);
     nav.say(!happened ? 'Noted' : item?.type === 'bucket' ? 'Marked as done' : countedLine(waiting.title, item?.target ?? null, waiting.date, date), undo);
+    // The question of the day can be about it.
+    nav.refresh();
     await changed();
   }
 

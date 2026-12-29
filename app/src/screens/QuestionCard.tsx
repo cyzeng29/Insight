@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useAction, useApp, useDate, useLoad, useNav, useOnReturn } from '../app.ts';
+import { useAction, useApp, useDate, useLoad, useNav, useNow, useOnReturn } from '../app.ts';
 import { needsSupport } from '../core/care.ts';
 import { formatDate } from '../core/dates.ts';
 import type { Source } from '../core/questions.ts';
@@ -27,6 +27,8 @@ function useQuestion() {
   const nav = useNav();
   const date = useDate();
   const { run, busy } = useAction();
+  // Something from Life can end while the app is open. Nothing to ask about is the same as not known yet.
+  const [due] = useLoad(() => questions.due(), [Math.floor(useNow().getTime() / 60_000), nav.changes]);
   const [data, reload] = useLoad(async () => {
     const today = await questions.today();
     // Another question needs an entry to grow from.
@@ -37,7 +39,7 @@ function useQuestion() {
     const entries = today.state === 'ready' ? await journal.list() : [];
     const answer = today.state === 'ready' ? entries.find(({ questionId }) => questionId === today.question.id) : undefined;
     return { date, today, canAsk, answer, past: today.state !== 'support' && (await questions.past()).length > 0 };
-  }, [date]);
+  }, [date, due ?? '']);
   useOnReturn(reload);
 
   async function replace() {
