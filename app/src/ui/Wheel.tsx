@@ -453,10 +453,12 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
 
   /** `wait` lets something else end first, in milliseconds. */
   function turnTo(to: Partial<View>, { home = false, ms, wait = 0 }: { home?: boolean; ms?: number; wait?: number } = {}) {
-    wake();
     const s = state.current;
+    // What is not said stays as it was going to be, also in the middle of another turn.
+    const going = s.awake ? heading() : undefined;
+    wake();
     const from = { time: s.time, zoom: s.zoom, home: s.home };
-    const goal = { ...from, ...to };
+    const goal = { ...from, ...going, ...to };
     s.follows = to.time === undefined ? s.follows : goal.time === latest.current.now;
     const far = goal.time - from.time;
     const [fromWeek, fromSeason] = [from.zoom <= -0.5 && goal.zoom > from.zoom, from.zoom <= -1.5];
@@ -681,7 +683,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     if (!found) return false;
     const from = heading();
     if (!latest.current.filling) cameFrom.current = state.current.awake ? from : undefined;
-    const slot = slotOf(found, Math.floor(time / step) * step);
+    const slot = slotOf(found, Math.round(time / step) * step);
     setChosenId(undefined);
     setSlot(slot);
     turnTo({ time: slot.at, zoom: from.zoom >= 0.5 ? from.zoom : slot.end - slot.start > 150 ? PERIOD_ZOOM : 1 });
@@ -1066,6 +1068,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
   useEffect(() => onVisit?.({ day: shown.day, level: shown.level, awake: shown.awake }), [shown.day, shown.level, shown.awake]);
 
   const { level, above, away, action, period } = shown;
+  const soon = content.free.find(({ start }) => dayOf(start) === 0);
   // The tickets are a part of being close.
   useEffect(() => {
     if (level !== 'hours') closeRail();
@@ -1171,6 +1174,12 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
           <p className="dial-now" />
           <p className="dial-next life" />
         </div>
+        {/* For VoiceOver, where the dial is one picture. The keyboard has Enter on the wheel. */}
+        {!shown.awake && soon && onFill && (
+          <button className="hidden" tabIndex={-1} onClick={() => fill(soon.start)}>
+            {`Go to free time, ${formatTime(soon.start)} to ${formatTime(soon.end)}`}
+          </button>
+        )}
         {away && !filling && (
           <button className="wheel-back" onClick={goHome}>
             <span>Back to now</span>

@@ -24,8 +24,8 @@
 [data-theme='light'] .wheel {
   --dial-day: rgb(255 255 255 / 0.72);
   --dial-night: rgb(150 118 190 / 0.3);
-  --dial-pocket: #c4e3cc;
-  --dial-chosen: #a4d3b1;
+  --dial-pocket: oklch(from var(--life) 0.88 0.05 h);
+  --dial-chosen: oklch(from var(--life) 0.81 0.08 h);
   --dial-dark: 84 38 92;
   --dial-shade: 0.27;
   --dial-drop: 0.42;
@@ -33,8 +33,8 @@
 [data-theme='beach'] .wheel {
   --dial-day: rgb(255 255 255 / 0.66);
   --dial-night: rgb(60 118 128 / 0.28);
-  --dial-pocket: #b3dfc4;
-  --dial-chosen: #8fcdaa;
+  --dial-pocket: oklch(from var(--life) 0.87 0.055 h);
+  --dial-chosen: oklch(from var(--life) 0.8 0.085 h);
   --dial-dark: 18 62 66;
   --dial-shade: 0.27;
   --dial-drop: 0.42;

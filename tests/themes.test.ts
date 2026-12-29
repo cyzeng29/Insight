@@ -154,10 +154,9 @@ test.each(['light', 'beach'])('%s shows what is chosen, on white glass', (theme)
 test('colors live in themes.css', () => {
   const names = (theme: string) => Object.keys(colors(theme)).filter((name) => name !== 'leaf').sort();
   for (const theme of THEMES) expect(names(theme)).toEqual(names('dark'));
-  /** Black and white of masks and light, the dark screen of "Face down", and the hollow in the ring of Beach. */
+  /** Black and white of masks and light, and the dark screen of "Face down". */
   const known: Record<string, string[]> = {
     'voice.css': ['#050505', '#d9d2c5', '#b5ad9f', '#8f8779'],
-    'dial.css': ['#fff6e6', '#bfdcb8', '#8cb98d'],
   };
   const stray = readdirSync('app/src/ui/lab').filter((file) => file.endsWith('.css')).flatMap((file) => {
     const own = readFileSync(`app/src/ui/lab/${file}`, 'utf8').match(/#[0-9a-f]{3,8}\b/gi) ?? [];

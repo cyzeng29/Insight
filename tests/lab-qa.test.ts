@@ -72,14 +72,33 @@ function contrast(a: Rgb, b: Rgb): number {
   const [high, low] = [light(a), light(b)].sort((x, y) => y - x) as [number, number];
   return (high + 0.05) / (low + 0.05);
 }
-const paint = readFileSync('app/src/ui/wheelPaint.ts', 'utf8');
+/** oklch(from color L C h), as in dial.css. */
+function tinted([r, g, b]: Rgb, light: number, chroma: number): Rgb {
+  const [red, green, blue] = [r, g, b].map((n) => (n / 255 <= 0.04045 ? n / 255 / 12.92 : ((n / 255 + 0.055) / 1.055) ** 2.4)) as Rgb;
+  const [l, m, s] = [
+    Math.cbrt(0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue),
+    Math.cbrt(0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue),
+    Math.cbrt(0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue),
+  ];
+  const hue = Math.atan2(0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s);
+  const [x, y] = [chroma * Math.cos(hue), chroma * Math.sin(hue)];
+  const [p, q, t] = [(light + 0.3963377774 * x + 0.2158037573 * y) ** 3, (light - 0.1055613458 * x - 0.0638541728 * y) ** 3, (light - 0.0894841775 * x - 1.291485548 * y) ** 3];
+  return [4.0767416621 * p - 3.3077115913 * q + 0.2309699292 * t, -1.2684380046 * p + 2.6097574011 * q - 0.3413193965 * t, -0.0041960863 * p - 0.7034186147 * q + 1.707614701 * t]
+    .map((n) => 255 * (n <= 0.0031308 ? 12.92 * n : 1.055 * n ** (1 / 2.4) - 0.055)) as Rgb;
+}
 
 test.each(['light', 'beach'])('%s: "Free" and its times can be read on the band of free time', (theme) => {
-  const { life, bg } = palette(theme) as { life: Rgb; bg: Rgb };
-  const share = Number(paint.match(/free: 'color-mix\(in srgb, var\(--life\) (\d+)%/)![1]) / 100;
-  expect(contrast(life, over(life, bg, share))).toBeGreaterThanOrEqual(4.5);
+  const { life, text } = palette(theme) as { life: Rgb; text: Rgb };
+  const block = readFileSync('app/src/ui/lab/dial.css', 'utf8').split(`[data-theme='${theme}'] .wheel`)[1]!.split('}')[0]!;
+  const band = (name: string) => {
+    const [, light, chroma] = block.match(new RegExp(`--dial-${name}: oklch\\(from var\\(--life\\) ([\\d.]+) ([\\d.]+) h\\)`))!;
+    return tinted(life, Number(light), Number(chroma));
+  };
+  expect(contrast(life, band('pocket'))).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(text, band('chosen'))).toBeGreaterThanOrEqual(4.5);
 });
 
+const paint = readFileSync('app/src/ui/wheelPaint.ts', 'utf8');
 test.each(['light', 'beach'])('%s: the half hours on the scale can be read', (theme) => {
   const { muted, bg } = palette(theme) as { muted: Rgb; bg: Rgb };
   const alpha = Number(paint.match(/: ([\d.]+) \* smooth\(zoom, 0\.8, 1\);/)?.[1] ?? 1);
