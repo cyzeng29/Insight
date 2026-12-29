@@ -52,7 +52,7 @@ Having people over/People over | today | 20:00-24:00
 Job interview | tomorrow | 11:00
 Prep | tomorrow | 10:00-11:00
 > laundry
-Laundry | today | any
+Laundry | open | any
 > remind me to call grandma sunday evening
 Call grandma | sun | eve
 > soccer practice for leo is wednesdays at four thirty and saturdays at nine
@@ -90,7 +90,7 @@ Water the plants | sun | any
 > Dinner at Luigi's with Anna and Tom Friday at 7:30 PM
 Dinner at Luigi's with Anna and Tom | fri | 19:30
 > read for thirty minutes before bed
-Read | today | eve
+Read | today | eve 30
 > ok so monday is crazy i have standup at nine thirty then the client call at eleven lunch with rosa at twelve thirty and the dentist at four
 Standup | mon | 9:30
 Client call | mon | 11:00
@@ -104,7 +104,7 @@ Math exam | 2026-03-20 | 13:00-15:00
 Math homework | today | pm
 Piano | today | 17:00
 > um so i was thinking maybe i could like do some groceries right after work tomorrow
-Groceries/Do some groceries/Do groceries | tomorrow | 17:00
+Groceries/Do some groceries/Do groceries | tomorrow | 17:00/17:30
 > movie night with the roommates on friday
 Movie night with the roommates | fri | eve
 > take the dog to the vet monday at eleven fifteen
@@ -203,7 +203,7 @@ Seeing Doctor Okafor/Seeing Doctor Okafor for my knee/Doctor Okafor/See Doctor O
 > skate park with eli after lunch
 Skate park with Eli | today | pm
 > finals week starts monday so every day next week i want to study from nine to noon
-Study | mon,tue,wed,thu,fri | 9:00-12:00
+Study | 2026-03-16,2026-03-17,2026-03-18,2026-03-19,2026-03-20,2026-03-21,2026-03-22 | 9:00-12:00
 > call with tokyo at 11 pm tonight half an hour
 Call with Tokyo | today | 23:00-23:30
 > i have to be at the airport at five am on sunday
