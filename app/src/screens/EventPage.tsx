@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useApp, useLoad, useNav } from '../app.ts';
 import { formatDate, localDate } from '../core/dates.ts';
 import { problemWith, type EventProblem } from '../core/events.ts';
+import type { LifeItem } from '../core/life.ts';
 import type { Draft } from '../core/plan.ts';
 import type { EventInput } from '../core/schedule.ts';
 import { Confirm, useConfirm } from '../ui/Confirm.tsx';
@@ -16,12 +17,12 @@ export const PROBLEMS: Record<EventProblem, string> = {
   until: 'The last date is before the first one.',
 };
 
-export function NewEventPage({ date }: { date?: string }) {
+export function NewEventPage({ date, item }: { date?: string; item?: LifeItem }) {
   const { clock, events } = useApp();
   const nav = useNav();
   const [input, setInput] = useState<Draft['input']>({
-    title: '',
-    kind: 'work',
+    title: item?.title ?? '',
+    kind: item ? 'life' : 'work',
     date: date ?? localDate(clock()),
     startTime: null,
     endTime: null,
@@ -29,6 +30,7 @@ export function NewEventPage({ date }: { date?: string }) {
     repeatDays: [],
     repeatUntil: null,
     sourceText: null,
+    lifeItemId: item?.id ?? null,
   });
 
   async function save(event: EventInput) {

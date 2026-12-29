@@ -33,13 +33,13 @@ Four slices, each usable on its own and each ending with a pull request, screens
 | ID | Task | Requirement | Needs | Done when | Status |
 | --- | --- | --- | --- | --- | --- |
 | T-13 | Bucket list and resolutions | R-10, R-11 | T-08 | Progress can be added and undone | built; iPhone check open |
-| T-14 | One gap suggestion | R-12 | T-12, T-13 | Never overlaps a known event | planned |
+| T-14 | One gap suggestion | R-12 | T-12, T-13 | Never overlaps a known event | built; iPhone check open |
 
 ## Slice 4: question on the phone's screen
 
 | ID | Task | Requirement | Needs | Done when | Status |
 | --- | --- | --- | --- | --- | --- |
-| T-15 | Home and lock screen widget | R-05 | T-06 | Changes at midnight on a real iPhone | built; tested with a pretend server |
+| T-15 | Home and lock screen widget | R-05 | T-06 | Changes at midnight on a real iPhone | planned |
 | T-16 | Release candidate for Gate C | All | T-01 to T-15 | Release checklist is complete | planned |
 
 ## What Colin needs to provide

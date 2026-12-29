@@ -1,0 +1,36 @@
+import type { Db } from '../platform/db.ts';
+import type { Clock } from './dates.ts';
+import { insertEvent } from './events.ts';
+import { insertItem } from './life.ts';
+import type { Draft } from './plan.ts';
+
+/** Saves confirmed drafts, with any resolutions, all at once. Returns the way to take it all back. */
+export async function place(db: Db, clock: Clock, drafts: Draft[]): Promise<() => Promise<void>> {
+  const itemIds: string[] = [];
+  const eventIds: string[] = [];
+  const statements = drafts.flatMap(({ input, resolution, placed }) => {
+    const item =
+      resolution &&
+      insertItem(
+        {
+          type: 'resolution',
+          title: resolution.title,
+          estimateMinutes: null,
+          target: { count: resolution.targetCount, period: resolution.targetPeriod },
+        },
+        clock,
+      );
+    if (item) itemIds.push(item.id);
+    if (!placed) return item ? [item.statement] : [];
+    const eventId = crypto.randomUUID();
+    eventIds.push(eventId);
+    const event = insertEvent(eventId, { ...input, date: input.date ?? '', lifeItemId: item ? item.id : input.lifeItemId });
+    return item ? [item.statement, event] : [event];
+  });
+  await db.batch(statements);
+  return () =>
+    db.batch([
+      ...eventIds.map((id) => ({ sql: 'DELETE FROM events WHERE id = ?', params: [id] })),
+      ...itemIds.map((id) => ({ sql: 'DELETE FROM life_items WHERE id = ?', params: [id] })),
+    ]);
+}

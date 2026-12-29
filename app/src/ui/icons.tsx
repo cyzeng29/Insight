@@ -13,3 +13,4 @@ export const SettingsIcon = icon(<><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><cir
 export const BackIcon = icon(<path d="M15 5l-7 7 7 7" />);
 export const WeekIcon = icon(<><rect x="4" y="5.5" width="16" height="14" rx="2" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" /></>);
 export const PlusIcon = icon(<path d="M12 5v14M5 12h14" />);
+export const LifeIcon = icon(<path d="M12 20V11M12 11C12 7 9 5 5 5c0 4 3 6 7 6zM12 14c0-3 2.500-5 6.500-5 0 3.500-2.500 5-6.500 5z" />);

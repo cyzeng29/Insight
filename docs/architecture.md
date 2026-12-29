@@ -37,9 +37,9 @@ flowchart LR
 | `drafts` | id (which page it belongs to), text, updated_at |
 | `questions` | id, for_date, text, state (`active`, `replaced`), created_at |
 | `question_sources` | question_id, entry_id |
-| `events` | id, title, kind (`work`, `life`), date, start_time, end_time, time_zone, all_day, repeat_days, repeat_until, source_text |
+| `events` | id, title, kind (`work`, `life`), date, start_time, end_time, time_zone, all_day, repeat_days, repeat_until, source_text, life_item_id (optional) |
 | `event_skips` | event_id, date. Changing one date of a repeat skips that date and adds a single event |
-| `life_items` | id, type (`bucket`, `resolution`), title, estimate_minutes, state, target_count, target_period, done_at, hidden_until |
+| `life_items` | id, type (`bucket`, `resolution`), title, estimate_minutes, target_count, target_period, done_on, hidden_until. "Planned" is worked out from linked events, not stored |
 | `life_progress` | id, item_id, date, amount, event_id (optional) |
 | `settings` | key, value |
 

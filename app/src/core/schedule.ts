@@ -23,6 +23,8 @@ export interface EventInput {
   repeatUntil: string | null;
   /** The words it was planned from. */
   sourceText: string | null;
+  /** The bucket list item or resolution this is for. */
+  lifeItemId: string | null;
 }
 
 export interface PlannedEvent extends EventInput {
@@ -44,6 +46,7 @@ export interface Occurrence {
   end: number;
   openEnded: boolean;
   repeats: boolean;
+  lifeItemId?: string | null;
 }
 
 export interface DayPlan {
@@ -97,6 +100,7 @@ function occurrence(event: PlannedEvent, date: string): Occurrence {
     end: event.allDay ? DAY : end <= start ? end + DAY : end,
     openEnded: !event.allDay && !event.endTime,
     repeats: event.repeatDays.length > 0,
+    lifeItemId: event.lifeItemId,
   };
 }
 

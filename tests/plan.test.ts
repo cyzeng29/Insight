@@ -54,3 +54,13 @@ test('answering a question closes it', () => {
   const draft = check({ startTime: null });
   expect(openQuestions({ ...draft, input: { ...draft.input, startTime: '10:00' } })).toEqual([]);
 });
+
+test('a goal without a day goes to Life, with nothing to ask', () => {
+  const resolution = { title: 'Run', targetCount: 2, targetPeriod: 'week' as const };
+  const goal = { resolution, sourceText: 'I want to start running again', date: null, weekday: null, startTime: null, endTime: null };
+  const draft = check(goal);
+  expect(draft).toMatchObject({ resolution, placed: false });
+  expect(openQuestions(draft)).toEqual([]);
+  expect(openQuestions({ ...draft, placed: true })).toEqual(['date', 'startTime']);
+  expect(check({ ...goal, date: '2026-12-31', weekday: 'thu' })).toMatchObject({ placed: true });
+});

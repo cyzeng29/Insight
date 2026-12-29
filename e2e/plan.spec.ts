@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fakeServer, NOW, planItem, setUp } from './helpers.ts';
+import { fakeServer, NOW, planItem, setUp, stored } from './helpers.ts';
 
 const message = 'CS midterm Thursday at 2, standup every weekday at 9, and dinner with Sam';
 const items = [
@@ -34,7 +34,7 @@ test('a sentence becomes a week, after the missing answers are given', async ({ 
 
   await expect(page.getByText('Thursday, Dec 31 · 2:00 PM · work')).toBeVisible();
   await expect(page.getByText('Every weekday · 9:00 AM to 9:15 AM · work')).toBeVisible();
-  const place = page.getByRole('button', { name: 'Place all 3 on my week' });
+  const place = page.getByRole('button', { name: 'Add all 3' });
   await expect(place).toBeDisabled();
   await page.getByLabel('What day?').fill('2026-12-29');
   await page.getByLabel('What time?').fill('19:00');
@@ -53,7 +53,7 @@ test('nothing is saved before confirming, and the message is kept', async ({ pag
   server.plan = { items };
   await setUp(page);
   await readPlans(page);
-  await page.waitForTimeout(100);
+  await stored(page);
   await page.reload();
   await page.getByRole('button', { name: 'Week' }).click();
   await expect(page.getByText('Nothing planned.')).toBeVisible();
@@ -73,7 +73,7 @@ test('a card can be corrected or removed, and points out a clash', async ({ page
   await midterm.getByLabel('From').fill('15:00');
   await expect(midterm.getByText('At the same time')).toHaveCount(0);
   await page.getByRole('region', { name: 'Standup' }).getByRole('button', { name: 'Remove' }).click();
-  await page.getByRole('button', { name: 'Place it on my week' }).click();
+  await page.getByRole('button', { name: 'Add it' }).click();
   await expect(page.getByRole('button', { name: 'CS midterm, 3:00 PM, Work' })).toBeVisible();
 });
 
@@ -86,6 +86,7 @@ test('today shows the same events as a dial and as a list', async ({ page }) => 
   await expect(page.getByText('Study in 1 h 19 min')).toBeVisible();
   await page.getByRole('radio', { name: 'List' }).check();
   await expect(page.getByRole('button', { name: 'Study 11:00 AM to 12:30 PM' })).toBeVisible();
+  await stored(page);
   await page.reload();
   await expect(page.getByRole('button', { name: 'Study 11:00 AM to 12:30 PM' })).toBeVisible();
 });
@@ -166,6 +167,7 @@ test('iPhone events are shown when allowed, chosen by calendar, and never sent',
 
   // Access is taken away in iOS Settings.
   await setCalendar(page, calendar({ allowed: false }));
+  await stored(page);
   await page.reload();
   await expect(page.getByRole('img', { name: /Nothing planned/ })).toBeVisible();
 });

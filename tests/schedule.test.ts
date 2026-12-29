@@ -6,7 +6,7 @@ import {
 let n = 0;
 const event = (over: Partial<PlannedEvent>): PlannedEvent => ({
   id: `e${++n}`, title: 'Event', kind: 'work', date: '2026-12-28', startTime: '09:00', endTime: '10:00',
-  allDay: false, repeatDays: [], repeatUntil: null, sourceText: null, skips: [], ...over,
+  allDay: false, repeatDays: [], repeatUntil: null, sourceText: null, lifeItemId: null, skips: [], ...over,
 });
 const dates = (events: PlannedEvent[], from: string, to: string) => occurrences(events, from, to).map((o) => o.date);
 const plan = (events: PlannedEvent[], date: string) => dayPlan(occurrences(events, date, date), date);

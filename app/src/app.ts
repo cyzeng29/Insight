@@ -3,6 +3,7 @@ import { Agenda } from './core/agenda.ts';
 import type { Clock } from './core/dates.ts';
 import { Events } from './core/events.ts';
 import { Journal } from './core/journal.ts';
+import { Life, type LifeItem } from './core/life.ts';
 import { moveOldData } from './core/oldData.ts';
 import { Questions } from './core/questions.ts';
 import { Settings, type SettingValues, type Theme } from './core/settings.ts';
@@ -22,6 +23,7 @@ export interface App {
   settings: Settings;
   events: Events;
   agenda: Agenda;
+  life: Life;
   calendar: CalendarReader;
 }
 
@@ -35,21 +37,23 @@ export async function startApp(): Promise<App> {
   const settings = new Settings(db);
   const questions = new Questions(db, api, journal, settings, clock);
   const events = new Events(db);
+  const life = new Life(db, events, clock);
   const agenda = new Agenda(events, phoneCalendar, settings);
   if (!(await settings.get('onboarded'))) {
     // After "Delete everything" or a reinstall, a record of the earlier use may be left on the server.
     void api.forget().catch(() => {});
   }
   showTheme((await settings.get('theme')) ?? 'dark');
-  return { db, api, clock, journal, questions, settings, events, agenda, calendar: phoneCalendar };
+  return { db, api, clock, journal, questions, settings, events, agenda, life, calendar: phoneCalendar };
 }
 
 export const showTheme = (theme: Theme) => document.documentElement.setAttribute('data-theme', theme);
 
-export type Tab = 'today' | 'week' | 'journal';
+export type Tab = 'today' | 'week' | 'journal' | 'life';
 export type Page =
   | { name: 'plan' }
-  | { name: 'new-event'; date?: string }
+  | { name: 'new-event'; date?: string; item?: LifeItem }
+  | { name: 'life-item'; itemId?: string }
   | { name: 'event'; eventId: string; date: string }
   | { name: 'write'; questionId?: string }
   | { name: 'edit'; entryId: string }
