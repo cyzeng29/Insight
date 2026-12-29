@@ -40,6 +40,8 @@ export interface Body {
   alpha: number;
 }
 export interface RingPainter {
+  /** There is no graphics chip: the processor does all of this, and a sharp ring would hold up everything else. */
+  byHand: boolean;
   /** `width` and `height` are of the canvas, in units, and `sharp` is how many pixels one unit has. */
   draw(body: Body, width: number, height: number, sharp: number): void;
 }
@@ -251,7 +253,9 @@ export function ringPainter(canvas: HTMLCanvasElement): RingPainter | null {
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
+  const chip = gl.getExtension('WEBGL_debug_renderer_info');
   return {
+    byHand: !!chip && /swiftshader|llvmpipe|softpipe|basic render/i.test(String(gl.getParameter(chip.UNMASKED_RENDERER_WEBGL))),
     draw({ ring, solids, bead, tilt, floor, lip, bright, shadow, shade, shine, close, fade, alpha }, width, height, sharp) {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clear(gl.COLOR_BUFFER_BIT);
