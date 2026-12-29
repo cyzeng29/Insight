@@ -299,8 +299,9 @@ test('a day in the past shows what it left behind, and now brings the cards of t
   await writeToday(page, 'Walked home the long way.');
   await page.clock.setFixedTime(new Date('2026-12-28T09:41:00-05:00'));
   await page.reload();
-  const question = page.getByRole('region', { name: 'Question of the day' });
-  await expect(question).toBeVisible();
+  // On Monday, the week is asked about first.
+  const card = page.getByRole('region', { name: 'Looking back' });
+  await expect(card).toBeVisible();
   const { drag } = await fingers(page);
   await page.clock.resume();
   await drag(along(300, 960));
@@ -310,7 +311,7 @@ test('a day in the past shows what it left behind, and now brings the cards of t
   await expect(slip).toContainText('Yesterday · Dec 27');
   await expect(slip).toContainText('Walked home the long way.');
   await expect(slip).toContainText('written at 9:41 AM');
-  await expect(question).toBeHidden();
+  await expect(card).toBeHidden();
   await slip.getByRole('button', { name: 'Rate this day' }).click();
   await expect(page.getByRole('heading', { name: 'Rate yesterday' })).toBeVisible();
   await page.getByRole('slider', { name: 'Sleep' }).focus();
@@ -331,7 +332,7 @@ test('a day in the past shows what it left behind, and now brings the cards of t
   await sees(page, 'week');
   await level(page, 'Day');
   await expect(slip).toHaveCount(0);
-  await expect(question).toBeVisible();
+  await expect(card).toBeVisible();
 });
 
 test('a day to come shows what is planned', async ({ page }) => {
