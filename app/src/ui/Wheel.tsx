@@ -14,6 +14,8 @@ import {
   restingZoom, ringAt, smooth, speedOf, timeAt, turnAt, turnTime, MINUTES_PER_RADIAN, wrap, type Block, type Glide, type View,
 } from '../core/wheel.ts';
 import { DayDial, freeLine, VIEW } from './DayDial.tsx';
+import { ringPainter, type RingPainter } from './ringGl.ts';
+import { bodyOf, materialOf, type Material } from './wheelBody.ts';
 import { outsideNames, paint, readColors, type Colors, type Fades, type Scene } from './wheelPaint.ts';
 import { freshSoft, seasonTurn, type Season, type Soft } from './wheelRecord.ts';
 
@@ -49,10 +51,21 @@ interface State extends View {
   frame: number;
   last: number;
   colors?: Colors;
+  material?: Material;
+  /** Where the light is, and where it goes: it follows the pointer a little. */
+  light: Finger;
+  aim: Finger;
+  /** Pieces that are coming down onto the ring. */
+  landing: Map<string, number>;
   fades: Fades;
   soft: Soft;
   /** How much lower the time stands on the untouched dial. */
   lower: number;
+}
+
+function fitTo(face: HTMLCanvasElement, width: number, height: number, sharp: number): void {
+  const [wide, high] = [Math.round(width * sharp), Math.round(height * sharp)];
+  if (face.width !== wide || face.height !== high) [face.width, face.height] = [wide, high];
 }
 
 /** What the buttons need to know. */
@@ -109,6 +122,9 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
   const nav = useNav();
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  /** The solid ring lies on a canvas of its own, below the words. Null where the browser cannot draw it. */
+  const body = useRef<HTMLCanvasElement>(null);
+  const painter = useRef<RingPainter | null>(undefined);
   const center = useRef<HTMLDivElement>(null);
   const dayText = useRef<HTMLParagraphElement>(null);
   const [timeText, halfText, whatText, whenText] = [
@@ -159,12 +175,10 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
     return { key: JSON.stringify([measure.id, weeks]), slot: measure.slot, weeks, edges: seasonEdges(weeks, 168) };
   }, [memory, measure, date, weekday]);
 
-  /** How bright the light on the ring is in this theme. Read again with the colors. */
-  const gloss = useRef<number>(undefined);
   const latest = useRef({ date, now, weekday, memory, measure, season, ...content, ...written });
   latest.current = { date, now, weekday, memory, measure, season, ...content, ...written };
   const state = useRef<State>({
-    time: now, zoom: 0, home: now, live: 0, awake: false, follows: true, fingers: new Map(), pressedRing: false, frame: 0, last: 0, fades: new Map(), soft: freshSoft(), lower: 0,
+    time: now, zoom: 0, home: now, live: 0, awake: false, follows: true, fingers: new Map(), pressedRing: false, frame: 0, last: 0, light: { x: 0, y: 0 }, aim: { x: 0, y: 0 }, landing: new Map(), fades: new Map(), soft: freshSoft(), lower: 0,
   });
 
   /* Drawing */
@@ -181,7 +195,9 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
       weekday, pages, written, season,
       rated: memory?.measures.map(({ id }) => ({ id, value: values?.get(id) })) ?? [],
       spoke: weeks.get(weekOf(dayOf(time), weekday))?.spoke,
-      gloss: (gloss.current ??= Number(getComputedStyle(root.current!).getPropertyValue('--gloss')) || 0),
+      landing: state.current.landing,
+      solid: !!painter.current,
+      bare: !state.current.awake,
       dayName: (day) => formatDate(addDays(date, day), { weekday: 'short' }),
     };
   };
@@ -191,25 +207,35 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
   const lineAt = (time: number) => (pageAt(time) ? 'You wrote here' : momentAt(latest.current.blocks, time, latest.current.now).text);
   const isNow = () => Math.abs(state.current.time - latest.current.now) < 0.5;
 
+  /** Says if something is still changing. */
   function draw(elapsed: number): boolean {
-    const [face, wheel] = [canvas.current, root.current];
+    const [face, wheel, ring] = [canvas.current, root.current, body.current];
     const s = state.current;
-    if (!face || !wheel || !s.awake) return false;
+    if (!face || !wheel || !ring) return false;
     const { clientWidth: width, clientHeight: height } = face;
     if (!width) return false;
     const sharp = Math.min(devicePixelRatio, 3);
-    if (face.width !== Math.round(width * sharp) || face.height !== Math.round(height * sharp)) {
-      face.width = Math.round(width * sharp);
-      face.height = Math.round(height * sharp);
-    }
     const unit = wheel.clientWidth / VIEW.width;
+    painter.current ??= ringPainter(ring);
+    if (!painter.current) wheel.dataset.flat = '';
+    const now = { ...scene(), solid: !!painter.current };
+    s.colors ??= readColors(wheel);
+    if (painter.current) {
+      fitTo(ring, width, height, sharp);
+      s.material ??= materialOf(s.colors, wheel);
+      // Turned, the ring catches the light a little differently.
+      const turn = (now.view.time - now.now) / MINUTES_PER_RADIAN;
+      const tilt = { x: s.light.x + 0.7 * Math.sin(turn), y: s.light.y + 0.35 * (1 - Math.cos(turn)) };
+      painter.current.draw(bodyOf(now, s.material, tilt), width / unit, height / unit, unit * sharp);
+      if (!s.awake) return false;
+    }
+    fitTo(face, width, height, sharp);
     const pen = face.getContext('2d')!;
     pen.setTransform(1, 0, 0, 1, 0, 0);
     pen.clearRect(0, 0, face.width, face.height);
     pen.setTransform(unit * sharp, 0, 0, unit * sharp, face.width / 2, face.height / 2);
-    const now = scene();
-    const moving = paint(pen, now, (s.colors ??= readColors(wheel)), s.fades, s.soft, unit * sharp, elapsed);
-    write(now, unit);
+    const moving = paint(pen, now, s.colors, s.fades, s.soft, unit * sharp, elapsed);
+    if (s.awake) write(now, unit);
     return moving;
   }
 
@@ -273,6 +299,12 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
     const at = performance.now();
     const elapsed = clamp(at - s.last, 1, 50);
     s.last = at;
+    const settling = settle(elapsed);
+    if (!s.awake) {
+      draw(elapsed);
+      if (settling) request();
+      return;
+    }
     if (s.motion) move(s.motion, at);
     const leaving = s.motion?.kind === 'turn' && s.motion.home && at - s.motion.began > s.motion.ms - 200;
     const goal = leaving || (!s.motion && atHome() && !s.drag && !s.pinch) ? 0 : 1;
@@ -280,10 +312,23 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
     const fading = draw(elapsed);
     tell();
     if (!s.motion && s.live === 0 && goal === 0) return sleep();
-    if (s.motion || fading || s.live !== goal) request();
+    if (s.motion || fading || settling || s.live !== goal) request();
+  }
+  /** The light glides after the pointer. Says if anything has not arrived yet. */
+  function settle(elapsed: number): boolean {
+    const { light, aim } = state.current;
+    const part = calm() ? 1 : 1 - Math.exp(-elapsed / 140);
+    for (const way of ['x', 'y'] as const) light[way] = Math.abs(aim[way] - light[way]) < 0.004 ? aim[way] : mix(light[way], aim[way], part);
+    return light.x !== aim.x || light.y !== aim.y;
+  }
+  /** The light leans to where the pointer or the finger is, and back when it leaves. */
+  function lean(finger?: Finger) {
+    state.current.aim = finger ? { x: clamp(finger.x / 170, -1, 1), y: clamp(finger.y / 150, -1, 1) } : { x: 0, y: 0 };
+    request();
   }
   function request() {
     if (state.current.frame || document.hidden) return;
+    if (!state.current.awake) state.current.last = performance.now() - 16;
     state.current.frame = requestAnimationFrame(frame);
   }
   const atHome = () => state.current.zoom === 0 && state.current.time === latest.current.now;
@@ -314,8 +359,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
     s.motion = undefined;
     if (!s.awake) {
       const { now } = latest.current;
-      Object.assign(s, { awake: true, follows: true, time: now, home: now, zoom: 0, live: 0, colors: undefined, last: performance.now() });
-      gloss.current = undefined;
+      Object.assign(s, { awake: true, follows: true, time: now, home: now, zoom: 0, live: 0, colors: undefined, material: undefined, last: performance.now() });
       s.fades.clear();
       s.soft = { ...freshSoft(), trunk: s.soft.trunk };
       s.lower = 0;
@@ -512,8 +556,9 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
 
   function onPointerMove(event: PointerEvent) {
     const s = state.current;
-    if (!s.fingers.has(event.pointerId)) return;
     const finger = place(event);
+    lean(finger);
+    if (!s.fingers.has(event.pointerId)) return;
     s.fingers.set(event.pointerId, finger);
     if (s.pinch) {
       const [a, b] = [...s.fingers.values()] as [Finger, Finger];
@@ -548,6 +593,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
 
   function onPointerUp(event: PointerEvent) {
     const s = state.current;
+    if (event.pointerType !== 'mouse') lean();
     if (!s.fingers.delete(event.pointerId)) return;
     const lost = event.type === 'pointercancel';
     if (s.pinch) {
@@ -688,10 +734,9 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
     wheel.addEventListener('touchstart', keep, { passive: false });
     document.addEventListener('visibilitychange', onVisible);
     size.observe(wheel);
-    if (s.awake) {
-      s.colors = gloss.current = undefined;
-      request();
-    }
+    // Back from Settings, the theme may be another one.
+    s.colors = s.material = undefined;
+    request();
     return () => {
       hide();
       size.disconnect();
@@ -710,6 +755,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
     Object.assign(s, { frame: 0, motion: undefined, time: now, home: now, zoom: 0, live: 0, follows: true });
     loadAround(0);
     sleep();
+    draw(0);
   }, [turns]);
   // What was loaded, and the clock, change the picture too.
   const today = useRef(date);
@@ -720,7 +766,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
     const s = state.current;
     const then = before.current - passed * DAY;
     before.current = now;
-    if (!s.awake) return;
+    if (!s.awake) return void draw(0);
     if (passed) {
       s.time -= passed * DAY;
       if (s.motion && !s.follows) s.motion = undefined;
@@ -774,8 +820,10 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, turns = 0 }: 
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        onPointerLeave={() => lean()}
         onClick={onClick}
       >
+        <canvas ref={body} className="wheel-body" aria-hidden="true" />
         <DayDial plan={plan} now={now} />
         <canvas ref={canvas} aria-hidden="true" />
         {/* VoiceOver and the keyboard turn the wheel with this. Any change is one step, in that direction. */}

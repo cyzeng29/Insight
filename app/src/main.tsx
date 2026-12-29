@@ -22,6 +22,7 @@ import './ui/lab/voice.css';
 import './ui/lab/past-questions.css';
 import './ui/lab/forms.css';
 import './ui/lab/plan.css';
+import './ui/lab/dial.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { startApp } from './app.ts';
