@@ -231,7 +231,7 @@ test('an answered question shows the answer, and offers to write more or another
   await page.keyboard.type(' And the river.');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(today.getByText('I would keep the piano. And the river.')).toBeVisible();
-  await today.getByRole('button', { name: 'Another question' }).click();
+  await page.getByRole('button', { name: 'Another question' }).click();
   await expect(today.getByText(/Question number [2-9]\?/)).toBeVisible();
   await expect(today.getByText('Start writing…')).toBeVisible();
 });

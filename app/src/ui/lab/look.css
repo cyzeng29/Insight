@@ -69,23 +69,6 @@
   padding: 0 min(0.6875rem, 2.4vw);
 }
 
-/* Planning */
-.heard {
-  border: 0;
-  border-radius: var(--glass-round);
-  padding: 1rem;
-  background: var(--glass);
-  box-shadow: var(--glass-edge), var(--glass-shadow);
-}
-.chip {
-  border-radius: 0.875rem;
-  background: color-mix(in srgb, var(--kind) 20%, var(--tint-base));
-  box-shadow: var(--glass-edge);
-}
-.heard .field input,
-.heard .field select {
-  background: color-mix(in srgb, var(--sheen) 7%, transparent);
-}
 .days span {
   border: 0;
   background: var(--glass);

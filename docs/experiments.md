@@ -76,9 +76,9 @@ Where an event may go and what is saved is in `app/src/core/carry.ts`, the hours
 
 | Experiment | Where | What it does |
 | --- | --- | --- |
-| Talk | The microphone in the dock, and below every text field for plans and entries | One press listens, one press stops. The words appear at the cursor while speaking, and the draft is saved meanwhile |
-| Plans in your own words | The microphone in the dock | A message becomes plans, each with its own words beside it. What was left open is answered with one tap, such as 7 AM or 7 PM, a wrong plan goes with one, and “someday” goes to Life. The lab reads the message on the phone (`app/src/core/planWords.ts`) |
-| Face down | Next to Talk when writing | A dark screen that listens. The iPhone app starts when the phone is turned on its face. Turning it back, a tap or the space bar ends it, and the words wait on the page to be read and saved |
+| Talk | The microphone in the dock, and below every text field for plans and entries. Also on an answered question in the Journal | One press listens, one press stops. The words appear at the cursor in the middle of a text, or as a new paragraph at its end, and the draft is saved meanwhile. “Undo” takes back what was said last, and “Put back” brings it again |
+| Plans in your own words | The microphone in the dock | After Stop, a message becomes one card for each plan, with its day, its time and the hours around it. False starts, repeats, corrections and remarks are understood. What nobody said is filled in with what is likely, marked as a guess and changed with a tap. Only without any hint of a day there is one question. An overlap is mentioned and never stops anything. The lab reads the message on the phone (`app/src/core/planWords.ts`) |
+| Face down | Always next to Talk when writing | A dark screen that listens, in any order with Talk and as often as wanted. While Talk is on, it simply goes on in the dark. The iPhone app starts when the phone is turned on its face. Turning it back, a tap or the space bar ends it, and the words wait on the page to be read and saved |
 | Past questions | Below the question in the Journal and on Today | Every question that was once asked, as cards to flip through. “Answer again” ties a new entry to the old question, and the entry shows both answers, “Then” and “Now” |
 
 Speech becomes text in the first of these ways that works: on the iPhone itself; with Claude's dictation in a page on claude.ai; or with the browser's own recognition, which may send the sound to its maker. The page says which one it is. A microphone that does not start says so after eight seconds, and typing always works. If an iPhone cannot do it alone, the app asks before it uses Apple's servers. This is the one exception to rule 5.
@@ -111,6 +111,8 @@ Speech becomes text in the first of these ways that works: on the iPhone itself;
 | Colors of measures, `--m1` to `--m6` | `app/src/ui/themes.css` |
 | Speech to text, in three ways | `app/src/platform/speech.ts`, `ios/App/App/DevicePlugin.swift` |
 | Spoken words in a text that is typed in at the same time | `app/src/core/dictation.ts`, `useTalk` in `app/src/ui/Talk.tsx` |
+| Spoken text without “um” and repeats, for the phone and the server | `shared/spoken.ts` |
+| What was left open in a plan, and what is likely | `assume` in `app/src/core/plan.ts`, `tests/spoken.test.ts` |
 | The glass of a resolution: what the liquid does, how it is drawn, and the button | `app/src/core/liquid.ts`, `app/src/ui/vialPainter.ts` and `vial.ts`, `app/src/ui/GoalGlass.tsx` |
 | Whether a sentence says that something was done, and whether it is only a thought | `app/src/core/told.ts`, `app/src/core/verbs.ts` |
 | The question after a ticket | `app/src/core/afterTicket.ts`, plugged in through `Questions` in `app/src/app.ts` |

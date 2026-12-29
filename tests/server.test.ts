@@ -313,6 +313,12 @@ describe('plan', () => {
     expect(prompt).toContain('sat 2027-01-09');
   });
 
+  test('gives the AI spoken words without their stutter', async () => {
+    groq = { content: { items: [] } };
+    await call('/v1/plan', { token: await register(), body: { ...plan, text: 'Um, I want, I want a run at like 5, no, 6' } });
+    expect(sent[0].messages[1].content).toContain('I want a run at 5, no, 6');
+  });
+
   test('every object in the AI schema is strict', async () => {
     groq = { content: { items: [] } };
     await call('/v1/plan', { token: await register(), body: plan });

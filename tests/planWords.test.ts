@@ -79,7 +79,7 @@ test.each([
   ['yoga every Monday, Wednesday and Friday at 7am', ['Yoga | mon+wed+fri | 07:00']],
   ['take vitamins every morning', ['Take vitamins | mon+tue+wed+thu+fri+sat+sun | ?']],
   ['physio every Monday at 9am until Feb 1', ['Physio | mon until 2027-02-01 | 09:00']],
-  ['physio every Monday at 9am until March', ['Physio | mon until not clear | 09:00']],
+  ['physio every Monday at 9am until March', ['Physio | mon until 2027-02-28 | 09:00']],
   ['book club every other Tuesday at 6pm', ['Book club | ? | 18:00']],
   // Several in one
   ['On Friday, dentist at 3 and dinner with Sam at 7', ['Dentist | 01-01 | 15:00', 'Dinner with Sam | 01-01 | 19:00']],

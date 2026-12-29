@@ -15,7 +15,7 @@ import { scoreCare, scorePlan, scoreQuestion } from './score.ts';
  * It never runs with the normal tests. See USAGE.
  */
 
-export const PLAN_GOAL = 27;
+export const PLAN_GOAL = 33;
 const SETS = ['plans', 'questions', 'care'] as const;
 type SetName = (typeof SETS)[number];
 

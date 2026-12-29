@@ -79,6 +79,10 @@ export class Voice {
   /** What was heard before a page was there to take it. */
   private early: string[] = [];
   private lastGuess = '';
+  /** Counts the starts. The words of one turn belong together. */
+  turn = 0;
+  /** Asked for while the last words were still on their way. */
+  private next = false;
   /** Goes up with every start and end, so that late words of an old one are not heard. */
   private run = 0;
   private stopWay: (() => void) | null = null;
@@ -113,10 +117,13 @@ export class Voice {
 
   /** Call it straight from a tap: browsers only open the microphone for one. */
   start(): void {
+    // One ends before the next begins, and nothing of it is lost.
+    if (this.state.on === 'finishing') this.next = true;
     if (this.active) return;
     const found = this.find();
     if (typeof found === 'string') return this.set({ way: this.state.way, on: 'idle', problem: found });
     const run = ++this.run;
+    this.turn++;
     const live =
       <T extends unknown[]>(action: (...args: T) => void) =>
       (...args: T) => {
@@ -145,6 +152,7 @@ export class Voice {
   /** Ends when the last words have arrived, or after a few seconds without them. */
   stop(): Promise<void> {
     if (!this.active) return Promise.resolve();
+    this.next = false;
     // Nothing was heard yet, so there are no last words to wait for.
     if (this.state.on === 'starting') {
       this.cut();
@@ -164,6 +172,7 @@ export class Voice {
     if (!this.active) return;
     const stop = this.stopWay;
     this.lastGuess = '';
+    this.next = false;
     this.finish();
     stop?.();
   }
@@ -234,6 +243,9 @@ export class Voice {
     this.set({ way: this.state.way, on: 'idle', problem });
     this.look();
     for (const done of this.ended.splice(0)) done();
+    const { next } = this;
+    this.next = false;
+    if (next) this.start();
   }
 
   private wait(time: number, action: () => void): void {

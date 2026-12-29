@@ -32,13 +32,16 @@ test('a sentence becomes a week, after the missing answers are given', async ({ 
   await readPlans(page);
   expect(server.planned[0]).toMatchObject({ text: message, today: '2026-12-27' });
 
-  await expect(page.getByRole('region', { name: 'CS midterm' })).toContainText(/Work · no end time.*Thu.*2:00 PM/);
-  await expect(page.getByRole('region', { name: 'Standup' })).toContainText(/Work · weekly · to 9:15 AM.*M–F.*9:00 AM/);
-  const place = page.getByRole('button', { name: 'Add all 3 to my week' });
-  await expect(place).toBeDisabled();
-  await page.getByLabel('What day?').fill('2026-12-29');
-  await page.getByLabel('What time?').fill('19:00');
-  await place.click();
+  await expect(page.getByRole('region', { name: 'CS midterm' })).toContainText(/Thursday\s*2 PM\s*Work/);
+  await expect(page.getByRole('region', { name: 'Standup' })).toContainText(/Every weekday\s*9 to 9:15 AM/);
+  // Dinner has no day of its own, so it goes to the day before it, at the usual time, and says so.
+  const dinner = page.getByRole('region', { name: 'Dinner with Sam' });
+  await expect(dinner).toContainText(/Thursday\s*7 PM/);
+  await expect(dinner).toContainText('The day and the time are a guess.');
+  await dinner.getByRole('button', { name: 'Thursday' }).click();
+  await dinner.getByRole('group', { name: 'Day' }).getByRole('button', { name: 'Tuesday' }).click();
+  await expect(dinner).toContainText('The time is a guess.');
+  await page.getByRole('button', { name: 'Add all 3' }).click();
 
   await expect(page.getByRole('heading', { name: 'Next week' })).toBeVisible();
   await page.getByRole('button', { name: 'Tuesday, December 29, 2 events' }).click();
@@ -98,11 +101,11 @@ test('a card can be corrected or removed, and points out a clash', async ({ page
   await readPlans(page);
   const midterm = page.getByRole('region', { name: 'CS midterm' });
   await expect(midterm.getByText('At the same time as Class')).toBeVisible();
-  await page.getByRole('button', { name: 'Change something' }).click();
+  await midterm.getByRole('button', { name: '2 PM' }).click();
   await midterm.getByLabel('From').fill('15:00');
   await expect(midterm.getByText('At the same time')).toHaveCount(0);
   await page.getByRole('region', { name: 'Standup' }).getByRole('button', { name: 'Remove' }).click();
-  await page.getByRole('button', { name: 'Add to my week' }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByRole('button', { name: 'CS midterm, 3:00 PM, Work, new' })).toContainText('new');
   // It is only new until the user goes somewhere else.
   await page.getByRole('button', { name: 'Today' }).click();
@@ -130,12 +133,15 @@ test('what was left open is answered with one tap, and a wrong plan goes with on
   await expect(page.getByRole('region', { name: 'Dentist' })).toBeVisible();
   await page.getByRole('button', { name: 'Remove Dentist' }).click();
   const run = page.getByRole('region', { name: 'Run' });
+  await expect(run).toContainText('The time is a guess.');
   await run.getByRole('button', { name: '7 AM' }).click();
-  await expect(run).toContainText('7:00 AM');
+  await run.getByRole('button', { name: '7 PM' }).click();
+  await expect(run.getByRole('button', { name: '7 PM' }).first()).toBeVisible();
+  await expect(run).not.toContainText('guess');
   await expect(page.getByRole('region', { name: 'Learn to bake bread' })).toContainText('Someday');
-  // No day in mind after all.
-  await page.getByRole('region', { name: 'Museum' }).getByRole('button', { name: 'Someday' }).click();
-  await page.getByRole('button', { name: 'Add all 3 to my week' }).click();
+  // A weekly run says nothing about the museum, so that is the one question. No day in mind after all.
+  await page.getByRole('region', { name: 'What day?' }).getByRole('button', { name: 'Someday' }).click();
+  await page.getByRole('button', { name: 'Add all 3' }).click();
   await expect(page.getByText('3 added')).toBeVisible();
   await page.getByRole('button', { name: 'Life', exact: true }).click();
   await expect(shown(page, 'Learn to bake bread').first()).toBeVisible();
@@ -167,7 +173,7 @@ test('two quick taps place a plan once, and add an event once', async ({ page })
   await page.getByLabel('From').fill('18:00');
   await doubleTap(page.getByRole('button', { name: 'Save' }));
   await readPlans(page);
-  await doubleTap(page.getByRole('button', { name: 'Add to my week' }));
+  await doubleTap(page.getByRole('button', { name: 'Add', exact: true }));
   await expect(page.getByRole('button', { name: 'Thursday, December 31, 1 event', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Previous week' }).click();
   await expect(page.getByRole('button', { name: 'Sunday, December 27, 1 event', exact: true })).toBeVisible();
@@ -229,26 +235,41 @@ test('the support page gives back the plan it covered', async ({ page }) => {
   await openWriting(page);
   await write(page, 'A hard evening.');
   await readPlans(page);
-  await page.getByLabel('What time?').fill('18:00');
+  await page.getByRole('button', { name: 'Tomorrow' }).click();
   release();
   await expect(page.getByRole('link', { name: 'call 988' })).toBeVisible();
   await page.getByRole('button', { name: 'Close' }).click();
-  await expect(page.getByLabel('What time?')).toHaveValue('18:00');
+  await expect(page.getByRole('region', { name: 'Dinner with Sam' })).toContainText(/Tomorrow\s*7 PM/);
 });
 
-test('a last date that was not understood is asked about', async ({ page }) => {
+test('a last date that was not understood is said plainly, and can be set', async ({ page }) => {
   const server = await fakeServer(page);
   server.plan = { items: [planItem({ title: 'Physio', kind: 'life', sourceText: 'physio every Monday at 9 until the end of February', startTime: '09:00', repeatDays: ['mon'], repeatUntil: '2027-02-29' })] };
   await setUp(page);
   await readPlans(page, 'physio every Monday at 9 until the end of February');
-  const place = page.getByRole('button', { name: 'Add to my week' });
+  const physio = page.getByRole('region', { name: 'Physio' });
+  await expect(physio).toContainText('The last day was not clear, so it has no end.');
+  await expect(page.getByRole('button', { name: 'Add', exact: true })).toBeEnabled();
+  await physio.getByRole('button', { name: 'Every Monday' }).click();
+  await physio.getByLabel('Until (optional)').fill('2027-02-28');
+  await expect(physio.getByRole('button', { name: 'Every Monday until Feb 28' })).toBeVisible();
+  await expect(physio).not.toContainText('was not clear');
+});
+
+test('without any hint of a day there is one question for all of them', async ({ page }) => {
+  const server = await fakeServer(page);
+  server.plan = { items: [items[2]!, planItem({ title: 'Museum', kind: 'life', sourceText: 'museum', unclear: ['date', 'startTime'] })] };
+  await setUp(page);
+  await readPlans(page, 'dinner with Sam and museum');
+  const place = page.getByRole('button', { name: 'Add all 2' });
   await expect(place).toBeDisabled();
-  await page.getByRole('switch', { name: 'No end' }).check();
-  await expect(place).toBeEnabled();
-  await page.getByLabel('Until when?').fill('2027-02-28');
-  await expect(page.getByRole('switch', { name: 'No end' })).not.toBeChecked();
-  await expect(page.getByText('weekly until Feb 28')).toBeVisible();
-  await expect(place).toBeEnabled();
+  const ask = page.getByRole('region', { name: 'What day?' });
+  await expect(ask).toHaveCount(1);
+  await ask.getByRole('button', { name: 'Tomorrow' }).click();
+  await expect(ask).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Museum' })).toContainText(/Tomorrow\s*Any time/);
+  await place.click();
+  await expect(page.getByText('2 added')).toBeVisible();
 });
 
 test('today shows the same events as a dial and as a list', async ({ page }) => {
@@ -398,7 +419,7 @@ for (const width of [375, 440]) {
     await readPlans(page);
     await fits('Plan');
     // A choice keeps its words whole, also inside a card.
-    await page.getByRole('button', { name: 'Change something' }).click();
+    await page.getByRole('button', { name: 'Details' }).first().click();
     await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
     for (const word of ['Work', 'Life']) {
       const box = (await page.locator('.choice span', { hasText: word }).first().boundingBox())!;

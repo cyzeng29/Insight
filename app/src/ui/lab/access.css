@@ -44,8 +44,7 @@
     box-shadow: inset 0 0 0 1.5px var(--text);
   }
   .event,
-  .ticket-stub[data-open],
-  .chip {
+  .ticket-stub[data-open] {
     box-shadow: inset 0 0 0 1.5px var(--kind, var(--life));
   }
   .rows > * + *,

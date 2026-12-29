@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fakeServer, openWriting, setUp, shown, stored } from './helpers.ts';
+import { fakeServer, openWriting, planItem, setUp, shown, stored } from './helpers.ts';
 
 /** A pretend recognizer of the browser. The test speaks with `say` and breaks it with `fail`. */
 async function fakeBrowser(page: Page) {
@@ -44,7 +44,7 @@ const fail = (page: Page, error: string) =>
 const starts = (page: Page) => page.evaluate(() => (window as { starts?: number }).starts ?? 0);
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).filter({ visible: true });
 
-test('the microphone in the dock listens straight away, and fills the plan', async ({ page }) => {
+test('the microphone in the dock listens straight away, and a stop reads the plan', async ({ page }) => {
   await fakeBrowser(page);
   await fakeServer(page);
   await setUp(page);
@@ -62,9 +62,27 @@ test('the microphone in the dock listens straight away, and fills the plan', asy
   await button(page, 'Stop').click();
   // The last guess was never confirmed, and still counts.
   await expect(field).toHaveValue('Dentist Thursday. Standup');
-  await expect(button(page, 'Talk')).toBeVisible();
-  await button(page, 'Read my plans').click();
   await expect(shown(page, 'I found no plans in that.')).toBeVisible();
+  await expect(button(page, 'Talk')).toBeVisible();
+});
+
+test('one spoken sentence is one event, added with one tap', async ({ page }) => {
+  await fakeBrowser(page);
+  const server = await fakeServer(page);
+  const said = 'Can I have today? I want at 5 p.m. no matter what event there is. I want to schedule a 30 minute run from 5 p.m. to 5:30.';
+  server.plan = {
+    items: [planItem({ title: 'Run', kind: 'life', sourceText: 'schedule a 30 minute run from 5 p.m. to 5:30', date: '2026-12-27', weekday: 'sun', startTime: '17:00', endTime: '17:30' })],
+  };
+  await setUp(page);
+  await button(page, 'Plan').click();
+  await say(page, said, true);
+  await button(page, 'Stop').click();
+  const run = page.getByRole('region', { name: 'Run' });
+  await expect(run).toContainText(/Today\s*5 to 5:30 PM\s*Life/);
+  await expect(run).not.toContainText('guess');
+  await expect(shown(page, said)).toBeVisible();
+  await button(page, 'Add').click();
+  await expect(page.getByRole('button', { name: /^Run, 5:00 PM/ })).toBeVisible();
 });
 
 test('with AI off the dock does not listen', async ({ page }) => {
@@ -317,6 +335,96 @@ test('Face down: losing the microphone keeps the words and says so', async ({ pa
   await expect(page.getByRole('dialog', { name: 'Face down' })).toBeHidden();
   await expect(page.getByLabel('Your entry')).toHaveValue('Half a thought');
   await expect(shown(page, 'The microphone stopped. What you said is kept.')).toBeVisible();
+});
+
+test('Talk, Face down and Talk again: every one adds a paragraph, and Undo takes back the last', async ({ page }) => {
+  await fakeBrowser(page);
+  await fakeServer(page);
+  await setUp(page);
+  await openWriting(page);
+  const field = page.getByLabel('Your entry');
+  const dark = page.getByRole('dialog', { name: 'Face down' });
+  await field.fill('Typed first.');
+  await button(page, 'Talk').click();
+  await say(page, 'then I talked', true);
+  await button(page, 'Stop').click();
+  await button(page, 'Face down').click();
+  await expect(dark.getByText('Listening')).toBeVisible();
+  await say(page, 'then in the dark', true);
+  await page.keyboard.press('Space');
+  await expect(dark).toBeHidden();
+  await button(page, 'Talk').click();
+  await say(page, 'and once more', true);
+  await button(page, 'Stop').click();
+  const three = 'Typed first.\n\nThen I talked\n\nThen in the dark';
+  await expect(field).toHaveValue(`${three}\n\nAnd once more`);
+  await button(page, 'Undo').click();
+  await expect(field).toHaveValue(three);
+  await button(page, 'Put back').click();
+  await expect(field).toHaveValue(`${three}\n\nAnd once more`);
+  await button(page, 'Undo').click();
+  // What is typed later stays, and the one before can go too.
+  await field.press('End');
+  await field.pressSequentially(' and typed');
+  await button(page, 'Undo').click();
+  await expect(field).toHaveValue('Typed first.\n\nThen I talked and typed');
+});
+
+test('Face down takes over from Talk without losing a word', async ({ page }) => {
+  await fakeBrowser(page);
+  await fakeServer(page);
+  await setUp(page);
+  await openWriting(page);
+  await button(page, 'Talk').click();
+  await say(page, 'half a');
+  await button(page, 'Face down').click();
+  const dark = page.getByRole('dialog', { name: 'Face down' });
+  await expect(dark.getByText('Listening')).toBeVisible();
+  await say(page, 'half a sentence', true);
+  await page.keyboard.press('Space');
+  await expect(page.getByLabel('Your entry')).toHaveValue('Half a sentence');
+  expect(await starts(page)).toBe(1);
+});
+
+test('Face down waits for the last words of Talk', async ({ page }) => {
+  await fakeBrowser(page);
+  await fakeServer(page);
+  await setUp(page);
+  await openWriting(page);
+  await button(page, 'Talk').click();
+  // The last words take a moment, as with a real microphone.
+  await page.evaluate(() => {
+    const { heard } = window as unknown as { heard: { onend(): void; stop(): void } };
+    (window as unknown as { old: object }).old = heard;
+    heard.stop = () => {};
+  });
+  await say(page, 'the last wor');
+  await button(page, 'Stop').click();
+  await button(page, 'Face down').click();
+  await say(page, 'the last words', true);
+  await page.evaluate(() => (window as unknown as { old: { onend(): void } }).old.onend());
+  await expect.poll(() => starts(page)).toBe(2);
+  await expect(page.getByRole('dialog', { name: 'Face down' }).getByText('Listening')).toBeVisible();
+  await say(page, 'in the dark', true);
+  await page.keyboard.press('Space');
+  await expect(page.getByLabel('Your entry')).toHaveValue('The last words\n\nIn the dark');
+});
+
+test('an answer that is saved can be talked to again, from the Journal', async ({ page }) => {
+  await fakeBrowser(page);
+  await fakeServer(page);
+  await setUp(page);
+  await button(page, 'Journal').click();
+  await button(page, 'Write').click();
+  await page.getByLabel('Your entry').fill('My answer.');
+  await button(page, 'Save').click();
+  await expect(shown(page, 'Entry saved')).toBeVisible();
+  await button(page, 'Talk').click();
+  await say(page, 'and one thing more', true);
+  await expect(page.getByLabel('Your entry')).toHaveValue('My answer.\n\nAnd one thing more');
+  await expect(button(page, 'Face down')).toBeVisible();
+  await button(page, 'Save').click();
+  await expect(shown(page, 'and one thing more').first()).toBeVisible();
 });
 
 test('the talk bar does not move the page, also with large text and less motion', async ({ page }) => {

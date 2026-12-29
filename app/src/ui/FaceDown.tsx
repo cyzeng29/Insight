@@ -9,8 +9,8 @@ import { useVoice } from './Talk.tsx';
 export function layDown(): FaceDownStart {
   let turn: (down: boolean) => void = () => {};
   const tilt = watchTilt((down) => turn(down));
-  // Only the iPhone app may open the microphone later, without a tap.
-  const waits = voice.state.way === 'phone';
+  // Only the iPhone app may open the microphone later, without a tap. After Talk, it simply goes on listening.
+  const waits = voice.state.way === 'phone' && !voice.active;
   if (!waits) voice.start();
   return { tilt, waits, onTurn: (action) => (turn = action) };
 }
@@ -74,7 +74,7 @@ export function FaceDown({ start: { tilt, waits, onTurn }, onClose }: { start: F
   return createPortal(
     <div className="face-down" role="dialog" aria-modal="true" aria-label="Face down">
       <SoundLines shape="ring" unseen={tilt.isDown} />
-      <p role="status">{waiting ? 'Turn the phone face down' : on !== 'starting' ? 'Listening' : late ? 'The microphone has not started' : asks ? 'Allow the microphone if you are asked' : 'Starting…'}</p>
+      <p role="status">{waiting ? 'Turn the phone face down' : on === 'listening' ? 'Listening' : late ? 'The microphone has not started' : asks ? 'Allow the microphone if you are asked' : 'Starting…'}</p>
       <button ref={button} onClick={() => (waiting ? listen() : finish())} onKeyDown={({ key }) => key === 'Escape' && finish()}>
         {waiting ? 'or tap to start' : sensor ? 'Turn it back or tap to finish' : 'Tap or press space to finish'}
       </button>
