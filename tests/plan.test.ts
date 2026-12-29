@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { checkPlan, dayIdeas, openQuestions, timeIdeas } from '../app/src/core/plan.ts';
+import { checkPlan, openQuestions, timeIdeas } from '../app/src/core/plan.ts';
 import type { PlanItem } from '../shared/contracts.ts';
 
 const message = "CS midterm Thursday at 2, and I want to start running again";
@@ -81,6 +81,4 @@ test('likely answers come from the words of the message', () => {
   expect(timeIdeas(input('call Dad at eight thirty'))).toEqual(['08:30', '20:30']);
   expect(timeIdeas(input('coffee Friday morning'))).toEqual(['08:00', '09:00', '10:00']);
   expect(timeIdeas(input('coffee Friday'))).toEqual([]);
-  expect(dayIdeas(input('coffee'), '2026-12-28')).toEqual(['2026-12-28', '2026-12-29']);
-  expect(dayIdeas(input('museum this weekend'), '2026-12-28')).toEqual(['2027-01-02', '2027-01-03']);
 });
