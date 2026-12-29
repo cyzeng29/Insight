@@ -318,6 +318,13 @@ function Order({ item, place, fits, most, asked, onTap, onLength, onHint, onLift
     return () => button.removeEventListener('touchmove', hold);
   }, [asked]);
 
+  // When the question goes away without an answer, the ticket has the focus again.
+  const wasAsked = useRef(false);
+  useEffect(() => {
+    if (wasAsked.current && !asked && document.activeElement === document.body) ticket.current?.focus({ preventScroll: true });
+    wasAsked.current = asked;
+  }, [asked]);
+
   function onPointerDown(event: PointerEvent) {
     pulled.current = false;
     if (event.button !== 0 || hand.current) return;

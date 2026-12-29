@@ -95,6 +95,9 @@ test('what has no length asks for it once', async ({ page }) => {
   await ticket(page, /Read/).click();
   const lengths = page.getByRole('group', { name: 'How long does Read take?' });
   await expect(lengths.getByRole('button', { name: '30 min' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(ticket(page, /Read/)).toBeFocused();
+  await page.keyboard.press('Enter');
   await lengths.getByRole('button', { name: '1 h', exact: true }).click();
   await expect(page.getByText('On the clock: Read, 8:30 PM')).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
@@ -145,4 +148,22 @@ test('on a hard day free time asks for nothing', async ({ page }) => {
   await page.mouse.click(...(await on(page, 19)));
   await expect(page.locator('.wheel')).toHaveAttribute('data-awake');
   await expect(rail(page)).toHaveCount(0);
+});
+
+test('the rail fits at 375px, also with text twice as large', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await fill(page, item('a', 'Pottery', 60), item('bb', 'Long walk', 90));
+  await page.mouse.click(...(await on(page, 18)));
+  await ticket(page, /Pottery/).click();
+  await expect(page.getByText('On the clock')).toBeVisible();
+  await page.mouse.click(...(await on(page, 18.5)));
+  for (const size of ['100%', '200%']) {
+    await page.evaluate((value) => (document.documentElement.style.fontSize = value), size);
+    for (const name of ['Earlier', 'Later', 'Take off', 'Done']) {
+      const box = (await page.getByRole('button', { name, exact: true }).boundingBox())!;
+      expect(box.x, `${name} at ${size}`).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width, `${name} at ${size}`).toBeLessThanOrEqual(375);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  }
 });
