@@ -704,6 +704,8 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
       // Until the ticket is there, the piece is not seen.
       state.current.landing.set(key, calm() ? 0 : 2.2);
       state.current.held = undefined;
+      // A tap on the new piece is a first tap, however soon it comes.
+      state.current.tap = undefined;
       request();
     },
   };
