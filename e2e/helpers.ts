@@ -1,4 +1,4 @@
-import { expect, type Page, type Route } from '@playwright/test';
+import { expect, type Locator, type Page, type Route } from '@playwright/test';
 
 export const SERVER = 'http://localhost:8787';
 
@@ -61,8 +61,8 @@ export async function write(page: Page, text: string) {
 }
 
 export async function openWriting(page: Page) {
-  await page.getByRole('button', { name: 'Journal' }).click();
-  await page.getByRole('button', { name: 'Write' }).click();
+  await page.getByRole('button', { name: 'Journal', exact: true }).click();
+  await page.getByRole('button', { name: /^(Blank page|Write)$/ }).last().click();
 }
 
 /** Waits until everything saved so far is in the browser's storage, by queueing behind it. */
@@ -80,3 +80,23 @@ export const stored = (page: Page) =>
         };
       }),
   );
+
+/** Text on the screen in front. Covered pages stay in the document, out of sight. */
+export const shown = (page: Page, text: string | RegExp) => page.getByText(text).filter({ visible: true });
+
+/** Two taps with nothing in between, as with a nervous finger while the phone is still saving. */
+export const doubleTap = (button: Locator) =>
+  button.evaluate((element: HTMLElement) => {
+    element.click();
+    element.click();
+  });
+
+/** Every later save fails, until `page.evaluate(() => window.fixStorage())`. */
+export const breakStorage = (page: Page) =>
+  page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = () => {
+      throw new Error('The disk is full');
+    };
+    Object.assign(window, { fixStorage: () => (IDBObjectStore.prototype.put = put) });
+  });

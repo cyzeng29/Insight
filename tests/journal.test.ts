@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, test } from 'vitest';
-import { Journal } from '../app/src/core/journal.ts';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { exportData, importData } from '../app/src/core/backup.ts';
+import { entryDate, Journal } from '../app/src/core/journal.ts';
 import type { Db } from '../app/src/platform/db.ts';
 import { clockAt, freshDb } from './helpers.ts';
 
@@ -75,5 +76,35 @@ describe('journal', () => {
     expect(await journal.streak()).toBe(3);
     clock.set('2026-12-28T08:00:00');
     expect(await journal.streak()).toBe(0);
+  });
+});
+
+describe('when the phone travels', () => {
+  const home = process.env.TZ;
+  beforeEach(() => void (process.env.TZ = 'America/Detroit'));
+  afterEach(() => {
+    if (home === undefined) delete process.env.TZ;
+    else process.env.TZ = home;
+  });
+
+  test('an entry keeps its date, also after export and import', async () => {
+    clock.set('2026-12-27T22:00:00');
+    const entry = await journal.create({ text: 'Last night before the flight.' });
+    expect(entryDate(entry)).toBe('2026-12-27');
+    process.env.TZ = 'Europe/London';
+    expect(entryDate((await journal.get(entry.id))!)).toBe('2026-12-27');
+    const other = await freshDb();
+    await importData(other, await exportData(db, clock));
+    expect(await new Journal(other, clock).list()).toEqual(await journal.list());
+  });
+
+  test('the streak stays', async () => {
+    for (const day of ['26', '27']) {
+      clock.set(`2026-12-${day}T22:00:00`);
+      await journal.create({ text: day });
+    }
+    process.env.TZ = 'Asia/Tokyo';
+    clock.set('2026-12-28T20:00:00');
+    expect(await journal.streak()).toBe(2);
   });
 });

@@ -6,7 +6,7 @@ import { suggest } from '../app/src/core/suggest.ts';
 
 const today = '2026-12-30'; // a Wednesday
 const item = (over: Partial<LifeItem> = {}): LifeItem => ({
-  id: 'pottery', type: 'bucket', title: 'Pottery', estimateMinutes: 60, target: null, doneOn: null, plannedFor: null, hiddenUntil: null,
+  id: 'pottery', type: 'bucket', title: 'Pottery', estimateMinutes: 60, target: null, doneOn: null, plannedFor: null, hiddenUntil: null, since: '2026-12-01', history: [],
   progress: 0, plannedDates: [], ...over,
 });
 const busy = (date: string, start: number, end: number): Occurrence => ({

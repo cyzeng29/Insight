@@ -26,6 +26,14 @@ jobs:
       - run: npm run check
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      # Shows what was on the page when a browser test failed. All of its data is made up.
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
 
   iphone:
     # Compiles the app for the iPhone simulator. It does not sign or publish anything.
@@ -39,6 +47,20 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build && npx cap sync ios
+      - name: The committed iPhone project matches the installed plugins
+        run: git diff --exit-code
       - run: >
           xcodebuild build -project ios/App/App.xcodeproj -scheme App
-          -destination 'generic/platform=iOS Simulator' -quiet CODE_SIGNING_ALLOWED=NO
+          -destination 'generic/platform=iOS Simulator' -derivedDataPath build -quiet CODE_SIGNING_ALLOWED=NO
+      - name: The app contains the widget, its font and the privacy manifest
+        run: |
+          app=build/Build/Products/Debug-iphonesimulator/App.app
+          widget=$app/PlugIns/InsightWidget.appex
+          test -x "$widget/InsightWidget"
+          test -f "$widget/Lora-Italic.ttf"
+          test "$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$widget/Info.plist")" = com.apple.widgetkit-extension
+          test "$(plutil -extract CFBundleURLTypes.0.CFBundleURLSchemes.0 raw "$app/Info.plist")" = insightplus
+          for key in CFBundleShortVersionString CFBundleVersion; do
+            test "$(plutil -extract $key raw "$app/Info.plist")" = "$(plutil -extract $key raw "$widget/Info.plist")"
+          done
+          plutil -lint "$app/PrivacyInfo.xcprivacy"

@@ -1,129 +1,172 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { useApp, useLoad, useNav, useOnReturn } from '../app.ts';
+import { useAction, useApp, useDate, useLoad, useNav, useOnReturn } from '../app.ts';
+import { needsSupport } from '../core/care.ts';
 import { formatDate } from '../core/dates.ts';
-import type { Today } from '../core/questions.ts';
+import type { Source } from '../core/questions.ts';
 import { ApiError, type ApiErrorCode } from '../platform/api.ts';
+import { MicIcon } from '../ui/icons.tsx';
+import { Notebook } from '../ui/Notebook.tsx';
 import { SupportCard } from './SupportCard.tsx';
 
 /** What to tell people when a question could not be fetched. */
 const PROBLEMS: Record<ApiErrorCode, string> = {
   offline: 'There is no connection right now. Your journal still works.',
-  daily_limit: "Today's AI requests are used up. A new question can come tomorrow.",
+  daily_limit: 'Today’s AI requests are used up. A new question can come tomorrow.',
   busy: 'Many people are asking right now. Try again in a minute.',
   bad_ai_reply: 'The AI did not come up with a good question.',
   ai_unavailable: 'The question service is not available right now.',
-  unknown_install: 'The question service did not recognize this iPhone.',
+  unknown_install: 'The question service did not recognize this iPhone. Please try again.',
   not_found: 'The question service is not available right now.',
-  invalid_request: 'Something in your entries could not be sent.',
+  invalid_request: 'The question service could not read your entries.',
 };
 
-export function QuestionCard() {
-  const { questions } = useApp();
+function useQuestion() {
+  const { journal, questions } = useApp();
   const nav = useNav();
-  const [today, setToday] = useState<Today>();
-  const [loaded, reload] = useLoad(() => questions.today());
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    setToday(loaded);
-    setBusy(false);
-  }, [loaded]);
-
+  const date = useDate();
+  const { run, busy } = useAction();
+  const [data, reload] = useLoad(async () => {
+    const today = await questions.today();
+    // Another question needs an entry to grow from.
+    const canAsk =
+      today.state === 'ready' &&
+      today.replacementsLeft > 0 &&
+      (await journal.list()).some((entry) => !needsSupport(entry.text));
+    return { date, today, canAsk };
+  }, [date]);
   useOnReturn(reload);
 
   async function replace() {
-    setBusy(true);
     try {
-      setToday(await questions.replace());
+      await questions.replace();
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
-      nav.say(PROBLEMS[error.code]);
-    } finally {
-      setBusy(false);
+      return nav.say(PROBLEMS[error.code]);
     }
+    await reload();
   }
+  return {
+    // Yesterday's question does not stay under today's date.
+    today: data?.date === date ? data.today : undefined,
+    canAsk: data?.canAsk,
+    busy,
+    replace: () => run(replace, 'That did not work. Please try again.'),
+    retry: () => run(reload),
+  };
+}
 
-  if (!today) {
-    return (
-      <Card>
+/** The question on Today: a note, taped below the dial. */
+export function QuestionCard() {
+  const nav = useNav();
+  const { today, busy, retry } = useQuestion();
+  if (today?.state === 'support') return <SupportCard />;
+  return (
+    <section className="paper taped" aria-label="Question of the day">
+      <p className="eyebrow">A question for tonight</p>
+      {!today && (
         <p className="question muted" role="status">
           Reading your pages…
         </p>
-      </Card>
-    );
-  }
-
-  switch (today.state) {
-    case 'support':
-      return <SupportCard />;
-    case 'no-entries':
-      return (
-        <Card>
-          <p className="question">Write your first entry, and a question will grow from it.</p>
-          <button className="button" onClick={() => nav.open({ name: 'write' })}>
-            Write
-          </button>
-        </Card>
-      );
-    case 'off':
-      return (
-        <Card>
+      )}
+      {today?.state === 'ready' && (
+        <button className="question whole" onClick={() => nav.open({ name: 'write', questionId: today.question.id })}>
+          {today.question.text}
+        </button>
+      )}
+      {today?.state === 'no-entries' && (
+        <button className="question whole" onClick={() => nav.open({ name: 'write' })}>
+          Write an entry, and a question will grow from it.
+        </button>
+      )}
+      {today?.state === 'off' && (
+        <>
           <p className="question">Daily questions are off.</p>
-          <p className="muted">They need your permission to send entries to AI.</p>
+          <p className="muted small">They need your permission to send entries to AI.</p>
           <button className="button" onClick={() => nav.open({ name: 'settings' })}>
             Open Settings
           </button>
-        </Card>
-      );
-    case 'problem':
-      return (
-        <Card>
+        </>
+      )}
+      {today?.state === 'problem' && (
+        <>
           <p className="question">No question yet.</p>
-          <p className="muted">{PROBLEMS[today.code]}</p>
-          <button
-            className="button"
-            disabled={busy}
-            onClick={() => {
-              setBusy(true);
-              reload();
-            }}
-          >
+          <p className="muted small">{PROBLEMS[today.code]}</p>
+          <button className="button" disabled={busy} onClick={retry}>
             {busy ? 'Trying…' : 'Try again'}
           </button>
-        </Card>
-      );
-    case 'ready':
-      return (
-        <Card>
-          <p className="question">{today.question.text}</p>
-          {today.sources.length > 0 && (
-            <div className="sources">
-              <span className="muted">From</span>
-              {today.sources.map((source) => (
-                <button key={source.entryId} className="link" onClick={() => nav.open({ name: 'entry', entryId: source.entryId })}>
-                  {formatDate(source.date, { month: 'short', day: 'numeric' })}
-                </button>
-              ))}
-            </div>
-          )}
-          <button className="button" onClick={() => nav.open({ name: 'write', questionId: today.question.id })}>
-            Write
-          </button>
-          {today.replacementsLeft > 0 && (
-            <button className="link small" disabled={busy} onClick={replace}>
-              {busy ? 'Thinking…' : `Ask me something else (${today.replacementsLeft} left today)`}
-            </button>
-          )}
-        </Card>
-      );
-  }
+        </>
+      )}
+    </section>
+  );
 }
 
-function Card({ children }: { children: ReactNode }) {
+/** The label above a question on a page. */
+export const questionHeading = ({ length }: Source[]): string =>
+  length === 0 ? 'A question for tonight' : length === 1 ? 'A question from one entry' : `A question from ${length} entries`;
+
+/** The dates of the entries a question came from. */
+export function Sources({ sources }: { sources: Source[] }) {
+  const nav = useNav();
+  if (sources.length === 0) return null;
   return (
-    <section className="paper taped" aria-label="Question of the day">
-      <p className="muted small">A question for today</p>
-      {children}
-    </section>
+    <p className="sources">
+      from
+      {sources.map(({ entryId, date }) => (
+        <button key={entryId} onClick={() => nav.open({ name: 'entry', entryId })}>
+          {formatDate(date, { month: 'short', day: 'numeric' })}
+        </button>
+      ))}
+    </p>
+  );
+}
+
+/** The question in the journal: a page, ready to be written on. */
+export function QuestionPage() {
+  const nav = useNav();
+  const { today, canAsk, busy, replace } = useQuestion();
+  if (!today) {
+    return (
+      <Notebook label="Tonight’s page" heading="A question for tonight">
+        <p className="placeholder" role="status">
+          Reading your pages…
+        </p>
+      </Notebook>
+    );
+  }
+
+  const ready = today.state === 'ready' ? today : null;
+  const write = (talk?: boolean) => nav.open({ name: 'write', questionId: ready?.question.id, talk });
+  return (
+    <>
+      <Notebook
+        label="Tonight’s page"
+        heading={ready ? questionHeading(ready.sources) : 'A blank page'}
+        question={ready?.question.text}
+      >
+        {ready && <Sources sources={ready.sources} />}
+        <button className="placeholder" onClick={() => write()}>
+          Start writing…
+        </button>
+        <div className="page-foot">
+          <button className="button" onClick={() => write()}>
+            Write
+          </button>
+          <button className="talk" onClick={() => write(true)}>
+            <MicIcon /> or talk it out
+          </button>
+        </div>
+      </Notebook>
+      {ready && (
+        <div className="under">
+          {canAsk && (
+            <button className="soft-link" disabled={busy} onClick={replace}>
+              {busy ? 'Thinking…' : `Ask me something else (${ready.replacementsLeft} left)`}
+            </button>
+          )}
+          <button className="soft-link" onClick={() => nav.open({ name: 'write' })}>
+            Blank page
+          </button>
+        </div>
+      )}
+    </>
   );
 }

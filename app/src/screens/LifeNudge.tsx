@@ -1,32 +1,36 @@
-import { useApp, useLoad, useNav, useOnReturn } from '../app.ts';
-import { addDays, localDate } from '../core/dates.ts';
-import type { Waiting } from '../core/life.ts';
+import { useAction, useApp, useDate, useLoad, useNav, useOnReturn } from '../app.ts';
+import { addDays, formatDate, localDate } from '../core/dates.ts';
+import type { LifeItem, Waiting } from '../core/life.ts';
 import { suggest, type Suggestion } from '../core/suggest.ts';
 import { formatTime } from '../core/words.ts';
-import { relativeDay } from './LifeScreen.tsx';
 
-/** One thing at a time: first whether a planned thing happened, then an idea for free time. */
-export function LifeNudge({ onChange }: { onChange: () => void }) {
+/**
+ * The next thing to ask about Life: whether a planned thing happened, or an idea for free time.
+ * Ideas can be kept to one type of item.
+ */
+export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type']) {
   const { agenda, clock, events, life } = useApp();
   const nav = useNav();
+  const { run } = useAction();
+  const date = useDate();
   const [data, reload] = useLoad(async () => {
     const now = clock();
     const today = localDate(now);
-    const [waiting] = await life.waiting();
-    if (waiting) return { waiting };
+    const items = (await life.list()).filter((item) => !type || item.type === type);
     const planned = await agenda.between(today, addDays(today, 7));
-    return { idea: suggest(await life.list(), planned, today, now.getHours() * 60 + now.getMinutes()) };
-  }, [nav.changes]);
+    return {
+      waiting: (await life.waiting())[0],
+      idea: suggest(items, planned, today, now.getHours() * 60 + now.getMinutes()),
+    };
+  }, [date, nav.changes]);
   useOnReturn(reload);
 
-  const changed = () => {
-    reload();
-    onChange();
-  };
+  const changed = () => Promise.all([reload(), onChange()]);
 
   async function answer(waiting: Waiting, happened: boolean) {
-    await life.answer(waiting, happened);
-    changed();
+    const undo = await life.answer(waiting, happened);
+    nav.say(happened ? `${waiting.title}: counted` : 'Noted', undo);
+    await changed();
   }
 
   async function add({ item, date, start, end }: Suggestion) {
@@ -45,52 +49,68 @@ export function LifeNudge({ onChange }: { onChange: () => void }) {
         lifeItemId: item.id,
       },
     ]);
-    changed();
     nav.say('Added to your week', () => events.remove(ids));
+    await changed();
   }
 
   async function skip({ item }: Suggestion) {
     const undo = await life.hide(item.id);
-    changed();
-    nav.say(`${item.title} will rest for a week`, undo);
+    nav.say(`No more “${item.title}” for a week`, undo);
+    await changed();
   }
-
-  if (data?.waiting) {
-    const { waiting } = data;
-    return (
-      <section className="card life" aria-label="Did it happen?">
-        <p>
-          {waiting.title} was planned {relativeDay(waiting.date, clock())}. Did it happen?
-        </p>
-        <div className="card-buttons">
-          <button className="button life-button" onClick={() => answer(waiting, true)}>
-            Yes
-          </button>
-          <button className="button quiet" onClick={() => answer(waiting, false)}>
-            Not this time
-          </button>
-        </div>
-      </section>
-    );
-  }
-  if (data?.idea) {
-    const { idea } = data;
-    return (
-      <section className="card life" aria-label="An idea for your free time">
-        <p className="muted small">You have room {relativeDay(idea.date, clock())}</p>
-        <p>
-          <strong>{idea.item.title}</strong>, {formatTime(idea.start)} to {formatTime(idea.end)}?
-        </p>
-        <div className="card-buttons">
-          <button className="button life-button" onClick={() => add(idea)}>
-            Add it
-          </button>
-          <button className="button quiet" onClick={() => skip(idea)}>
-            Not this week
-          </button>
-        </div>
-      </section>
-    );
-  }
-  return null;
+  return {
+    ...data,
+    answer: (waiting: Waiting, happened: boolean) => run(() => answer(waiting, happened)),
+    add: (idea: Suggestion) => run(() => add(idea)),
+    skip: (idea: Suggestion) => run(() => skip(idea)),
+  };
 }
+
+export type Nudge = ReturnType<typeof useNudge>;
+
+export function LifeNudge({ onChange }: { onChange: () => Promise<void> }) {
+  const { clock } = useApp();
+  const nudge = useNudge(onChange);
+  if (nudge.waiting) return <DidItHappen waiting={nudge.waiting} answer={nudge.answer} />;
+  const { idea } = nudge;
+  if (!idea) return null;
+  return (
+    <section className="offer" aria-label="An idea for your free time">
+      <p className="serif">You have room {relativeDay(idea.date, clock())}.</p>
+      <p className="muted small">
+        {idea.item.title}, {formatTime(idea.start)} to {formatTime(idea.end)}?
+      </p>
+      <div className="offer-buttons">
+        <button className="button life-button" onClick={() => nudge.add(idea)}>
+          Add it
+        </button>
+        <button className="soft-link life" onClick={() => nudge.skip(idea)}>
+          Not this week
+        </button>
+      </div>
+    </section>
+  );
+}
+
+export function DidItHappen({ waiting, answer }: { waiting: Waiting; answer: Nudge['answer'] }) {
+  const { clock } = useApp();
+  return (
+    <section className="offer" aria-label="Did it happen?">
+      <p className="serif">Did it happen?</p>
+      <p className="muted small">
+        {waiting.title} was planned {relativeDay(waiting.date, clock())}.
+      </p>
+      <div className="offer-buttons">
+        <button className="button life-button" onClick={() => answer(waiting, true)}>
+          Yes
+        </button>
+        <button className="soft-link life" onClick={() => answer(waiting, false)}>
+          Not this time
+        </button>
+      </div>
+    </section>
+  );
+}
+
+const relativeDay = (date: string, now: Date): string =>
+  date === localDate(now) ? 'today' : `on ${formatDate(date, { weekday: 'long', month: 'short', day: 'numeric' })}`;

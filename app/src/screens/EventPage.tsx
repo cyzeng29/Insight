@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { useApp, useLoad, useNav } from '../app.ts';
+import { useAction, useApp, useLoad, useNav } from '../app.ts';
+import { needsSupport } from '../core/care.ts';
 import { formatDate, localDate } from '../core/dates.ts';
 import { problemWith, type EventProblem } from '../core/events.ts';
 import type { LifeItem } from '../core/life.ts';
@@ -7,10 +8,10 @@ import type { Draft } from '../core/plan.ts';
 import type { EventInput } from '../core/schedule.ts';
 import { Confirm, useConfirm } from '../ui/Confirm.tsx';
 import { Choice, EventFields } from '../ui/EventFields.tsx';
-import { BackIcon } from '../ui/icons.tsx';
+import { PageBar } from '../ui/PageBar.tsx';
 
 export const PROBLEMS: Record<EventProblem, string> = {
-  title: 'Say what it is first.',
+  title: 'Give it a name first.',
   date: 'Pick a day first.',
   start: 'Pick a start time, or make it all day.',
   end: 'The end time is the same as the start.',
@@ -49,6 +50,7 @@ export function EventPage({ eventId, date }: { eventId: string; date: string }) 
   const { events } = useApp();
   const nav = useNav();
   const confirm = useConfirm();
+  const { run } = useAction();
   const [scope, setScope] = useState<'one' | 'all'>('one');
   const [edits, setEdits] = useState<Partial<Record<'one' | 'all', Draft['input']>>>({});
   const [event] = useLoad(() => events.get(eventId), [eventId]);
@@ -93,7 +95,7 @@ export function EventPage({ eventId, date }: { eventId: string; date: string }) 
       <button className="button danger" onClick={confirm.open}>
         {one ? `Delete ${day} only` : repeats ? 'Delete all dates' : 'Delete'}
       </button>
-      <Confirm control={confirm} title={`Delete “${saved.title}”?`} action="Delete" onConfirm={remove}>
+      <Confirm control={confirm} title={`Delete “${saved.title}”?`} action="Delete" onConfirm={() => run(remove, 'This could not be deleted. Please try again.')}>
         {one ? `Only ${day} is removed. The other dates stay.` : repeats ? 'Every date of it is removed.' : 'This cannot be undone.'}
       </Confirm>
     </Form>
@@ -109,22 +111,24 @@ interface FormProps {
 
 function Form({ title, input, onSave, children }: FormProps) {
   const nav = useNav();
-  async function save() {
+  const { run } = useAction();
+  function save() {
     const event: EventInput = { ...input, date: input.date ?? '' };
     const problem = problemWith(event);
     if (problem) nav.say(PROBLEMS[problem]);
-    else await onSave(event);
+    else
+      void run(async () => {
+        await onSave(event);
+        if (needsSupport(event.title)) nav.open({ name: 'support' });
+      });
   }
   return (
     <main className="screen plain">
-      <header className="bar">
-        <button className="icon-button" aria-label="Back" onClick={nav.back}>
-          <BackIcon />
-        </button>
+      <PageBar label="Work and life">
         <button className="button" onClick={save}>
           Save
         </button>
-      </header>
+      </PageBar>
       <h1>{title}</h1>
       {children}
     </main>

@@ -45,7 +45,7 @@ test('quotes match whatever their case and spacing', () => {
 });
 
 test('a repeat keeps its days and starts today or later', () => {
-  const draft = check({ date: null, weekday: null, repeatDays: ['mon', 'fri'], repeatUntil: '2026-01-01' });
+  const draft = check({ date: null, weekday: null, repeatDays: ['mon', 'fri'] });
   expect(draft.input).toMatchObject({ date: '2026-12-28', repeatDays: ['mon', 'fri'], repeatUntil: null });
   expect(openQuestions(draft)).toEqual([]);
 });
@@ -63,4 +63,14 @@ test('a goal without a day goes to Life, with nothing to ask', () => {
   expect(openQuestions(draft)).toEqual([]);
   expect(openQuestions({ ...draft, placed: true })).toEqual(['date', 'startTime']);
   expect(check({ ...goal, date: '2026-12-31', weekday: 'thu' })).toMatchObject({ placed: true });
+});
+
+test.each(['2027-02-29', 'the end of February', '2026-01-01'])('a last date that makes no sense is asked about, not turned into "forever": %s', (repeatUntil) => {
+  const draft = check({ date: '2026-12-28', weekday: 'mon', repeatDays: ['mon'], repeatUntil });
+  expect(draft.input.repeatUntil).toBeNull();
+  expect(openQuestions(draft)).toEqual(['repeatUntil']);
+  expect(openQuestions({ ...draft, input: { ...draft.input, repeatUntil: '2027-02-28' } })).toEqual([]);
+  expect(openQuestions({ ...draft, input: { ...draft.input, repeatDays: [] } })).toEqual([]);
+  // "No end"
+  expect(openQuestions({ ...draft, untilUnclear: false })).toEqual([]);
 });

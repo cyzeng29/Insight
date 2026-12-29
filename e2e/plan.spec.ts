@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fakeServer, NOW, planItem, setUp, stored } from './helpers.ts';
+import { breakStorage, doubleTap, fakeServer, NOW, openWriting, planItem, SERVER, setUp, stored, write } from './helpers.ts';
 
 const message = 'CS midterm Thursday at 2, standup every weekday at 9, and dinner with Sam';
 const items = [
@@ -8,11 +8,11 @@ const items = [
   planItem({ title: 'Dinner with Sam', kind: 'life', sourceText: 'dinner with Sam', unclear: ['date', 'startTime'] }),
 ];
 
-async function readPlans(page: Page) {
+async function readPlans(page: Page, text = message) {
   await page.getByRole('button', { name: 'Plan' }).click();
-  await page.getByLabel('Your plans').fill(message);
+  await page.getByLabel('Your plans').fill(text);
   await page.getByRole('button', { name: 'Read my plans' }).click();
-  await expect(page.getByRole('heading', { name: 'What I understood' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What I heard' })).toBeVisible();
 }
 
 async function addByHand(page: Page, title: string, from: string, to: string, change: () => Promise<void> = async () => {}) {
@@ -32,20 +32,49 @@ test('a sentence becomes a week, after the missing answers are given', async ({ 
   await readPlans(page);
   expect(server.planned[0]).toMatchObject({ text: message, today: '2026-12-27' });
 
-  await expect(page.getByText('Thursday, Dec 31 · 2:00 PM · work')).toBeVisible();
-  await expect(page.getByText('Every weekday · 9:00 AM to 9:15 AM · work')).toBeVisible();
-  const place = page.getByRole('button', { name: 'Add all 3' });
+  await expect(page.getByRole('region', { name: 'CS midterm' })).toContainText(/Work · no end time.*Thu.*2:00 PM/);
+  await expect(page.getByRole('region', { name: 'Standup' })).toContainText(/Work · weekly · to 9:15 AM.*M–F.*9:00 AM/);
+  const place = page.getByRole('button', { name: 'Place all 3 on my week' });
   await expect(place).toBeDisabled();
   await page.getByLabel('What day?').fill('2026-12-29');
   await page.getByLabel('What time?').fill('19:00');
   await place.click();
 
-  await expect(page.getByRole('heading', { name: 'Next week' })).toBeVisible();
+  await expect(page.getByText('Next week · Dec 28–Jan 3')).toBeVisible();
   await page.getByRole('button', { name: 'Tuesday, December 29, 2 events' }).click();
   await expect(page.getByRole('button', { name: 'Dinner with Sam, 7:00 PM, Life' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByRole('button', { name: 'Tuesday, December 29, 0 events' })).toBeVisible();
+  // The sentence is not lost either.
+  await page.getByRole('button', { name: 'Plan' }).click();
+  await expect(page.getByLabel('Your plans')).toHaveValue(message);
+});
+
+test('words of danger typed into the planner bring support, and are not planned', async ({ page }) => {
+  const server = await fakeServer(page);
+  server.plan = { items };
+  await setUp(page);
+  const words = 'I want to kill myself on Friday';
+  await page.getByRole('button', { name: 'Plan' }).click();
+  await page.getByLabel('Your plans').fill(words);
+  await page.getByRole('button', { name: 'Read my plans' }).click();
+  await expect(page.getByRole('link', { name: 'call 988' })).toBeVisible();
+  expect(server.planned).toEqual([]);
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByLabel('Your plans')).toHaveValue(words);
+});
+
+test('words of danger in the name of an event bring support, and the event is kept', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await page.getByRole('button', { name: 'Add something' }).click();
+  await page.getByLabel('What').fill('Kill myself');
+  await page.getByLabel('All day').check();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('link', { name: 'call 988' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByText('All day: Kill myself')).toBeVisible();
 });
 
 test('nothing is saved before confirming, and the message is kept', async ({ page }) => {
@@ -55,7 +84,7 @@ test('nothing is saved before confirming, and the message is kept', async ({ pag
   await readPlans(page);
   await stored(page);
   await page.reload();
-  await page.getByRole('button', { name: 'Week' }).click();
+  await page.getByRole('button', { name: 'Week', exact: true }).click();
   await expect(page.getByText('Nothing planned.')).toBeVisible();
   await page.getByRole('button', { name: 'Plan' }).click();
   await expect(page.getByLabel('Your plans')).toHaveValue(message);
@@ -69,12 +98,127 @@ test('a card can be corrected or removed, and points out a clash', async ({ page
   await readPlans(page);
   const midterm = page.getByRole('region', { name: 'CS midterm' });
   await expect(midterm.getByText('At the same time as Class')).toBeVisible();
-  await midterm.getByRole('button', { name: 'Change' }).click();
+  await page.getByRole('button', { name: 'Change something' }).click();
   await midterm.getByLabel('From').fill('15:00');
   await expect(midterm.getByText('At the same time')).toHaveCount(0);
   await page.getByRole('region', { name: 'Standup' }).getByRole('button', { name: 'Remove' }).click();
-  await page.getByRole('button', { name: 'Add it' }).click();
-  await expect(page.getByRole('button', { name: 'CS midterm, 3:00 PM, Work' })).toBeVisible();
+  await page.getByRole('button', { name: 'Place it on my week' }).click();
+  await expect(page.getByRole('button', { name: 'CS midterm, 3:00 PM, Work, new' })).toContainText('new · from your message');
+  // It is only new until the user goes somewhere else.
+  await page.getByRole('button', { name: 'Today' }).click();
+  await page.getByRole('button', { name: 'Week', exact: true }).click();
+  await page.getByRole('button', { name: 'Next week' }).click();
+  await page.getByRole('button', { name: /^Thursday, December 31/ }).click();
+  await expect(page.getByRole('button', { name: 'CS midterm, 3:00 PM, Work', exact: true })).toBeVisible();
+});
+
+test('two plans in one message that overlap are pointed out', async ({ page }) => {
+  const server = await fakeServer(page);
+  server.plan = {
+    items: [
+      planItem({ title: 'Dentist', sourceText: 'dentist Thursday 2 to 3 pm', date: '2026-12-31', weekday: 'thu', startTime: '14:00', endTime: '15:00' }),
+      planItem({ title: 'Choir', sourceText: 'choir every Thursday at 2:30', date: '2026-12-31', weekday: 'thu', startTime: '14:30', endTime: '16:00', repeatDays: ['thu'] }),
+      planItem({ title: 'Dinner', sourceText: 'dinner Thursday at 7 pm', date: '2026-12-31', weekday: 'thu', startTime: '19:00' }),
+    ],
+  };
+  await setUp(page);
+  await readPlans(page, 'dentist Thursday 2 to 3 pm, choir every Thursday at 2:30, dinner Thursday at 7 pm');
+  await expect(page.getByRole('region', { name: 'Dentist' })).toContainText('At the same time as Choir');
+  await expect(page.getByRole('region', { name: 'Choir' })).toContainText('At the same time as Dentist');
+  await expect(page.getByRole('region', { name: 'Dinner' })).not.toContainText('At the same time');
+});
+
+test('two quick taps place a plan once, and add an event once', async ({ page }) => {
+  const server = await fakeServer(page);
+  server.plan = { items: items.slice(0, 1) };
+  await setUp(page);
+  await page.getByRole('button', { name: 'Add something' }).click();
+  await page.getByLabel('What').fill('Choir');
+  await page.getByLabel('From').fill('18:00');
+  await doubleTap(page.getByRole('button', { name: 'Save' }));
+  await readPlans(page);
+  await doubleTap(page.getByRole('button', { name: 'Place it on my week' }));
+  await expect(page.getByRole('button', { name: 'Thursday, December 31, 1 event', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Previous week' }).click();
+  await expect(page.getByRole('button', { name: 'Sunday, December 27, 1 event', exact: true })).toBeVisible();
+});
+
+test('a failed save says so, keeps the form and can be tried again', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await page.getByRole('button', { name: 'Add something' }).click();
+  await page.getByLabel('What').fill('Choir');
+  await page.getByLabel('From').fill('18:00');
+  await breakStorage(page);
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('This could not be saved. Please try again.')).toBeVisible();
+  await expect(page.getByLabel('What')).toHaveValue('Choir');
+  await page.evaluate(() => (window as unknown as { fixStorage(): void }).fixStorage());
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText(/^Added/)).toBeVisible();
+
+  await breakStorage(page);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('This could not be undone. Please try again.')).toBeVisible();
+  await page.evaluate(() => (window as unknown as { fixStorage(): void }).fixStorage());
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('Undone')).toBeVisible();
+});
+
+test('the sentence cannot be changed while it is being read', async ({ page }) => {
+  const server = await fakeServer(page);
+  server.plan = { items: items.slice(0, 1) };
+  await setUp(page);
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(`${SERVER}/v1/plan`, async (route) => {
+    if (route.request().method() === 'POST') await held;
+    await route.fallback();
+  });
+  await page.getByRole('button', { name: 'Plan' }).click();
+  await page.getByLabel('Your plans').fill(message);
+  await page.getByRole('button', { name: 'Read my plans' }).click();
+  await expect(page.getByRole('button', { name: 'Reading…' })).toBeVisible();
+  await expect(page.getByLabel('Your plans')).not.toBeEditable();
+  release();
+  await expect(page.getByRole('heading', { name: 'What I heard' })).toBeVisible();
+});
+
+test('the support page gives back the plan it covered', async ({ page }) => {
+  const server = await fakeServer(page);
+  server.plan = { items: items.slice(2) };
+  await setUp(page);
+  await expect(page.getByText('Question number 1?')).toBeVisible();
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  server.question = () => ({ status: 200, body: { kind: 'support' } });
+  await page.route(`${SERVER}/v1/question`, async (route) => {
+    if (route.request().method() === 'POST') await held;
+    await route.fallback();
+  });
+  await openWriting(page);
+  await write(page, 'A hard evening.');
+  await readPlans(page);
+  await page.getByLabel('What time?').fill('18:00');
+  release();
+  await expect(page.getByRole('link', { name: 'call 988' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByLabel('What time?')).toHaveValue('18:00');
+});
+
+test('a last date that was not understood is asked about', async ({ page }) => {
+  const server = await fakeServer(page);
+  server.plan = { items: [planItem({ title: 'Physio', kind: 'life', sourceText: 'physio every Monday at 9 until the end of February', startTime: '09:00', repeatDays: ['mon'], repeatUntil: '2027-02-29' })] };
+  await setUp(page);
+  await readPlans(page, 'physio every Monday at 9 until the end of February');
+  const place = page.getByRole('button', { name: 'Place it on my week' });
+  await expect(place).toBeDisabled();
+  await page.getByRole('switch', { name: 'No end' }).check();
+  await expect(place).toBeEnabled();
+  await page.getByLabel('Until when?').fill('2027-02-28');
+  await expect(page.getByRole('switch', { name: 'No end' })).not.toBeChecked();
+  await expect(page.getByText('weekly until Feb 28')).toBeVisible();
+  await expect(place).toBeEnabled();
 });
 
 test('today shows the same events as a dial and as a list', async ({ page }) => {
@@ -84,12 +228,30 @@ test('today shows the same events as a dial and as a list', async ({ page }) => 
   await addByHand(page, 'Study', '11:00', '12:30');
   await expect(page.getByRole('img', { name: /Next: Study at 11:00 AM\. Study, 11:00 AM to 12:30 PM\./ })).toBeVisible();
   await expect(page.getByText('Study in 1 h 19 min')).toBeVisible();
-  await page.getByRole('radio', { name: 'List' }).check();
-  await expect(page.getByRole('button', { name: 'Study 11:00 AM to 12:30 PM' })).toBeVisible();
+  await page.getByRole('button', { name: 'Show the day as a list' }).click();
+  await expect(page.getByRole('button', { name: 'Study 11:00 AM to 12:30 PM · Work' })).toBeVisible();
+  await expect(page.getByText('Study in 1 h 19 min')).toBeVisible();
+  await expect(page.getByText('Now 9:41 AM.')).toBeVisible();
+  await expect(page.getByText('Longest free time: 12:30 PM to 10:00 PM')).toBeVisible();
   await stored(page);
   await page.reload();
   await expect(page.getByRole('button', { name: 'Study 11:00 AM to 12:30 PM' })).toBeVisible();
 });
+
+for (const width of [375, 393, 440]) {
+  test(`names around the dial are not cut off by the screen at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await fakeServer(page);
+    await setUp(page);
+    await addByHand(page, 'Conversation group downtown', '05:30', '06:30');
+    // Wide letters need more room than most.
+    await addByHand(page, 'WWWWWWWWWWWWWWWWWWWW', '17:30', '18:30');
+    await expect(page.locator('.dial-name')).toHaveCount(3);
+    const edges = await page.locator('.dial-name').evaluateAll((all) => all.map((one) => one.getBoundingClientRect()));
+    expect(Math.min(...edges.map(({ left }) => left))).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...edges.map(({ right }) => right))).toBeLessThanOrEqual(width);
+  });
+}
 
 test('one date of a repeat can be changed without the others', async ({ page }) => {
   await fakeServer(page);
@@ -98,8 +260,8 @@ test('one date of a repeat can be changed without the others', async ({ page }) 
     await page.getByRole('radio', { name: 'Life' }).check();
     await page.getByLabel('Sun').check();
   });
-  await page.getByRole('button', { name: 'Week' }).click();
-  await expect(page.getByText('Life is 100% of your planned hours. Your goal is 30%.')).toBeVisible();
+  await page.getByRole('button', { name: 'Week', exact: true }).click();
+  await expect(page.getByText('0h work · 1h life')).toBeVisible();
   await page.getByRole('button', { name: 'Run, 6:00 PM' }).click();
   await page.getByLabel('From').fill('17:00');
   await page.getByRole('button', { name: 'Save' }).click();
@@ -119,13 +281,13 @@ test('an event with something missing is not saved', async ({ page }) => {
   await setUp(page);
   await page.getByRole('button', { name: 'Add something' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Say what it is first.')).toBeVisible();
+  await expect(page.getByText('Give it a name first.')).toBeVisible();
   await page.getByLabel('What').fill('Trip');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Pick a start time')).toBeVisible();
   await page.getByRole('switch', { name: 'All day' }).check();
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Today: Trip')).toBeVisible();
+  await expect(page.getByText('All day: Trip')).toBeVisible();
 });
 
 test('planning by hand works with AI off', async ({ page }) => {
@@ -156,7 +318,7 @@ test('iPhone events are shown when allowed, chosen by calendar, and never sent',
   await setUp(page);
   await setCalendar(page, calendar());
   await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('switch', { name: "Show events from my iPhone's calendar" }).click();
+  await page.getByRole('switch', { name: "Show events from my iPhone’s calendar" }).click();
   await page.getByRole('switch', { name: 'Birthdays' }).click();
   await page.getByRole('button', { name: 'Back' }).click();
   await expect(page.getByRole('img', { name: /Next: Dentist at 10:41 AM/ })).toBeVisible();
@@ -177,7 +339,7 @@ test('declining calendar access changes nothing else', async ({ page }) => {
   await setUp(page);
   await setCalendar(page, calendar({ answer: false }));
   await page.getByRole('button', { name: 'Settings' }).click();
-  const toggle = page.getByRole('switch', { name: "Show events from my iPhone's calendar" });
+  const toggle = page.getByRole('switch', { name: "Show events from my iPhone’s calendar" });
   await toggle.click();
   await expect(page.getByText('Access is off.')).toBeVisible();
   await expect(toggle).not.toBeChecked();
@@ -197,12 +359,19 @@ for (const width of [375, 440]) {
     };
     await addByHand(page, 'Study', '11:00', '12:30');
     await fits('Today');
-    await page.getByRole('button', { name: 'Week' }).click();
+    await page.getByRole('button', { name: 'Week', exact: true }).click();
     await fits('Week');
     await page.getByRole('button', { name: 'Study' }).click();
     await fits('Event');
     await page.getByRole('button', { name: 'Back' }).click();
     await readPlans(page);
     await fits('Plan');
+    // A choice keeps its words whole, also inside a card.
+    await page.getByRole('button', { name: 'Change something' }).click();
+    await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+    for (const word of ['Work', 'Life']) {
+      const box = (await page.locator('.choice span', { hasText: word }).first().boundingBox())!;
+      expect(box.height, word).toBeLessThan(100);
+    }
   });
 }

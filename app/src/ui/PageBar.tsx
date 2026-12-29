@@ -1,0 +1,30 @@
+import type { ReactNode } from 'react';
+import { useNav } from '../app.ts';
+import { useLanding } from './focus.ts';
+import { BackIcon, CloseIcon } from './icons.tsx';
+
+interface Props {
+  /** The part of the app this page belongs to. */
+  label: string;
+  /** A cross instead of an arrow, for pages where something is being made. */
+  close?: boolean;
+  live?: boolean;
+  onBack?: () => void;
+  /** A button on the right. */
+  children?: ReactNode;
+}
+
+/** The top of every page that covers a tab. */
+export function PageBar({ label, close, live, onBack, children }: Props) {
+  const nav = useNav();
+  useLanding();
+  return (
+    <header className="bar">
+      <button className="icon-button round" aria-label="Back" onClick={onBack ?? nav.back}>
+        {close ? <CloseIcon /> : <BackIcon />}
+      </button>
+      <p className={live ? 'eyebrow live' : 'eyebrow'}>{label}</p>
+      {children}
+    </header>
+  );
+}

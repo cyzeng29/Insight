@@ -6,6 +6,7 @@ import { checkPlan } from '../app/src/core/plan.ts';
 import { place } from '../app/src/core/place.ts';
 import type { EventInput } from '../app/src/core/schedule.ts';
 import type { Db } from '../app/src/platform/db.ts';
+import { suggest } from '../app/src/core/suggest.ts';
 import { clockAt, freshDb } from './helpers.ts';
 
 const clock = clockAt('2026-12-30T12:00:00'); // a Wednesday
@@ -54,6 +55,15 @@ describe('bucket list', () => {
     await life.setDone(id, false);
     await events.remove([planned!]);
     expect(await life.get(id)).toMatchObject({ doneOn: null, plannedFor: null });
+  });
+
+  test('is planned however far ahead that is, and not suggested again', async () => {
+    const id = await life.add(pottery);
+    await events.add([event({ date: '2027-06-20', lifeItemId: id })]);
+    expect((await life.get(id))!.plannedFor).toBe('2027-06-20');
+    expect(suggest(await life.list(), [], '2026-12-30', 540)).toBeNull();
+    await events.add([event({ date: '2027-05-03', repeatDays: ['mon'], lifeItemId: id })]);
+    expect((await life.get(id))!.plannedFor).toBe('2027-05-03');
   });
 
   test('deleting an item keeps its event', async () => {
@@ -116,6 +126,44 @@ describe('asking whether it happened', () => {
     expect((await life.get(id))!.doneOn).toBe('2026-12-29');
   });
 
+  test('an answer can be taken back', async () => {
+    const wish = await life.add(pottery);
+    await events.add([event({ lifeItemId: wish })]);
+    const [question] = await life.waiting();
+    const undo = await life.answer(question!, true);
+    const undoAgain = await life.answer(question!, true);
+    await undoAgain();
+    expect((await life.get(wish))!.doneOn).toBe('2026-12-29');
+    await undo();
+    expect((await life.get(wish))!.doneOn).toBeNull();
+    expect(await life.waiting()).toEqual([question]);
+  });
+
+  describe('after an answered event is changed', () => {
+    const change = async (happened: boolean, over: Partial<EventInput>, repeatDays: EventInput['repeatDays'] = ['tue']) => {
+      const id = await life.add(run);
+      const planned = event({ repeatDays, lifeItemId: id });
+      const [eventId] = await events.add([planned]);
+      await life.answer((await life.waiting())[0]!, happened);
+      if (repeatDays.length > 0) await events.changeOne(eventId!, planned.date, { ...planned, ...over });
+      else await events.change(eventId!, { ...planned, ...over });
+      return { waiting: (await life.waiting()).map((one) => one.date), progress: (await life.get(id))!.progress };
+    };
+
+    test.each([
+      ['one date of a repeat', ['tue' as const]],
+      ['a single event', []],
+    ])('%s does not ask or count again', async (_name, repeatDays) => {
+      expect(await change(true, { endTime: '08:30' }, repeatDays)).toEqual({ waiting: [], progress: 1 });
+      expect(await change(false, { endTime: '08:30' }, repeatDays)).toEqual({ waiting: [], progress: 0 });
+      expect(await change(true, { date: '2026-12-28' }, repeatDays)).toEqual({ waiting: [], progress: 1 });
+    });
+
+    test('something that did not happen, and was moved, is asked about again', async () => {
+      expect(await change(false, { date: '2026-12-30' })).toEqual({ waiting: ['2026-12-30'], progress: 0 });
+    });
+  });
+
   test('asks only about the last two weeks', async () => {
     const id = await life.add(run);
     await events.add([event({ date: '2026-12-01', lifeItemId: id })]);
@@ -151,4 +199,13 @@ test('Life survives export and import', async () => {
   const other = await freshDb();
   await importData(other, await exportData(db, clock));
   expect(await new Life(other, new Events(other), clock).list()).toEqual(await life.list());
+});
+
+test('a weekly resolution remembers its last eight weeks', async () => {
+  const id = await life.add(run);
+  await life.record(id);
+  await life.record(id);
+  clock.set('2027-01-06T10:00:00');
+  await life.record(id);
+  expect((await life.get(id))!.history).toEqual([0, 0, 0, 0, 0, 0, 2, 1]);
 });

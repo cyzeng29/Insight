@@ -1,3 +1,4 @@
+import { App } from '@capacitor/app';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
@@ -10,6 +11,8 @@ interface DevicePlugin {
   setToken(options: { token: string | null }): Promise<void>;
   /** Encrypts the database folder whenever the iPhone is locked. */
   protectData(): Promise<void>;
+  /** Replaces what the widget shows. Null removes it. */
+  setWidget(options: { json: string | null }): Promise<void>;
 }
 const Device = registerPlugin<DevicePlugin>('InsightDevice');
 
@@ -37,6 +40,31 @@ export const tokens: TokenStore = native
       get: async () => localStorage.getItem('dev_token'),
       set: async (token) => (token ? localStorage.setItem('dev_token', token) : localStorage.removeItem('dev_token')),
     };
+
+export async function setWidget(json: string | null): Promise<void> {
+  if (native) return Device.setWidget({ json });
+  if (json === null) localStorage.removeItem('dev_widget');
+  else localStorage.setItem('dev_widget', json);
+}
+
+/**
+ * Listens for links that open the app. One that started the app waits for the first listener.
+ * A browser has no such links, so tests put one in "dev_link" and send a "dev-link" event.
+ */
+export function onLink(handler: (url: string) => void): () => void {
+  if (native) {
+    const listener = App.addListener('appUrlOpen', ({ url }) => handler(url));
+    return () => void listener.then((one) => one.remove());
+  }
+  const take = () => {
+    const url = localStorage.getItem('dev_link');
+    localStorage.removeItem('dev_link');
+    if (url) handler(url);
+  };
+  take();
+  window.addEventListener('dev-link', take);
+  return () => window.removeEventListener('dev-link', take);
+}
 
 /** Hands a text file to the iPhone's share sheet, or downloads it in a browser. */
 export async function shareFile(name: string, text: string): Promise<void> {

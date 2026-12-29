@@ -1,6 +1,7 @@
 import Capacitor
 import Foundation
 import Security
+import WidgetKit
 
 /// The few things the web part of the app cannot do itself. Used by app/src/platform/device.ts.
 @objc(DevicePlugin)
@@ -10,7 +11,8 @@ public class DevicePlugin: CAPInstancePlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "getToken", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setToken", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "protectData", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "protectData", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setWidget", returnType: CAPPluginReturnPromise)
     ]
 
     private let tokenItem: [String: Any] = [
@@ -66,6 +68,21 @@ public class DevicePlugin: CAPInstancePlugin, CAPBridgedPlugin {
             call.resolve()
         } catch {
             call.reject("Could not protect the database", nil, error)
+        }
+    }
+
+    /// Hands the widget its questions. Without "json", it removes them.
+    @objc func setWidget(_ call: CAPPluginCall) {
+        do {
+            if let json = call.getString("json") {
+                try WidgetStore.save(json)
+            } else {
+                try WidgetStore.clear()
+            }
+            WidgetCenter.shared.reloadTimelines(ofKind: WidgetStore.kind)
+            call.resolve()
+        } catch {
+            call.reject("Could not update the widget", nil, error)
         }
     }
 }

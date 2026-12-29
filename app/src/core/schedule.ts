@@ -44,6 +44,8 @@ export interface Occurrence {
   start: number;
   /** Goes past 24:00 when it ends the next day. */
   end: number;
+  /** The end in minutes after this date's midnight, if `end` was cut off at the next one. */
+  realEnd?: number;
   openEnded: boolean;
   repeats: boolean;
   lifeItemId?: string | null;
@@ -123,7 +125,7 @@ export function dayPlan(all: Occurrence[], date: string): DayPlan {
   return {
     allDay: today.filter((one) => one.allDay),
     blocks: [...overnight, ...today.filter((one) => !one.allDay)]
-      .map((one) => ({ ...one, end: Math.min(one.end, DAY) }))
+      .map((one) => (one.end > DAY ? { ...one, end: DAY, realEnd: one.end } : one))
       .sort((a, b) => a.start - b.start || a.end - b.end),
   };
 }

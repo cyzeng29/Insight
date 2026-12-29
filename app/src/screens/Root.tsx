@@ -1,9 +1,13 @@
-import { Component, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { AppContext, NavContext, useApp, useLoad, useNav, type App, type Nav, type Page, type Tab } from '../app.ts';
-import { JournalIcon, LifeIcon, PlusIcon, TodayIcon, WeekIcon } from '../ui/icons.tsx';
+import { Activity, Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppContext, NavContext, useAction, useApp, useLoad, useNav, useOnReturn, type App, type Nav, type Page, type Tab } from '../app.ts';
+import { localDate } from '../core/dates.ts';
+import { linkedQuestion } from '../core/widget.ts';
+import { onLink } from '../platform/device.ts';
+import { JournalIcon, LifeIcon, MicIcon, TodayIcon, WeekIcon } from '../ui/icons.tsx';
 import { EntryPage } from './EntryPage.tsx';
 import { EventPage, NewEventPage } from './EventPage.tsx';
-import { JournalScreen } from './JournalScreen.tsx';
+import { EntriesPage, JournalScreen } from './JournalScreen.tsx';
+import { LicencesPage } from './LicencesPage.tsx';
 import { LifeItemPage } from './LifeItemPage.tsx';
 import { LifeScreen } from './LifeScreen.tsx';
 import { PlanPage } from './PlanPage.tsx';
@@ -27,43 +31,95 @@ export function Root({ app }: { app: App }) {
 function Launch() {
   const { settings } = useApp();
   const [onboarded, reload] = useLoad(async () => (await settings.get('onboarded')) ?? false);
+  const welcomed = useRef(false);
   if (onboarded === undefined) return null;
-  return onboarded ? <Main restart={reload} /> : <Welcome onDone={reload} />;
+  if (onboarded) return <Main restart={reload} firstLaunch={welcomed.current} />;
+  const done = () => {
+    welcomed.current = true;
+    void reload();
+  };
+  return <Welcome onDone={done} />;
 }
 
-function Main({ restart }: { restart: () => void }) {
+/** What is typed on these pages is not kept anywhere else. */
+const UNSAVED = new Set<Page['name']>(['plan', 'new-event', 'event', 'life-item']);
+
+function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: boolean }) {
+  const { clock, questions, settings, widget } = useApp();
   const [tab, setTab] = useState<Tab>('today');
   const [pages, setPages] = useState<Page[]>([]);
+  /** The same as `pages`, also right after a change. */
+  const stack = useRef<Page[]>([]);
   const [weekDate, setWeekDate] = useState<string>();
+  const [newEvents, setNewEvents] = useState<string[]>([]);
   const [changes, setChanges] = useState(0);
-  const [message, setMessage] = useState<{ text: string; undo?: () => Promise<void> }>();
-  const page = pages.at(-1);
+  const [message, setMessage] = useState<Message>();
+  /** How far the tab and each page above it were scrolled when they were covered. */
+  const scrolls = useRef<number[]>([]);
+  function show(next: Page[]) {
+    stack.current = next;
+    setPages(next);
+    scrolls.current.length = Math.min(scrolls.current.length, next.length + 1);
+  }
 
   const nav = useMemo<Nav>(
     () => ({
       changes,
-      tab: (next, date) => {
+      refresh: () => setChanges((n) => n + 1),
+      tab: (next, date, planned = []) => {
+        scrolls.current = [0];
         setMessage(undefined);
-        setPages([]);
+        show([]);
         setWeekDate(date);
+        setNewEvents(planned);
         setTab(next);
       },
       open: (next) => {
         // A message must not cover what the user came to the next page for.
         setMessage(undefined);
-        setPages((all) => [...all, next]);
+        scrolls.current[stack.current.length] ??= window.scrollY;
+        show([...stack.current, next]);
       },
-      swap: (next) => setPages((all) => [...all.slice(0, -1), next]),
-      back: () => setPages((all) => all.slice(0, -1)),
+      swap: (next) => show([...stack.current.slice(0, -1), next]),
+      back: () => show(stack.current.slice(0, -1)),
       say: (text, undo) => setMessage({ text, undo }),
       restart,
     }),
     [restart, changes],
   );
 
+  /** Does what a stopped or failed request left undone. Today's question goes first, because it is waited for. */
+  const catchUp = () =>
+    void questions
+      .today()
+      .then(() => questions.catchUp())
+      .then(({ support }) => support && nav.open({ name: 'support' }))
+      .catch((error) => console.error('Catching up failed', error));
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [tab, page]);
+    // The first entry goes out with the request for today's question.
+    if (!firstLaunch) catchUp();
+  }, []);
+  useOnReturn(() => {
+    void widget.update();
+    catchUp();
+  });
+  useEffect(() => {
+    /** A tap on the widget. Anything but an existing question just opens Today, or what is unfinished. */
+    async function follow(url: string) {
+      const id = linkedQuestion(url);
+      const question = id && (await questions.get(id));
+      const support = (await settings.get('supportDate')) === localDate(clock());
+      const unfinished = stack.current.slice(0, stack.current.findLastIndex(({ name }) => UNSAVED.has(name)) + 1);
+      if (unfinished.length > 0) show(unfinished);
+      else nav.tab('today');
+      if (question && !support) nav.open({ name: 'write', questionId: question.id });
+    }
+    return onLink((url) => void follow(url).catch((error) => console.error('Link failed', error)));
+  }, []);
+  useLayoutEffect(() => {
+    window.scrollTo(0, scrolls.current[pages.length] ?? 0);
+    scrolls.current.length = Math.min(scrolls.current.length, pages.length);
+  }, [tab, pages]);
   useEffect(() => {
     if (!message) return;
     const timer = setTimeout(() => setMessage(undefined), message.undo ? 8000 : 4000);
@@ -72,43 +128,64 @@ function Main({ restart }: { restart: () => void }) {
 
   return (
     <NavContext value={nav}>
-      {page ? <PageView page={page} /> : <TabView tab={tab} weekDate={weekDate} onWeekDate={setWeekDate} />}
-      {!page && <Dock tab={tab} />}
-      <div role="status">
-        {message && (
-          <p className="toast">
-            {message.text}
-            {message.undo && (
-              <button
-                className="link"
-                onClick={async () => {
-                  setMessage(undefined);
-                  await message.undo!();
-                  setChanges((n) => n + 1);
-                }}
-              >
-                Undo
-              </button>
-            )}
-          </p>
-        )}
-      </div>
+      {/* Covered screens keep what was typed and where they were. They load again when they come back. */}
+      <Activity mode={pages.length > 0 ? 'hidden' : 'visible'}>
+        <TabView tab={tab} weekDate={weekDate} newEvents={newEvents} onWeekDate={setWeekDate} />
+        <Dock tab={tab} />
+      </Activity>
+      {pages.map((page, i) => (
+        <Activity key={`${i} ${JSON.stringify(page)}`} mode={i < pages.length - 1 ? 'hidden' : 'visible'}>
+          <PageView page={page} />
+        </Activity>
+      ))}
+      <div role="status">{message && <Toast {...message} />}</div>
     </NavContext>
+  );
+}
+
+interface Message {
+  text: string;
+  undo?: () => Promise<void>;
+}
+
+function Toast({ text, undo }: Message) {
+  const nav = useNav();
+  const { run } = useAction();
+  async function takeBack() {
+    try {
+      await undo!();
+      nav.say('Undone');
+      nav.refresh();
+    } catch (error) {
+      console.error('Undo failed', error);
+      nav.say('This could not be undone. Please try again.', undo);
+    }
+  }
+  return (
+    <p className="toast">
+      {text}
+      {undo && (
+        <button className="link" onClick={() => run(takeBack)}>
+          Undo
+        </button>
+      )}
+    </p>
   );
 }
 
 interface TabViewProps {
   tab: Tab;
   weekDate?: string;
+  newEvents: string[];
   onWeekDate: (date: string) => void;
 }
 
-function TabView({ tab, weekDate, onWeekDate }: TabViewProps) {
+function TabView({ tab, weekDate, newEvents, onWeekDate }: TabViewProps) {
   switch (tab) {
     case 'today':
       return <TodayScreen />;
     case 'week':
-      return <WeekScreen date={weekDate} onDate={onWeekDate} />;
+      return <WeekScreen date={weekDate} newEvents={newEvents} onDate={onWeekDate} />;
     case 'journal':
       return <JournalScreen />;
     case 'life':
@@ -127,42 +204,49 @@ function PageView({ page }: { page: Page }) {
     case 'event':
       return <EventPage eventId={page.eventId} date={page.date} />;
     case 'write':
-      return <WritePage questionId={page.questionId} />;
+      return <WritePage questionId={page.questionId} talk={page.talk} />;
+    case 'entries':
+      return <EntriesPage />;
     case 'edit':
       return <EditPage entryId={page.entryId} />;
     case 'entry':
       return <EntryPage entryId={page.entryId} />;
     case 'settings':
       return <SettingsPage />;
+    case 'licences':
+      return <LicencesPage />;
     case 'support':
       return <SupportPage />;
   }
 }
 
+const TABS: Record<Tab, { label: string; Icon: () => ReactNode }> = {
+  today: { label: 'Today', Icon: TodayIcon },
+  week: { label: 'Week', Icon: WeekIcon },
+  journal: { label: 'Journal', Icon: JournalIcon },
+  life: { label: 'Life', Icon: LifeIcon },
+};
+
 function Dock({ tab }: { tab: Tab }) {
   const nav = useNav();
-  const current = (name: Tab) => (tab === name ? ('page' as const) : undefined);
+  const button = (name: Tab) => {
+    const { label, Icon } = TABS[name];
+    return (
+      <button aria-label={label} aria-current={tab === name ? 'page' : undefined} onClick={() => nav.tab(name)}>
+        <Icon />
+        {tab === name && label}
+      </button>
+    );
+  };
   return (
     <nav className="dock">
-      <button aria-current={current('today')} onClick={() => nav.tab('today')}>
-        <TodayIcon />
-        Today
-      </button>
-      <button aria-current={current('week')} onClick={() => nav.tab('week')}>
-        <WeekIcon />
-        Week
-      </button>
+      {button('today')}
+      {button('week')}
       <button className="dock-main" aria-label="Plan" onClick={() => nav.open({ name: 'plan' })}>
-        <PlusIcon />
+        <MicIcon />
       </button>
-      <button aria-current={current('journal')} onClick={() => nav.tab('journal')}>
-        <JournalIcon />
-        Journal
-      </button>
-      <button aria-current={current('life')} onClick={() => nav.tab('life')}>
-        <LifeIcon />
-        Life
-      </button>
+      {button('journal')}
+      {button('life')}
     </nav>
   );
 }
@@ -180,6 +264,9 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
 export function ErrorScreen() {
   return (
     <main className="screen plain">
+      <header className="top">
+        <p className="eyebrow">Insight+</p>
+      </header>
       <h1>Something went wrong</h1>
       <p>Insight+ could not open your journal. Nothing was deleted.</p>
       <button className="button" onClick={() => location.reload()}>

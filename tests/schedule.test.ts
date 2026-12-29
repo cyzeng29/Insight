@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   dayPlan, freeGaps, nextBlock, occurrences, overlapping, weekStart, weekTotals, type PlannedEvent,
 } from '../app/src/core/schedule.ts';
+import { dialLabel, formatBlock } from '../app/src/core/words.ts';
 
 let n = 0;
 const event = (over: Partial<PlannedEvent>): PlannedEvent => ({
@@ -38,7 +39,9 @@ describe('a day', () => {
   });
   test('an event past midnight shows on both days', () => {
     const night = [event({ startTime: '23:00', endTime: '01:30' })];
-    expect(plan(night, '2026-12-28').blocks).toMatchObject([{ start: 1380, end: 1440 }]);
+    expect(plan(night, '2026-12-28').blocks).toMatchObject([{ start: 1380, end: 1440, realEnd: 1530 }]);
+    expect(formatBlock(plan(night, '2026-12-28').blocks[0]!)).toBe('11:00 PM to 1:30 AM');
+    expect(dialLabel(plan(night, '2026-12-28'), 540)).toContain('11:00 PM to 1:30 AM');
     expect(plan(night, '2026-12-29').blocks).toMatchObject([{ start: 0, end: 90 }]);
     expect(plan(night, '2026-12-30').blocks).toEqual([]);
   });

@@ -1,4 +1,5 @@
 import { useNav } from '../app.ts';
+import { useLanding } from '../ui/focus.ts';
 
 /** The wording below is a draft. It needs Colin's approval before anyone else gets the app. */
 export function SupportCard() {
@@ -21,8 +22,10 @@ export function SupportCard() {
 
 export function SupportPage() {
   const nav = useNav();
+  useLanding();
   return (
     <main className="screen plain">
+      <h1 className="hidden">Support</h1>
       <SupportCard />
       <button className="button quiet" onClick={nav.back}>
         Close

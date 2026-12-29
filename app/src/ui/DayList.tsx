@@ -1,21 +1,37 @@
 import { useNav } from '../app.ts';
 import type { DayPlan, Occurrence } from '../core/schedule.ts';
-import { formatBlock } from '../core/words.ts';
+import { formatBlock, formatTime } from '../core/words.ts';
+import { freeLine, nextLine } from './DayDial.tsx';
 
 export const KIND_NAMES: Record<Occurrence['kind'], string> = { work: 'Work', life: 'Life', phone: 'iPhone calendar' };
 
-/** A day as plain rows. Holds the same events as the dial. */
-export function DayList({ plan }: { plan: DayPlan }) {
+/** A day as plain rows. Says the same as the dial. */
+export function DayList({ plan, now }: { plan: DayPlan; now: number }) {
   const all = [...plan.allDay, ...plan.blocks];
-  if (all.length === 0) return <p className="muted">Nothing planned.</p>;
+  const next = nextLine(plan, now);
+  const free = freeLine(plan, now);
   return (
-    <ul className="list">
-      {all.map((one) => (
-        <li key={`${one.eventId}-${one.date}-${one.start}`}>
-          <EventRow one={one} />
-        </li>
-      ))}
-    </ul>
+    <div className="stack">
+      <div className="small">
+        <p>
+          Now {formatTime(now)}. {next.text}
+        </p>
+        {free && (
+          <p className="life">
+            Longest free time: {formatTime(free.start)} to {formatTime(free.end)}
+          </p>
+        )}
+      </div>
+      {all.length > 0 && (
+        <ul className="list">
+          {all.map((one) => (
+            <li key={`${one.eventId}-${one.date}-${one.start}`}>
+              <EventRow one={one} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 

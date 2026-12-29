@@ -40,11 +40,20 @@ function aiRoute<In, Out>(
     await countUse(env.DB, now, id, kind, LIMITS[kind]);
     try {
       await countUse(env.DB, now, 'all', 'ai', LIMITS.all);
+    } catch (error) {
+      await giveBack(env.DB, now, id, kind);
+      throw error;
+    }
+    try {
       const { value, tokens } = await askGroq(prompt(body), env.GROQ_API_KEY, tools.fetch);
       log.tokens = tokens;
       return Response.json(value);
     } catch (error) {
-      await giveBack(env.DB, now, id, kind);
+      // A bad reply used up a real Groq request. Giving it back would let one phone use up everyone's day.
+      if (!(error instanceof Failure && error.code === 'bad_ai_reply')) {
+        await giveBack(env.DB, now, id, kind);
+        await giveBack(env.DB, now, 'all', 'ai');
+      }
       throw error;
     }
   };
@@ -66,8 +75,13 @@ const ROUTES: Record<string, Route> = {
 
 async function readBody<T>(request: Request, schema: z.ZodType<T>): Promise<T> {
   try {
-    const text = await request.text();
-    if (text.length > MAX_BODY_CHARS) throw new Failure('invalid_request');
+    const decoder = new TextDecoder();
+    let text = '';
+    // Read in pieces, so that a huge body is dropped before it fills the server's memory.
+    for await (const chunk of request.body!) {
+      text += decoder.decode(chunk, { stream: true });
+      if (text.length > MAX_BODY_CHARS) throw new Failure('invalid_request');
+    }
     return schema.parse(JSON.parse(text));
   } catch {
     throw new Failure('invalid_request');

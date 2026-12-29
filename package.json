@@ -13,6 +13,7 @@
     "server:dev": "wrangler dev --config server/wrangler.jsonc",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:ai": "node server/ai-test/run.ts",
     "test:e2e": "playwright test",
     "check": "npm run typecheck && npm test && npm run build"
   },
@@ -27,7 +28,6 @@
     "@capacitor/share": "^9.0.0",
     "@fontsource/dm-sans": "6.0.0",
     "@fontsource/lora": "6.0.0",
-    "capacitor-widget-bridge": "9.0.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zod": "4.6.7"

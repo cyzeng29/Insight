@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Db, Statement } from '../platform/db.ts';
+import { localDate } from './dates.ts';
 import { isTheme, setSetting, Settings } from './settings.ts';
 
 /** An entry as the first version of the app saved and exported it. */
@@ -21,9 +22,9 @@ function idFor(entry: OldEntry): string {
 }
 
 export const insertOldEntry = (entry: OldEntry): Statement => ({
-  sql: `INSERT OR IGNORE INTO entries (id, text, created_at, updated_at, question_id, tags)
-        VALUES (?, ?, ?, ?, NULL, ?)`,
-  params: [idFor(entry), entry.text, entry.date, entry.date, JSON.stringify(entry.tags)],
+  sql: `INSERT OR IGNORE INTO entries (id, text, date, created_at, updated_at, question_id, tags)
+        VALUES (?, ?, ?, ?, ?, NULL, ?)`,
+  params: [idFor(entry), entry.text, localDate(new Date(entry.date)), entry.date, entry.date, JSON.stringify(entry.tags)],
 });
 
 /**
