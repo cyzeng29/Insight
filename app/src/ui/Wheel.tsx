@@ -256,7 +256,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
       landing: state.current.landing,
       // A piece that is moved leaves its own place free.
       slots: latest.current.filling ? [...latest.current.filling.room, ...blocks.filter(({ key }) => key === state.current.held?.key)] : [],
-      peg: latest.current.filling && !latest.current.filling.chosen && !state.current.held && latest.current.filling.room.length > 0 ? latest.current.filling.slot.at : undefined,
+      peg: latest.current.filling && !latest.current.filling.chosen && !state.current.held && latest.current.filling.room.length > 0 && Math.abs(latest.current.filling.slot.at - heading().time) > 7 ? latest.current.filling.slot.at : undefined,
       chosen: latest.current.filling?.chosen?.key,
       glow: state.current.glow,
       fills: !!latest.current.fills,
@@ -451,7 +451,8 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     tell();
   }
 
-  function turnTo(to: Partial<View>, { home = false, ms }: { home?: boolean; ms?: number } = {}) {
+  /** `wait` lets something else end first, in milliseconds. */
+  function turnTo(to: Partial<View>, { home = false, ms, wait = 0 }: { home?: boolean; ms?: number; wait?: number } = {}) {
     wake();
     const s = state.current;
     const from = { time: s.time, zoom: s.zoom, home: s.home };
@@ -467,7 +468,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
         : leapOf(from.time, goal.time, DAY, 2 * DAY);
     const time = calm() ? 0 : (ms ?? turnTime((far - leap) / (fromSeason ? 7 : 1), goal.zoom - from.zoom));
     s.last = performance.now();
-    s.motion = { kind: 'turn', from, to: goal, ms: time, began: performance.now(), home, leap, leapAt: fromSeason || fromWeek ? 0 : 0.5 };
+    s.motion = { kind: 'turn', from, to: goal, ms: time, began: performance.now() + (calm() ? 0 : wait), home, leap, leapAt: fromSeason || fromWeek ? 0 : 0.5 };
     request();
   }
   /** The first time that the season shows, at this time of the day. */
@@ -491,6 +492,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     }
     // From 9:41, one step on is 9:45.
     const next = steps > 0 ? Math.floor(time / 15 + 1e-6) + steps : Math.ceil(time / 15 - 1e-6) + steps;
+    aimAt(next * 15);
     turnTo({ time: next * 15, zoom }, { ms: 200 });
   }
   /** The next step in or out. */
@@ -667,31 +669,64 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
       request();
     },
   };
-  function fill(time: number): boolean {
+  /** Where the wheel was before it went into free time. */
+  const cameFrom = useRef<View>(undefined);
+  /** Goes into free time: the ring turns and zooms to it, and what could be done there hangs below. */
+  function fill(time: number, step = 30): boolean {
     const { blocks, now, free } = latest.current;
     if (!onFill) return false;
     // The free time that is named beside the ring is meant as a whole.
     const named = free.find(({ start, end }) => time >= start && time < end);
     const found = named ?? slotAt(blocks, time, now);
     if (!found) return false;
+    const from = heading();
+    if (!latest.current.filling) cameFrom.current = state.current.awake ? from : undefined;
+    const slot = slotOf(found, Math.floor(time / step) * step);
     setChosenId(undefined);
-    setSlot({ start: Math.ceil(found.start / 15) * 15, end: found.end, at: Math.max(Math.ceil(found.start / 15) * 15, Math.floor(time / 30) * 30) });
+    setSlot(slot);
+    turnTo({ time: slot.at, zoom: from.zoom >= 0.5 ? from.zoom : slot.end - slot.start > 150 ? PERIOD_ZOOM : 1 });
     return true;
   }
+  const slotOf = ({ start, end }: Span, at: number): Slot => {
+    const first = Math.ceil(start / 15) * 15;
+    return { start: first, end, at: Math.max(first, at) };
+  };
+  /** While tickets hang below, the next one goes to the time at the pointer. What was tapped is let go. */
+  function aimAt(time: number) {
+    const { filling, blocks, now } = latest.current;
+    if (!filling) return;
+    const at = snap(time);
+    const day = Math.max(0, dayOf(at));
+    // Where something is planned already, or in the past, the next free time is meant.
+    const found = slotAt(blocks, at, now) ?? freeParts(blocks, day, now).find(({ end }) => end > at);
+    setChosenId(undefined);
+    if (found) setSlot((one) => (one?.at === Math.max(found.start, at) ? one : slotOf(found, at)));
+  }
   function choose(block: Block) {
-    const { blocks, now, filling } = latest.current;
-    if (!filling) {
-      const around = slotAt(blocks.filter((one) => one !== block), block.start, now);
-      if (!around) return;
-      setSlot({ ...around, at: block.end });
-    }
+    const { blocks, now } = latest.current;
+    const around = slotAt(blocks.filter((one) => one !== block), block.start, now);
+    if (!around) return;
+    if (!latest.current.filling) cameFrom.current = state.current.awake ? heading() : undefined;
+    setSlot({ ...around, at: block.end });
     setChosenId(block.event.eventId);
+    turnTo({ time: block.start, zoom: Math.max(PERIOD_ZOOM, heading().zoom) });
   }
   const closeRail = () => {
     setSlot(undefined);
     setChosenId(undefined);
     letDown();
   };
+  /** Back out, to where the wheel was. */
+  function leave() {
+    const { filling, now } = latest.current;
+    const back = filling && cameFrom.current;
+    closeRail();
+    if (filling && !back) return goHome();
+    if (back) return turnTo(back);
+    const { time } = heading();
+    if (time === now) goHome();
+    else turnTo({ zoom: 0 });
+  }
 
   function startPinch() {
     const s = state.current;
@@ -758,6 +793,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     if (season) drag.raw = clamp(drag.raw, seasonStart(), latest.current.now);
     // The hours hold the ring back a little.
     s.time = levelOf(s.zoom) === 'day' || levelOf(s.zoom) === 'hours' ? detent(drag.raw, s.zoom) : drag.raw;
+    aimAt(s.time);
     drag.angle = angle;
     // When the finger was there, not when a busy phone gets to it.
     drag.samples = [...drag.samples.slice(-7), { at: event.timeStamp, time: drag.raw }];
@@ -829,6 +865,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     const pace = calm() ? 0 : speed;
     const season = levelOf(s.zoom) === 'season';
     const glide = season ? letGoDays(s.time, pace, now, seasonStart()) : letGo(s.time, pace, s.zoom, now, pages.map(({ time }) => time));
+    aimAt(glide.to);
     // A finger can also stop a zoom that was on its way. It ends on a whole step too.
     const rest = restingZoom(s.zoom);
     if (calm() || Math.abs(rest - s.zoom) > 1e-6) return turnTo({ time: glide.to, zoom: rest });
@@ -873,7 +910,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
       s.tap = undefined;
       // The first tap may already have started a turn, so the second one counts for the same time.
       if (before.zoom < 0.3) turnTo({ time: before.time, zoom: 1 });
-      else turnTo({ zoom: 0, time: before.time });
+      else leave();
       return;
     }
     const exact = timeUnder(finger);
@@ -885,15 +922,23 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     const page = s.awake ? latest.current.pages.find((one) => Math.abs(one.time - exact) < reach) : undefined;
     if (page) return Math.abs(s.time - page.time) < 1 ? read(page.id) : turnTo({ time: page.time });
     if (block && onFill && movable(block) && (latest.current.filling || s.zoom < 0.3)) return choose(block);
-    if (!block) return void (fill(exact) || turnTo({ time }));
+    if (!block) {
+      if (!latest.current.filling && fill(exact)) return;
+      aimAt(time);
+      return turnTo({ time });
+    }
     if (s.zoom > 0.3 && block.event.kind !== 'phone') return open(block.event);
     showBlock(block);
   }
+
+  const showFree = ({ start, end }: Span) => turnTo({ time: Math.round((start + end) / 30) * 15, zoom: PERIOD_ZOOM });
 
   /** Taps beside the ring: on a name, or on the middle to go back. */
   function onClick(event: MouseEvent) {
     const s = state.current;
     if (s.pressedRing || (event.target as Element).closest('button')) return;
+    // Close up, everything beside the ring leads back out.
+    if (s.zoom > 0.5) return leave();
     if (Math.abs(s.zoom) > 0.1) return;
     const { x, y } = place(event);
     const now = latest.current.now;
@@ -905,7 +950,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     else if (page) read(page.id);
     else if (name) {
       const span = latest.current.free.find(({ start }) => name.key === `free ${dayOf(start)}`)!;
-      if (!fill(span.start)) turnTo({ time: Math.round((span.start + span.end) / 30) * 15, zoom: PERIOD_ZOOM });
+      if (!fill(span.start)) showFree(span);
     } else if (Math.hypot(x, y) < ringAt(0).inner) goHome();
   }
 
@@ -917,7 +962,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     if (action?.kind === 'read') return read(action.entryId);
     const time = Math.round(heading().time / 5) * 5;
     // Exactly here: the ring stands on the time that is meant.
-    if (fill(time)) return setSlot((one) => one && { ...one, at: Math.max(one.start, time) });
+    if (fill(time, 5)) return;
     nav.open({ name: 'new-event', date: addDays(date, dayOf(time)), startTime: timeOf(time) });
   }
 
@@ -926,8 +971,8 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     if (steps) nudge(steps);
     else if (event.key === '+' || event.key === '=') zoomBy(1);
     else if (event.key === '-') zoomBy(-1);
-    else if (event.key === 'Enter') fill(heading().time) || (action && act());
-    else if (event.key === 'Escape' && slot) closeRail();
+    else if (event.key === 'Enter') fill(heading().time, 5) || (action && act());
+    else if (event.key === 'Escape' && slot) leave();
     else if (event.key === 'Escape' || event.key === 'Home') goHome();
     else return;
     event.preventDefault();
@@ -1021,9 +1066,9 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
   useEffect(() => onVisit?.({ day: shown.day, level: shown.level, awake: shown.awake }), [shown.day, shown.level, shown.awake]);
 
   const { level, above, away, action, period } = shown;
-  // Far out, there is no free time to fill.
+  // The tickets are a part of being close.
   useEffect(() => {
-    if (level === 'week' || level === 'season') closeRail();
+    if (level !== 'hours') closeRail();
   }, [level]);
   useEffect(() => request(), [filling]);
   // The rows are taller than the ring. What is below glides to its new place, and nothing jumps.
@@ -1072,8 +1117,8 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
         onPointerLeave={() => ((state.current.over = false), request())}
         onClick={onClick}
       >
-        <DayDial plan={plan} now={now} fills={!!onFill && !filling} />
         <canvas ref={canvas} aria-hidden="true" />
+        <DayDial plan={plan} now={now} fills={!!onFill} />
         {/* VoiceOver and the keyboard turn the wheel with this. Any change is one step, in that direction. */}
         <input
           type="range"
@@ -1126,7 +1171,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
           <p className="dial-now" />
           <p className="dial-next life" />
         </div>
-        {away && (
+        {away && !filling && (
           <button className="wheel-back" onClick={goHome}>
             <span>Back to now</span>
           </button>
@@ -1164,16 +1209,19 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
         </div>
         {filling && (
           <Rail
-            key={filling.day}
             date={addDays(date, filling.day)}
             slot={filling.slot}
             parts={filling.parts}
             chosen={filling.chosen?.event}
             dial={dial}
-            onAt={(at) => setSlot((one) => one && { ...one, at })}
+            onAt={(at, wait) => {
+              setSlot((one) => one && { ...one, at });
+              turnTo({ time: at }, { wait });
+            }}
+            onTurn={(time) => turnTo({ time })}
             onDone={() => setChosenId(undefined)}
             onClose={() => {
-              closeRail();
+              leave();
               root.current!.querySelector<HTMLElement>('.wheel-slider')?.focus({ preventScroll: true });
             }}
             onChange={changed}

@@ -32,7 +32,10 @@ interface Props {
   /** The piece on the ring that was tapped. */
   chosen?: Occurrence;
   dial: Dial;
-  onAt: (at: number) => void;
+  /** The next thing starts at this time. The ring turns there, after a while if something is still flying. */
+  onAt: (at: number, wait?: number) => void;
+  /** Only turns the ring. */
+  onTurn: (time: number) => void;
   onDone: () => void;
   onClose: () => void;
   /** Reads the day again. */
@@ -45,7 +48,7 @@ const SLOP = 6;
 const GUESS = 60;
 
 /** What is still open in Life, as tickets on a rail. A tap or a pull puts one into the free time on the ring. */
-export function Rail({ date, slot, parts, chosen, dial, onAt, onDone, onClose, onChange }: Props) {
+export function Rail({ date, slot, parts, chosen, dial, onAt, onTurn, onDone, onClose, onChange }: Props) {
   const { events, life } = useApp();
   const nav = useNav();
   const today = useDate();
@@ -91,7 +94,7 @@ export function Rail({ date, slot, parts, chosen, dial, onAt, onDone, onClose, o
       await onChange();
       await reload();
       // The next one goes right after it.
-      onAt(start + minutes);
+      onAt(start + minutes, from ? 420 : 160);
     });
 
   function fly(id: string, from: DOMRect, to: { x: number; y: number; angle: number }) {
@@ -154,6 +157,7 @@ export function Rail({ date, slot, parts, chosen, dial, onAt, onDone, onClose, o
     void run(async () => {
       await moveOne(events, chosen, next - day);
       await onChange();
+      onTurn(next);
     });
   }
   const takeOff = () =>
