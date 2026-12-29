@@ -18,8 +18,9 @@ export function StillTrueCard({ offer, onDone }: { offer: Offer; onDone: () => P
     nav.say('Marked as still true', undo);
   }
   async function leave() {
-    await stillTrue.leave(offer);
+    const undo = await stillTrue.leave(offer);
     await closeGap(card.current!, onDone);
+    nav.say('Put away', undo);
   }
   async function change() {
     await stillTrue.change(offer);

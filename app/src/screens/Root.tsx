@@ -265,25 +265,31 @@ function Toast({ text, undo, high, see }: Message) {
   );
 }
 
-/** A message lies where no button is below it: a little higher, or lower for one at the top. */
+/** A message lies where nothing to read or to press is below it: a little higher, or lower for one at the top. */
 function keepClear(toast: HTMLElement): void {
   const now = toast.style.translate;
   toast.style.translate = '';
   const box = toast.getBoundingClientRect();
   const down = box.top < innerHeight / 2;
-  const all = [...document.querySelectorAll('button, a, input, textarea')]
-    // The events of a day fill it. They only give way to its plus.
-    .filter((one) => !toast.contains(one) && !one.closest('.event'))
-    .map((one) => one.getBoundingClientRect())
-    .filter(({ width, height, left, right }) => width > 8 && height > 8 && left < box.right && right > box.left);
-  // It stays where it is while it can. Where everything is a button, a large one has room beside the message.
-  const steps = [parseFloat(now.split(' ')[1] ?? '0'), ...Array.from({ length: Math.floor(innerHeight / 10) }, (_, i) => (down ? 4 : -4) * i)];
-  for (const taken of [all, all.filter(({ height }) => height < 2.2 * box.height)]) {
-    for (const by of steps) {
-      if (!taken.every(({ top, bottom }) => bottom + 4 <= box.top + by || top - 4 >= box.bottom + by)) continue;
-      if (by) toast.style.translate = `0 ${by}px`;
-      return;
-    }
+  const under = (what: string) =>
+    [...document.querySelectorAll(what)]
+      // The events of a day fill it. They only give way to its plus.
+      .filter((one) => !toast.contains(one) && !one.closest('.event') && getComputedStyle(one).visibility === 'visible')
+      .map((one) => one.getBoundingClientRect())
+      .filter(({ width, height, left, right }) => width > 8 && height > 8 && left < box.right && right > box.left);
+  const buttons = under('button, a, input, textarea');
+  const words = under('h1, h2, h3, p, q');
+  // It stays where it is while it can.
+  const steps = [parseFloat(now.split(' ')[1] ?? '0'), ...Array.from({ length: Math.ceil(innerHeight / 4) }, (_, i) => (down ? 4 : -4) * i)].filter(
+    (by) => box.top + by >= 8 && box.bottom + by <= innerHeight - 8,
+  );
+  const near = steps.filter((by) => Math.abs(by) < innerHeight * 0.4);
+  // Where everything is a button, a large one has room beside the message.
+  for (const [taken, ways] of [[[...buttons, ...words], near], [buttons, steps], [buttons.filter(({ height }) => height < 2.2 * box.height), steps]] as const) {
+    const by = ways.find((way) => taken.every(({ top, bottom }) => bottom + 4 <= box.top + way || top - 4 >= box.bottom + way));
+    if (by === undefined) continue;
+    if (by) toast.style.translate = `0 ${by}px`;
+    return;
   }
 }
 

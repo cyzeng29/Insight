@@ -67,6 +67,10 @@ test('“Not anymore” opens a page beside the old words, and shows both', asyn
 
 test('“Not now” leaves no trace, and no other one takes its place', async ({ page }) => {
   await open(page, asked('time', '2026-11-20') + asked('work', '2026-12-01'));
+  await button(page, 'Not now').click();
+  await expect(card(page)).toHaveCount(0);
+  await button(page, 'Undo').click();
+  await expect(card(page)).toBeVisible();
   await button(page, 'Not now').press('Enter');
   await expect(card(page)).toHaveCount(0);
   // The keyboard and VoiceOver go on from somewhere.

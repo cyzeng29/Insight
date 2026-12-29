@@ -180,7 +180,10 @@ export class StillTrue {
   }
 
   /** "Not now": gone for this time. Nothing is kept with the entry. */
-  leave = ({ entry }: Offer): Promise<void> => this.note(entry.id, 'done');
+  async leave({ entry }: Offer): Promise<() => Promise<void>> {
+    await this.note(entry.id, 'done');
+    return () => this.note(entry.id, 'waiting');
+  }
 
   /** "Not anymore": the next page saved to this question says what changed. */
   change = ({ entry }: Offer): Promise<void> => this.note(entry.id, 'changing');

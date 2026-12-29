@@ -204,6 +204,17 @@ test('"someday" in a message goes to Someday, and undo takes it back', async () 
   expect(await life.list()).toEqual([]);
 });
 
+test('a planned run counts for the resolution “Run”, and work with the same name does not', async () => {
+  const id = await life.add(run);
+  await life.add(pottery);
+  const text = 'run today from 9 to 9:30 am';
+  await place(db, clock, checkPlan(readPlans(text, '2026-12-30'), text, '2026-12-30'));
+  expect(await events.list()).toMatchObject([{ title: 'Run', lifeItemId: id }]);
+  const [draft] = checkPlan(readPlans(text, '2026-12-30'), text, '2026-12-30');
+  await place(db, clock, [{ ...draft!, input: { ...draft!.input, kind: 'work' } }, { ...draft!, input: { ...draft!.input, title: 'Running shoes' } }]);
+  expect((await events.list()).filter(({ lifeItemId }) => lifeItemId)).toHaveLength(1);
+});
+
 test('Life survives export and import', async () => {
   const id = await life.add(run);
   await events.add([event({ lifeItemId: id })]);
