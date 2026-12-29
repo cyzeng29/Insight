@@ -70,6 +70,9 @@ interface State extends View {
   /** The hour that was last felt. */
   notch?: number;
   felt: number;
+  /** How long a frame takes while it moves, in milliseconds. After slow ones, the next seconds are drawn more simply. */
+  pace: number;
+  slowUntil: number;
   fades: Fades;
   soft: Soft;
   /** How much lower the time stands on the untouched dial. */
@@ -213,7 +216,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
   const latest = useRef({ filling, fills: !!onFill, date, now, weekday, memory, measure, season, ...content, ...written });
   latest.current = { filling, fills: !!onFill, date, now, weekday, memory, measure, season, ...content, ...written };
   const state = useRef<State>({
-    time: now, zoom: 0, home: now, live: 0, awake: false, follows: true, fingers: new Map(), pressedRing: false, frame: 0, last: 0, light: { x: 0, y: 0 }, aim: { x: 0, y: 0 }, landing: new Map(), glow: 0, hover: 0, over: false, felt: 0, fades: new Map(), soft: freshSoft(), lower: 0,
+    time: now, zoom: 0, home: now, live: 0, awake: false, follows: true, fingers: new Map(), pressedRing: false, frame: 0, last: 0, light: { x: 0, y: 0 }, aim: { x: 0, y: 0 }, landing: new Map(), glow: 0, hover: 0, over: false, felt: 0, pace: 16, slowUntil: 0, fades: new Map(), soft: freshSoft(), lower: 0,
   });
 
   /* Drawing */
@@ -265,12 +268,15 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     s.colors ??= readColors(wheel);
     sayHeld();
     if (painter.current) {
-      fitTo(ring, width, height, sharp);
+      // Where there is no fast graphics chip, the ring is a little softer while it moves, and sharp again as it stops.
+      const moving = !!(s.motion || s.pinch || s.drag?.moved);
+      const fine = moving && s.last < s.slowUntil ? Math.min(sharp, 1.25) : sharp;
+      fitTo(ring, width, height, fine);
       s.material ??= materialOf(s.colors, wheel);
       // Turned, the ring catches the light a little differently.
       const turn = (now.view.time - now.now) / MINUTES_PER_RADIAN;
       const tilt = { x: s.light.x + 0.7 * Math.sin(turn), y: s.light.y + 0.35 * (1 - Math.cos(turn)) };
-      painter.current.draw(bodyOf(now, s.material, tilt), width / unit, height / unit, unit * sharp);
+      painter.current.draw(bodyOf(now, s.material, tilt), width / unit, height / unit, unit * fine);
       if (!s.awake) return false;
     }
     fitTo(face, width, height, sharp);
@@ -353,6 +359,9 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     const at = performance.now();
     const elapsed = clamp(at - s.last, 1, 50);
     s.last = at;
+    // The first frame after a rest says nothing about it.
+    if (s.motion || s.drag?.moved) s.pace = mix(s.pace, Math.min(elapsed, 60), 0.15);
+    if (s.pace > 21) s.slowUntil = at + 10_000;
     const settling = settle(elapsed);
     if (!s.awake) {
       draw(elapsed);
@@ -593,6 +602,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     if (s.fingers.size === 2) return startPinch();
     if (s.fingers.size > 2 || !hitsRing(finger)) return;
     s.pressedRing = true;
+    s.pace = 16;
     root.current!.setPointerCapture(event.pointerId);
     // A finger stops a wheel that turns, like a hand on a real one.
     const moving = !!s.motion && s.motion.kind === 'glide';
@@ -616,7 +626,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
   /** Shows a piece at the free time closest to a wish. */
   function hold(key: string, wish: number, minutes: number, title: string, parts: Span[]): number | undefined {
     const s = state.current;
-    const start = fitNear(parts, wish, minutes);
+    const start = fitNear(parts, snap(wish), minutes);
     const good = start !== null && Math.abs(start - wish) < 90;
     const at = good ? start : snap(wish);
     if (good && s.held?.start !== at) tapHand();
@@ -754,8 +764,8 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     // The hours hold the ring back a little.
     s.time = levelOf(s.zoom) === 'day' || levelOf(s.zoom) === 'hours' ? detent(drag.raw, s.zoom) : drag.raw;
     drag.angle = angle;
-    const at = performance.now();
-    drag.samples = [...drag.samples.slice(-7), { at, time: drag.raw }];
+    // When the finger was there, not when a busy phone gets to it.
+    drag.samples = [...drag.samples.slice(-7), { at: event.timeStamp, time: drag.raw }];
     request();
   }
 
@@ -790,7 +800,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     s.drag = undefined;
     const at = performance.now();
     if (drag.piece && drag.moved) return void putDown(drag.piece.block, lost);
-    if (drag.moved) return release(lost ? 0 : speedOf(drag.samples, at));
+    if (drag.moved) return release(lost ? 0 : speedOf(drag.samples, event.timeStamp));
     if (lost || at - drag.began > 500) return;
     if (s.zoom < -0.5) tapDisc(drag.from);
     else tapRing(drag.from, at);
@@ -901,7 +911,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     if (action?.kind === 'read') return read(action.entryId);
     const time = Math.round(heading().time / 5) * 5;
     // Exactly here: the ring stands on the time that is meant.
-    if (fill(time)) return setSlot((one) => one && { ...one, at: Math.max(one.start, Math.ceil(time / 15) * 15) });
+    if (fill(time)) return setSlot((one) => one && { ...one, at: Math.max(one.start, time) });
     nav.open({ name: 'new-event', date: addDays(date, dayOf(time)), startTime: timeOf(time) });
   }
 

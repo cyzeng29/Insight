@@ -150,6 +150,7 @@ test('close up, a swipe along the arc spins it, and free time can be filled', as
   await says(page, /^Today, [34]:[0-5][05] PM/);
   const [, hour, minute] = (await wheel(page).getAttribute('aria-valuetext'))!.match(/(\d+):(\d+) PM/)!;
   await page.getByRole('button', { name: 'Add something here' }).click();
+  await page.getByRole('button', { name: 'Something else' }).click();
   await expect(page.getByLabel('Day', { exact: true })).toHaveValue('2026-12-27');
   await expect(page.getByLabel('From')).toHaveValue(`${Number(hour) + 12}:${minute}`);
   await page.getByLabel('What').fill('Pottery');
@@ -247,15 +248,26 @@ test('with reduced motion the wheel stops at once', async ({ page }) => {
 });
 
 test('the ring stays whole at every turn', async ({ page }) => {
+  // The solid ring can only be read back when its picture is kept.
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, options?: object) {
+      return get.call(this, kind, { ...options, ...(kind === 'webgl' && { preserveDrawingBuffer: true }) });
+    } as typeof get;
+  });
+  await page.reload();
+  await expect(dial(page)).toBeVisible();
   const { send } = await fingers(page);
   await send('touchStart', [on(600)]);
   for (let turn = 1; turn <= 60; turn++) {
     await send('touchMove', [on(600 - turn * 17)]);
     await page.waitForTimeout(20);
     // Looks at the ring all the way round, for a place where nothing is drawn.
-    const gaps = await page.locator('.wheel canvas').evaluate((face: HTMLCanvasElement) => {
+    const gaps = await page.locator('.wheel-body').evaluate((ring: HTMLCanvasElement) => {
+      const face = Object.assign(document.createElement('canvas'), { width: ring.width, height: ring.height });
       const pen = face.getContext('2d')!;
-      const unit = (face.width / face.clientWidth) * (face.parentElement!.clientWidth / 353);
+      pen.drawImage(ring, 0, 0);
+      const unit = (ring.width / ring.clientWidth) * (ring.parentElement!.clientWidth / 353);
       return Array.from({ length: 72 }, (_, i) => (i / 36) * Math.PI).filter(
         (angle) => pen.getImageData(face.width / 2 + 118 * unit * Math.sin(angle), face.height / 2 - 118 * unit * Math.cos(angle), 1, 1).data[3] === 0,
       ).length;

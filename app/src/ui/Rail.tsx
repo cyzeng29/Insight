@@ -240,17 +240,27 @@ export function Rail({ date, slot, parts, chosen, dial, onAt, onDone, onClose, o
               onMissed={() => dial.hint()}
             />
           ))}
+          {orders.length === 0 && (
+            <li className="rail-empty">
+              Nothing is waiting in Life.
+              <button className="soft-link" onClick={() => nav.open({ name: 'life-item', type: 'bucket' })}>
+                Add one
+              </button>
+            </li>
+          )}
           <li className="rail-hook">
             <button
               className="order is-blank"
               data-id="new"
-              onClick={() => nav.open(orders.length > 0 ? { name: 'new-event', date, startTime: timeOf(slot.at) } : { name: 'life-item', type: 'bucket' })}
+              onClick={() => {
+                nav.open({ name: 'new-event', date, startTime: timeOf(inDay(slot.at)) });
+                onClose();
+              }}
             >
-              {orders.length > 0 ? 'Something else' : 'Add one'}
+              Something else
               <Sign more />
             </button>
           </li>
-          {orders.length === 0 && <li className="rail-empty">Nothing is waiting in Life.</li>}
         </ul>
       )}
     </section>

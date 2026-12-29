@@ -284,8 +284,8 @@
   border-top: 1px solid color-mix(in srgb, var(--on-life) 22%, transparent);
 }
 .rail-empty {
+  flex: 1;
   align-self: center;
-  padding-left: 0.5rem;
   color: var(--muted);
   font-size: 0.875rem;
 }

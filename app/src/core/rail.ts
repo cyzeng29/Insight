@@ -1,4 +1,4 @@
-import { snap, STEP } from './carry.ts';
+import { STEP } from './carry.ts';
 import { needsSupport } from './care.ts';
 import { periodStart, type LifeItem } from './life.ts';
 import { DAY, freeGaps, type Span } from './schedule.ts';
@@ -32,11 +32,11 @@ export function slotAt(blocks: Span[], time: number, now: number): Span | null {
   };
 }
 
-/** The start closest to the one that is wished for, in the parts where it fits. Quarters of an hour, or right at the start of a part. */
+/** The start closest to the one that is wished for, in the parts where it fits */
 export function fitNear(parts: Span[], wish: number, minutes: number): number | null {
   const starts = parts
     .filter(({ start, end }) => end - start >= minutes)
-    .map(({ start, end }) => clamp(snap(wish), start, end - minutes));
+    .map(({ start, end }) => clamp(wish, start, end - minutes));
   return starts.length > 0 ? starts.reduce((a, b) => (Math.abs(b - wish) < Math.abs(a - wish) ? b : a)) : null;
 }
 
