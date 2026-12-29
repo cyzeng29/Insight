@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import { times } from '../app/src/core/words.ts';
 import { addDays } from '../app/src/core/dates.ts';
 import { Journal, type Entry } from '../app/src/core/journal.ts';
 import { ingOf } from '../app/src/core/language.ts';
@@ -90,5 +89,4 @@ describe('how a theme reads', () => {
     'the verb in %s',
     (form, expected) => expect(ingOf(form as string)).toBe(expected),
   );
-  test('counts in words', () => expect([1, 2, 3, 12, 40].map(times)).toEqual(['once', 'twice', 'three times', 'twelve times', '40 times']));
 });

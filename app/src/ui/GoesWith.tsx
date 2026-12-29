@@ -30,7 +30,7 @@ export function GoesWith({ links, entries }: { links: Link[]; entries: Entry[] }
               {all ? 'Show fewer' : `Show ${links.length - FIRST} more`}
             </button>
           )}
-          <p className="muted small">Averages from 0 to 10. They come together, which does not say why.</p>
+          <p className="muted small">Averages of the days you rated. A day with only a plan, or a “no”, is left out. They come together, which does not say why.</p>
         </>
       )}
     </section>

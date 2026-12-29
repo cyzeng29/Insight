@@ -346,7 +346,7 @@ test('the sample reads like a person wrote it', async () => {
   ]);
   const said = links(entries, measures, rated).map((one) => `${one.theme.label}: ${one.withTheme > one.without ? 'more' : 'less'} ${one.measure.name}`);
   expect(said).toEqual([
-    'Grandma: more People', 'run: more Energy', 'slides: less Work-life balance', 'slides: more Stress',
+    'run: more Energy', 'Grandma: more People', 'slides: less Work-life balance', 'slides: more Stress',
   ]);
   expect(nextDayLinks(entries, measures, rated)).toEqual([]);
 });

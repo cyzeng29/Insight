@@ -3,6 +3,7 @@ import { addDays } from './dates.ts';
 import type { Entry } from './journal.ts';
 import { baseOf, ingOf, isPhrase, wordsOf, type Word } from './language.ts';
 import type { Measure, Rating } from './ratings.ts';
+import { isOnlyThought } from './told.ts';
 
 /** Finding what comes back in the journal, and what it goes with. All of it happens on the phone. */
 
@@ -278,16 +279,38 @@ export function phrase(theme: Theme, entries: Entry[]): string {
   return label;
 }
 
-function isNegated({ words, terms }: Page, term: string): boolean {
-  const places = terms.get(term) ?? [];
-  return places.length > 0 && places.every((at) => words[at]!.negated);
+/** Something the user does, such as running, and not a person or a thing. */
+function isDoing({ id, label }: Theme, about: Entry[]): boolean {
+  if (SAID.has(id) || label !== label.toLowerCase()) return false;
+  const used = about.flatMap((entry) => {
+    const { words, terms } = pageOf(entry);
+    return (terms.get(id) ?? []).map((at) => ingOf(words[at]!.form));
+  });
+  return used.filter(Boolean).length * 3 >= used.length;
+}
+
+/** Whether an entry only says no to a theme. For something the user does, a plan or a wish is not a day with it either. */
+function isLeftOut(entry: Entry, id: string, doing: boolean): boolean {
+  const { words, terms, text } = pageOf(entry);
+  const places = terms.get(id) ?? [];
+  return places.length > 0 && places.every((at) => words[at]!.negated || (doing && isOnlyThought(text, words[at]!.at)));
+}
+
+/** On how many days a theme was written about, and on how many of them it did not happen or was only a plan. */
+export function daysOf(theme: Theme, entries: Entry[]): { days: number; leftOut: number; doing: boolean } {
+  const ids = new Set(theme.entryIds);
+  const about = entries.filter((entry) => ids.has(entry.id));
+  const doing = isDoing(theme, about);
+  const days = new Set(about.map((entry) => entry.date));
+  const counted = new Set(about.filter((entry) => !isLeftOut(entry, theme.id, doing)).map((entry) => entry.date));
+  return { days: days.size, leftOut: days.size - counted.size, doing };
 }
 
 // What goes with what
 
 /**
  * Differences large and steady enough to mention, clearest first.
- * A day that only says "didn't run" is neither a day with running nor one without a word about it, so it is not counted.
+ * A day that only says "didn't run" or "running can wait" is neither a day with running nor one without a word about it, so it is not counted.
  * Sleep is compared with what was written before that night, see `nextDayLinks`. All of them share one limit for chance.
  */
 export function links(entries: Entry[], measures: Measure[], ratings: Rating[]): Link[] {
@@ -329,9 +352,10 @@ function compareDays(entries: Entry[], measures: Measure[], ratings: Rating[], d
   for (const theme of findThemes(all, LINK_THEMES)) {
     const about = new Set<number>();
     const denied = new Set<number>();
-    for (const id of theme.entryIds) {
-      const entry = byId.get(id)!;
-      (isNegated(pageOf(entry), theme.id) ? denied : about).add(dayNumber(entry.date));
+    const written = theme.entryIds.map((id) => byId.get(id)!);
+    const doing = isDoing(theme, written);
+    for (const entry of written) {
+      (isLeftOut(entry, theme.id, doing) ? denied : about).add(dayNumber(entry.date));
     }
     for (const measure of visible) {
       // "Slept badly" and a low number for sleep are the same thing said twice.

@@ -206,7 +206,7 @@ test('a word leads to every entry about it, and the last one deleted leaves a pa
   await page.locator('.slip', { hasText: 'Went running' }).click();
   await written(page).getByRole('button', { name: 'running' }).click();
   await expect(page.getByRole('heading', { name: 'Running' })).toBeVisible();
-  await expect(page.getByText('You wrote about it three times.')).toBeVisible();
+  await expect(page.getByText('You wrote about it on 3 days.')).toBeVisible();
   const rows = page.locator('.word-page li').filter({ visible: true });
   await expect(rows).toHaveCount(3);
   await expect(rows.last().locator('mark')).toHaveText('Ran');
