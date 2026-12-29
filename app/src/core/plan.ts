@@ -320,9 +320,9 @@ export const COUNTED = /\b(?:chapters?|pages?|units?|levels?|acts?|episodes?|sec
 const NUMBERED = new RegExp(`${COUNTED.source.replace(' *$', '')} \\d+(?: ?(?:-|to|and) ?\\d+)?`, 'g');
 /** Both sides of noon for an hour like "at 7". After "no, 8" only the 8 counts. */
 function hoursSaid(text: string): string[] | null {
-  const now = new RegExp(String.raw`.*\b(?:no|wait|sorry|actually|i mean|make it|scratch that),? (?:at )?(?=${HOUR})`).exec(text);
+  const now = new RegExp(String.raw`.*\b(?:no|wait|sorry|actually|i mean|make it|scratch that|let's (?:do|say|make it)|(?:moved|changed|pushed|switched) to),? (?:at )?(?=${HOUR})`).exec(text);
   const words = (now ? `at ${text.slice(now[0].length)}` : text).replace(UNTIL, '');
-  const found = new RegExp(String.raw`\b(?:at|around|about|from|between|by|before|starting) (?:about |around |maybe |like )?${HOUR}`).exec(words) ?? new RegExp(String.raw`(?<![\w:/]|\b(?:until|till|to) (?:about |around |like )?)${HOUR}(?=(?: ?(?:-|to) ?(?:\d))|,? (?:tonight|this (?:evening|afternoon)|in the evening)|$)`).exec(words.replace(NUMBERED, '')) ?? /\b(\d{1,2}):(\d\d)\b/.exec(words);
+  const found = new RegExp(String.raw`\b(?:at|around|about|from|between|by|before|starting) (?:about |around |maybe |like )?${HOUR}`).exec(words) ?? new RegExp(String.raw`(?<![\w:/]|\b(?:until|till|to) (?:about |around |like )?)${HOUR}(?=(?: ?(?:-|to) ?\d{1,2}(?::\d\d)?(?! (?!this|class|gym)\w+s\b)(?!\d))|,? (?:tonight|this (?:evening|afternoon)|in the evening)|$)`).exec(words.replace(NUMBERED, '')) ?? new RegExp(`^${HOUR}(?! \\w+s\\b)`).exec(words) ?? /\b(\d{1,2}):(\d\d)\b/.exec(words);
   return found && bothHalves(found);
 }
 function bothHalves([, name, minutes = '00']: RegExpExecArray): string[] | null {

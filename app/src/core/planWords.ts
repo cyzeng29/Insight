@@ -375,9 +375,9 @@ const ASIDES = [
   // "Game tonight, puck drops at 7"
   raw`(?:puck drops|doors?(?: opens?| are)?|(?:kick|tip)-? ?off(?: is)?|curtain(?: is)?|first pitch(?: is)?)(?= (?:is )?(?:at|around)\b)`,
   raw`(?:let's see|let me (?:see|think)|same (?:thing|as (?:always|usual|last week|every week))|wish me luck|fingers crossed|can't wait|sometime|(?:then |and )*(?:i'm|we're) free|until (?:whenever|late|i'm done)|or whenever)`,
-  // "So put that in please", "got moved to Thursday"
+  // "So put that in please"
   raw`(?:so |and |can you |could you )*(?:put|add|write|pencil|get) (?:that|it|this) (?:in|down|on)(?: there)?`,
-  raw`(?:(?:has |was |is |has been |been |got )*(?:moved|pushed|rescheduled|changed|switched)(?: back| up)? to)(?= (?:the |next |this )?(?:\d|today|tomorrow|${ANY}\b))`,
+  raw`^\s*(?:(?:hey|hi|hello|well|so),? )*(?:good (?:morning|afternoon|evening|night)|happy new year)`,
   // "Monday is crazy", "tomorrow is my day off"
   raw`(?<=\b(?:${FULL}|today|tomorrow|week|weekend) )(?:is|will be|looks) ${BUSY}`,
   raw`(?<=\b(?:${FULL}|today|tomorrow))'s ${BUSY}`,
@@ -386,10 +386,10 @@ const ASIDES = [
   // Remarks about others: "he's in London", "the kids would love that"
   raw`(?:he|she|they)(?:'s|'re|'ll|'d| is| are| was| will| would| has| have| can)(?![^.,;!?\n]*(?:\d|day\b|tomorrow|hour|minute))[^.,;!?\n]{0,60}?${STOP}`,
   raw`(?:the|my|our) \w+ (?:would|will|are gonna|is gonna|are going to|is going to) (?:love|like|hate|enjoy|appreciate|be)(?![^.,;!?\n]*\d)[^.,;!?\n]{0,40}?${STOP}`,
-].map((one) => ({ purpose: one === PURPOSE, pattern: new RegExp(raw`${one.startsWith('(?<=') ? '' : "(?<![\\w'])"}(?:${one})(?![\w'])`, 'g') }));
+].map((one) => ({ purpose: one === PURPOSE, pattern: new RegExp(raw`${/^(?:\(\?<=|\^)/.test(one) ? '' : "(?<![\\w'])"}(?:${one})(?![\w'])`, 'g') }));
 
 /** Takes back what was said before it, if the same kind of words follow. */
-const BACK = /[\s,;:.!?–—-]*(?<![\w'])(?:(?:or|and|but|oh|well|yeah) )*(?:no(?! (?:matter|later|more|one)\b)|nope|wait(?! (?:for|in|until|with|on)\b)|sorry|actually|rather|instead|correction|i mean|i meant|make (?:it|that)|change (?:it|that)(?: to)?|let's (?:say|do|make it)|scratch that|never ?mind(?: that)?|forget (?:that|it))(?![\w'])(?:[\s,;:.!?–—-]*(?:(?<![\w'])(?:no(?! matter)|nope|wait(?! (?:for|in|until|with|on)\b)|sorry|actually|rather|instead|i mean|i meant|make (?:it|that)|change (?:it|that)(?: to)?|let's (?:say|do|make it)|scratch that|never ?mind(?: that)?|forget (?:that|it)|it's|to|on second thought)(?![\w'])))*[\s,;:.!?–—-]*/g;
+const BACK = /[\s,;:.!?–—-]*(?<![\w'])(?:(?:or|and|but|oh|well|yeah) )*(?:(?:(?:has|was|is|been|got) )*(?:moved|pushed|rescheduled|changed|switched)(?: back| up)? to(?= (?:the |next |this |around |at )*(?:\d|to|noon|mon|tue|wed|thu|fri|sat|sun))|no(?! (?:matter|later|more|one)\b)|nope|wait(?! (?:for|in|until|with|on)\b)|sorry|actually|rather|instead|correction|i mean|i meant|make (?:it|that)|change (?:it|that)(?: to)?|let's (?:say|do|make it)|scratch that|never ?mind(?: that)?|forget (?:that|it))(?![\w'])(?:[\s,;:.!?–—-]*(?:(?<![\w'])(?:no(?! matter)|nope|wait(?! (?:for|in|until|with|on)\b)|sorry|actually|rather|instead|i mean|i meant|make (?:it|that)|change (?:it|that)(?: to)?|let's (?:say|do|make it)|scratch that|never ?mind(?: that)?|forget (?:that|it)|it's|to|on second thought)(?![\w'])))*[\s,;:.!?–—-]*/g;
 const FORGET = /scratch that|never ?mind|forget (?:that|it)/;
 const sortOf = (one: Words) => (one.dates || one.repeat || one.vague ? 'day' : one.from || one.to ? 'time' : one.length ? 'length' : one.part || one.around ? 'part' : '');
 
@@ -416,7 +416,7 @@ function clean(message: string, today: string, purpose: boolean): { text: string
       continue;
     }
     const before = tokensOf(small.slice(0, index), today, given).reverse();
-    const hour = new RegExp(raw`${CLOCK}(?= *(?:$|[,.;!?]|and\b|on\b|for\b|with\b|instead\b|${FULL}|today|tomorrow))`, 'y');
+    const hour = new RegExp(raw`${CLOCK}(?= *(?:$|[,.;!?]|(?!(?:\w+s|people|percent|minute|hour)\b)[a-z]))`, 'y');
     hour.lastIndex = end;
     const alone = hour.exec(small);
     const next = tokensOf(small.slice(end), today).find(({ start }) => start === 0);
@@ -430,6 +430,10 @@ function clean(message: string, today: string, purpose: boolean): { text: string
         given.push({ ...next, start: end, end: to, ...(both ? { from: old.from, to: from } : { from: { ...from, half: old.from?.half } }) });
       }
       text = blankOut(blankOut(text, old.start, old.end), index, end);
+      continue;
+    }
+    if (/ed(?: back| up)? to/.test(words)) {
+      text = blankOut(text, index, end);
       continue;
     }
     if (/^[\s,;:.!?–—-]*(?:actually|instead|rather)[\s,;:.!?–—-]*$/.test(words) || !words.trim()) continue;
@@ -514,7 +518,8 @@ function titleOf(text: string, plan: Plan): string {
   let title = blank(text, plan).replace(/\s+/g, ' ').replace(/ (?=[,.;:!?])/g, '').replace(/,{2,}/g, ',').replace(/[.!?](?= (?:with|at|in|near) )/gi, '');
   for (let before = ''; before !== title; ) {
     before = title;
-    title = title.replace(/^['’]s\b/, '').replace(/^((?:the |my )?(?:concert|show|game|movie|party|class|meeting|practice|lunch|dinner|exam|flight|wedding))['’]s$/i, '$1').replace(/^(?:put|pencil) (.+) down(?: for)?$/i, '$1').replace(JOIN, '').replace(LEAD, '').replace(/^[\s,.:;!?–-]+|[\s,.:;!?–-]+$/g, '').replace(PHRASAL.test(title) ? /$^/ : HANGING, '');
+    title = title.replace(/^['’]s\b/, '').replace(/^((?:the |my )?(?:concert|show|game|movie|party|class|meeting|practice|lunch|dinner|exam|flight|wedding))['’]s$/i, '$1').replace(/^(?:put|pencil) (.+) down(?: for)?$/i, '$1').replace(JOIN, '').replace(LEAD, '').replace(/^[\s,.:;!?–-]+|[\s,.:;!?–-]+$/g, '');
+    if (!PHRASAL.test(title)) title = title.replace(HANGING, '');
   }
   if (NOTHING.test(title) || HOLLOW.test(title)) return '';
   return title && title[0]!.toUpperCase() + title.slice(1);
@@ -525,6 +530,9 @@ const hasDay = (plan: { tokens: Token[] }) => says(plan, 'dates') || says(plan, 
 /** "Maya", "Theo and Ana": more people for the plan before. */
 const isNames = (words: string) => /^(?:(?!I\b)\p{Lu}[\p{L}'’-]*(?: (?:and|&) | |$))+$/u.test(words.replace(JOIN, '').trim());
 
+/** "My back hurts so I want to see a physio": the first half is why. */
+const COMPLAINT = /^\W*(?:my|our|the|it|he|she|they|i|we)\b/i;
+const WISHES = /^ so (?:i|we) (?:really |should |also )*(?:want|need|have to|gotta|should|must|better)\b/i;
 const LINKS = /(?<!\b(?:since|until|till|by|back)\b) (?:(?:and|but|so) )?(?:then\b|(?<!\b(?:not|is|am|['’]m|are|was|feel|really) )so (?!(?:that|i can|we can|much|many|far|good|long|on)\b))/gi;
 
 /** One plan for each thing in the message. A new one starts at a comma, or where a second day or time comes. */
@@ -548,7 +556,7 @@ function split(text: string, tokens: Token[]): Plan[] {
   for (const { 0: words, index } of text.matchAll(LINKS)) {
     const from = Math.max(0, ...marks.filter(({ at }) => at < index).map(({ at, skip }) => at + skip));
     const said = tokens.some(({ start, end }) => start >= from && end <= index);
-    if (!inToken(index) && /\p{L}/u.test(text.slice(from, index)) && (/then/i.test(words) || said)) marks.push({ at: index, skip: 0, full: false });
+    if (!inToken(index) && /\p{L}/u.test(text.slice(from, index)) && (/then/i.test(words) || said || (/so /i.test(words) && COMPLAINT.test(text.slice(from, index)) && WISHES.test(text.slice(index))))) marks.push({ at: index, skip: 0, full: false });
   }
   let start = 0;
   let sentence = 0;
@@ -610,6 +618,7 @@ const sameWhen = (a: Plan, b: Plan) =>
     return two === undefined || JSON.stringify(one) === JSON.stringify(two);
   });
 
+const FAMILY = /^(?:mom|mum|dad|grandma|grandpa|granny|nana)$/i;
 /** Puts together what a comma tore apart, and hands on a day that stands on its own: "On Friday, dentist at 3". */
 function join(text: string, plans: Plan[]): Named[] {
   const found: Named[] = [];
@@ -623,7 +632,7 @@ function join(text: string, plans: Plan[]): Named[] {
     sentence = plan.sentence;
     const words = text.slice(plan.start, plan.end);
     // "Finals week starts Monday, so ...": only the day matters.
-    const reason = plans[at + 1]?.link === 'so' && /\b(?:starts?|begins?)\b/i.test(words) && !says(plan, 'from');
+    const reason = plans[at + 1]?.link === 'so' && !says(plan, 'from') && (/\b(?:starts?|begins?)\b/i.test(words) || (plan.tokens.length === 0 && COMPLAINT.test(words) && !new RegExp(`^\\W*${WANT}(?:want|need|have to|should|must)`, 'i').test(words)));
     if (reason || isRemark(titles[at]!, plan)) {
       day = plan.tokens.find((one) => one.dates?.length === 1) ?? day;
       if (day) loose = { ...plan, tokens: [{ ...day, part: undefined }] };
@@ -631,8 +640,10 @@ function join(text: string, plans: Plan[]): Named[] {
     }
     // "Court 3", "probably pizza": about the plan before, and no plan
     if (found.length > 0 && plan.tokens.length === 0 && (COUNTED.test(titles[at]!.replace(/ \S+$/, '').toLowerCase()) || /^[\s,]*(?:probably|maybe|perhaps|possibly|hopefully|somewhere|like|or)\b/i.test(words))) return;
-    const title = titles[at]!;
     const last = found.at(-1);
+    // "Call Mom at 5 and Dad at 6"
+    const verb = last && CONNECT.test(words) && /^\S+$/.test(titles[at]!) && /^\p{Lu}/u.test(titles[at]!) && (FAMILY.test(titles[at]!) || words.includes(titles[at]!)) ? /^(?:Call|Text|Email|Visit|Pick up|Drop off|Meet|Feed)(?= \S+$)/.exec(last.title)?.[0] : undefined;
+    const title = verb ? `${verb} ${titles[at]}` : titles[at]!;
     const before = last?.plan.sentence === sentence ? last : null;
     const extend = (one: Named, name?: string) => {
       one.plan.end = plan.end;
@@ -641,9 +652,11 @@ function join(text: string, plans: Plan[]): Named[] {
     };
     if (!title) {
       if (plan.tokens.length === 0 || (last && sameWhen(last.plan, plan))) return;
-      if (before && ((!hasDay(before.plan) && hasDay(plan)) || (!says(before.plan, 'from') && !hasDay(plan)) || adds(before.plan, plan))) extend(before, before.title);
-      // "Walk the dog at 7 and again at 6"
-      else if (before && says(plan, 'from') && (/\bagain\b/i.test(words) || CONNECT.test(words))) found.push({ plan: { ...plan, tokens: [...before.plan.tokens.filter((one) => one.dates || one.repeat).map((one) => ({ ...one, start: plan.end, end: plan.end })), ...plan.tokens] }, title: before.title });
+      // "Walk the dog at 7 and again at 6", "physio at 3 and 5"
+      if (before && says(before.plan, 'from') && says(plan, 'from') && (/\bagain\b/i.test(words) || CONNECT.test(words) || /\band\s*$/i.test(text.slice(0, plan.start)))) {
+        const kept = before.plan.tokens.filter((one) => (one.dates || one.repeat) && !hasDay(plan)).map((one) => ({ ...one, start: plan.end, end: plan.end }));
+        found.push({ plan: { ...plan, tokens: [...kept, ...plan.tokens] }, title: before.title });
+      } else if (before && ((!hasDay(before.plan) && hasDay(plan)) || (!says(before.plan, 'from') && !hasDay(plan)) || adds(before.plan, plan))) extend(before, before.title);
       // "Physio Tuesday at 3 and Thursday at 4"
       else if (before && hasDay(plan)) found.push({ plan: { ...plan, tokens: [...before.plan.tokens.filter((one) => !one.dates && !one.repeat && !(one.from && says(plan, 'from'))), ...plan.tokens] }, title: before.title });
       // "Dentist tomorrow. It's at 3."
@@ -799,7 +812,7 @@ function readOnce(message: string, today: string, purpose: boolean): PlanItem[] 
 function itemsOf(message: string, plan: Plan, title: string, today: string, whens: boolean): PlanItem[] {
   const words: Words = Object.assign({}, ...plan.tokens.map(({ start: _, end: __, ...rest }) => Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== undefined))));
   const own = plan.tokens.filter(({ start, end }) => end > start);
-  const sourceText = message.slice(plan.start, plan.end).replace(JOIN, '').replace(/^[\s,.:;!?-]+|[\s,.:;!?-]+$/g, '');
+  const sourceText = message.slice(plan.start, plan.end).replace(JOIN, '').replace(/^[\s,.:;!?-]+|(?:[\s,]+and)?[\s,.:;!?-]+$|\s+and$/g, '');
   // A long sentence that says nothing about when is more likely a thought than a plan.
   if (own.length === 0 && !LEAD.test(sourceText) && title.split(' ').length > 8) return [];
   // "I work from 9 to 5" is one, and "I work a lot" is not.
