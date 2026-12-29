@@ -142,7 +142,7 @@ const BESIDE: [words: RegExp, time: string][] = [
   [/\bafter (?:my )?(?:dinner|supper)\b/, '20:00'], [/\bbefore (?:my )?bed(?:time)?\b/, '21:30'], [/\bway (?:home|back)\b|\bafter (?:my |the )?(?:practi[cs]e|training|gym|meeting)\b/, '17:30'],
   [/\bafter (?:my )?brunch\b/, '13:00'], [/\bafter church\b/, '12:00'], [/\bsunrise\b/, '06:30'], [/\b(?:sunset|before dark)\b/, '18:30'], [/\bfirst thing\b/, '08:00'], [/\bend of (?:the )?day\b/, '17:00'],
 ];
-const PART = /\b(morning|afternoon|evening|tonight|night)\b/;
+const PART = /\b(morning|afternoon|evening|tonight|night)s?\b/;
 const upTo = (minutes: number, step: number) => Math.ceil(minutes / step) * step;
 
 /** The time that the words, or else the name, point to, in minutes. Past 24:00, it is after midnight. */

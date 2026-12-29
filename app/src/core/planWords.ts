@@ -348,10 +348,13 @@ function barely(text: string, at: number, before: Token | undefined): { end: num
 const blankOut = (text: string, from: number, to: number) => text.slice(0, from) + ' '.repeat(to - from) + text.slice(to);
 
 const STOP = raw`(?=[.,;!?\n]|$| (?:and |but |so )*(?:(?:i|we)(?:'d| would| really| just| still)* (?:want|need|have to|like)\b|(?:can|could|would) (?:i|you|we)\b|please\b|schedule\b|add\b|put\b|at \d|from \d|today\b|tomorrow\b|tonight\b|on ${FULL}|for (?:\d|half|an? )|and\b))`;
+const PURPOSE = raw`(?:so that|so (?:that )?i can)\b[^.,;!?\n]{0,160}?(?=[.,;!?\n]|$| and (?:then )?(?:i|we)\b)`;
 const ASIDES = [
   // "No matter what event there is", "even if something else is on", "I don't care what's there"
   raw`(?:no matter|regardless|even (?:if|though)|whatever (?:else|other|is|happens|event)|(?:i )?(?:don't|do not) care|(?:it )?(?:doesn't|does not) matter|don't worry (?:about|if)|ignor(?:e|ing) (?:the|any|all|every|other|what)|on top of (?:whatever|anything|everything))[^.,;!?\n]{0,120}?${STOP}`,
-  raw`(?:because|cause|'cause|since|so that|so i can|so i don't)(?! (?:mon|tues|wednes|thurs|fri|satur|sun))\b[^.,;!?\n]{0,160}?(?=[.,;!?\n]|$| and (?:then )?(?:i|we)\b)`,
+  raw`(?:because|cause|'cause|since|so i don't)(?! (?:mon|tues|wednes|thurs|fri|satur|sun))\b[^.,;!?\n]{0,160}?(?=[.,;!?\n]|$| and (?:then )?(?:i|we)\b)`,
+  // "So I can sleep" is a reason too, unless it is all that is said: "block an hour so I can nap".
+  PURPOSE,
   raw`if (?:that's|that is|it's|it is|at all|you can|i can|there's time|possible|that works)(?: (?:possible|okay|ok|alright|fine|works|please|that|do|for you))*`,
   raw`(?:on|in|to|into|onto|for|off) (?:my|the|this) (?:calendar|schedule|day|agenda|planner|plans)(?! \w+ing\b)(?! after)`,
   raw`(?:or something(?: like that)?|or whatever|or so|and stuff|i think|i guess|i suppose|i believe|for me|please|thank you|thanks|as well|if possible|for sure|definitely|basically|probably|kind of|sort of|you know|real quick)`,
@@ -365,7 +368,7 @@ const ASIDES = [
   // Remarks about others: "he's in London", "the kids would love that"
   raw`(?:he|she|they)(?:'s|'re|'ll|'d| is| are| was| will| would| has| have| can)(?![^.,;!?\n]*(?:\d|day\b|tomorrow|hour|minute))[^.,;!?\n]{0,60}?${STOP}`,
   raw`(?:the|my|our) \w+ (?:would|will|are gonna|is gonna|are going to|is going to) (?:love|like|hate|enjoy|appreciate|be)(?![^.,;!?\n]*\d)[^.,;!?\n]{0,40}?${STOP}`,
-].map((one) => new RegExp(raw`(?<![\w'])(?:${one})(?![\w'])`, 'g'));
+].map((one) => ({ purpose: one === PURPOSE, pattern: new RegExp(raw`(?<![\w'])(?:${one})(?![\w'])`, 'g') }));
 
 /** Takes back what was said before it, if the same kind of words follow. */
 const BACK = /[\s,;:.!?–—-]*(?<![\w'])(?:(?:or|and|but|oh|well|yeah) )*(?:no(?! (?:matter|later|more|one)\b)|nope|wait(?! (?:for|in|until|with|on)\b)|sorry|actually|rather|instead|correction|i mean|i meant|make (?:it|that)|change (?:it|that)(?: to)?|let's (?:say|do|make it)|scratch that|never ?mind(?: that)?|forget (?:that|it))(?![\w'])(?:[\s,;:.!?–—-]*(?:(?<![\w'])(?:no(?! matter)|nope|wait(?! (?:for|in|until|with|on)\b)|sorry|actually|rather|instead|i mean|i meant|make (?:it|that)|change (?:it|that)(?: to)?|let's (?:say|do|make it)|scratch that|never ?mind(?: that)?|forget (?:that|it)|it's|to|on second thought)(?![\w'])))*[\s,;:.!?–—-]*/g;
@@ -373,10 +376,10 @@ const FORGET = /scratch that|never ?mind|forget (?:that|it)/;
 const sortOf = (one: Words) => (one.dates || one.repeat || one.vague ? 'day' : one.from || one.to ? 'time' : one.length ? 'length' : one.part || one.around ? 'part' : '');
 
 /** Blanks out asides and corrected words. A corrected hour that stands alone ("no, 6") comes back as a token. */
-function clean(message: string, today: string): { text: string; given: Token[] } {
+function clean(message: string, today: string, purpose: boolean): { text: string; given: Token[] } {
   let text = message;
   const lower = () => text.replace(/[’‘]/g, "'").toLowerCase();
-  for (const aside of ASIDES) for (const { 0: words, index } of lower().matchAll(aside)) text = blankOut(text, index, index + words.length);
+  for (const aside of ASIDES) if (!(purpose && aside.purpose)) for (const { 0: words, index } of lower().matchAll(aside.pattern)) text = blankOut(text, index, index + words.length);
 
   const given: Token[] = [];
   for (const { 0: words, index } of lower().matchAll(BACK)) {
@@ -456,7 +459,7 @@ const LEAD = new RegExp(
     'remind me (?:to|about|that)', "(?:don['’]t|do not) (?:let me )?forget(?: to| about)?", '(?:please )?remember to', "let['’]s(?: do| go with| say)?", 'please', PUT,
     "(?:an? )?(?:new )?(?:event|time slot|slot|entry|reminder|some time|a little time|time|block)(?: (?:called|named|titled|to|for|of|about|where i))",
     '(?:go|going) (?:for|on)(?= (?:an? |my )?(?:\\w+ )?(?:run|jog|walk|swim|hike|ride|bike ride|drive)\\b)', '(?:do|doing)(?= an? )', "(?:have|having|get|do)(?= (?:an? )?(?:\\w+ )?(?:lunch|dinner|breakfast|brunch|coffee|drinks|meeting|call|appointment|haircut|class|exam)\\b)",
-    `(?:i|we) ${ADVERBS}(?!${STATE}\\b)(?=\\w)`, 'an?', 'the', 'my', 'to', 'for', 'that', 'of', 'like', 'is',
+    `(?:i|we) ${ADVERBS}(?!${STATE}\\b)(?=\\w)`, 'so (?:that )?(?:i|we) can', 'an?', 'the', 'my', 'to', 'for', 'that', 'of', 'like', 'is',
   ].join('|')})(?:(?!\\w)|(?<=\\s))\\s*`,
   'i',
 );
@@ -504,7 +507,7 @@ const hasDay = (plan: { tokens: Token[] }) => says(plan, 'dates') || says(plan, 
 /** "Maya", "Theo and Ana": more people for the plan before. */
 const isNames = (words: string) => /^(?:(?!I\b)\p{Lu}[\p{L}'’-]*(?: (?:and|&) | |$))+$/u.test(words.replace(JOIN, '').trim());
 
-const LINKS = /(?<!\b(?:since|until|till|by|back)\b) (?:(?:and|but|so) )?(?:then\b|(?<!\b(?:not|is|am|['’]m|are|was|feel|really) )so (?!(?:that|much|many|far|good|long|on)\b))/gi;
+const LINKS = /(?<!\b(?:since|until|till|by|back)\b) (?:(?:and|but|so) )?(?:then\b|(?<!\b(?:not|is|am|['’]m|are|was|feel|really) )so (?!(?:that|i can|we can|much|many|far|good|long|on)\b))/gi;
 
 /** One plan for each thing in the message. A new one starts at a comma, or where a second day or time comes. */
 function split(text: string, tokens: Token[]): Plan[] {
@@ -572,7 +575,7 @@ function pieces(text: string, from: number, to: number, tokens: Token[], sentenc
 }
 
 /** What only the page can turn into a time, so it has to see the words: "after lunch", "at 7". */
-const hints = (token: Token) => !!token.part || !!token.vague || !!token.order || !!token.around || (!!token.from && !token.from.half);
+const hints = (token: Token) => !!token.part || !!token.vague || !!token.length || !!token.order || !!token.around || (!!token.from && !token.from.half);
 
 /** "I'm so tired today", "I feel great": no plan, whatever day it names. */
 const isRemark = (title: string, plan: Plan) => CHATTER.test(title) && (plan.tokens.length === 0 || !/^\w+ (?:has|have|needs?|wants?)\b/i.test(title));
@@ -743,10 +746,15 @@ const MOST = 12;
 
 /** Every plan in the message, in the user's own words. Empty if there is none. */
 export function readPlans(message: string, today: string): PlanItem[] {
+  const plans = readOnce(message, today, false);
+  return plans.length > 0 || !/\bso (?:that|i can)\b/i.test(message) ? plans : readOnce(message, today, true);
+}
+
+function readOnce(message: string, today: string, purpose: boolean): PlanItem[] {
   const heard = tidy(message);
   if (heard.toLowerCase().length !== heard.length) return [];
   const said = digits(heard);
-  const { text: left, given } = clean(said.text, today);
+  const { text: left, given } = clean(said.text, today, purpose);
   const place = (at: number) => said.at[at]!;
   // From here on, everything is counted in the words as they were heard.
   const tokens = tokensOf(left.replace(/[’‘]/g, "'").replace(/\s/g, ' ').toLowerCase(), today, given).map((one) => ({ ...one, start: place(one.start), end: place(one.end) }));
