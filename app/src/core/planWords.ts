@@ -360,7 +360,7 @@ function barely(text: string, at: number, before: Token | undefined): { end: num
 const blankOut = (text: string, from: number, to: number) => text.slice(0, from) + ' '.repeat(to - from) + text.slice(to);
 
 const STOP = raw`(?=[.,;!?\n]|$| (?:and |but |so )*(?:(?:i|we)(?:'d| would| really| just| still)* (?:want|need|have to|like)\b|(?:can|could|would) (?:i|you|we)\b|please\b|schedule\b|add\b|put\b|at \d|from \d|today\b|tomorrow\b|tonight\b|on ${FULL}|for (?:\d|half|an? )|and\b))`;
-const BUSY = '(?:so |really |pretty |kind of |super |a |my |gonna be |going to be )*(?:crazy|busy|packed|full|insane|hectic|free|open|empty|wide open|long|off|day off)(?: day)?';
+const BUSY = '(?:so |mostly |totally |really |pretty |kind of |super |a |my |gonna be |going to be )*(?:crazy|busy|packed|full|insane|hectic|free|open|empty|wide open|long|off|day off)(?: day)?';
 const PURPOSE = raw`(?:so that|so (?:that )?i can)\b[^.,;!?\n]{0,160}?(?=[.,;!?\n]|$| and (?:then )?(?:i|we)\b)`;
 const ASIDES = [
   // "No matter what event there is", "even if something else is on", "I don't care what's there"
@@ -374,7 +374,7 @@ const ASIDES = [
   raw`(?:exactly|sharp|on the dot)`,
   // "Game tonight, puck drops at 7"
   raw`(?:puck drops|doors?(?: opens?| are)?|(?:kick|tip)-? ?off(?: is)?|curtain(?: is)?|first pitch(?: is)?)(?= (?:is )?(?:at|around)\b)`,
-  raw`(?:let's see|let me (?:see|think)|same (?:thing|as (?:always|usual|last week|every week))|wish me luck|fingers crossed|can't wait|sometime|(?:then |and )*(?:i'm|we're) free|until (?:whenever|late|i'm done)|or whenever)`,
+  raw`(?:let's see|let me (?:see|think)|same (?:thing|as (?:always|usual|last week|every week))|wish me luck|fingers crossed|can't wait|sometime|(?:then |and )*(?:i'm|we're) free|no plans|until (?:whenever|late|i'm done)|or whenever)`,
   // "So put that in please"
   raw`(?:so |and |can you |could you )*(?:put|add|write|pencil|get) (?:that|it|this) (?:in|down|on)(?: there)?`,
   raw`^\s*(?:(?:hey|hi|hello|well|so),? )*(?:good (?:morning|afternoon|evening|night)|happy new year)`,
@@ -463,12 +463,12 @@ interface Plan {
 /** What links one plan to the next. */
 const CONNECT = /^[\s,]*(?:(?:and|then|also|plus|so|but|oh|finally|lastly|afterwards|after that)\b[\s,]*)+/i;
 const JOIN = /^[\s,]*(?:(?:and|then|also|so|plus|but|oh|okay|ok|well|yeah|yes|hey|hi|hello|right|alright|after that|finally|maybe|perhaps|probably|possibly|hopefully|somewhere|just|next|lastly)\b[\s,]*)+/i;
-const ADVERBS = '(?:(?:also|really|always|still|just|probably|maybe|definitely|usually|normally|finally|first|then|all|both|like|kind of|gonna) )*';
+const ADVERBS = '(?:(?:do|also|really|always|still|just|probably|maybe|definitely|usually|normally|finally|first|then|all|both|like|kind of|gonna) )*';
 const WANT = `(?:i|we)(?:['’]d| would|['’]m|['’]re| am| are|['’]ll| will)? ${ADVERBS}`;
 /** After "I", these tell how somebody is, what was, or what is not. */
 const STATE = "(?:feel|think|thought|guess|know|knew|don['’]t|didn['’]t|can['’]t|cannot|won['’]t|do not|did not|never|love|hate|like|was|were|am|are|is|went|had|did|saw|hope|wish|wonder|slept|ran|ate|woke|felt|got|gave|made|took|said|told|met|came|left|lost|found|bought|wrote|miss|mean|see|agree|remember|forgot|[a-z]+ed)";
 /** Asking for a place in the calendar: "put", "schedule", "block off". A thing to do keeps its verb: "put the trash out". */
-const PUT = "(?:schedul(?:e|ing)|(?:add|adding|put|putting|pencil|penciling|squeeze|fit|block|blocking|reserve|throw|stick|slot|insert|get)(?: me)?(?: (?:in|down|off|out))?(?= (?:an?|some|time|in|for|my|\\d)\\b)|(?:put|add|block|pencil)(?: (?:in|down))?(?! (?:the|out|away|on|together|up|down|away|off)\\b)|(?:set(?: up)?|make|create|plan|book|have)(?= (?:me )?(?:an? )?(?:new )?(?:event|appointment|reminder|time|slot|meeting|call|entry)\\b))(?: me| us)?(?: in)?";
+const PUT = "(?:schedul(?:e|ing)|(?:add|adding|put|putting|pencil|penciling|squeeze|fit|block|blocking|reserve|throw|stick|slot|insert|get)(?: me)?(?: (?:in|down|off|out))?(?= (?:an?|some|time|in|for|my|\\d)\\b)|(?:put|add|block|pencil)(?: (?:in|down))?(?! (?:the|her|him|them|it|out|away|on|together|up|down|off)\\b)|(?:set(?: up)?|make|create|plan|book|have)(?= (?:me )?(?:an? )?(?:new )?(?:event|appointment|reminder|time|slot|meeting|call|entry)\\b))(?: me| us)?(?: in)?";
 /** What stands before the plan itself. */
 const LEAD = new RegExp(
   `^(?:${[
@@ -518,9 +518,11 @@ function titleOf(text: string, plan: Plan): string {
   let title = blank(text, plan).replace(/\s+/g, ' ').replace(/ (?=[,.;:!?])/g, '').replace(/,{2,}/g, ',').replace(/[.!?](?= (?:with|at|in|near) )/gi, '');
   for (let before = ''; before !== title; ) {
     before = title;
-    title = title.replace(/^['’]s\b/, '').replace(/^((?:the |my )?(?:concert|show|game|movie|party|class|meeting|practice|lunch|dinner|exam|flight|wedding))['’]s$/i, '$1').replace(/^(?:put|pencil) (.+) down(?: for)?$/i, '$1').replace(JOIN, '').replace(LEAD, '').replace(/^[\s,.:;!?–-]+|[\s,.:;!?–-]+$/g, '');
+    title = title.replace(/^['’]s\b/, '').replace(/^((?:the |my )?(?:concert|show|game|movie|party|class|meeting|practice|lunch|dinner|exam|flight|wedding))['’]s$/i, '$1').replace(/(\ws) one$/i, '$1').replace(/^(?:put|pencil) (.+) down(?: for)?$/i, '$1').replace(JOIN, '').replace(LEAD, '').replace(/^[\s,.:;!?–-]+|[\s,.:;!?–-]+$/g, '');
     if (!PHRASAL.test(title)) title = title.replace(HANGING, '');
   }
+  // "We leave Friday at 5"
+  if (/^leave$/i.test(title) && says(plan, 'dates') && says(plan, 'from')) return 'Leave';
   if (NOTHING.test(title) || HOLLOW.test(title)) return '';
   return title && title[0]!.toUpperCase() + title.slice(1);
 }
@@ -552,6 +554,8 @@ function split(text: string, tokens: Token[]): Plan[] {
     const from = Math.max(0, ...marks.filter(({ at }) => at < index).map(({ at, skip }) => at + skip));
     if (tokens.some(({ start, end }) => start >= from && end <= index) || /^\W*(?:it|that|this|yesterday|i['’]m so|i(?:['’]m| am| was|['’]ve been)(?! (?:going|planning|thinking|hoping|supposed|wondering))|it['’]s|that['’]s)\b/i.test(text.slice(from, index))) marks.push({ at: index, skip: 0, full: false });
   }
+  // "Lunch with Carol dinner with Joe"
+  for (const { index } of text.matchAll(/(?<=\b(?:breakfast|brunch|lunch|dinner|coffee|drinks) with [^,.;!?\n]{2,60}) (?=(?:breakfast|brunch|lunch|dinner|coffee|drinks) with )/gi)) marks.push({ at: index, skip: 0, full: false });
   // "Shower then dinner", "class starts Monday so I want to study"
   for (const { 0: words, index } of text.matchAll(LINKS)) {
     const from = Math.max(0, ...marks.filter(({ at }) => at < index).map(({ at, skip }) => at + skip));
@@ -654,6 +658,8 @@ function join(text: string, plans: Plan[]): Named[] {
       if (plan.tokens.length === 0 || (last && sameWhen(last.plan, plan))) return;
       // "Walk the dog at 7 and again at 6", "physio at 3 and 5"
       if (before && says(before.plan, 'from') && says(plan, 'from') && (/\bagain\b/i.test(words) || CONNECT.test(words) || /\band\s*$/i.test(text.slice(0, plan.start)))) {
+        // "At 8 am and 8 pm every day"
+        if (!hasDay(before.plan)) before.plan.tokens.push(...plan.tokens.filter((one) => one.repeat).map((one) => ({ ...one, start: before.plan.end, end: before.plan.end })));
         const kept = before.plan.tokens.filter((one) => (one.dates || one.repeat) && !hasDay(plan)).map((one) => ({ ...one, start: plan.end, end: plan.end }));
         found.push({ plan: { ...plan, tokens: [...kept, ...plan.tokens] }, title: before.title });
       } else if (before && ((!hasDay(before.plan) && hasDay(plan)) || (!says(before.plan, 'from') && !hasDay(plan)) || adds(before.plan, plan))) extend(before, before.title);

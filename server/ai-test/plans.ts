@@ -158,4 +158,18 @@ export const PLAN_CASES: PlanCase[] = [
     item(/study/i, { kind: 'work', date: WED, startTime: '19:00', endTime: '21:00' }),
   ]),
   plan('P36', 'a question about the calendar', SUN, 'What do I have tomorrow at 5?', []),
+  plan('P37', 'mornings of three days, with no pause', SUN, 'put gym on monday wednesday and friday mornings at 7 for an hour', [
+    item(/gym/i, { kind: 'life', date: '2026-12-28', startTime: '07:00', endTime: '08:00', repeatDays: ['mon', 'wed', 'fri'] }),
+  ]),
+  plan('P38', '"somewhere" is no plan', SUN, 'Lunch with Jonas tomorrow, somewhere around noon', [
+    item(/lunch|jonas/i, { kind: 'life', date: '2026-12-28', startTime: '12:00' }),
+  ]),
+  plan('P39', 'one after the other', SUN, 'dentist at 3 pm tomorrow and coffee after that with sam', [
+    item(/dentist/i, { kind: 'life', date: '2026-12-28', startTime: '15:00' }),
+    item(/coffee|sam/i, { kind: 'life', date: '2026-12-28' }),
+  ]),
+  plan('P40', 'numbers as words', SUN, 'parent meeting tuesday five forty to six pm then lunch with rosa wednesday at twelve thirty', [
+    item(/meeting/i, { date: '2026-12-29', startTime: '17:40', endTime: '18:00' }),
+    item(/lunch|rosa/i, { kind: 'life', date: '2026-12-30', startTime: '12:30' }),
+  ]),
 ];
