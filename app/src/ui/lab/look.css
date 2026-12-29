@@ -52,9 +52,6 @@
 .is-ahead {
   padding: 1.125rem 1.25rem 0.5rem;
 }
-.season-names [aria-pressed='true']::before {
-  background: var(--lens);
-}
 
 /* The times of the day need more width */
 .wheel-levels:has(.wheel-out) button {

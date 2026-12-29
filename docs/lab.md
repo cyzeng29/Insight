@@ -47,7 +47,7 @@ It starts **empty**, for your own writing, and without AI. For the made-up weeks
 
 Use the made-up weeks. Without them, the pictures of many days appear from the second day on.
 
-1. **Spin the day.** Today: drag the ring, then tap Hours, Day, Week and Season below it. Then tap the green free time and choose a ticket.
+1. **Spin the day.** Today: drag the ring, then tap Hours, Day and Week below it. Then tap the green free time and choose a ticket.
 2. **Rate a day.** Today > **Rate today**: pull a corner outward.
 3. **Find what goes together.** Journal > **Patterns**: slide a finger over the lines, then read what goes together.
 4. **Follow a word.** In Patterns or in an entry, tap an underlined word, such as Grandma.

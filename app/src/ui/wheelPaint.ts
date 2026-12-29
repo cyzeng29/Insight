@@ -1,4 +1,3 @@
-import { grown } from '../core/record.ts';
 import { DAY, type Span } from '../core/schedule.ts';
 import { clockTime, shortSpan } from '../core/words.ts';
 import {
@@ -7,7 +6,7 @@ import {
 } from '../core/wheel.ts';
 import { EDGE, fit, HOURS_IN, LINE, shorten, VIEW, widthOf } from './DayDial.tsx';
 import { cut, paintRing } from './wheelRing.ts';
-import { barkAt, needleAngle, paintShape, paintSeason, seasonTurn, type Season, type Soft } from './wheelRecord.ts';
+import { paintShape, type Soft } from './wheelRecord.ts';
 
 /**
  * Draws the turning wheel on a canvas. One full drawing takes well under a millisecond, so the wheel
@@ -36,12 +35,6 @@ const COLOR_NAMES = {
   haze: 'rgb(var(--dial-dark) / calc(var(--dial-shade) * 0.22))',
   shade: 'rgb(var(--dial-dark) / var(--dial-shade))',
   drop: 'rgb(var(--dial-dark) / var(--dial-drop))',
-  m1: 'var(--m1)',
-  m2: 'var(--m2)',
-  m3: 'var(--m3)',
-  m4: 'var(--m4)',
-  m5: 'var(--m5)',
-  m6: 'var(--m6)',
 };
 export type Colors = Record<keyof typeof COLOR_NAMES, string>;
 
@@ -68,15 +61,10 @@ export interface Scene {
   dayName: (day: number) => string;
   /** The time and the line below it, to keep the hours of the scale out of their way. */
   words: { clock: string; line: string };
-  /** 0 when today is a Monday. */
-  weekday: number;
   /** What was written, on the wheel's own time. */
   pages: { key: string; time: number }[];
-  /** The same for all pages. One where the hour is not known stands at noon. */
-  written: number[];
   /** How the day in sight was rated, in the order of the measures. */
   rated: { id: string; value?: number }[];
-  season?: Season;
   /** The free time that is being filled, and from 0 to 1 how much it glows. */
   slots: Span[];
   /** Free time takes something, and shows a plus. */
@@ -155,20 +143,8 @@ function paintPointer(pen: CanvasRenderingContext2D, y: number, angle: number, d
 }
 
 /** Draws the wheel, and says if names are still coming or going. The middle of the dial is at 0, 0. */
-export function paint(pen: CanvasRenderingContext2D, scene: Scene, colors: Colors, fades: Fades, soft: Soft, sharp: number, elapsed: number): boolean {
+export function paint(pen: CanvasRenderingContext2D, scene: Scene, colors: Colors, fades: Fades, soft: Soft, elapsed: number): boolean {
   const { view, now, live, blocks, free, pages, slots, held, bare } = scene;
-  const deep = grown(view.zoom);
-  if (deep > 0) {
-    fades.clear();
-    const moving = paintSeason(pen, scene, colors, soft, sharp, elapsed);
-    if (!scene.season) return moving;
-    const needle = needleAngle(view, scene.weekday);
-    pen.save();
-    pen.globalAlpha = live * deep;
-    paintPointer(pen, 0, needle, barkAt(scene.season, needle - seasonTurn(view, scene.weekday)) + 1, 5, colors[scene.accent]);
-    pen.restore();
-    return moving;
-  }
   // Below 0 the whole ring makes way for the week: see draw() in Wheel.tsx.
   const zoom = Math.max(0, view.zoom);
   const ring = ringAt(zoom);

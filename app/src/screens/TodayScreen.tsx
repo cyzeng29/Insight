@@ -9,7 +9,7 @@ import { SettingsIcon } from '../ui/icons.tsx';
 import { Wheel, type Visit } from '../ui/Wheel.tsx';
 import { Asks } from './Asks.tsx';
 import { showsSupport } from './CheckInCard.tsx';
-import { DaySlip, SeasonKey, useMemory } from './DaySlip.tsx';
+import { DaySlip, useMemory } from './DaySlip.tsx';
 import { SupportCard } from './SupportCard.tsx';
 
 /** `turns` goes up whenever the user leaves for another tab. */
@@ -35,12 +35,8 @@ export function TodayScreen({ turns = 0, newEvents }: { turns?: number; newEvent
 
   const memory = useMemory();
   const [visit, setVisit] = useState<Visit>({ day: 0, level: 'day', awake: false });
-  const [measureId, setMeasureId] = useState<string>();
-  const rated = memory?.measures.filter(({ id }) => memory.ratings.some((one) => one.measureId === id)) ?? [];
-  const measure = rated.find(({ id }) => id === measureId) ?? rated[0];
-  const onSeason = visit.level === 'season';
   /** Away from today, the cards of today make room for what the other day left behind. */
-  const away = memory && !list && (visit.day !== 0 || onSeason);
+  const away = memory && !list && visit.day !== 0;
 
   const day = useRef<HTMLElement>(null);
   const [switched, setSwitched] = useState(false);
@@ -74,10 +70,8 @@ export function TodayScreen({ turns = 0, newEvents }: { turns?: number; newEvent
         </>
       )}
       {data && !data.support && (
-        // The title keeps its place, and lends it to the key of the season.
-        <div className="today-head" data-back={(!list && onSeason) || undefined}>
+        <div className="today-head">
           <h1>{[greeting(now), data.name].filter(Boolean).join(', ')}</h1>
-          {onSeason && !list && <SeasonKey measures={rated} chosen={measure} onChoose={setMeasureId} />}
         </div>
       )}
       {data && view !== undefined && (
@@ -86,7 +80,7 @@ export function TodayScreen({ turns = 0, newEvents }: { turns?: number; newEvent
             <DayList plan={data.plan} now={minutes} />
           ) : (
             <>
-              <Wheel date={date} plan={data.plan} now={minutes} memory={memory} measure={measure} onVisit={setVisit} onFill={data.support ? undefined : reload} turns={turns} newEvents={newEvents} />
+              <Wheel date={date} plan={data.plan} now={minutes} memory={memory} onVisit={setVisit} onFill={data.support ? undefined : reload} turns={turns} newEvents={newEvents} />
               {data.plan.allDay.length > 0 && (
                 <p className="center muted small">All day: {data.plan.allDay.map((one) => one.title).join(', ')}</p>
               )}
@@ -115,11 +109,6 @@ export function TodayScreen({ turns = 0, newEvents }: { turns?: number; newEvent
         </div>
         {away && (
           <div className="days-other">
-            {onSeason && measure && (
-              <p className="muted small center">
-                Each ring is a week, the newest outside. Thicker means {(measure.high || 'a high number').toLowerCase()}.
-              </p>
-            )}
             <DaySlip date={addDays(date, visit.day)} memory={memory} />
           </div>
         )}

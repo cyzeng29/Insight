@@ -11,7 +11,7 @@ December 27, 2026. A proposal for Colin. **These verdicts come from Claude, not 
 | Patterns: lines and words | **Move first** | The one place that shows your words next to your numbers. |
 | The thread | **Move first** | Turns a word into its whole story, from your own pages. |
 | The page turns to dust | **Move first** | A short, calm end to writing that no other part depends on. |
-| The wheel remembers | Move later | Good to look back with, but Week and Season must be learned. |
+| The wheel remembers | Move later | Good to look back with, but Week must be learned. Season is now “Week by week” in Patterns. |
 | Echoes | Move later | Kind when the match is right. Only real entries can show how often it is. |
 | Sky, by time and theme | Move later | The best picture of a growing journal, but it takes weeks to fill. |
 | A month of moons | Move later | Clear at a glance, but it shows much the same as the sky. |

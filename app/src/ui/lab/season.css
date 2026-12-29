@@ -1,0 +1,169 @@
+/* Lab: the last weeks as rows, with one rating for each day */
+
+.season {
+  container-type: inline-size;
+  /* What the color of a rating is mixed with. It lets nothing through, so that every number can be read: see tests/season.test.ts. */
+  --ground: color-mix(in srgb, var(--text) 8%, var(--bg));
+}
+:is([data-theme='light'], [data-theme='beach']) .season {
+  --ground: white;
+}
+
+/* Which rating */
+.season-names {
+  display: flex;
+  flex-wrap: wrap;
+  margin: -0.375rem 0 -0.25rem -0.625rem;
+  padding: 0;
+  border: 0;
+}
+.season-names label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+.season-names input {
+  position: absolute;
+  opacity: 0;
+}
+.season-names label > span {
+  display: flex;
+  align-items: center;
+  gap: 0.4375rem;
+  padding: 0.375rem 0.625rem;
+  border-radius: 1rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  transition: color 0.2s;
+}
+.season-names :checked + span {
+  background: var(--lens);
+  color: var(--text);
+}
+.season-names :focus-visible + span {
+  outline: 2px solid var(--work);
+}
+
+.season table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+.season th {
+  color: var(--muted);
+  font-size: min(0.75rem, 3.6vw);
+  font-weight: 400;
+}
+.season :is(td, th) {
+  padding: 0;
+}
+.season thead th {
+  padding-bottom: 0.25rem;
+}
+.season tr > :first-child {
+  width: min(3rem, 15vw);
+}
+/* The average of a week is quieter than its days. */
+.season tr > :last-child {
+  width: min(1.875rem, 9vw);
+  color: var(--muted);
+  font-size: min(0.75rem, 3.6vw);
+  text-align: right;
+}
+.season tbody th span {
+  display: flex;
+  justify-content: space-between;
+  padding-right: 0.5rem;
+}
+.season tbody b {
+  font-weight: 400;
+}
+.season tbody b,
+.season [data-now] th {
+  color: var(--text);
+}
+.season [data-now] th {
+  font-weight: 600;
+}
+.season tbody {
+  animation: season-in 0.35s var(--glide);
+}
+@keyframes season-in {
+  from {
+    opacity: 0.25;
+  }
+}
+
+/* The whole place of a day can be tapped, and the tile lies in it with a little air. */
+.season button {
+  display: block;
+  width: 100%;
+  height: clamp(40px, 2.5rem, 48px);
+  padding: 1.5px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.season button > span {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--color) calc(6% + var(--part) * 49%), var(--ground));
+  font-size: min(0.8125rem, 4vw);
+}
+.season button > [data-none] {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+.season [aria-current] > span {
+  box-shadow: inset 0 0 0 1.5px var(--text);
+  font-weight: 600;
+}
+.season button:focus-visible {
+  outline: none;
+}
+.season button:focus-visible > span {
+  outline: 2px solid var(--work);
+  outline-offset: 1px;
+}
+.season button:active > span {
+  opacity: 0.7;
+}
+
+.season-scale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.125rem 0.5rem;
+}
+.season-scale i {
+  width: 4.5rem;
+  height: 0.5rem;
+  border-radius: 0.25rem;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--color) 6%, var(--ground)), color-mix(in srgb, var(--color) 55%, var(--ground)));
+}
+
+/* With very large text, the days need the room of the average. */
+@container (max-width: 14rem) {
+  .season tr > :last-child {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .season tbody {
+    animation: none;
+  }
+}
+/* Colors of the system: the numbers say it all. */
+@media (forced-colors: active) {
+  .season [aria-current] > span,
+  .season-names :checked + span {
+    border: 2px solid Highlight;
+  }
+}

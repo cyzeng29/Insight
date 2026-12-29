@@ -30,6 +30,7 @@ import './ui/lab/told.css';
 import './ui/lab/strips.css';
 import './ui/lab/still-true.css';
 import './ui/lab/asks.css';
+import './ui/lab/season.css';
 import './ui/lab/access.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
