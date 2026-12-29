@@ -139,6 +139,18 @@ export class Events {
     ]);
   }
 
+  /** Remembers an event with its cancelled dates and answers. What comes back puts all of it as it was, also after `remove`. */
+  async remember(id: string): Promise<() => Promise<void>> {
+    const kept: Statement[] = [];
+    for (const [table, column] of [['events', 'id'], ['event_skips', 'event_id'], ['lived', 'event_id'], ['life_progress', 'event_id']] as const) {
+      for (const row of await this.db.all<Record<string, SqlValue>>(`SELECT * FROM ${table} WHERE ${column} = ?`, [id])) {
+        const names = Object.keys(row);
+        kept.push({ sql: `INSERT OR REPLACE INTO ${table} (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`, params: Object.values(row) });
+      }
+    }
+    return () => this.db.batch([{ sql: 'DELETE FROM events WHERE id = ?', params: [id] }, ...kept]);
+  }
+
   async removeOne(id: string, date: string): Promise<void> {
     await this.db.batch([skip(id, date)]);
   }
