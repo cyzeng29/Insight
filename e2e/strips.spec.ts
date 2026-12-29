@@ -36,6 +36,7 @@ test('a week in rows: each day can be heard, what did not happen is an outline, 
   await expect(page.locator('.strips-key')).toHaveText('Didn’t happen');
   await expect(fact(page, 'Saturday had your most energy, 10 of 10.')).toBeVisible();
   const top = async () => (await row(page, /^Monday/).boundingBox())!.y;
+  await expect(page.locator('.wheel-week')).toHaveCSS('transform', 'none');
   await still(page);
   const before = await top();
   await page.getByRole('button', { name: 'Rating: Energy. Show Sleep' }).click();

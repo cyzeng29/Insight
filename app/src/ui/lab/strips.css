@@ -31,7 +31,7 @@
   display: grid;
   align-items: end;
   min-height: 1.35em;
-  font-size: 1.0625rem;
+  font-size: 1rem;
   line-height: 1.35;
   text-wrap: balance;
 }
@@ -118,7 +118,7 @@
   height: var(--track, 1.625rem);
   max-height: 34px;
   overflow: hidden;
-  border-radius: 0.5rem;
+  border-radius: 8px;
   background: var(--groove);
   box-shadow: var(--groove-edge);
   transition: background 0.2s;
@@ -146,7 +146,7 @@
   height: calc((100% - 3px) / var(--lanes, 1) - 1px);
   min-width: 5px;
   overflow: hidden;
-  border-radius: 0.375rem;
+  border-radius: 6px;
 }
 .strip-piece > i {
   position: absolute;
@@ -159,6 +159,9 @@
     color-mix(in srgb, black var(--piece-shade), var(--own))
   );
   box-shadow: var(--piece-edge);
+}
+.strip-piece:not([style*='--lanes: 1']) {
+  border-radius: 3px;
 }
 .strip-piece.phone > i {
   opacity: 0.6;
