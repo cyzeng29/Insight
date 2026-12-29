@@ -104,6 +104,8 @@ export type Page =
   | { name: 'borrow'; date: string }
   /** The work and life hours of a week, next to the goal. */
   | { name: 'balance'; monday: string }
+  /** One day of a week: what was planned, written and rated. */
+  | { name: 'day'; date: string }
   /** What was planned on a day, next to what became of it. */
   | { name: 'ring'; date: string };
 

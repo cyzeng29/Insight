@@ -2,8 +2,8 @@ import { expect, test } from 'vitest';
 import { addDays } from '../app/src/core/dates.ts';
 import type { Entry } from '../app/src/core/journal.ts';
 import { FIRST_MEASURES, type Measure, type Rating } from '../app/src/core/ratings.ts';
-import type { DayPlan, Occurrence } from '../app/src/core/schedule.ts';
-import { hasStory, readTime, shapeAt, tellWeek, turned, weekToTell, type Panel, type Week } from '../app/src/core/story.ts';
+import type { Occurrence } from '../app/src/core/schedule.ts';
+import { hasStory, readTime, shapeAt, tellWeek, weekToTell, type Panel, type Week } from '../app/src/core/story.ts';
 
 const MONDAY = '2026-12-21';
 const SUNDAY = '2026-12-27';
@@ -16,8 +16,8 @@ const rate = (measureId: string, days: number[], value: number): Rating[] => day
 const block = (kind: Occurrence['kind'], start: number, end: number): Occurrence => ({
   eventId: `${kind}${start}`, title: 'x', kind, date: MONDAY, allDay: false, start, end, openEnded: false, repeats: false,
 });
-const plans = (days: Record<number, Occurrence[]>) => new Map<string, DayPlan>(Object.entries(days).map(([day, blocks]) => [addDays(MONDAY, +day), { allDay: [], blocks }]));
-const week = (over: Partial<Week>): Week => ({ monday: MONDAY, today: SUNDAY, minutes: 600, entries: [], measures: MEASURES, ratings: [], plans: new Map(), ...over });
+const plans = (days: Record<number, Occurrence[]>) => Object.entries(days).flatMap(([day, blocks]) => blocks.map((one) => ({ ...one, date: addDays(MONDAY, +day) })));
+const week = (over: Partial<Week>): Week => ({ monday: MONDAY, today: SUNDAY, minutes: 600, entries: [], measures: MEASURES, ratings: [], planned: [], ...over });
 const kinds = (panels: Panel[]) => panels.map(({ kind }) => kind);
 const said = ({ title }: Panel) => title;
 
@@ -38,7 +38,7 @@ test('a week can be told once its Sunday has come, and only if there is somethin
   expect(hasStory([], rate('sleep', [1, 2], 5), MONDAY, SUNDAY)).toBe(true);
   expect(tellWeek(week({})).panels).toEqual([]);
   // Plans alone are only a calendar.
-  expect(tellWeek(week({ plans: plans({ 0: [block('work', 60, 120)] }) })).panels).toEqual([]);
+  expect(tellWeek(week({ planned: plans({ 0: [block('work', 60, 120)] }) })).panels).toEqual([]);
 });
 
 test('a full week has five pictures, and a thin one fewer', () => {
@@ -47,11 +47,11 @@ test('a full week has five pictures, and a thin one fewer', () => {
     entry('Went for a run along the cold river before the sun was up.', addDays(MONDAY, 1)),
     entry('Another run, slow and quiet.', addDays(MONDAY, 3)),
   ];
-  const full = tellWeek(week({ entries, ratings: [...rate('sleep', [0, 1, 2], 8), ...rate('sleep', [-1, -2, -3, -4, -5, -6, -7], 5)], plans: plans({ 0: [block('work', 540, 1020)], 2: [block('life', 600, 660)] }) }));
-  expect(kinds(full.panels)).toEqual(['wheel', 'shape', 'word', 'line', 'end']);
+  const full = tellWeek(week({ entries, ratings: [...rate('sleep', [0, 1, 2], 8), ...rate('sleep', [-1, -2, -3, -4, -5, -6, -7], 5)], planned: plans({ 0: [block('work', 540, 1020)], 2: [block('life', 600, 660)] }) }));
+  expect(kinds(full.panels)).toEqual(['strips', 'shape', 'word', 'line', 'end']);
   expect(full.quiet).toBe(false);
   expect(full.panels.map(said)).toEqual(['Your week', 'How it felt', 'On your mind', 'You wrote', 'That was your week']);
-  expect(full.panels[0]!.detail).toBe('8 hours of work and an hour of life planned, pages on 2 days. Monday was the fullest.');
+  expect(full.panels[0]!.detail).toBe('Monday had the most planned, 8 h.');
   expect(full.panels[1]!.detail).toBe('Sleep: 8.0 on average, 5.0 in the weeks before.');
   expect(full.panels[2]!.detail).toBe('On Tuesday and Thursday.');
   expect(full.panels.at(-1)).toMatchObject({ ask: 'What would you keep from this week?' });
@@ -59,23 +59,26 @@ test('a full week has five pictures, and a thin one fewer', () => {
   expect(full.panels.reduce((sum, { seconds }) => sum + seconds, 0)).toBeLessThan(60);
 
   const thin = tellWeek(week({ entries: [entry('Tired.', addDays(MONDAY, 1))] }));
-  expect(kinds(thin.panels)).toEqual(['wheel', 'end']);
-  expect(thin.panels[0]!.detail).toBe('A page on one day.');
+  expect(kinds(thin.panels)).toEqual(['strips', 'end']);
+  expect(thin.panels[0]!.detail).toBe('You wrote on one day.');
   const numbers = tellWeek(week({ ratings: rate('sleep', [0, 4], 8) }));
-  expect(kinds(numbers.panels)).toEqual(['shape', 'end']);
-  expect(numbers.panels[1]).toMatchObject({ ask: 'What did the numbers leave out?' });
+  expect(kinds(numbers.panels)).toEqual(['strips', 'shape', 'end']);
+  expect(numbers.panels.at(-1)).toMatchObject({ ask: 'What did the numbers leave out?' });
 });
 
 test('what is still to come is not told', () => {
-  const { panels } = tellWeek(week({ entries: [entry('A page', MONDAY)], plans: plans({ 6: [block('life', 540, 660), block('work', 700, 800)] }) }));
-  expect(panels[0]).toMatchObject({ kind: 'wheel', detail: 'An hour of life planned, a page on one day.' });
-  expect(panels[0]).toHaveProperty('turns.6.blocks', [{ start: 540, end: 600, kind: 'life' }]);
+  const { panels } = tellWeek(week({ entries: [entry('A page', MONDAY)], planned: plans({ 6: [block('life', 540, 660), block('work', 700, 800)] }) }));
+  const [first] = panels;
+  const sunday = first?.kind === 'strips' ? first.strips[6]!.pieces : [];
+  expect(sunday.map(({ start, end, kind }) => [start, end, kind])).toEqual([[540, 600, 'life']]);
 });
 
 test('a hard week is told quietly, and is not asked for anything', () => {
-  const ratings = [...rate('sleep', [0, 1, 2], 2), ...rate('stress', [0, 1, 2], 9), ...rate('sleep', [-1, -2, -3, -4, -5, -6, -7], 7)];
+  const ratings = [...rate('sleep', [0, 1], 2), ...rate('sleep', [2], 3), ...rate('stress', [0, 1, 2], 9), ...rate('sleep', [-1, -2, -3, -4, -5, -6, -7], 7)];
   const hard = tellWeek(week({ entries: [entry('A page', MONDAY)], ratings }));
   expect(hard.quiet).toBe(true);
+  // The best day of a hard week is not pointed out.
+  expect(hard.panels[0]!.detail).toBe('');
   expect(hard.panels.map(said)).toEqual(['Your week', 'How it felt', 'That was your week']);
   expect(hard.panels.at(-1)).toMatchObject({ ask: undefined });
   // High stress is not pleasant, and low stress is.
@@ -84,14 +87,10 @@ test('a hard week is told quietly, and is not asked for anything', () => {
   const flagged = tellWeek(week({ entries: [entry('A page', MONDAY), entry('Secret words that were flagged', addDays(MONDAY, 1), 'flagged')] }));
   expect(flagged.quiet).toBe(true);
   expect(JSON.stringify(flagged)).not.toContain('flagged');
-  expect(flagged.panels[0]!.detail).toBe('A page on one day.');
+  expect(flagged.panels[0]!.detail).toBe('You wrote on one day.');
 });
 
-test('the wheel, the shape and the sentence keep their time', () => {
-  expect([turned(0), turned(1), turned(2)]).toEqual([0, 7, 7]);
-  const steps = Array.from({ length: 200 }, (_, i) => turned(i / 199));
-  expect(steps).toEqual([...steps].sort((a, b) => a - b));
-
+test('the shape and the sentence keep their time', () => {
   const shapes = [{ date: MONDAY, values: new Map([['sleep', 2]]) }, { date: SUNDAY, values: new Map([['sleep', 8]]) }];
   expect(shapeAt(shapes, 'sleep', 0.3)).toBe(2);
   expect(shapeAt(shapes, 'sleep', 0.725)).toBeCloseTo(5);

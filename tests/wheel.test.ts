@@ -5,8 +5,7 @@ import {
   restingZoom, ringAt, speedOf, timeAt, turnAt, windowStart, wrap, type View,
 } from '../app/src/core/wheel.ts';
 import {
-  aroundRing, cellUnder, gapAt, grooveAt, grooveUnder, levelOf, memoryOf, mondayOf, placeInWeek, RECORD, recordTotals, SEASON, seasonAngle, seasonEdges,
-  seasonOf, spokeOf, weekOf,
+  aroundRing, cellUnder, levelOf, memoryOf, mondayOf, placeInWeek, SEASON, seasonAngle, seasonEdges, seasonOf, weekOf,
 } from '../app/src/core/record.ts';
 import { splitLine } from '../app/src/core/words.ts';
 
@@ -211,45 +210,13 @@ test('names never touch each other or the edge, at any turn', () => {
   }
 });
 
-describe('the week as a record', () => {
+describe('the week and the season', () => {
   // December 27, 2026 is a Sunday.
   const weekday = 6;
   test('days have their week and their place in it', () => {
     expect([0, -6, -7, 1].map((one) => weekOf(one, weekday))).toEqual([0, 0, -1, 1]);
     expect([0, -6, -7, 1].map((one) => placeInWeek(one, weekday))).toEqual([6, 0, 6, 0]);
     expect(mondayOf(-1, weekday)).toBe(-13);
-  });
-  test('all rings come out from under the ring of the day', () => {
-    const { radius, width } = grooveAt(3, 0, true);
-    expect([radius, width]).toEqual([118, 26]);
-    for (let place = 0; place < 7; place++) {
-      const lane = grooveAt(place, 0, false);
-      expect(lane.radius - lane.width / 2).toBeGreaterThanOrEqual(105 - 1e-9);
-      expect(lane.radius + lane.width / 2).toBeLessThanOrEqual(131 + 1e-9);
-    }
-  });
-  test('open, they do not touch, and a finger finds each of them', () => {
-    for (let place = 0; place < 7; place++) {
-      const { radius, width } = grooveAt(place, 1, place === 2);
-      expect(grooveUnder(radius)).toBe(place);
-      if (place > 0) expect(radius - width / 2).toBeGreaterThan(grooveAt(place - 1, 1, false).radius + width / 2 + 1);
-    }
-    expect([grooveUnder(0), grooveUnder(400)]).toEqual([0, 6]);
-    expect(gapAt(RECORD.inner, 1)).toBeGreaterThan(gapAt(RECORD.outer, 1));
-  });
-  test('says what lines up on three days or more', () => {
-    const week = ['21', '22', '23', '24'].map((one) => event('Standup', `2026-12-${one}`, 600, 620));
-    expect(spokeOf(blocksOf([...week, event('Run', '2026-12-22', 420, 465)], day), -6)).toMatchObject({ title: 'Standup', at: 600 });
-    expect(spokeOf(blocksOf(week.slice(2), day), -6)).toBeUndefined();
-  });
-  test('counts work and life like Week does', () => {
-    const planned = [
-      event('Study', '2026-12-27', 900, 1050),
-      event('Party', '2026-12-26', 1380, 1500, { kind: 'life' }),
-      event('Call', '2026-12-26', 600, 660, { openEnded: true }),
-      event('Haircut', '2026-12-26', 600, 660, { kind: 'phone' }),
-    ];
-    expect(recordTotals(planned, ['2026-12-26', '2026-12-27'])).toEqual({ work: 150, life: 120 });
   });
   test('a pinch goes one step out, and rests on it', () => {
     expect(pinchZoom(0, 0.4, -1)).toBeLessThan(-0.7);

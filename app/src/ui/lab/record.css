@@ -1,4 +1,4 @@
-/* Lab: the wheel remembers. The week as a record, the season as a tree, and the days they lead to. */
+/* Lab: the wheel remembers. The season as a tree, and the days it leads to. */
 
 :root {
   /* A written page on the wheel. On a light theme paper would not stand out, so there it is ink. */
@@ -43,23 +43,6 @@
   display: none;
 }
 
-/* The hub of the record */
-.wheel-center[data-place='hub'] {
-  inset: 0;
-}
-[data-place='hub'] .wheel-day {
-  margin-bottom: 0.7cqw;
-  font-size: 2.5cqw;
-  letter-spacing: 0.1em;
-}
-[data-place='hub'] .dial-now {
-  font-size: 9.2cqw;
-  line-height: 1.05;
-}
-[data-place='hub'] .dial-next {
-  margin-top: 0.7cqw;
-  font-size: 2.95cqw;
-}
 .wheel:is([data-level='week'], [data-level='season']) .wheel-back {
   top: -2.2cqw;
   left: auto;

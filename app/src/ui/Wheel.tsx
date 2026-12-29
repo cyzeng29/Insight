@@ -3,13 +3,14 @@ import { useAction, useApp, useLoad, useNav } from '../app.ts';
 import { addDays, daysBetween, formatDate } from '../core/dates.ts';
 import type { Measure, Rating } from '../core/ratings.ts';
 import {
-  cellUnder, grooveUnder, grown, levelOf, mondayOf, opened, RECORD, recordTotals, SEASON, SEASON_ZOOM, seasonEdges, seasonOf, spokeOf, WEEK, WEEK_ZOOM,
-  weekOf, type DayMemory, type Level,
+  cellUnder, grown, levelOf, mondayOf, opened, SEASON, SEASON_ZOOM, seasonEdges, seasonOf, WEEK, WEEK_ZOOM, weekOf, type DayMemory, type Level,
 } from '../core/record.ts';
 import { snap, timeOf } from '../core/carry.ts';
 import { fitNear, freeParts, partsIn, slotAt } from '../core/rail.ts';
-import { DAY, dayPlan, weekdayOf, type DayPlan, type Span } from '../core/schedule.ts';
-import { formatSpan, formatTime, shortSpan, shortTime, splitLine } from '../core/words.ts';
+import { DAY, dayPlan, sumOf, weekdayOf, type DayPlan, type Occurrence, type Span } from '../core/schedule.ts';
+import { isHard } from '../core/story.ts';
+import { energyFirst, stripsOf, type Strip } from '../core/strips.ts';
+import { formatSpan, formatTime, shortTime, splitLine } from '../core/words.ts';
 import { WEEKDAYS } from '../../../shared/contracts.ts';
 import {
   angleAt, blocksOf, clamp, clockOf, dayOf, ease, glideAt, inDay, leapOf, letGo, letGoDays, detent, mix, momentAt, onRing, periodAt, PERIOD_ZOOM, PERIODS, pinchZoom, pointAt, polar,
@@ -17,8 +18,11 @@ import {
 } from '../core/wheel.ts';
 import { tapHand } from '../platform/device.ts';
 import { DayDial, freeLine, VIEW } from './DayDial.tsx';
+import { BackIcon } from './icons.tsx';
 import { moveOne, Rail, type Dial, type Slot } from './Rail.tsx';
 import { ringPainter, type RingPainter } from './ringGl.ts';
+import { Strips } from './Strips.tsx';
+import { useSwipe } from './useSwipe.ts';
 import { onLook } from './colors.ts';
 import { bodyOf, materialOf, type Material } from './wheelBody.ts';
 import { outsideNames, paint, readColors, type Colors, type Fades, type Scene } from './wheelPaint.ts';
@@ -90,6 +94,8 @@ interface Shown {
   awake: boolean;
   /** What the wheel shows, or is on its way to. */
   level: Level;
+  /** The rows of the week can be seen, or are about to be. */
+  week: boolean;
   /** The words stand above the arc already. */
   above: boolean;
   away: boolean;
@@ -97,7 +103,7 @@ interface Shown {
   period: string;
   day: number;
 }
-const RESTING: Shown = { awake: false, level: 'day', above: false, away: false, period: '', day: 0 };
+const RESTING: Shown = { awake: false, level: 'day', week: false, above: false, away: false, period: '', day: 0 };
 
 interface Props {
   date: string;
@@ -127,17 +133,26 @@ export interface Visit {
   awake: boolean;
 }
 
+interface WeekRows {
+  /** 0 is this week, -1 the last. */
+  week: number;
+  dates: string[];
+  strips: Strip[];
+  all: Occurrence[];
+  quiet: boolean;
+}
+
 const LEVELS: Level[] = ['hours', 'day', 'week', 'season'];
 const LEVEL_NAMES: Record<Level, string> = { hours: 'Hours', day: 'Day', week: 'Week', season: 'Season' };
 const LEVEL_ZOOMS: Record<Level, number> = { hours: PERIOD_ZOOM, day: 0, week: WEEK_ZOOM, season: SEASON_ZOOM };
 
 /**
  * The day dial that turns. Untouched, it is the plain DayDial. A finger on the ring wakes it: it can be
- * dragged, thrown, pinched and tapped, and goes on into other days. Farther out it is a record of seven days,
- * and then a season.
+ * dragged, thrown, pinched and tapped, and goes on into other days. Farther out, the seven days of the week lie
+ * in rows, and then comes a season.
  */
 export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns = 0 }: Props) {
-  const { agenda, events } = useApp();
+  const { agenda, events, lived } = useApp();
   const { run } = useAction();
   const nav = useNav();
   const root = useRef<HTMLDivElement>(null);
@@ -146,6 +161,9 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
   const body = useRef<HTMLCanvasElement>(null);
   const painter = useRef<RingPainter | null>(undefined);
   const center = useRef<HTMLDivElement>(null);
+  /** The rows of the week, and the part of them that a swipe turns. */
+  const weekBox = useRef<HTMLDivElement>(null);
+  const weekPage = useRef<HTMLDivElement>(null);
   const dayText = useRef<HTMLParagraphElement>(null);
   const heldText = useRef<HTMLDivElement>(null);
   const [timeText, halfText, whatText, whenText] = [
@@ -161,7 +179,11 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
   const [stop, setStop] = useState<number>();
 
   // The plan is a new one whenever Today loads again, also when the user comes back.
-  const [all, reloadAll] = useLoad(() => agenda.between(addDays(date, anchor - AROUND), addDays(date, anchor + AROUND)), [date, anchor, plan]);
+  const [loaded, reloadAll] = useLoad(async () => {
+    const [from, to] = [addDays(date, anchor - AROUND), addDays(date, anchor + AROUND)];
+    return { from, to, all: await agenda.between(from, to), answers: await lived.between(from, to) };
+  }, [date, anchor, plan]);
+  const all = loaded?.all;
   const content = useMemo(() => {
     const planned = all ?? [...plan.blocks, ...plan.allDay];
     const free = Array.from({ length: 2 * AROUND + 1 }, (_, i) => anchor - AROUND + i)
@@ -171,17 +193,27 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
         return span ? [{ start: span.start + day * DAY, end: span.end + day * DAY }] : [];
       });
     const blocks = blocksOf(planned, (one) => daysBetween(date, one));
-    /** What the middle of a week says, by its number. */
-    const weeks = new Map(
-      [-1, 0, 1].map((near) => {
-        const week = weekOf(anchor, weekday) + near;
-        const monday = mondayOf(week, weekday);
-        const dates = Array.from({ length: 7 }, (_, i) => addDays(date, monday + i));
-        return [week, { ...recordTotals(planned, dates), spoke: spokeOf(blocks, monday) }];
-      }),
-    );
-    return { blocks, free, weeks };
+    return { blocks, free };
   }, [all, plan, date, anchor, now, weekday]);
+  /** The rows of the week in sight. Until another week was read, the one before it stays. */
+  const inSight = weekOf(shown.day, weekday);
+  const lastWeek = useRef<WeekRows>(undefined);
+  const rows = useMemo((): WeekRows | undefined => {
+    if (!shown.week || !loaded) return undefined;
+    const monday = mondayOf(inSight, weekday);
+    const dates = Array.from({ length: 7 }, (_, i) => addDays(date, monday + i));
+    if (dates[0]! < loaded.from || dates[6]! > loaded.to) return lastWeek.current;
+    const { days, ratings = [], measures = [] } = memory ?? {};
+    return {
+      week: inSight, dates, all: loaded.all,
+      // Without a memory it is a hard day, and nothing is brought back.
+      strips: stripsOf(dates, loaded.all, { answers: memory && loaded.answers, ratings }),
+      quiet: dates.some((one) => days?.get(one)?.kept) || isHard([], measures, ratings, dates[0]!),
+    };
+  }, [shown.week, loaded, inSight, weekday, date, memory]);
+  if (rows) lastWeek.current = rows;
+  const [ratingId, setRatingId] = useState<string>();
+  const rated = useMemo(() => energyFirst(memory?.measures.filter(({ id }) => memory.ratings.some((one) => one.measureId === id)) ?? []), [memory]);
   const written = useMemo(() => {
     const days = [...(memory?.days ?? [])].map(([one, { pages }]) => ({ day: daysBetween(date, one), pages })).filter(({ pages }) => pages.length > 0);
     return {
@@ -224,7 +256,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
 
   const scene = (): Scene => {
     const { time, zoom, home, live } = state.current;
-    const { date, blocks, free, memory, pages, written, weeks, season, weekday } = latest.current;
+    const { date, blocks, free, memory, pages, written, season, weekday } = latest.current;
     const moment = momentAt(blocks, time, latest.current.now);
     const values = memory?.days.get(addDays(date, dayOf(time)))?.values;
     const accent = isNow() ? 'text' : moment.block ? (moment.block.event.kind === 'phone' ? 'text' : moment.block.event.kind) : moment.open ? 'life' : 'muted';
@@ -233,7 +265,6 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
       words: { clock: clockOf(time), line: lineAt(time) },
       weekday, pages, written, season,
       rated: memory?.measures.map(({ id }) => ({ id, value: values?.get(id) })) ?? [],
-      spoke: weeks.get(weekOf(dayOf(time), weekday))?.spoke,
       landing: state.current.landing,
       // A piece that is moved leaves its own place free.
       slots: latest.current.filling ? [...latest.current.filling.room, ...blocks.filter(({ key }) => key === state.current.held?.key)] : [],
@@ -266,9 +297,21 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     painter.current ??= ringPainter(ring);
     if (!painter.current) wheel.dataset.flat = '';
     const now = { ...scene(), solid: !!painter.current };
+    // The ring makes way for the rows of the week, and they for the season.
+    const open = opened(now.view.zoom);
+    const deep = grown(now.view.zoom);
+    for (const one of [face, ring]) {
+      const own = open === 0 || (one === face && deep > 0);
+      one.style.opacity = own ? '' : String(1 - smooth(open, 0, 0.6));
+      one.style.transform = own ? '' : `scale(${mix(1, 0.86, open)})`;
+    }
+    if (weekBox.current) {
+      weekBox.current.style.opacity = String(smooth(open, 0.35, 1) * (1 - smooth(deep, 0, 0.5)));
+      weekBox.current.style.transform = open === 1 && deep === 0 ? '' : `scale(${mix(1.05, 1, open) - 0.05 * deep})`;
+    }
     s.colors ??= readColors(wheel);
     sayHeld();
-    if (painter.current) {
+    if (painter.current && open < 1) {
       // Where there is no fast graphics chip, the ring is a little softer while it moves, and sharp again as it stops.
       const moving = !!(s.motion || s.pinch || s.drag?.moved);
       const fine = moving && s.last < s.slowUntil ? Math.min(sharp, 1.25) : sharp;
@@ -302,7 +345,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
   }
   /** The words in the middle, or above the arc close up. */
   function write({ view: { time, zoom }, live, accent }: Scene, unit: number) {
-    const { date, weekday, weeks } = latest.current;
+    const { date } = latest.current;
     const [clock, half] = formatTime(inDay(Math.round(time))).split(' ') as [string, string];
     const set = (element: HTMLElement | null, text: string) => element && element.textContent !== text && (element.textContent = text);
     const group = center.current!;
@@ -321,21 +364,6 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
       group.dataset.tone = value === undefined ? 'muted' : 'text';
       group.dataset.place = 'heart';
       group.style.opacity = String(smooth(deep, 0.65, 1));
-      group.style.transform = '';
-      return;
-    }
-    if (open > 0.4) {
-      // The hub of the record.
-      const week = weekOf(dayOf(time), weekday);
-      const { work = 0, life = 0 } = weeks.get(week) ?? {};
-      set(dayText.current, weekLabel(date, week, weekday));
-      set(timeText.current, wholeHours(work + life));
-      set(halfText.current, '');
-      set(whatText.current, work + life === 0 ? 'nothing planned' : `${wholeHours(work).replace('h', '')} work, ${wholeHours(life).replace('h', '')} life`);
-      set(whenText.current, '');
-      group.dataset.tone = 'text';
-      group.dataset.place = 'hub';
-      group.style.opacity = String(smooth(open, 0.6, 1) * (1 - smooth(deep, 0, 0.4)));
       group.style.transform = '';
       return;
     }
@@ -495,7 +523,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     const level = levelOf(zoom);
     if (level === 'week' || level === 'season') {
       const day = time + (Math.abs(steps) > 1 ? 7 * Math.sign(steps) : steps) * DAY;
-      return turnTo({ time: level === 'season' ? clamp(day, seasonStart(), now) : day, zoom }, { ms: 260 });
+      return turnTo({ time: level === 'season' ? clamp(day, seasonStart(), now) : day, zoom }, { ms: level === 'week' ? 0 : 260 });
     }
     // From 9:41, one step on is 9:45.
     const next = steps > 0 ? Math.floor(time / 15 + 1e-6) + steps : Math.ceil(time / 15 - 1e-6) + steps;
@@ -549,6 +577,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
       next = {
         awake: true,
         level: levelOf(zoom),
+        week: levelOf(zoom) === 'week' || (s.zoom < 0 && s.zoom > SEASON_ZOOM),
         above,
         // Halfway through a zoom there is no good place for the button.
         away: (above || s.zoom < 0.12) && !isNow() && !(s.motion?.kind === 'turn' && s.motion.home),
@@ -582,8 +611,9 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
   const distanceOf = ({ x, y }: Finger) => Math.hypot(x, y);
   const hitsRing = (finger: Finger) => {
     const level = levelOf(state.current.zoom);
-    if (level === 'week') return distanceOf(finger) > RECORD.inner - 6 && distanceOf(finger) < RECORD.outer + 12;
-    if (level === 'season') return distanceOf(finger) < RECORD.outer + 12;
+    // The rows are for tapping, swiping and scrolling.
+    if (level === 'week') return false;
+    if (level === 'season') return distanceOf(finger) < SEASON.outer + 13;
     return onRing(state.current.zoom, finger.x, finger.y);
   };
 
@@ -598,7 +628,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
       Object.assign(s, { drag: undefined, pinch: undefined });
       if (pinched) turnTo({ zoom: restingZoom(s.zoom) }, { ms: 260 });
     }
-    if ((event.target as Element).closest('button') || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    if (onButton(event) || (event.pointerType === 'mouse' && event.button !== 0)) return;
     s.fingers.set(event.pointerId, finger);
     if (s.fingers.size === 2) return startPinch();
     if (s.fingers.size > 2 || !hitsRing(finger)) return;
@@ -778,8 +808,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     const time = one ? timeUnder(finger) : 0;
     const block = one ? blockAt(time) : undefined;
     s.over = one && !!onFill && !block && latest.current.free.some(({ start, end }) => time >= start && time < end);
-    const onButton = !!(event.target as Element).closest('button');
-    root.current!.style.cursor = onButton ? '' : block && latest.current.filling && movable(block) ? 'grab' : s.over || block || (one && slotAt(latest.current.blocks, time, latest.current.now)) ? 'pointer' : hitsRing(finger) ? 'grab' : '';
+    root.current!.style.cursor = onButton(event) ? '' : block && latest.current.filling && movable(block) ? 'grab' : s.over || block || (one && slotAt(latest.current.blocks, time, latest.current.now)) ? 'pointer' : hitsRing(finger) ? 'grab' : '';
   }
   function onPointerUp(event: PointerEvent) {
     const s = state.current;
@@ -803,7 +832,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     if (drag.piece && drag.moved) return void putDown(drag.piece.block, lost);
     if (drag.moved) return release(lost ? 0 : speedOf(drag.samples, event.timeStamp));
     if (lost || at - drag.began > 500) return;
-    if (s.zoom < -0.5) tapDisc(drag.from);
+    if (s.zoom < -0.5) tapSeason(drag.from);
     else tapRing(drag.from, at);
   }
   /** Saves the new time of a piece. It stays where it was let go until the day is read again. */
@@ -844,14 +873,26 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     request();
   }
 
-  /** A tap on one of many rings goes into it. */
-  function tapDisc(finger: Finger) {
+  /** A tap on a row of the week goes into its day. */
+  function openDay(one: string) {
+    const day = daysBetween(date, one);
+    turnTo({ time: day === 0 ? now : day * DAY + inDay(state.current.time), zoom: 0 });
+    // The row is gone soon. The keyboard goes on with the wheel.
+    root.current!.querySelector<HTMLElement>('.wheel-slider')?.focus({ preventScroll: true });
+  }
+  const turnWeek = (by: 1 | -1) => nudge(7 * by);
+  const { onPointerDown: onSwipe, enter } = useSwipe(weekPage, () => !!state.current.pinch || level !== 'week', turnWeek);
+  const entered = useRef(rows?.week);
+  useLayoutEffect(() => {
+    const before = entered.current;
+    entered.current = rows?.week;
+    if (before !== undefined && rows && rows.week !== before) enter(rows.week > before ? 1 : -1);
+  }, [rows?.week]);
+
+  /** A tap on one of the many rings goes into it. */
+  function tapSeason(finger: Finger) {
     const s = state.current;
     const { now, season, weekday } = latest.current;
-    if (levelOf(s.zoom) === 'week') {
-      const day = mondayOf(weekOf(dayOf(s.time), weekday), weekday) + grooveUnder(distanceOf(finger));
-      return turnTo({ time: day === 0 ? now : day * DAY + inDay(s.time), zoom: 0 });
-    }
     if (!season) return;
     // The heart shows one day, and leads into its week.
     if (distanceOf(finger) < SEASON.inner - 4) return turnTo({ zoom: WEEK_ZOOM });
@@ -933,7 +974,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     const s = state.current;
     // A touch on the ring turns it, and a touch anywhere else scrolls the page. Only this event can still decide that.
     const keep = (event: TouchEvent) => {
-      if ((event.target as Element).closest('button')) return;
+      if (onButton(event)) return;
       if (event.touches.length > 1 || hitsRing(place(event.touches[0]!))) event.preventDefault();
     };
     const size = new ResizeObserver(() => draw(0));
@@ -1038,9 +1079,8 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     const about = memory?.days.get(addDays(date, dayOf(time)));
     const wrote = about?.pages.length ? ' You wrote.' : '';
     if (level === 'season') return `${day}. ${measure?.name}: ${about?.values.get(measure?.id ?? '') ?? 'not rated'}.${wrote}`;
-    const week = weekOf(dayOf(time), weekday);
-    const { work = 0, life = 0 } = content.weeks.get(week) ?? {};
-    return `${day}.${wrote} ${weekLabel(date, week, weekday)}: ${formatSpan(work)} work, ${formatSpan(life)} life.`;
+    const { work, life } = rows ? sumOf(rows.all, rows.dates) : { work: 0, life: 0 };
+    return `${day}.${wrote} ${weekLabel(date, weekOf(dayOf(time), weekday), weekday)}: ${formatSpan(work)} work, ${formatSpan(life)} life.`;
   }
   return (
     <>
@@ -1081,6 +1121,32 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
             <span ref={whatText} /> <span ref={whenText} />
           </p>
         </div>
+        {rows && (
+          <div ref={weekBox} className="wheel-week" onPointerDown={onSwipe}>
+            <div className="strips-week">
+              <button className="icon-button" aria-label="Previous week" onClick={() => turnWeek(-1)}>
+                <BackIcon />
+              </button>
+              <h2>{weekLabel(date, rows.week, weekday)}</h2>
+              <button className="icon-button flip" aria-label="Next week" onClick={() => turnWeek(1)}>
+                <BackIcon />
+              </button>
+            </div>
+            <div ref={weekPage}>
+              <Strips
+                strips={rows.strips}
+                measures={rated}
+                chosen={ratingId}
+                onChoose={setRatingId}
+                today={date}
+                now={now}
+                here={shown.day === 0 ? undefined : addDays(date, shown.day)}
+                onOpen={openDay}
+                quiet={rows.quiet}
+              />
+            </div>
+          </div>
+        )}
         <div ref={heldText} className="wheel-held" aria-hidden="true">
           <p className="dial-now" />
           <p className="dial-next life" />
@@ -1115,7 +1181,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
           ) : (
             LEVELS.filter((one) => one !== 'season' || season).map((one) => (
               // The dock has a Week too.
-              <button key={one} aria-label={one === 'week' ? 'Week, as rings' : undefined} aria-pressed={level === one} onClick={() => (showLevel(one), setFollow(one === 'hours'))}>
+              <button key={one} aria-label={one === 'week' ? 'Week, as rows' : undefined} aria-pressed={level === one} onClick={() => (showLevel(one), setFollow(one === 'hours'))}>
                 {LEVEL_NAMES[one]}
               </button>
             ))
@@ -1163,6 +1229,7 @@ function weekLabel(today: string, week: number, weekday: number): string {
   const month = monday.slice(5, 7) === sunday.slice(5, 7) ? undefined : 'short';
   return `${formatDate(monday, { month: 'short', day: 'numeric' })}–${formatDate(sunday, { month, day: 'numeric' })}`;
 }
-const wholeHours = (minutes: number) => (minutes > 0 && minutes < 60 ? shortSpan(minutes) : `${Math.round(minutes / 60)}h`);
+/** A button of its own. The rows of the week are part of the picture: two fingers on them still zoom. */
+const onButton = ({ target }: { target: EventTarget | null }) => !!(target as Element).closest('button:not(.strip)');
 /** Where a pinch between two steps ends. A third of the way is enough to go on. */
 const pinchRest = (zoom: number, closing: boolean) => (closing ? Math.floor(zoom + 0.3) : Math.ceil(zoom - 0.3)) + 0;

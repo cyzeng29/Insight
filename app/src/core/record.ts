@@ -1,14 +1,13 @@
-import { needsSupport } from './care.ts';
 import type { Entry } from './journal.ts';
 import { localDate } from './dates.ts';
 import { mayShow } from './patterns.ts';
 import { TOP, type Rating } from './ratings.ts';
-import { DAY, dayPlan, type Occurrence } from './schedule.ts';
-import { clamp, dayOf, inDay, MINUTES_PER_RADIAN, mix, smooth, type Block } from './wheel.ts';
+import { DAY } from './schedule.ts';
+import { MINUTES_PER_RADIAN, mix, smooth } from './wheel.ts';
 
 /**
- * Zooming out of the day. The one ring opens into the seven rings of its week, and the week becomes the last
- * ring of a season, like a tree's. Times are those of the wheel, and lengths are in the units of the dial.
+ * Zooming out of the day. The ring makes way for the rows of its week (see strips.ts), and the week becomes the
+ * last ring of a season, like a tree's. Times are those of the wheel, and lengths are in the units of the dial.
  */
 
 export const WEEK = 7 * DAY;
@@ -30,59 +29,6 @@ export const weekOf = (day: number, weekday: number) => Math.floor((day + weekda
 export const placeInWeek = (day: number, weekday: number) => (((day + weekday) % 7) + 7) % 7;
 /** The first day of a week. */
 export const mondayOf = (week: number, weekday: number) => week * 7 - weekday;
-
-/* The record: seven rings */
-
-export const RECORD = { inner: 50, outer: 141, groove: 10.2 };
-const PITCH = (RECORD.outer - RECORD.inner) / 7;
-/** Where the ring of the day is, before it opens. */
-const ONE = { inner: 105, width: 26, middle: 118 };
-
-export interface Groove {
-  radius: number;
-  width: number;
-}
-
-/** The ring of one day while the record opens. All seven come out from under the one of the day in sight. */
-export function grooveAt(place: number, open: number, inSight: boolean): Groove {
-  const lane = ONE.width / 7;
-  const start = inSight ? { radius: ONE.middle, width: ONE.width } : { radius: ONE.inner + lane * (place + 0.5), width: lane };
-  return {
-    radius: mix(start.radius, RECORD.inner + PITCH * (place + 0.5), open),
-    width: mix(start.width, RECORD.groove, open),
-  };
-}
-/** The ring under a finger. */
-export const grooveUnder = (distance: number) => clamp(Math.floor((distance - RECORD.inner) / PITCH), 0, 6);
-
-/** Half of the gap at midnight where the letters stand, as an angle. The gap is as wide on every ring. */
-export const gapAt = (radius: number, open: number) => Math.asin(mix(1.25, 7.5, open) / radius);
-
-/** Hours of work and life between Monday and Sunday, in minutes. Like the totals on Week, without what has no end. */
-export function recordTotals(planned: Occurrence[], dates: string[]): { work: number; life: number } {
-  const totals = { work: 0, life: 0 };
-  for (const date of dates) {
-    for (const { kind, openEnded, start, end } of dayPlan(planned, date).blocks) {
-      if (kind !== 'phone' && !openEnded) totals[kind] += end - start;
-    }
-  }
-  return totals;
-}
-
-/** What happens at the same time on the most days of a week, and so lines up as a spoke. It takes three days. */
-export function spokeOf(blocks: Block[], monday: number): { title: string; at: number; kind: Occurrence['kind'] } | undefined {
-  const spokes = new Map<string, { title: string; at: number; kind: Occurrence['kind']; days: Set<number> }>();
-  for (const { start, event } of blocks) {
-    const day = dayOf(start);
-    if (day < monday || day >= monday + 7) continue;
-    const key = `${event.title} ${inDay(start)}`;
-    const spoke = spokes.get(key) ?? { title: event.title, at: inDay(start), kind: event.kind, days: new Set() };
-    spoke.days.add(day);
-    spokes.set(key, spoke);
-  }
-  const [most] = [...spokes.values()].filter(({ title, days }) => days.size >= 3 && !needsSupport(title)).sort((a, b) => b.days.size - a.days.size || a.at - b.at);
-  return most && { title: most.title, at: most.at, kind: most.kind };
-}
 
 /* The season: a ring for each week, all the way round from Monday to Sunday */
 
