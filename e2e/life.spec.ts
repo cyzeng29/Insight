@@ -167,16 +167,16 @@ test('"start running again" becomes a resolution, shown before it is saved', asy
   await page.getByRole('button', { name: 'Plan' }).click();
   await page.getByLabel('Your plans').fill('I want to start running again');
   await page.getByRole('button', { name: 'Read my plans' }).click();
-  await expect(page.getByText('+ added to Life: Run twice a week')).toBeVisible();
-  await page.getByRole('button', { name: 'Change something' }).click();
+  await expect(page.getByText('In Life: Run twice a week')).toBeVisible();
+  await page.getByRole('button', { name: 'Details' }).click();
   await page.getByLabel('Resolution', { exact: true }).fill('');
-  await page.getByRole('button', { name: 'Add to Life' }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByText('Give it a name first.')).toBeVisible();
   await page.getByLabel('Resolution', { exact: true }).fill('Jog');
   await page.getByLabel('How many times').fill('3');
   await page.getByLabel('Every').selectOption('month');
-  await expect(page.getByText('+ added to Life: Jog three times a month')).toBeVisible();
-  await page.getByRole('button', { name: 'Add to Life' }).click();
+  await expect(page.getByText('In Life: Jog three times a month')).toBeVisible();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(glass(page, 'Jog')).toHaveAccessibleName('Jog, 0 of 3 this month. Add one');
 });
 

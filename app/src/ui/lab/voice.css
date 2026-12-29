@@ -132,7 +132,8 @@
     padding: 0 0.25rem;
     font-size: 0.875rem;
   }
-  .talk-glass:not(.is-live) > button:not(:only-child) > svg,
+  .talk-glass > button:not(:only-child) > svg,
+  .talk-glass .sound-row,
   .talk-glass > button + button::before {
     display: none;
   }

@@ -184,17 +184,18 @@ test('a tap on the widget does not lose an event or a Life item that is being ty
 
 test('a tap on the widget does not lose a plan that is being checked', async ({ page }) => {
   const server = await fakeServer(page);
-  server.plan = { items: [planItem({ title: 'Dinner', sourceText: 'dinner', date: '2026-12-28', unclear: ['startTime'] })] };
+  server.plan = { items: [planItem({ title: 'Dinner', sourceText: 'dinner', date: '2026-12-28', weekday: 'mon', unclear: ['startTime'] })] };
   await setUp(page);
   const id = await questionId(page);
   await page.getByRole('button', { name: 'Plan', exact: true }).click();
   await page.getByLabel('Your plans').fill('dinner tomorrow');
   await page.getByRole('button', { name: 'Read my plans' }).click();
-  await page.getByLabel('What time?').fill('18:00');
+  await page.getByRole('button', { name: '7 PM' }).click();
+  await page.getByLabel('From').fill('18:00');
   await follow(page, `insightplus://write?question=${id}`);
   await expect(page.getByLabel('Your entry')).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).click();
-  await expect(page.getByLabel('What time?')).toHaveValue('18:00');
+  await expect(page.getByRole('region', { name: 'Dinner' })).toContainText(/Tomorrow\s*6 PM/);
 });
 
 test('the licences can be read from Settings', async ({ page }) => {

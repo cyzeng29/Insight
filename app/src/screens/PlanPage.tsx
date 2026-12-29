@@ -330,8 +330,8 @@ function Card({ draft, planned, onChange, onRemove }: CardProps) {
       {event && !input.allDay && (!onRemove || names.length > 0) && <Slice event={event} planned={planned} />}
       {names.length > 0 && <p className="muted small">At the same time as {names.join(', ')}.</p>}
       {guess && <p className="muted small">{guess}</p>}
-      {resolution && <p className="small">Also in Life: {goalName(resolution.title, { count: resolution.targetCount, period: resolution.targetPeriod })}</p>}
-      {!placed && <p className="muted small">{resolution ? 'Goes to Life, without a day.' : 'Goes to Someday in Life.'}</p>}
+      {resolution && <p className="muted small">{placed ? 'Also in' : 'In'} Life: {goalName(resolution.title, { count: resolution.targetCount, period: resolution.targetPeriod })}</p>}
+      {!placed && !resolution && <p className="muted small">Goes to Someday in Life.</p>}
       {open === 'all' && placed && <EventFields value={input} onChange={(next) => set(next, 'date', 'startTime', 'repeatUntil')} />}
       {open === 'all' && !placed && !resolution && (
         <label className="field">
