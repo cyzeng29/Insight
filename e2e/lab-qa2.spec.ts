@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { breakStorage, doubleTap, fakeServer, SERVER, setUp, shown, still } from './helpers.ts';
+import { breakStorage, doubleTap, fakeServer, SERVER, setUp, shown } from './helpers.ts';
 import { addEvent, addItem, FIGMA } from './hung.ts';
 import { addEntry, addMeasure, addRating, change } from './saved.ts';
 
@@ -125,13 +125,7 @@ async function tour(page: Page, see: (name: string) => Promise<void>) {
   const by = (name: string | RegExp) => page.getByRole('button', { name }).filter({ visible: true });
   await tab(page, 'Today');
   await see('Today');
-  await door('Check-in', by(/^(Rate today|Your ratings)$/));
-  // The week comes in its turn.
-  const skip = by(/^Not (now|this week)$/);
-  while (!(await by('Your week').count()) && (await skip.count())) {
-    await skip.click();
-    await still(page);
-  }
+  await door('Check-in', page.getByRole('region', { name: 'Check-in' }).getByRole('button'));
   await door('Story', by('Your week'));
   await door('Ring', by('How it went'));
   await tab(page, 'Week');

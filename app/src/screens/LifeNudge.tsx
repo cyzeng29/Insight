@@ -1,4 +1,4 @@
-import { useAction, useApp, useDate, useLoad, useNav, useOnReturn, type App } from '../app.ts';
+import { useAction, useApp, useDate, useLoad, useNav, useNow, useOnReturn, type App } from '../app.ts';
 import { needsSupport } from '../core/care.ts';
 import { addDays, formatDate, localDate } from '../core/dates.ts';
 import { countedLine, type LifeItem, type Waiting } from '../core/life.ts';
@@ -9,13 +9,13 @@ import { askToCount, toldIn } from '../core/told.ts';
 import { shortTime } from '../core/words.ts';
 import { inkNext } from '../ui/freshInk.ts';
 import { Ticket } from '../ui/Ticket.tsx';
-import { showsSupport } from './CheckInCard.tsx';
+import { EVENING, showsSupport } from './CheckInCard.tsx';
 
 /**
  * The next thing to ask about Life: whether a planned thing happened, or an idea for free time.
- * Ideas can be kept to one type of item. `onIdea` is told when one was taken or put away, and gives the way to undo that.
+ * Ideas can be kept to one type of item.
  */
-export function useNudge(onChange: () => Promise<unknown>, type?: LifeItem['type'], onIdea?: () => Promise<() => Promise<void>>) {
+export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type']) {
   const app = useApp();
   const { agenda, clock, events, life, settings } = app;
   const nav = useNav();
@@ -35,13 +35,10 @@ export function useNudge(onChange: () => Promise<unknown>, type?: LifeItem['type
     const support = await showsSupport(app, today);
     /** The free times of each item, by its id. None on a hard day, or for something that is not to be offered. */
     const times = support ? new Map<string, Suggestion[]>() : offers(items, planned, today, minutes);
-    const over = support ? [] : (await life.waiting()).filter(({ title }) => !needsSupport(title));
-    const asked = await Promise.all(over.map(async (waiting) => ({ waiting, told: await toldAbout(app, waiting) })));
+    const waiting = support ? undefined : (await life.waiting()).find(({ title }) => !needsSupport(title));
     return {
-      /** Everything that is over and has no answer yet, oldest first. */
-      asked,
-      waiting: asked[0]?.waiting,
-      told: asked[0]?.told,
+      waiting,
+      told: waiting && (await toldAbout(app, waiting)),
       idea: [...times.values()].find((one) => one.length > 0)?.[0] ?? null,
       times,
       hard: support,
@@ -87,8 +84,7 @@ export function useNudge(onChange: () => Promise<unknown>, type?: LifeItem['type
         lifeItemId: item.id,
       },
     ]);
-    const back = await onIdea?.();
-    nav.say(`Planned for ${dayName(date)} at ${shortTime(start)}`, async () => (await events.remove(ids), await back?.()), false, () => nav.tab('week', date, ids));
+    nav.say(`Planned for ${dayName(date)} at ${shortTime(start)}`, () => events.remove(ids), false, () => nav.tab('week', date, ids));
     await gone;
     await changed();
   }
@@ -97,8 +93,7 @@ export function useNudge(onChange: () => Promise<unknown>, type?: LifeItem['type
 
   async function skip({ item }: Suggestion) {
     const undo = await life.hide(item.id);
-    const back = await onIdea?.();
-    nav.say(`No more “${item.title}” for a week`, async () => (await undo(), await back?.()));
+    nav.say(`No more “${item.title}” for a week`, undo);
     await changed();
   }
   return {
@@ -119,18 +114,29 @@ export function useNudge(onChange: () => Promise<unknown>, type?: LifeItem['type
 
 export type Nudge = ReturnType<typeof useNudge>;
 
-/** Something from Life that fits some free time, on Today. */
-export function IdeaCard({ times, onTake }: { times: Suggestion[]; onTake: Nudge['add'] }) {
-  const [first] = times;
-  if (!first) return null;
+/** On Today. An idea waits for its turn: in the evening, the day itself comes first. */
+export function LifeNudge({ onChange }: { onChange: () => Promise<void> }) {
+  const { ratings } = useApp();
+  const nav = useNav();
+  const nudge = useNudge(onChange);
+  const date = useDate();
+  const early = useNow().getHours() < EVENING;
+  const [rated] = useLoad(async () => (await ratings.on(date)).size > 0, [date, nav.changes]);
+  if (nudge.waiting) return <DidItHappen waiting={nudge.waiting} told={nudge.told} answer={nudge.answer} />;
+  const { idea } = nudge;
+  const [first, ...others] = idea ? nudge.times!.get(idea.item.id)! : [];
+  if (!first || !(early || rated)) return null;
   return (
     <section className="nudge" aria-label="An idea for your free time">
-      <Ticket key={`${first.item.id} ${first.date} ${first.start}`} item={first.item} times={times} onTake={onTake} first />
+      <Ticket key={`${first.item.id} ${first.date} ${first.start}`} item={first.item} times={[first, ...others]} onTake={nudge.add} first />
+      <button className="soft-link" onClick={() => nudge.skip(first)}>
+        Not this week
+      </button>
     </section>
   );
 }
 
-export interface Told {
+interface Told {
   /** The user's own sentence. */
   quote: string;
   /** Something to do once, and not a resolution. */

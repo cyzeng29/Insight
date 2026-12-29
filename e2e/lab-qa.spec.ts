@@ -5,7 +5,7 @@ import { fakeServer, setUp, still } from './helpers.ts';
 
 const slider = (page: Page, name: string) => page.getByRole('slider', { name, exact: true });
 async function openCheckIn(page: Page) {
-  await page.getByRole('button', { name: 'Rate today' }).click();
+  await page.getByRole('region', { name: 'Check-in' }).getByRole('button').click();
   await still(page);
 }
 const back = (page: Page) => page.getByRole('button', { name: 'Back', exact: true }).click();

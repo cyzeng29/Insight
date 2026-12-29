@@ -1,11 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { fakeServer, setUp, shown, still, stored, write } from './helpers.ts';
 
-/** In the quiet line of Today: by day nobody is asked how the day was. */
-const way = (page: Page) => page.getByRole('button', { name: /^(Rate today|Your ratings)$/ });
+const card = (page: Page) => page.getByRole('region', { name: 'Check-in' });
 const slider = (page: Page, name: string) => page.getByRole('slider', { name, exact: true });
 async function openCheckIn(page: Page) {
-  await way(page).click();
+  await card(page).getByRole('button').click();
   await still(page);
 }
 
@@ -19,10 +18,10 @@ async function cornerPoint(page: Page, i: number, value: number, count = 6) {
   return [box.x + box.width / 2 + reach * Math.sin(turn), box.y + box.height / 2 - reach * Math.cos(turn)] as const;
 }
 
-test('taps rate the day, and Today leads back to it after a restart', async ({ page }) => {
+test('taps rate the day, and the card on Today shows it after a restart', async ({ page }) => {
   await fakeServer(page);
   await setUp(page);
-  await expect(way(page)).toHaveText('Rate today');
+  await expect(card(page)).toContainText('Rate today');
   await openCheckIn(page);
   for (const [i, value] of [7, 3, 8, 10, 0, 5].entries()) await page.touchscreen.tap(...(await cornerPoint(page, i, value)));
   await expect(slider(page, 'Sleep')).toHaveAttribute('aria-valuetext', '7 of 10');
@@ -30,11 +29,8 @@ test('taps rate the day, and Today leads back to it after a restart', async ({ p
   await expect(slider(page, 'People')).toHaveAttribute('aria-valuetext', '0 of 10');
   await stored(page);
   await page.reload();
-  await expect(way(page)).toHaveText('Your ratings');
-  await way(page).click();
-  for (const [name, value] of Object.entries({ Sleep: 7, Stress: 3, Energy: 8, 'Work-life balance': 10, People: 0, Focus: 5 })) {
-    await expect(slider(page, name)).toHaveAttribute('aria-valuetext', `${value} of 10`);
-  }
+  await expect(card(page)).toContainText('Your day');
+  await expect(card(page).getByRole('listitem')).toHaveText(['Sleep 7', 'Stress 3', 'Energy 8', 'Work-life balance 10', 'People 0', 'Focus 5']);
 });
 
 test('a corner can be dragged and cleared, and the buttons change it by one', async ({ page }) => {
@@ -192,7 +188,7 @@ test('patterns show a chosen day with its numbers and its page', async ({ page }
   await expect(page.getByRole('row', { name: 'Dec 27 7 not rated not rated not rated not rated not rated' })).toBeVisible();
 });
 
-test('rating makes room for the support card, and a heavy page stays out of patterns', async ({ page }) => {
+test('the card makes room for the support card, and a heavy page stays out of patterns', async ({ page }) => {
   await fakeServer(page);
   await setUp(page);
   await openCheckIn(page);
@@ -204,7 +200,7 @@ test('rating makes room for the support card, and a heavy page stays out of patt
   await page.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Today', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Support' })).toBeVisible();
-  await expect(way(page)).toHaveCount(0);
+  await expect(card(page)).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Journal', exact: true }).click();
   await page.getByRole('button', { name: 'Patterns' }).click();
@@ -330,7 +326,7 @@ test('leaves grow for what is better than usual, and none on a hard day', async 
   await expect(shown(page, 'Better than usual: sleep and stress.')).toBeVisible();
   await expect(page.locator('.dial .shape-leaf[data-on]')).toHaveCount(4);
   await page.getByRole('button', { name: 'Back' }).click();
-  await expect(way(page)).toHaveText('Your ratings');
+  await expect(card(page)).toContainText('Better than usual: sleep and stress.');
 
   await page.getByRole('button', { name: 'Journal', exact: true }).click();
   await page.getByRole('button', { name: 'Patterns' }).click();

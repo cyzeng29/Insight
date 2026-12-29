@@ -7,9 +7,11 @@ import { DayList } from '../ui/DayList.tsx';
 import { useLanding } from '../ui/focus.ts';
 import { SettingsIcon } from '../ui/icons.tsx';
 import { Wheel, type Visit } from '../ui/Wheel.tsx';
-import { Asks } from './Asks.tsx';
-import { showsSupport } from './CheckInCard.tsx';
+import { CheckInCard, showsSupport } from './CheckInCard.tsx';
 import { DaySlip, useMemory } from './DaySlip.tsx';
+import { LifeNudge } from './LifeNudge.tsx';
+import { QuestionCard } from './QuestionCard.tsx';
+import { StoryCard } from './StoryCard.tsx';
 import { SupportCard } from './SupportCard.tsx';
 
 /** `turns` goes up whenever the user leaves for another tab. */
@@ -91,8 +93,14 @@ export function TodayScreen({ turns = 0, newEvents }: { turns?: number; newEvent
       {/* Both lie in the same place, so that the page never jumps. The cards of today stay as they are. */}
       <div className="day-cards">
         <div className="days-today" inert={away} data-away={away || undefined}>
-          {/* One thing at a time. Only the support card above, on a day that needs it. */}
-          {data && !data.support && <Asks turns={turns} onChange={reload} />}
+          {/* The question, how the day was, and at most one thing more. Only the support card above, on a day that needs it. */}
+          {data && !data.support && (
+            <>
+              <QuestionCard onSupport={reload} />
+              <CheckInCard />
+              <StoryCard otherwise={<LifeNudge onChange={reload} />} />
+            </>
+          )}
           <div className="under">
             <button className="soft-link" onClick={() => show(list ? 'dial' : 'list')}>
               {list ? 'Show the day as a dial' : 'Show the day as a list'}

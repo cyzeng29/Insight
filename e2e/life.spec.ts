@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { askedFor, doubleTap, fakeServer, planItem, setUp, stored } from './helpers.ts';
+import { doubleTap, fakeServer, planItem, setUp, stored } from './helpers.ts';
 import { addEntry, ask, change } from './saved.ts';
 
 async function addToLife(page: Page, title: string, type: 'Add to Someday' | 'Add a resolution' = 'Add to Someday') {
@@ -38,7 +38,7 @@ test('a wish gets a time, then is asked about, then is done', async ({ page }) =
   await stored(page);
   await page.reload();
   await expect(page.getByRole('region', { name: 'Looking back' })).toHaveCount(0);
-  await (await askedFor(page, 'Did it happen?')).getByRole('button', { name: 'Yes' }).click();
+  await page.getByRole('region', { name: 'Did it happen?' }).getByRole('button', { name: 'Yes' }).click();
   await page.getByRole('button', { name: 'Life', exact: true }).click();
   await page.getByRole('button', { name: 'Done 1' }).click();
   await expect(page.getByRole('button', { name: 'Pottery class, done on December 28, 2026' })).toBeVisible();
@@ -64,15 +64,14 @@ test('Today offers an idea. "Not this week" hides it, and Undo brings it back', 
   await change(page, addEntry('y', '2026-12-26', 'Walked home the long way.'));
   await page.getByRole('button', { name: 'Today', exact: true }).click();
   const idea = page.getByRole('region', { name: 'An idea for your free time' });
-  // Today asks one thing at a time, and an idea comes last.
-  await askedFor(page, 'Looking back');
+  // Today asks one thing at a time: on Sunday, that is the story of the week.
+  await expect(page.getByRole('region', { name: 'Looking back' })).toBeVisible();
   await expect(idea).toHaveCount(0);
   await page.clock.setFixedTime(new Date('2026-12-29T09:41:00-05:00'));
   await stored(page);
   await page.reload();
-  await askedFor(page, 'An idea for your free time');
   await expect(idea).toContainText('Museum');
-  await page.getByRole('button', { name: 'Not this week' }).click();
+  await idea.getByRole('button', { name: 'Not this week' }).click();
   await expect(idea).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo' }).click();
   await idea.getByRole('button', { name: 'Plan Museum, Tuesday at 5:30 PM' }).click();
@@ -213,7 +212,7 @@ test('in the evening, an idea waits until the day is rated', async ({ page }) =>
   await page.getByRole('button', { name: 'Rate today' }).click();
   await page.getByRole('slider', { name: 'Sleep', exact: true }).press('6');
   await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await askedFor(page, 'An idea for your free time');
+  await expect(idea).toBeVisible();
 });
 
 test('a plan is asked about for three days, and then no more', async ({ page }) => {
@@ -227,10 +226,11 @@ test('a plan is asked about for three days, and then no more', async ({ page }) 
   const asked = page.getByRole('region', { name: 'Did it happen?' });
   await page.clock.setFixedTime(new Date('2026-12-30T11:05:00-05:00'));
   await page.reload();
-  await askedFor(page, 'Did it happen?');
+  await expect(asked).toBeVisible();
   await page.clock.setFixedTime(new Date('2026-12-31T11:05:00-05:00'));
   await page.reload();
-  await askedFor(page, 'An idea for your free time').catch(() => expect(page.getByText('That’s all for now.')).toBeVisible());
+  await expect(page.getByRole('region', { name: 'Check-in' })).toBeVisible();
+  await page.waitForTimeout(300);
   await expect(asked).toHaveCount(0);
   await page.getByRole('button', { name: 'Life', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Life' })).toBeVisible();

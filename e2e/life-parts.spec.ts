@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { askedFor, breakStorage, fakeServer, setUp } from './helpers.ts';
+import { breakStorage, fakeServer, setUp } from './helpers.ts';
 import { addEntry, addMeasure, addRating, change } from './saved.ts';
 import { addEvent } from './hung.ts';
 
@@ -219,7 +219,6 @@ test('a ticket without a time asks when it is pulled, and is whole again after C
 test('a stub that could not be saved goes back to its ticket', async ({ page }) => {
   await start(page, addWish('a', 'Pottery', 1), 'Today');
   const stub = idea(page).getByRole('button', { name: /^Plan Pottery/ });
-  await askedFor(page, 'An idea for your free time');
   await stub.scrollIntoViewIfNeeded();
   await breakStorage(page);
   await finger(page, stub, [[110, 10]]);
@@ -324,7 +323,7 @@ for (const width of [375, 440]) {
       }
     };
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await askedFor(page, 'An idea for your free time');
+    await expect(idea(page)).toBeVisible();
     await fits();
     await page.getByRole('button', { name: 'Life', exact: true }).click();
     await fits();
