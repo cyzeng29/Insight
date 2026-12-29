@@ -30,6 +30,7 @@ const COLOR_NAMES = {
   night: 'var(--dial-night)',
   pocket: 'var(--dial-pocket)',
   chosen: 'var(--dial-chosen)',
+  pageMark: 'var(--dial-page)',
   phonePiece: 'var(--dial-phone)',
   clear: 'rgb(var(--dial-dark) / 0)',
   haze: 'rgb(var(--dial-dark) / calc(var(--dial-shade) * 0.22))',
@@ -212,13 +213,13 @@ export function paint(pen: CanvasRenderingContext2D, scene: Scene, colors: Color
   // What was written: a page, put into the ring at its hour.
   for (const { time } of pages) {
     if (time <= start || time >= end || Math.abs(angle(time)) > half + 0.1) continue;
-    const [width, over] = [mix(7, 13, zoom), mix(3, 5, zoom)];
+    const [width, inset] = [mix(8, 15, zoom), mix(6.5, 18, zoom)];
     const page = (grow: number, color: string) => {
       pen.save();
       pen.translate(0, ring.y);
       pen.rotate(angle(time));
       pen.beginPath();
-      pen.roundRect(-width / 2 - grow, -ring.outer - over - grow, width + 2 * grow, ring.width + 2 * over + 2 * grow, 1.5 + grow);
+      pen.roundRect(-width / 2 - grow, -ring.outer + inset - grow, width + 2 * grow, ring.width - 2 * inset + 2 * grow, 1.75 + grow);
       pen.fillStyle = color;
       pen.fill();
       pen.restore();
@@ -226,7 +227,7 @@ export function paint(pen: CanvasRenderingContext2D, scene: Scene, colors: Color
     at(live, () => cut(pen, () => page(1.8, colors.text)));
     // A page of the day before or after is only hinted at.
     const away = Math.max(dayOf(time) * DAY - view.time, view.time - (dayOf(time) + 1) * DAY, 0);
-    at(live * mix(1, 0.4, smooth(away, 0, 90)), () => page(0, colors.page));
+    at(live * mix(1, 0.4, smooth(away, 0, 90)), () => page(0, colors.pageMark));
   }
 
   // The scale. A dot for each hour grows into a line, and finer lines appear between them.

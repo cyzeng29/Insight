@@ -447,6 +447,8 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     const s = state.current;
     s.awake = false;
     delete root.current?.dataset.awake;
+    // The words are those of the DayDial again.
+    draw(0);
     setStop(undefined);
     tell();
   }

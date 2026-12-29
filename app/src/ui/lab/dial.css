@@ -7,6 +7,7 @@
   --dial-pocket: color-mix(in srgb, var(--life) 34%, var(--bg));
   --dial-chosen: color-mix(in srgb, var(--life) 50%, var(--bg));
   --dial-phone: color-mix(in srgb, var(--muted) 42%, var(--card));
+  --dial-page: var(--page);
   /* The walls throw a shadow on it, and so does every piece. */
   --dial-dark: 0 0 0;
   --dial-shade: 0.5;
@@ -26,6 +27,7 @@
   --dial-night: rgb(150 118 190 / 0.3);
   --dial-pocket: oklch(from var(--life) 0.88 0.05 h);
   --dial-chosen: oklch(from var(--life) 0.81 0.08 h);
+  --dial-page: color-mix(in srgb, var(--text) 62%, var(--bg));
   --dial-dark: 84 38 92;
   --dial-shade: 0.27;
   --dial-drop: 0.42;
@@ -35,10 +37,8 @@
   --dial-night: rgb(60 118 128 / 0.28);
   --dial-pocket: oklch(from var(--life) 0.87 0.055 h);
   --dial-chosen: oklch(from var(--life) 0.8 0.085 h);
+  --dial-page: color-mix(in srgb, var(--text) 62%, var(--bg));
   --dial-dark: 18 62 66;
   --dial-shade: 0.27;
   --dial-drop: 0.42;
-}
-.wheel canvas {
-  visibility: visible;
 }

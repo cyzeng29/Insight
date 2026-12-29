@@ -16,11 +16,7 @@
   width: calc(100% + 2 * var(--gap));
   /* That of the dial, also while the rows of a week are taller. */
   height: calc(100cqw * 300 / 353 + 1.5rem);
-  visibility: hidden;
   pointer-events: none;
-}
-.wheel[data-awake] canvas {
-  visibility: visible;
 }
 .wheel[data-awake] .dial {
   visibility: hidden;

@@ -221,9 +221,9 @@
   pointer-events: none;
   transition: opacity 0.15s;
 }
-/* Over the ring, the piece itself is seen. */
+/* Over the ring it has become the piece. */
 .order.in-hand[data-over] {
-  opacity: 0.18;
+  opacity: 0;
 }
 .order-title {
   display: -webkit-box;
