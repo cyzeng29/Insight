@@ -1,8 +1,10 @@
-import { useAction, useApp, useDate, useLoad, useNav, useNow, useOnReturn } from '../app.ts';
+import { useAction, useApp, useDate, useLoad, useNav, useNow, useOnReturn, type App } from '../app.ts';
 import { needsSupport } from '../core/care.ts';
 import { addDays, formatDate, localDate } from '../core/dates.ts';
-import type { LifeItem, Waiting } from '../core/life.ts';
+import { countedLine, type LifeItem, type Waiting } from '../core/life.ts';
+import { forPictures } from '../core/patterns.ts';
 import { freeTimes, offers, type Suggestion } from '../core/suggest.ts';
+import { askToCount, toldIn } from '../core/told.ts';
 import { shortTime } from '../core/words.ts';
 import { inkNext } from '../ui/freshInk.ts';
 import { Ticket } from '../ui/Ticket.tsx';
@@ -32,8 +34,10 @@ export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type'])
     const support = await showsSupport(app, today);
     /** The free times of each item, by its id. None on a hard day, or for something that is not to be offered. */
     const times = support ? new Map<string, Suggestion[]>() : offers(items, planned, today, minutes);
+    const waiting = support ? undefined : (await life.waiting()).find(({ title }) => !needsSupport(title));
     return {
-      waiting: (await life.waiting()).find(({ title }) => !needsSupport(title)),
+      waiting,
+      told: waiting && (await toldAbout(app, waiting)),
       idea: [...times.values()].find((one) => one.length > 0)?.[0] ?? null,
       times,
       hard: support,
@@ -56,7 +60,8 @@ export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type'])
       inkNext(waiting.itemId);
       nav.open({ name: 'done' });
     }
-    nav.say(!happened ? 'Noted' : inked ? 'Marked as done' : `${waiting.title}: counted`, undo);
+    const item = await life.get(waiting.itemId);
+    nav.say(!happened ? 'Noted' : item?.type === 'bucket' ? 'Marked as done' : countedLine(waiting.title, item?.target ?? null, waiting.date, date), undo);
     await changed();
   }
 
@@ -115,7 +120,7 @@ export function LifeNudge({ onChange }: { onChange: () => Promise<void> }) {
   const date = useDate();
   const early = useNow().getHours() < EVENING;
   const [rated] = useLoad(async () => (await ratings.on(date)).size > 0, [date, nav.changes]);
-  if (nudge.waiting) return <DidItHappen waiting={nudge.waiting} answer={nudge.answer} />;
+  if (nudge.waiting) return <DidItHappen waiting={nudge.waiting} told={nudge.told} answer={nudge.answer} />;
   const { idea } = nudge;
   const [first, ...others] = idea ? nudge.times!.get(idea.item.id)! : [];
   if (!first || !(early || rated)) return null;
@@ -129,8 +134,44 @@ export function LifeNudge({ onChange }: { onChange: () => Promise<void> }) {
   );
 }
 
-export function DidItHappen({ waiting, answer }: { waiting: Waiting; answer: Nudge['answer'] }) {
+interface Told {
+  /** The user's own sentence. */
+  quote: string;
+  /** Something to do once, and not a resolution. */
+  once: boolean;
+}
+
+/** What the journal already says about it, on the same day. Not if that day was counted before: then it may be about that. */
+async function toldAbout({ journal, life }: App, { title, date, itemId }: Waiting): Promise<Told | undefined> {
+  const item = await life.get(itemId);
+  if (!item || (await life.countedOn(itemId, date))) return;
+  const weekday = formatDate(date, { weekday: 'long' }).toLowerCase();
+  for (const { text } of await forPictures((await journal.list()).filter((entry) => entry.date === date))) {
+    const quote = toldIn(text, title, weekday);
+    if (quote) return { quote, once: item.type === 'bucket' };
+  }
+}
+
+export function DidItHappen({ waiting, told, answer }: { waiting: Waiting; told?: Told; answer: Nudge['answer'] }) {
   const { clock } = useApp();
+  if (told) {
+    const day = waiting.date === localDate(clock()) ? 'today' : formatDate(waiting.date, { weekday: 'long' });
+    return (
+      <section className="asked is-told glass" aria-label="Did it happen?">
+        <p>
+          <span className="muted small">You wrote</span>
+          <q className="serif">{told.quote}</q>
+          <span>{askToCount(waiting.title, day, told.once)}</span>
+        </p>
+        <button className="button life-button" onClick={() => answer(waiting, true)}>
+          {told.once ? 'Mark as done' : 'Count it'}
+        </button>
+        <button className="button quiet" onClick={() => answer(waiting, false)}>
+          Not that one
+        </button>
+      </section>
+    );
+  }
   const day = waiting.date === localDate(clock()) ? 'today' : formatDate(waiting.date, { weekday: 'long', month: 'short', day: 'numeric' });
   return (
     <section className="asked glass" aria-label="Did it happen?">

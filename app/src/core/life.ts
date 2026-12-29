@@ -68,6 +68,12 @@ export function pastWeeks({ history, since }: LifeItem, today: string): number[]
   return past.slice(Math.min(Math.max(0, past.length - weeks), first < 0 ? past.length : first));
 }
 
+/** "Run: counted", and for which week if it was before this one. */
+export function countedLine(title: string, target: Target | null, date: string, today: string): string {
+  const last = target && date < periodStart(today, target.period);
+  return `${title}: counted${last ? ` for last ${target.period}` : ''}`;
+}
+
 /** An older plan is not brought up any more. */
 const ASK_BACK_DAYS = 3;
 /** For repeats, counted from today or from their first date. */
@@ -237,6 +243,11 @@ export class Life {
       .filter((one) => one.lifeItemId && !items.get(one.lifeItemId)?.doneOn)
       .filter((one) => !answered.some((answer) => answer.event_id === one.eventId && answer.date === one.date))
       .map((one) => ({ eventId: one.eventId, itemId: one.lifeItemId!, title: one.title, date: one.date }));
+  }
+
+  /** Whether something was already counted for this date, such as with a tap on its glass. */
+  async countedOn(itemId: string, date: string): Promise<boolean> {
+    return (await this.db.all('SELECT 1 FROM life_progress WHERE item_id = ? AND date = ? AND amount > 0 LIMIT 1', [itemId, date])).length > 0;
   }
 
   /** Returns the way to take the answer back. */

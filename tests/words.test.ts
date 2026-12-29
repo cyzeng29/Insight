@@ -14,7 +14,7 @@ test('the first entry holds only what was answered', () => {
 
 test('greets by time of day', () => {
   expect(['04:00', '05:00', '12:00', '18:00', '23:00'].map((t) => greeting(new Date(`2026-12-27T${t}:00`)))).toEqual([
-    'Evening', 'Morning', 'Afternoon', 'Evening', 'Evening',
+    'Hello', 'Morning', 'Afternoon', 'Evening', 'Evening',
   ]);
 });
 

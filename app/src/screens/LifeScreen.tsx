@@ -52,7 +52,7 @@ export function LifeScreen() {
         <p className="eyebrow">{formatDate(today, { weekday: 'long', month: 'short', day: 'numeric' }).replace(',', ' ·')}</p>
       </header>
       <h1>Life</h1>
-      {nudge.waiting && <DidItHappen waiting={nudge.waiting} answer={(one, happened) => nudge.answer(one, happened, true)} />}
+      {nudge.waiting && <DidItHappen waiting={nudge.waiting} told={nudge.told} answer={(one, happened) => nudge.answer(one, happened, true)} />}
       <section className="life-part fits">
         <Heading title="Resolutions" line="Things to keep doing. Tap a glass to add one." add="Add a resolution" onAdd={() => nav.open({ name: 'life-item', type: 'resolution' })} />
         {goals.length > 0 ? (

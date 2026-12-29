@@ -271,6 +271,15 @@ export function toldIn(text: string, title: string, weekday: string): string | n
   return null;
 }
 
+/** The words that ask whether to count it: "Count Saturday's run?" Only a plain name goes into the sentence. */
+export function askToCount(title: string, day: string, once: boolean): string {
+  if (once) return `Is “${title}” done?`;
+  const plain = title.trim().toLowerCase();
+  if (plain.split(/\s+/).every((word) => WHEN.has(word) || THINGS_DONE.has(word))) return `Count ${day}’s ${plain}?`;
+  return `Count “${title}” for ${day}?`;
+}
+const THINGS_DONE = setOf('run swim walk hike climb dance nap');
+
 /** "Didn't run", "no run today", "skipped pottery": then nothing on the page is taken as a yes. */
 function denies(all: Sentence[], { verb, things }: Wanted): boolean {
   const about = things[0] ?? verb!;

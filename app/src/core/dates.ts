@@ -27,8 +27,10 @@ export const formatDate = (date: string, options: Intl.DateTimeFormatOptions): s
 
 export function greeting(at: Date): string {
   const hour = at.getHours();
-  if (hour >= 5 && hour < 12) return 'Morning';
-  return hour >= 12 && hour < 18 ? 'Afternoon' : 'Evening';
+  // After midnight it is neither the evening before nor a new morning.
+  if (hour < 5) return 'Hello';
+  if (hour < 12) return 'Morning';
+  return hour < 18 ? 'Afternoon' : 'Evening';
 }
 
 /** True for a real date written as YYYY-MM-DD. */

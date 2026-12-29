@@ -1,5 +1,6 @@
 import type { Db, Statement } from '../platform/db.ts';
 import { addDays, localDate } from '../core/dates.ts';
+import { weekdayOf } from '../core/schedule.ts';
 import { FIRST_MEASURES } from '../core/ratings.ts';
 import { setSetting } from '../core/settings.ts';
 import { tagsFor } from '../core/journal.ts';
@@ -78,6 +79,9 @@ const DAYS: Record<Kind | 'plain', number[]> = {
   plain: [6, 5, 5, 5, 5, 5],
 };
 
+/** How many days ago the last run was. It is planned for that weekday too. */
+const ASKED_BACK = 3;
+
 /** The same numbers every time, so that screenshots and tests agree. */
 function dice(seed: number): () => number {
   let n = seed;
@@ -151,7 +155,8 @@ export async function fillSample(db: Db, now: Date): Promise<void> {
     item('l-call', 'resolution', 'Call Grandma', 40, 4, 'month'),
   );
   ENTRIES.forEach(([ago, , , kind], i) => {
-    if (kind === 'run') statements.push(insert('life_progress', { id: `p-${i}`, item_id: 'l-run', date: addDays(today, -ago), amount: 1, event_id: null }));
+    // The last run was written about but not counted, so that the app can ask about it.
+    if (kind === 'run' && ago > ASKED_BACK) statements.push(insert('life_progress', { id: `p-${i}`, item_id: 'l-run', date: addDays(today, -ago), amount: 1, event_id: null }));
   });
   for (let i = 0; i < 9; i++) {
     statements.push(insert('life_progress', { id: `b-${i}`, item_id: 'l-read', date: addDays(today, -i * 7 - 2), amount: 1, event_id: null }));
@@ -172,7 +177,7 @@ export async function fillSample(db: Db, now: Date): Promise<void> {
     event('e-lecture', 'Lecture', 'work', '11:00', '12:30', ['mon', 'wed', 'fri']),
     event('e-lab', 'Lab', 'work', '13:30', '17:00', ['tue', 'thu']),
     event('e-study', 'Study group', 'work', '15:00', '17:30', ['mon', 'wed']),
-    event('e-run', 'Run', 'life', '07:00', '07:45', ['tue', 'sat'], 70, 'l-run'),
+    event('e-run', 'Run', 'life', '07:00', '07:45', [weekdayOf(addDays(today, -ASKED_BACK)), weekdayOf(addDays(today, 1))], 70, 'l-run'),
     event('e-grandma', 'Call Grandma', 'life', '19:00', '19:40', ['sun', 'wed']),
     event('e-dinner', 'Dinner with Maya', 'life', '18:30', '20:30', ['fri']),
     event('e-market', 'Market', 'life', '10:30', '12:00', ['sat', 'sun']),
