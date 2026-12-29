@@ -5,7 +5,7 @@ import { drawing, factOf, hoursShown, ratingShown, stripLabel, type Strip } from
 
 /** The hours above the rows, once. */
 const HOURS = [['6 AM', 360], ['12 PM', 720], ['6 PM', 1080]] as const;
-const percent = (part: number) => `${(part * 100).toFixed(2)}%`;
+const percent = (part: number) => `${Number((part * 100).toFixed(2))}%`;
 
 interface Props {
   strips: Strip[];
@@ -37,12 +37,23 @@ export function Strips({ strips, measures, chosen, onChoose, today, now, here, o
   const measure = ratingShown(measures, strips, chosen);
   const planned = strips.some(({ pieces }) => pieces.length > 0);
   const fact = (quiet ? undefined : factOf(strips, measure, today)) ?? otherwise ?? (planned ? undefined : 'Nothing planned.');
+  /** What it says about the other ratings. */
+  const others = quiet ? [] : [...new Set(measures.flatMap((one) => factOf(strips, one, today) ?? []))].filter((one) => one !== fact);
   useImperativeHandle(stage, () => (part) => box.current && show(box.current, part));
 
   const next = measures.length > 1 && measure ? measures[(measures.indexOf(measure) + 1) % measures.length]! : undefined;
   return (
     <div ref={box} className="strips" style={{ '--now': now === undefined ? undefined : percent(at(now)) } as CSSProperties}>
-      {(fact || !quiet) && <p className="strips-fact serif">{fact}</p>}
+      {(fact || others.length > 0) && (
+        <p className="strips-fact serif">
+          {fact && <span>{fact}</span>}
+          {others.map((one) => (
+            <span key={one} aria-hidden="true">
+              {one}
+            </span>
+          ))}
+        </p>
+      )}
       {children}
       <div className="strips-head">
         <div className="strips-hours" aria-hidden="true">
@@ -70,7 +81,7 @@ export function Strips({ strips, measures, chosen, onChoose, today, now, here, o
           return (
             <button
               key={date}
-              className="strip"
+              className="strip-row"
               aria-label={stripLabel(strip, measure)}
               aria-current={date === today ? 'date' : undefined}
               data-here={date === here || undefined}
@@ -101,15 +112,16 @@ export function Strips({ strips, measures, chosen, onChoose, today, now, here, o
           );
         })}
       </div>
-      <Key strips={strips} />
+      <Key strips={strips} short={!stage} />
     </div>
   );
 }
 
-function Key({ strips }: { strips: Strip[] }) {
+/** What the colors mean. `short` only says what cannot be known from the rest of the app. */
+function Key({ strips, short }: { strips: Strip[]; short: boolean }) {
   const pieces = strips.flatMap((strip) => strip.pieces);
-  const has = (kind: string) => pieces.some((one) => one.kind === kind);
-  if (pieces.length === 0) return null;
+  const has = (kind: string) => !short && pieces.some((one) => one.kind === kind);
+  if (short ? !pieces.some(({ missed }) => missed) : pieces.length === 0) return null;
   return (
     <ul className="strips-key" aria-hidden="true">
       {(['work', 'life', 'phone'] as const).filter(has).map((kind) => (
@@ -130,7 +142,7 @@ function Key({ strips }: { strips: Strip[] }) {
 function show(box: HTMLElement, now: number) {
   const done = now >= 1;
   box.toggleAttribute('data-drawing', !done);
-  box.querySelectorAll<HTMLElement>('.strip').forEach((row, i) => {
+  box.querySelectorAll<HTMLElement>('.strip-row').forEach((row, i) => {
     const day = drawing.row(now, i);
     const part = (name: string) => row.querySelector<HTMLElement>(name)!;
     row.style.opacity = String(Math.min(1, day * 6));

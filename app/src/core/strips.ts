@@ -72,7 +72,9 @@ function ratingFact(strips: Strip[], { id, name, better, ...rest }: Measure, tod
   const far = strips.at(-1)!.date > today ? ' so far' : '';
   const number = `${first!.value} of ${TOP}`;
   if (isEnergy({ id, name, better, ...rest })) return `${day} had your most energy${far}, ${number}.`;
-  return `${name} was ${better === 'high' ? 'highest' : 'lowest'} on ${day}${far}, ${number}.`;
+  const top = better === 'high' ? 'highest' : 'lowest';
+  // A long name stands above the numbers already, and the sentence stays on one line.
+  return name.length > 12 ? `${top[0]!.toUpperCase()}${top.slice(1)} on ${day}${far}, ${number}.` : `${name} was ${top} on ${day}${far}, ${number}.`;
 }
 
 function fullestFact(strips: Strip[]): string | undefined {

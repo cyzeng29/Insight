@@ -60,6 +60,7 @@ test('the sentence is about one day that stands out, or there is none', () => {
   const say = (ratings: Rating[], measure: Measure | undefined, today = SUNDAY, all: Occurrence[] = []) => factOf(stripsOf(DATES, all, { ratings }), measure, today);
   expect(say(rate('energy', [4, 6, null, 3, 5, 10]), energy)).toBe('Saturday had your most energy, 10 of 10.');
   expect(say(rate('sleep', [4, 6, 9]), sleep)).toBe('Sleep was highest on Wednesday, 9 of 10.');
+  expect(say(rate('balance', [4, 6, 9]), MEASURES[3])).toBe('Highest on Wednesday, 9 of 10.');
   // A low number is the pleasant end of stress.
   expect(say(rate('stress', [4, 2, 9]), stress)).toBe('Stress was lowest on Tuesday, 2 of 10.');
   expect(say(rate('energy', [4, 6, 3]), energy, DATES[2])).toBe('Tuesday had your most energy so far, 6 of 10.');

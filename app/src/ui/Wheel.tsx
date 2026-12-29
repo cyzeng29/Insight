@@ -453,7 +453,11 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     s.time = turnAt(motion.from.time, motion.to.time, motion.leap, eased, motion.leapAt);
     s.zoom = mix(motion.from.zoom, motion.to.zoom, eased);
     s.home = mix(motion.from.home, motion.to.home, eased);
-    if (part === 1) stand();
+    if (part === 1) {
+      // Exactly there: a hair beside the present, it would never come to rest on it.
+      Object.assign(s, motion.to);
+      stand();
+    }
   }
   function stand() {
     state.current.motion = undefined;
@@ -1062,6 +1066,18 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     if (level === 'week' || level === 'season') closeRail();
   }, [level]);
   useEffect(() => request(), [filling]);
+  // The rows are taller than the ring. What is below glides to its new place, and nothing jumps.
+  const height = useRef(0);
+  useLayoutEffect(() => {
+    const before = height.current;
+    const wheel = root.current!;
+    height.current = wheel.offsetHeight;
+    const by = before - height.current;
+    if (!before || Math.abs(by) < 1 || calm()) return;
+    for (const one of [...siblingsAfter(wheel), ...siblingsAfter(wheel.closest('section'))]) {
+      one.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(0.3, 0.9, 0.3, 1)' });
+    }
+  }, [level, rows?.week]);
   /** The names of the periods take the place of the button that shows them, so the focus goes there. */
   const row = useRef<HTMLDivElement>(null);
   const [follow, setFollow] = useState(false);
@@ -1229,7 +1245,11 @@ function weekLabel(today: string, week: number, weekday: number): string {
   const month = monday.slice(5, 7) === sunday.slice(5, 7) ? undefined : 'short';
   return `${formatDate(monday, { month: 'short', day: 'numeric' })}–${formatDate(sunday, { month, day: 'numeric' })}`;
 }
+function siblingsAfter(one: Element | null): Element[] {
+  const next = one?.nextElementSibling;
+  return next ? [next, ...siblingsAfter(next)] : [];
+}
 /** A button of its own. The rows of the week are part of the picture: two fingers on them still zoom. */
-const onButton = ({ target }: { target: EventTarget | null }) => !!(target as Element).closest('button:not(.strip)');
+const onButton = ({ target }: { target: EventTarget | null }) => !!(target as Element).closest('button:not(.strip-row)');
 /** Where a pinch between two steps ends. A third of the way is enough to go on. */
 const pinchRest = (zoom: number, closing: boolean) => (closing ? Math.floor(zoom + 0.3) : Math.ceil(zoom - 0.3)) + 0;
