@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useAction, useApp, useLoad, useNav } from '../app.ts';
 import { needsSupport } from '../core/care.ts';
+import { changedSeries } from '../core/carry.ts';
 import { formatDate, localDate } from '../core/dates.ts';
 import { problemWith, type EventProblem } from '../core/events.ts';
 import type { LifeItem } from '../core/life.ts';
@@ -97,12 +98,15 @@ export function EventPage({ eventId, date }: { eventId: string; date: string }) 
   const repeats = saved.repeatDays.length > 0;
   const one = repeats && scope === 'one';
   // Each choice keeps its own edits, because "this date" and "all dates" start from different days.
-  const input = edits[scope] ?? (one ? { ...saved, date } : saved);
+  const input = edits[scope] ?? (one ? { ...saved, date, repeatDays: [], repeatUntil: null } : saved);
   const day = formatDate(date, { weekday: 'short', month: 'short', day: 'numeric' });
 
   async function save(next: EventInput) {
     if (one) await events.changeOne(id, date, next);
-    else await events.change(id, next);
+    else {
+      const moved = changedSeries(event!, next);
+      await events.change(id, next, moved?.skips, moved?.shift);
+    }
     nav.back();
     nav.say('Changed');
   }

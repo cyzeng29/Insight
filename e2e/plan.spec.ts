@@ -256,6 +256,7 @@ test('a last date that was not understood is said plainly, and can be set', asyn
   await expect(physio).toContainText('The last day was not clear, so it has no end.');
   await expect(page.getByRole('button', { name: 'Add', exact: true })).toBeEnabled();
   await physio.getByRole('button', { name: 'Every Monday' }).click();
+  await physio.getByRole('button', { name: /^Repeat/ }).click();
   await physio.getByLabel('Until (optional)').fill('2027-02-28');
   await expect(physio.getByRole('button', { name: 'Every Monday until Feb 28' })).toBeVisible();
   await expect(physio).not.toContainText('was not clear');

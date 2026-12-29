@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { hoursByDay, toGoal } from '../app/src/core/balance.ts';
-import { columnsOf, hoursOf, movedInput, movedLine, movedSeries, placeOf, shiftTo, stretchTo, withMoved } from '../app/src/core/carry.ts';
+import { changedSeries, columnsOf, hoursOf, movedInput, movedLine, movedSeries, placeOf, shiftTo, stretchTo, withMoved } from '../app/src/core/carry.ts';
 import { addDays } from '../app/src/core/dates.ts';
 import { Events } from '../app/src/core/events.ts';
 import { Life } from '../app/src/core/life.ts';
@@ -136,4 +136,23 @@ test('two ways to the goal', () => {
   expect(toGoal(600, 600, 30)).toBeNull();
   expect(toGoal(600, 0, 0)).toBeNull();
   expect(toGoal(600, 0, 100)).toEqual({ add: null, swap: 600 });
+});
+
+test('a weekly repeat that gets another weekday in the form keeps its cancelled dates and its answers', async () => {
+  const db = await freshDb();
+  const events = new Events(db);
+  const [id] = await events.add([input({ date: '2026-12-01', repeatDays: ['tue'] })]);
+  await events.removeOne(id!, '2026-12-15');
+  await db.run("INSERT INTO lived (event_id, date, state, start_time, updated_at) VALUES (?, '2026-12-08', 'kept', NULL, '2026-12-08T22:00:00.000Z')", [id!]);
+  const event = (await events.get(id!))!;
+  // With the strip of days, with the checkboxes, and weeks later
+  for (const [next, by] of [[{ date: '2026-12-03', repeatDays: ['thu'] }, 2], [{ repeatDays: ['thu'] }, 2], [{ date: '2026-12-17', repeatDays: ['thu'] }, 2], [{ date: '2026-11-30', repeatDays: ['mon'] }, -1]] as const) {
+    expect(changedSeries(event, { ...event, ...next, repeatDays: [...next.repeatDays] })?.shift.by).toBe(by);
+  }
+  expect(changedSeries(event, { ...event, title: 'Other' })).toBeNull();
+  const next = { ...event, date: '2026-12-03', repeatDays: ['thu' as const] };
+  const { skips, shift } = changedSeries(event, next)!;
+  await events.change(id!, next, skips, shift);
+  expect((await events.between('2026-12-01', '2026-12-31')).map(({ date }) => date)).toEqual(['2026-12-03', '2026-12-10', '2026-12-24', '2026-12-31']);
+  expect(await db.all('SELECT date FROM lived')).toEqual([{ date: '2026-12-10' }]);
 });

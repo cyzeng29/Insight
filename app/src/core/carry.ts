@@ -1,6 +1,7 @@
 import { WEEKDAYS } from '../../../shared/contracts.ts';
 import { addDays, daysBetween, formatDate } from './dates.ts';
 import { DAY, dayPlan, timeOf, weekdayOf, type EventInput, type Kind, type Occurrence, type PlannedEvent, type Span } from './schedule.ts';
+import { firstDate, type Shift } from './events.ts';
 import { formatTime } from './words.ts';
 
 /** Moving an event with a finger or the arrow keys: where it can go, and what is saved. Nothing here knows about the screen. */
@@ -114,6 +115,16 @@ export function movedSeries(event: PlannedEvent, from: string, to: Place): { inp
     input: { ...moved, date: start, repeatDays: days, repeatUntil: until },
     skips: [...new Set([...kept, ...extra])].sort(),
   };
+}
+
+/**
+ * What else to save when a weekly repeat was given another weekday in the form: the dates that were taken out of it
+ * and the answers move along. Otherwise a cancelled class would come back, and a run would be counted twice.
+ */
+export function changedSeries({ date, repeatDays, skips }: PlannedEvent, next: EventInput): { skips: string[]; shift: Shift } | null {
+  if (repeatDays.length !== 1 || next.repeatDays.length !== 1 || repeatDays[0] === next.repeatDays[0]) return null;
+  const by = daysBetween(date, firstDate(next)) % 7;
+  return { skips: skips.map((one) => addDays(one, by)), shift: { from: date, by } };
 }
 
 /** "Moved to Tuesday", or whatever changed most. */

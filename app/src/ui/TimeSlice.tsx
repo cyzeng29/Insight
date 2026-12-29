@@ -36,6 +36,8 @@ type Part = 'whole' | 'start' | 'end';
 /** The day from left to right, with what is planned, and the new thing as a piece to move and stretch. */
 export function TimeSlice({ startTime, endTime, allDay, blocks, clashes, now, onChange }: Props) {
   const box = useRef<HTMLDivElement>(null);
+  /** How wide the day is, in pixels. The grip of a piece at midnight reaches over it, which `scrollWidth` would count. */
+  const wide = () => (box.current!.firstElementChild as HTMLElement).offsetWidth;
   const start = startTime && !allDay ? minutesOf(startTime) : null;
   const open = !endTime;
   const length = start === null ? USUAL : open ? USUAL : (minutesOf(endTime) - start + DAY) % DAY || USUAL;
@@ -54,10 +56,11 @@ export function TimeSlice({ startTime, endTime, allDay, blocks, clashes, now, on
   }
   function move(part: Part, to: number, from: { start: number; end: number }) {
     const near = Math.round(to / STEP) * STEP;
+    // It is never as long as a whole day, and one that ends after midnight stays so until its end is moved back.
     if (part === 'whole') set(limit(near, 0, DAY - STEP), from.end - from.start);
-    else if (part === 'end') set(from.start, limit(near, from.start + STEP, DAY) - from.start, false);
+    else if (part === 'end') set(from.start, limit(near, from.start + STEP, Math.min(Math.max(DAY, from.end), from.start + DAY - STEP)) - from.start, false);
     else {
-      const next = limit(near, 0, from.end - STEP);
+      const next = limit(near, Math.max(0, from.end - DAY + STEP), Math.min(from.end, DAY) - STEP);
       set(next, from.end - next, false);
     }
   }
@@ -67,9 +70,9 @@ export function TimeSlice({ startTime, endTime, allDay, blocks, clashes, now, on
   useLayoutEffect(() => {
     if (hand.current) return;
     const track = box.current!;
-    const minute = track.scrollWidth / DAY;
+    const minute = wide() / DAY;
     const middle = (start ?? now ?? 14 * 60) + length / 2;
-    const [left, right] = [(start ?? 0) * minute - track.scrollLeft, ((start ?? 0) + length) * minute - track.scrollLeft];
+    const [left, right] = [(start ?? 0) * minute - track.scrollLeft, Math.min(DAY, (start ?? 0) + length) * minute - track.scrollLeft];
     const seen = start === null || (left >= 8 && right <= track.clientWidth - 8);
     if (first.current || !seen) track.scrollTo({ left: middle * minute - track.clientWidth / 2, behavior: first.current ? 'instant' : 'smooth' });
     first.current = false;
@@ -85,7 +88,7 @@ export function TimeSlice({ startTime, endTime, allDay, blocks, clashes, now, on
     // Only for a hand that goes there, not for one that starts there.
     const pull = x < EDGE && one.x < one.from ? x - EDGE : x > width - EDGE && one.x > one.from ? x - width + EDGE : 0;
     if (pull) track.scrollLeft += limit(pull / 3, -9, 9);
-    move(one.part, ((x + track.scrollLeft - one.off) / track.scrollWidth) * DAY, one);
+    move(one.part, ((x + track.scrollLeft - one.off) / wide()) * DAY, one);
     one.frame = pull ? requestAnimationFrame(follow) : 0;
   }
 
@@ -96,7 +99,7 @@ export function TimeSlice({ startTime, endTime, allDay, blocks, clashes, now, on
       event.currentTarget.setPointerCapture(event.pointerId);
       const track = box.current!;
       const x = event.clientX - track.getBoundingClientRect().left + track.scrollLeft;
-      const edge = ((part === 'end' ? start + length : start) / DAY) * track.scrollWidth;
+      const edge = ((part === 'end' ? start + length : start) / DAY) * wide();
       hand.current = { id: event.pointerId, part, off: x - edge, from: event.clientX, x: event.clientX, start, end: start + length, frame: 0 };
       setHeld(part);
     },
@@ -142,7 +145,7 @@ export function TimeSlice({ startTime, endTime, allDay, blocks, clashes, now, on
     onClick: (event: MouseEvent) => {
       if (pan.current?.moved || allDay) return;
       const { left } = box.current!.getBoundingClientRect();
-      const minute = ((event.clientX - left + box.current!.scrollLeft) / box.current!.scrollWidth) * DAY;
+      const minute = ((event.clientX - left + box.current!.scrollLeft) / wide()) * DAY;
       set(limit(Math.floor(minute / 30) * 30, 0, DAY - 30), length, open && start !== null);
     },
   };

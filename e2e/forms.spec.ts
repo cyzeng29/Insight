@@ -127,3 +127,44 @@ test('with large text every field can be reached', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Save' })).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
+
+test('a start behind the end takes the end along, and a night stays a night', async ({ page }) => {
+  await openNew(page);
+  await to(page).fill('10:30');
+  await from(page).fill('22:30');
+  await expect(line(page)).toHaveText('Today, 10:30 to 11 PM');
+  await to(page).fill('01:00');
+  await expect(line(page)).toHaveText('Today, 10:30 PM to 1 AM');
+  // Picked up at its end and hardly moved
+  await expect.poll(() => page.locator('.slice-scroll').evaluate((box) => box.scrollWidth - box.clientWidth - box.scrollLeft)).toBeLessThanOrEqual(22);
+  const grip = (await page.locator('.slice-grip.end').boundingBox())!;
+  await page.mouse.move(grip.x + 4, grip.y + 30);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + 3, grip.y + 30);
+  await expect(to(page)).toHaveValue('01:00');
+  await page.mouse.move(grip.x - 28, grip.y + 30, { steps: 4 });
+  await page.mouse.up();
+  await expect(to(page)).toHaveValue('00:30');
+  // The whole day is never one piece, because it would end when it starts.
+  await from(page).fill('00:15');
+  await to(page).fill('23:45');
+  await page.getByRole('slider', { name: 'How long' }).press('ArrowRight');
+  await page.getByRole('slider', { name: 'How long' }).press('ArrowRight');
+  await expect(line(page)).toHaveText('Today, 12:15 AM to 12 AM');
+});
+
+test('one date of a repeat can move behind the last one', async ({ page }) => {
+  await openNew(page);
+  await page.getByLabel('What').fill('Class');
+  await page.getByRole('button', { name: /^Repeat/ }).click();
+  await page.getByLabel('Sun', { exact: true }).check();
+  await page.getByLabel('Until (optional)').fill('2026-12-27');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Week', exact: true }).click();
+  await page.getByRole('button', { name: /^Class, 10:00 AM/ }).click();
+  await page.getByRole('button', { name: 'Tuesday, December 29' }).click();
+  await expect(line(page)).toHaveText('Tuesday, 10 to 11 AM');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Changed')).toBeVisible();
+  expect(await ask(page, "SELECT COUNT(*) FROM events WHERE date = '2026-12-29' AND repeat_days = '[]'")).toBe(1);
+});
