@@ -7,14 +7,15 @@ export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  timeout: 15_000,
+  // GitHub's computers are slow and have no graphics chip, so there the drawings take a processor's time.
+  timeout: process.env.CI ? 30_000 : 15_000,
   reporter: 'list',
   use: {
     ...devices['iPhone 15'],
     // Chromium at the size of an iPhone 15. Safari's own engine is checked on the real phone.
     defaultBrowserType: 'chromium',
     actionTimeout: 5_000,
-    // Nothing here depends on how sharp the screen is, and a test computer without a graphics chip draws nine times fewer dots.
+    // A test computer draws all of it without a graphics chip, and no test depends on how sharp it is.
     deviceScaleFactor: 1,
     baseURL: `http://localhost:${PORT}`,
     timezoneId: 'America/Detroit',
