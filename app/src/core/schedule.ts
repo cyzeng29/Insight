@@ -73,6 +73,12 @@ export function minutesOf(time: string): number {
   return hours! * 60 + minutes!;
 }
 
+/** "17:30". Past midnight it is a time of the next day. */
+export function timeOf(minutes: number): string {
+  const at = ((minutes % DAY) + DAY) % DAY;
+  return `${String(Math.floor(at / 60)).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}`;
+}
+
 function datesBetween(from: string, to: string): string[] {
   const dates = [];
   for (let date = from; date <= to; date = addDays(date, 1)) dates.push(date);

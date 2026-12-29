@@ -1,6 +1,6 @@
 import { WEEKDAYS } from '../../../shared/contracts.ts';
 import { addDays, daysBetween, formatDate } from './dates.ts';
-import { DAY, dayPlan, weekdayOf, type EventInput, type Kind, type Occurrence, type PlannedEvent, type Span } from './schedule.ts';
+import { DAY, dayPlan, timeOf, weekdayOf, type EventInput, type Kind, type Occurrence, type PlannedEvent, type Span } from './schedule.ts';
 import { formatTime } from './words.ts';
 
 /** Moving an event with a finger or the arrow keys: where it can go, and what is saved. Nothing here knows about the screen. */
@@ -75,12 +75,6 @@ export function columnsOf(blocks: Span[], least = 30): Column[] {
   close();
   return found;
 }
-
-const timeOf = (minutes: number) => {
-  const at = ((minutes % DAY) + DAY) % DAY;
-  return `${String(Math.floor(at / 60)).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}`;
-};
-export { timeOf };
 
 /** What to save for a single event, or for one date of a repeat. */
 export const movedInput = (input: EventInput, to: Place): EventInput => ({

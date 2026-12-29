@@ -1,7 +1,7 @@
 import { WEEKDAYS, type PlanItem, type Weekday } from '../../../shared/contracts.ts';
 import { tidy } from '../../../shared/spoken.ts';
 import { addDays, isDate, toDate } from './dates.ts';
-import { weekdayOf, weekStart, type Kind } from './schedule.ts';
+import { timeOf, weekdayOf, weekStart, type Kind } from './schedule.ts';
 
 /**
  * Reads plans from a typed or spoken message on the phone, without AI: "dentist tomorrow at 3, run every Tuesday at 7".
@@ -91,6 +91,15 @@ const rule = (pattern: string, read: Rule[1]): Rule => [new RegExp(raw`(?<![\w']
 
 /** What names a day. The first rule that fits is used, so the longer ones come first. */
 const DAYS: Rule[] = [
+  // "Monday to Friday" is every day from one to the other.
+  rule(`(?:from )?(${ANY}) ?(?:-|–|to|through|thru|until|till) ?(${ANY})`, ([, first, last], today) => {
+    const [from, to] = [WEEKDAYS.indexOf(dayOf(first!)), WEEKDAYS.indexOf(dayOf(last!))];
+    const start = next(dayOf(first!), today);
+    return { dates: Array.from({ length: ((to - from + 7) % 7) + 1 }, (_, i) => addDays(start, i)) };
+  }),
+  rule(`(an?|${NUMBER}) (day|week)s? from (today|now|tomorrow)`, ([, n, unit, from], today) => ({
+    dates: [addDays(today, (/^an?$/.test(n!) ? 1 : numberOf(n!)) * (unit === 'week' ? 7 : 1) + Number(from === 'tomorrow'))],
+  })),
   rule('the day after tomorrow|day after tomorrow', (_, today) => ({ dates: [addDays(today, 2)] })),
   rule('today', (_, today) => ({ dates: [today] })),
   rule('tonight', (_, today) => ({ dates: [today], part: 'evening' })),
@@ -105,7 +114,8 @@ const DAYS: Rule[] = [
   // "1/2" can also be a half.
   rule(raw`on (\d{1,2})/(\d{1,2})|(?!1/[234]\b)(\d{1,2})/(\d{1,2})`, ([, a, b, c, d], today) => dateOf(Number(a ?? c), Number(b ?? d), today)),
   rule(`(?:on |this |next )?${ANY} or (?:on |this |next )?${ANY}`, () => ({ vague: true })),
-  rule(`(on )?(next )?(${ANY}(?:, ${ANY})*,? (?:and|&) (?:on )?${ANY})`, ([, , following, days], today) => ({
+  // A microphone writes no commas: "monday wednesday and friday"
+  rule(`(on )?(next )?(${ANY}(?:,? ${ANY})*,? (?:and|&) (?:on )?${ANY}|${ANY}(?: ${ANY}){2,})`, ([, , following, days], today) => ({
     dates: daysIn(days!).map((day) => (following ? inNextWeek(day, today) : next(day, today))).sort(),
   })),
   rule(`(?:on )?next (${ANY})`, ([, day], today) => ({ dates: [inNextWeek(dayOf(day!), today)] })),
@@ -126,7 +136,18 @@ function hourOf(hour?: string, minute?: string, half?: string): Hour | null {
   if (h > 12 || h === 0 || /^0/.test(hour!)) return { hour: h % 12, minute: m, half: h >= 12 ? 'pm' : 'am' };
   return { hour: h % 12, minute: m, half: half ? (half.startsWith('a') ? 'am' : 'pm') : undefined };
 }
+const TWELVE = (name: string): Hour => ({ hour: 0, minute: 0, half: name === 'noon' ? 'pm' : 'am' });
 const TIMES: Rule[] = [
+  // "From 8 to midnight", "noon to 2", "until midnight"
+  rule(`(?:from |between |at )?${CLOCK}${HALF}? ?(?:-|–|to|until|till|and) ?(noon|midnight)`, ([, h, m, half, end]) => {
+    const from = hourOf(h, m, half);
+    return from && { from, to: TWELVE(end!) };
+  }),
+  rule(`(?:from |between |at )?(noon|midnight) ?(?:-|–|to|until|till|and) ?${CLOCK}${HALF}?`, ([, start, h, m, half]) => {
+    const to = hourOf(h, m, half);
+    return to && { from: TWELVE(start!), to };
+  }),
+  rule('(?:until|till|to|(?:it )?(?:ends?|ending) at) (noon|midnight)', ([, end]) => ({ to: TWELVE(end!) })),
   rule('(?:at |by |before |around )?(?:12 )?noon', () => ({ from: { hour: 0, minute: 0, half: 'pm' } })),
   rule('(?:at |by |before |around )?midnight', () => ({ from: { hour: 0, minute: 0, half: 'am' } })),
   rule(`(from |between |at )?${CLOCK}${HALF}? ?(?:-|–|to|until|till|and) ?${CLOCK}${HALF}?`, ([all, lead, h1, m1, half1, h2, m2, half2]) => {
@@ -175,7 +196,7 @@ const LENGTH = rule(
 );
 
 const OTHERS: Rule[] = [
-  rule(`(?:every|each) (${ANY}s?(?:(?:, | and | & |, and )(?:every |on )?${ANY}s?)*)`, ([, days]) => ({ repeat: daysIn(days!) })),
+  rule(`(?:every|each) (${ANY}s?(?:(?:, | and | & |, and | )(?:every |on )?${ANY}s?)*)`, ([, days]) => ({ repeat: daysIn(days!) })),
   rule(`(?:on )?(${FULL}s(?:(?:, | and | & |, and )(?:on )?${FULL}s)*)`, ([, days]) => ({ repeat: daysIn(days!) })),
   rule('(?:every|each) (?:other|second|two|2|three|3) (?:weeks?|days?|months?|' + `${ANY})|(?:every|each) (?:month|year)|monthly|yearly`, () => ({ vague: true })),
   rule('every weekday|(?:on )?weekdays', () => ({ repeat: ['mon', 'tue', 'wed', 'thu', 'fri'] })),
@@ -276,7 +297,9 @@ function tokensOf(text: string, today: string, given: Token[] = []): Token[] {
 function barely(text: string, at: number, before: Token | undefined): { end: number; words: Words } | null {
   const behind = before && (before.dates || before.repeat) && text.slice(before.end, at).trim() === '';
   const first = /(?:^|[,.;!?\n]|\b(?:block|off|out|schedule|add|put|and|then|for)) *$/.test(text.slice(0, at));
-  const found = behind ? BEHIND : first ? IN_FRONT : null;
+  // "Meeting 9 to 5 tomorrow", but not "chapters 3 to 5 tomorrow"
+  const counts = /(?:(?<!s)s|\b(?:chapter|page|unit|level|act|episode|section|part|room|row|question|problem|exercise)) *$/.test(text.slice(0, at));
+  const found = behind ? BEHIND : first || !counts ? IN_FRONT : null;
   if (!found) return null;
   found.lastIndex = at;
   const hours = found.exec(text);
@@ -367,7 +390,7 @@ const LEAD = new RegExp(
     `${WANT}(?:want(?:ed)?|need|have|like|love|hope|plan|wish|got|going|planning|hoping|thinking|trying|supposed|wanting|looking)(?: to| about| of)(?! (?:the|my)\\b)`, `${WANT}(?:wanna|gotta|gonna|need|have|having|doing|got|should|must|will|can|could)(?: to)?`,
     "(?:i|we)(?:['’]ve| have) (?:also )?got(?: to)?", "(?:i|we)['’]ll", "there(?:['’]s| is| will be)",
     `${WANT}(?:want|like)(?: it| that)?`, '(?:would|could|can|will) you(?: mind)?', "(?:can|could|may|shall|should) (?:i|we)(?: have| get)?", 'do you think (?:i|we|you) (?:can|could)', 'is it possible to', "is there (?:any|a) (?:way|chance)(?: that)?(?: (?:i|we|you) (?:can|could))?", "i (?:promised|told|agreed with) (?:\\w+ )?(?:that )?(?:i would|i['’]d|to)", "(?:i was )?wondering if (?:i|we|you) (?:can|could)",
-    'remind me (?:to|about|that)', "(?:don['’]t|do not) (?:let me )?forget (?:to|about)?", '(?:please )?remember to', "let['’]s(?: do| go with| say)?", 'please', PUT,
+    'remind me (?:to|about|that)', "(?:don['’]t|do not) (?:let me )?forget(?: to| about)?", '(?:please )?remember to', "let['’]s(?: do| go with| say)?", 'please', PUT,
     "(?:an? )?(?:new )?(?:event|time slot|slot|entry|reminder|some time|a little time|time|block)(?: (?:called|named|titled|to|for|of|about|where i))",
     '(?:go|going) (?:for|on)(?= (?:an? |my )?(?:\\w+ )?(?:run|jog|walk|swim|hike|ride|bike ride|drive)\\b)', '(?:do|doing)(?= an? )', "(?:have|having|get|do)(?= (?:an? )?(?:\\w+ )?(?:lunch|dinner|breakfast|brunch|coffee|drinks|meeting|call|appointment|haircut|class|exam)\\b)",
     'an?', 'the', 'my', 'to', 'for', 'that', 'of', 'like', 'is',
@@ -379,7 +402,7 @@ const NOTHING = /^(?:(?:that|it)['’]?s?(?: (?:it|all|is|was|will be|would be|s
 /** Said about a plan or about nothing, and never the name of one. */
 const CHATTER = /^(?:it|its|it['’]s|that|that['’]s|this|these|those|he|she|they|they['’]re|you|you['’]re|i|i['’]m|i['’]ve|i['’]d|we|we['’]re|just|really|so|because|if|when|what|which|who|sorry|well|nothing|whatever|not|too|very|was|were|went|felt|been|has been)\b/i;
 /** "What do I have today?" asks, and "I went for a run" tells. */
-const NO_PLAN = /^[\s,]*(?:(?:so|and|okay|ok|hey|well|then)[\s,]+)*(?:(?:what|when|how|why|who|where|which)(?:['’]s|['’]re)? (?:is|are|do|does|did|am|was|were|time|about|many|much|else|my|on|the|i|have|should)\b|(?:do|did|am|are|is) (?:i|we|there(?! (?:any|a) (?:way|chance)))\b|(?:are|is) my\b|(?:(?:can|could|would) you |please |i (?:want|need|have) to )*(?:move|cancel|reschedule|delete|remove|postpone) (?:my|the|that|this|today|it|all)\b|(?:i|we) (?:went|had|did|ran|saw|felt|woke|slept|ate|was(?! (?:thinking|hoping|wondering|planning|going))|were(?! (?:thinking|hoping|planning|going))|finished|loved|hated)\b)/i;
+const NO_PLAN = /\blast (?:mon|tues|wednes|thurs|fri|satur|sun)day\b|^[\s,]*(?:(?:so|and|okay|ok|hey|well|then)[\s,]+)*(?:(?:yesterday|last night)\b|no plans\b|nothing (?:is )?planned\b|(?:i|we) (?:can['’]?t|cannot|can not|couldn['’]t|won['’]t) (?!forget)|(?:what|when|how|why|who|where|which)(?:['’]s|['’]re)? (?:is|are|do|does|did|am|was|were|time|about|many|much|else|my|on|the|i|have|should)\b|(?:do|did|am|are|is) (?:i|we|there(?! (?:any|a) (?:way|chance)))\b|(?:are|is) my\b|(?:(?:can|could|would) you |please |i (?:want|need|have) to )*(?:move|cancel|reschedule|delete|remove|postpone) (?:my|the|that|this|today|it|all)\b|(?:i|we) (?:went|had|did|ran|saw|felt|woke|slept|ate|was(?! (?:thinking|hoping|wondering|planning|going))|were(?! (?:thinking|hoping|planning|going))|finished|loved|hated)\b)/i;
 const DO = '(?:buy|call|clean|cook|email|text|finish|fix|get|pay|pick up|read|send|study|take|wash|water|write|return|order|walk|practice|vacuum|drop off|submit|print)';
 const TWO = new RegExp(raw`(?<=(?:^|[,.;!?\n]|\bto|\band) *${DO} [^,.;!?\n]{2,60}) and (?:then |also )?(?=${DO} \w)`, 'gi');
 const BEGINS = new RegExp(`^ ${DO} \\w`, 'i');
@@ -573,7 +596,7 @@ const WHOLE_DAY = either('birthday anniversary deadline holiday vacation trip du
 /** Which half of the day it is, if the plan says so. Null means the user has to say it. */
 function halfOf({ hour, half }: Hour, part: Part | undefined, title: string): 'am' | 'pm' | null {
   if (half) return half;
-  if (part) return part === 'morning' ? 'am' : part === 'night' && (hour === 0 || hour < 4) ? 'am' : 'pm';
+  if (part) return part === 'morning' || (part !== 'afternoon' && hour < 4) ? 'am' : 'pm';
   if (hour === 0) return 'pm';
   if (EARLY.test(title) && hour >= 5) return 'am';
   if (LATE.test(title) && hour >= 4) return 'pm';
@@ -581,7 +604,6 @@ function halfOf({ hour, half }: Hour, part: Part | undefined, title: string): 'a
   if (hour >= 10) return 'am';
   return hour <= 5 ? 'pm' : null;
 }
-const clock = (minutes: number) => `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 const inMinutes = ({ hour, minute }: Hour, half: 'am' | 'pm') => (hour + (half === 'pm' ? 12 : 0)) * 60 + minute;
 
 function timesOf(from: Hour | undefined, to: Hour | undefined, part: Part | undefined, length: number | undefined, title: string): [string | null, string | null] {
@@ -594,9 +616,9 @@ function timesOf(from: Hour | undefined, to: Hour | undefined, part: Part | unde
   }
   if (!half) return [null, null];
   const start = inMinutes(from, half);
-  if (!to) return [clock(start), length ? clock(start + length) : null];
+  if (!to) return [timeOf(start), length ? timeOf(start + length) : null];
   const end = to.half ? inMinutes(to, to.half) : inMinutes(to, half) > start ? inMinutes(to, half) : inMinutes(to, half) + 12 * 60;
-  return [clock(start), clock(end)];
+  return [timeOf(start), timeOf(end)];
 }
 
 /** "Start running again" is a habit, and "read 24 books this year" a goal. */
@@ -656,6 +678,7 @@ function itemsOf(message: string, plan: Plan, title: string, today: string, when
   });
   if (repeat.length > 0 || words.vague || !words.dates) return [make(null)];
   // Before Thursday means Wednesday at the latest.
-  const dates = limited && limit === 'before' ? words.dates.map((date) => addDays(date, -1)) : words.dates;
+  // Said on a Thursday, the next one is meant.
+  const dates = limited && limit === 'before' ? words.dates.map((date) => addDays(date, date === today ? 6 : -1)) : words.dates;
   return dates.map((date) => make(date >= today ? date : null));
 }

@@ -2,7 +2,7 @@ import { WEEKDAYS, type PlanItem } from '../../../shared/contracts.ts';
 import { tidy } from '../../../shared/spoken.ts';
 import { addDays, isDate } from './dates.ts';
 import { firstDate, isTime } from './events.ts';
-import { minutesOf, weekdayOf, weekStart, type EventInput, type Kind } from './schedule.ts';
+import { minutesOf, timeOf, weekdayOf, weekStart, type EventInput, type Kind } from './schedule.ts';
 
 /** An event the AI understood, which may still have open questions. */
 export interface Draft {
@@ -98,7 +98,7 @@ function nearDay(text: string, today: string): string | null {
   if (/\bnext week\b/.test(text)) return monday;
   // Later this week, but not in the next one.
   if (/\bthis week\b/.test(text)) return weekdayOf(today) === 'sun' ? today : addDays(today, 1);
-  if (/\b(?:today|tonight|this (?:morning|afternoon|evening)|right now|asap)\b/.test(text)) return today;
+  if (/\b(?:today|tonight|this (?:morning|afternoon|evening)|right now|asap|(?:until|till) midnight)\b/.test(text)) return today;
   return /\btomorrow\b/.test(text) ? addDays(today, 1) : null;
 }
 
@@ -114,38 +114,40 @@ const BESIDE: [words: RegExp, time: string][] = [
   [/\bafter (?:my )?(?:dinner|supper)\b/, '20:00'], [/\bfirst thing\b/, '08:00'], [/\bend of the day\b/, '17:00'],
 ];
 const PART = /\b(morning|afternoon|evening|tonight|night)\b/;
-const toClock = (minutes: number) => `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 const upTo = (minutes: number, step: number) => Math.ceil(minutes / step) * step;
 
-/** The time that the words, or else the name, point to. */
-function nearTime(text: string, title: string, today: boolean, now: number): string | null {
+/** The time that the words, or else the name, point to, in minutes. Past 24:00, it is after midnight. */
+function nearTime(text: string, title: string, today: boolean, now: number): number | null {
   // "In 20 minutes", "in an hour"
   const soon = /\bin (?:about )?(an?|half an|a couple of|a few|\d+|\w+) (minute|min|hour)s?\b/.exec(text);
   if (soon) {
     const count = { a: 1, an: 1, 'half an': 0.5, 'a couple of': 2, 'a few': 3 }[soon[1]!] ?? (Number(soon[1]) || NAMES.indexOf(soon[1]!) + 1 || 1);
-    return toClock(Math.min(upTo(now + count * (soon[2] === 'hour' ? 60 : 1), 5), 24 * 60 - 5));
+    return upTo(now + count * (soon[2] === 'hour' ? 60 : 1), 5);
   }
-  if (/\bright now\b/.test(text)) return toClock(upTo(now, 5) % (24 * 60));
-  if (/\b(?:asap|as soon as possible|in a (?:little )?(?:bit|while)|later (?:today|on))\b/.test(text) && now < 21 * 60) return toClock(upTo(now + 60, 30));
+  if (/\bright now\b/.test(text)) return upTo(now, 5);
+  if (/\b(?:asap|as soon as possible|in a (?:little )?(?:bit|while)|later (?:today|on))\b/.test(text) && now < 21 * 60) return upTo(now + 60, 30);
   // "At 7" is the next 7 today, and otherwise the one that fits the name.
   const both = hoursSaid(text);
   if (both) {
-    const [am, pm] = both as [string, string];
+    const [am, pm] = both.map(minutesOf) as [number, number];
     if (today && /\b(?:tonight|evening|afternoon)\b/.test(text)) return pm;
-    if (today) return [am, pm].find((time) => minutesOf(time) > now) ?? pm;
-    const hour = Number(am.slice(0, 2));
+    if (today) return [am, pm].find((time) => time > now) ?? pm;
+    const hour = Math.floor(am / 60);
     return (hour >= 6 && hour <= 8 && /\b(?:run|jog|gym|workout|swim|yoga|doctor|dentist|haircut|school|class|breakfast|flight|train|vitamins?)\b/.test(title)) || (hour >= 9 && hour < 12) ? am : pm;
   }
   const beside = BESIDE.find(([words]) => words.test(text))?.[1];
-  if (beside) return beside;
-  const usual = USUAL.find(([name]) => name.test(title))?.[1] ?? null;
+  if (beside) return minutesOf(beside);
+  const usually = USUAL.find(([name]) => name.test(title))?.[1];
+  const usual = usually ? minutesOf(usually) : null;
   const part = PART.exec(text.replace(/\bgood (?:morning|evening)\b/g, ''))?.[1] as keyof typeof PARTS | undefined;
   if (part && !title.includes(part)) {
     const [from, to, middle] = PARTS[part];
-    const time = usual && minutesOf(usual) >= from * 60 && minutesOf(usual) < to * 60 ? usual : toClock(middle * 60);
-    return today && minutesOf(time) <= now && now + 60 < to * 60 ? toClock(upTo(now + 30, 30)) : time;
+    const time = usual && usual >= from * 60 && usual < to * 60 ? usual : middle * 60;
+    if (!today || time > now) return time;
+    // Late in the evening there is no such time left.
+    return now + 60 < to * 60 ? upTo(now + 30, 30) : null;
   }
-  return today && usual && minutesOf(usual) <= now ? null : usual;
+  return today && usual && usual <= now ? null : usual;
 }
 
 /**
@@ -164,24 +166,35 @@ export function assume(drafts: Draft[], today: string, now: number): Draft[] {
       const hint = nearDay(text, today);
       // Plans in one message are mostly about one day: the one before, or else the next.
       input.date = hint ?? days.slice(0, at).findLast(Boolean) ?? days.slice(at).find(Boolean) ?? null;
-      const time = input.startTime ?? nearTime(text, title, true, now);
-      if (!input.date && (input.startTime || hoursSaid(text) || PART.test(text) || BESIDE.some(([words]) => words.test(text)))) input.date = time && minutesOf(time) > now ? today : addDays(today, 1);
+      const time = input.startTime ? minutesOf(input.startTime) : nearTime(text, title, true, now);
+      if (!input.date && (input.startTime || hoursSaid(text) || PART.test(text) || BESIDE.some(([words]) => words.test(text)))) input.date = time && time > now ? today : addDays(today, 1);
       if (input.date) assumed.push('date');
     }
     if (input.date && !input.startTime && !input.allDay) {
       const time = nearTime(text, title, input.date === today, now);
-      if (time) input.startTime = time;
+      if (time !== null) input.startTime = timeOf(time);
       else input.allDay = true;
+      // "In an hour", late in the evening
+      if (time !== null && time >= 24 * 60) input.date = addDays(input.date, 1);
       // "At 7" on a later day can be morning or evening. Today, it is the next one.
-      const said = time && hoursSaid(text);
+      const said = time !== null && hoursSaid(text);
       if (!said || (minutesOf(said[0]!) >= 6 * 60 && !(input.date === today && minutesOf(said[0]!) <= now) && !PART.test(text))) assumed.push('startTime');
-      input.endTime = time && !input.endTime ? endSaid(text, minutesOf(time)) : input.endTime;
+      input.endTime = time !== null && !input.endTime ? endSaid(text, time % (24 * 60)) : input.endTime;
     } else if (input.date === today && input.startTime && !input.endTime && input.repeatDays.length === 0 && !/\d ?[ap]\.?m\b|\b(?:morning|noon|afternoon|evening|night|midnight)\b|\b\d\d:\d\d\b|\b0\d/.test(text)) {
       // "Today at 9", said at noon, is tonight.
       const start = minutesOf(input.startTime);
       if (start <= now && start < 12 * 60 && start + 12 * 60 > now && hoursSaid(text)) {
-        input.startTime = toClock(start + 12 * 60);
+        input.startTime = timeOf(start + 12 * 60);
         assumed.push('startTime');
+      }
+    }
+    const over = input.startTime && input.endTime && input.endTime > input.startTime ? input.endTime : input.startTime;
+    if (input.date === today && input.startTime && over && minutesOf(over) < now && input.repeatDays.length === 0) {
+      // "Tonight at 1" and "at midnight" are in the night that comes. "Friday at 5", said on a Friday at 6, is the next one.
+      if (minutesOf(input.startTime) < 5 * 60) input.date = addDays(today, 1);
+      else if (new RegExp(`\\b${weekdayOf(today)}[a-z]*day\\b`).test(text) && !/\b(?:today|tonight|this (?:morning|afternoon|evening))\b/.test(text)) {
+        input.date = addDays(today, 7);
+        if (!assumed.includes('date')) assumed.push('date');
       }
     }
     if (draft.untilUnclear) assumed.push('repeatUntil');
@@ -206,12 +219,16 @@ function bothHalves([, name, minutes, more, thirty]: RegExpExecArray): string[] 
 function endSaid(text: string, start: number): string | null {
   const said = new RegExp(String.raw`\b(?:to|until|till) ${HOUR}`).exec(text);
   const to = said && bothHalves(said)?.map(minutesOf).find((time) => time > start);
-  const length = lengthSaid(text);
-  return to ? toClock(to) : length ? toClock(start + length) : null;
+  const length = minutesSaid(text);
+  return to ? timeOf(to) : length ? timeOf(start + length) : null;
 }
-function lengthSaid(text: string): number | null {
+/** How many minutes it takes, if somebody said so. */
+export const lengthSaid = ({ sourceText }: Draft['input']): number | null => minutesSaid(plain(sourceText ?? ''));
+function minutesSaid(words: string): number | null {
+  // "In half an hour" is when it starts, not how long it takes.
+  const text = words.replace(/\bin (?:about )?(?:half an|a couple of|a few|\S+) (?:hour|minute|min)s?\b/g, '');
   if (/\bhalf (?:an )?hour\b/.test(text)) return 30;
-  const said = /\b(an?|\d{1,3}|one|two|three|four|five|six|fifteen|twenty|thirty|ninety)[ -](hour|minute|min)s?( and a half)?\b/.exec(text.replace(/\bin (?:about )?\S+ (?:hour|minute|min)s?\b/g, ''));
+  const said = /\b(an?|\d{1,3}|one|two|three|four|five|six|fifteen|twenty|thirty|ninety)[ -](hour|minute|min)s?( and a half)?\b/.exec(text);
   if (!said) return null;
   const count = { a: 1, an: 1, fifteen: 15, twenty: 20, thirty: 30, ninety: 90 }[said[1]!] ?? (Number(said[1]) || NAMES.indexOf(said[1]!) + 1);
   return (count + (said[3] ? 0.5 : 0)) * (said[2] === 'hour' ? 60 : 1);
@@ -222,7 +239,7 @@ const NAMES = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', '
 export function timeIdeas({ sourceText }: Draft['input']): string[] {
   const text = plain(sourceText ?? '');
   const part = /\b(?:to)?(morning|afternoon|evening|night)\b/.exec(text)?.[1] as keyof typeof PARTS | undefined;
-  return hoursSaid(text) ?? (part ? [-1, 0, 1].map((step) => toClock((PARTS[part][2] + step) * 60)) : []);
+  return hoursSaid(text) ?? (part ? [-1, 0, 1].map((step) => timeOf((PARTS[part][2] + step) * 60)) : []);
 }
 
 /** What the user still has to fill in before this can be saved. */

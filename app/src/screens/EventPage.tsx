@@ -5,7 +5,7 @@ import { formatDate, localDate } from '../core/dates.ts';
 import { problemWith, type EventProblem } from '../core/events.ts';
 import type { LifeItem } from '../core/life.ts';
 import type { Draft } from '../core/plan.ts';
-import { DAY, dayPlan, minutesOf, type EventInput, type Kind, type Span } from '../core/schedule.ts';
+import { DAY, dayPlan, minutesOf, timeOf, type EventInput, type Kind, type Span } from '../core/schedule.ts';
 import { Confirm, useConfirm } from '../ui/Confirm.tsx';
 import { Choice, EventFields } from '../ui/EventFields.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
@@ -81,8 +81,7 @@ function firstTime(now: Date | null, long: number, blocks: Span[]): string | nul
   return timeOf(next);
 }
 /** So many minutes after a time, also past midnight. */
-const later = (start: string | null, minutes: number) => start && timeOf((minutesOf(start) + minutes) % DAY);
-const timeOf = (minutes: number) => [Math.floor(minutes / 60), minutes % 60].map((part) => String(part).padStart(2, '0')).join(':');
+const later = (start: string | null, minutes: number) => start && timeOf(minutesOf(start) + minutes);
 
 export function EventPage({ eventId, date }: { eventId: string; date: string }) {
   const { events } = useApp();

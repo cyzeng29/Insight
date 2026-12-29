@@ -3,6 +3,7 @@ import { needsSupport } from '../core/care.ts';
 import { addDays, formatDate, localDate } from '../core/dates.ts';
 import { countedLine, type LifeItem, type Waiting } from '../core/life.ts';
 import { forPictures } from '../core/patterns.ts';
+import { timeOf } from '../core/schedule.ts';
 import { freeTimes, offers, type Suggestion } from '../core/suggest.ts';
 import { askToCount, toldIn } from '../core/told.ts';
 import { shortTime } from '../core/words.ts';
@@ -69,14 +70,13 @@ export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type'])
 
   /** `gone` is when the torn ticket is out of sight. It is saved long before. */
   async function add({ item, date, start, end }: Suggestion, gone?: Promise<void>) {
-    const time = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
     const ids = await events.add([
       {
         title: item.title,
         kind: 'life',
         date,
-        startTime: time(start),
-        endTime: time(end),
+        startTime: timeOf(start),
+        endTime: timeOf(end),
         allDay: false,
         repeatDays: [],
         repeatUntil: null,

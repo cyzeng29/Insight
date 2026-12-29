@@ -5,8 +5,9 @@ import { addDays, formatDate, localDate } from '../core/dates.ts';
 import { firstDate, problemWith } from '../core/events.ts';
 import { goalName, lifeProblem } from '../core/life.ts';
 import { place as placeDrafts } from '../core/place.ts';
-import { assume, checkPlan, markWords, openQuestions, timeIdeas, type Assumed, type Draft } from '../core/plan.ts';
+import { assume, checkPlan, lengthSaid, markWords, openQuestions, timeIdeas, type Assumed, type Draft } from '../core/plan.ts';
 import { minutesOf, occurrences, overlapping, type Occurrence } from '../core/schedule.ts';
+import { daysWords, dayWords, startAt, timeWords } from '../core/when.ts';
 import { shortTime } from '../core/words.ts';
 import { ApiError, type ApiErrorCode } from '../platform/api.ts';
 import { EventFields } from '../ui/EventFields.tsx';
@@ -289,10 +290,10 @@ function Card({ draft, planned, onChange, onRemove }: CardProps) {
       {placed && input.date && (
         <div className="facts">
           <button aria-expanded={repeats ? open === 'all' : open === 'day'} onClick={() => show(repeats ? 'all' : 'day')}>
-            {repeats ? everyDay(input) : dayName(input.date, today)}
+            {daysWords({ ...input, date: input.date }, today)}
           </button>
           <button aria-expanded={open === 'time'} onClick={() => show('time')}>
-            {timeName(input)}
+            {input.allDay || !input.startTime ? 'Any time' : timeWords(input.startTime, input.endTime)}
           </button>
           <button aria-label={input.kind === 'work' ? 'Work. Change to life' : 'Life. Change to work'} onClick={() => set({ ...input, kind: input.kind === 'work' ? 'life' : 'work' })}>
             <i aria-hidden="true" />
@@ -303,8 +304,8 @@ function Card({ draft, planned, onChange, onRemove }: CardProps) {
       {open === 'day' && (
         <div className="picks" role="group" aria-label="Day">
           {Array.from({ length: 7 }, (_, i) => addDays(today, i)).map((date) => (
-            <Pick key={date} label={dayName(date, today)} on={input.date === date} onPick={() => set({ ...input, date }, 'date')}>
-              {date > addDays(today, 1) ? formatDate(date, { weekday: 'short' }) : dayName(date, today)}
+            <Pick key={date} label={dayWords(date, today)} on={input.date === date} onPick={() => set({ ...input, date }, 'date')}>
+              {date > addDays(today, 1) ? formatDate(date, { weekday: 'short' }) : dayWords(date, today)}
             </Pick>
           ))}
           <Picker type="date" label="Another day" empty="Another day" value={input.date! > addDays(today, 6) ? input.date : null} onChange={(date) => date && set({ ...input, date }, 'date')} />
@@ -313,12 +314,12 @@ function Card({ draft, planned, onChange, onRemove }: CardProps) {
       {open === 'time' && (
         <div className="picks" role="group" aria-label="Time">
           {timeIdeas(input).map((startTime) => (
-            <Pick key={startTime} on={input.startTime === startTime} onPick={() => set(startAt(input, startTime), 'startTime')}>
+            <Pick key={startTime} on={input.startTime === startTime} onPick={() => set(startAt(input, startTime, lengthSaid(input)), 'startTime')}>
               {shortTime(minutesOf(startTime))}
             </Pick>
           ))}
           <span className="from-to">
-            <Picker type="time" label="From" empty="Start" value={input.startTime} onChange={(startTime) => set(startTime ? startAt(input, startTime) : { ...input, startTime, endTime: null, allDay: true }, 'startTime')} />
+            <Picker type="time" label="From" empty="Start" value={input.startTime} onChange={(startTime) => set(startTime ? startAt(input, startTime, lengthSaid(input)) : { ...input, startTime, endTime: null, allDay: true }, 'startTime')} />
             <span aria-hidden="true">to</span>
             <Picker type="time" label="To (optional)" empty="End" value={input.endTime} onChange={(endTime) => set({ ...input, endTime }, 'startTime')} />
           </span>
@@ -381,31 +382,6 @@ function guessed({ assumed, input }: Draft): string {
   ]
     .filter(Boolean)
     .join(' ');
-}
-
-/** The same length at another time. */
-function startAt(input: Draft['input'], startTime: string): Draft['input'] {
-  const length = input.startTime && input.endTime ? minutesOf(input.endTime) - minutesOf(input.startTime) : 0;
-  const end = minutesOf(startTime) + length;
-  const endTime = length > 0 && end < 24 * 60 ? `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}` : length > 0 ? null : input.endTime;
-  return { ...input, startTime, endTime, allDay: false };
-}
-
-const dayName = (date: string, today: string): string =>
-  date === today ? 'Today' : date === addDays(today, 1) ? 'Tomorrow' : formatDate(date, date < addDays(today, 7) ? { weekday: 'long' } : { weekday: 'short', month: 'short', day: 'numeric' });
-
-function everyDay({ repeatDays, repeatUntil }: Draft['input']): string {
-  const names = repeatDays.map((day) => ({ mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' })[day]);
-  const which = names.length === 7 ? 'day' : names.length === 5 && !repeatDays.includes('sat') && !repeatDays.includes('sun') ? 'weekday' : names.join(' and ').replace(/ and (?=.* and )/g, ', ');
-  return `Every ${which}${repeatUntil ? ` until ${formatDate(repeatUntil, { month: 'short', day: 'numeric' })}` : ''}`;
-}
-
-/** "5 to 5:30 PM", and "11 AM to 1 PM" */
-function timeName({ allDay, startTime, endTime }: Draft['input']): string {
-  if (allDay || !startTime) return 'Any time';
-  const from = shortTime(minutesOf(startTime));
-  const to = endTime && shortTime(minutesOf(endTime));
-  return to ? `${from.slice(-2) === to.slice(-2) ? from.slice(0, -3) : from} to ${to}` : from;
 }
 
 /** The hours around it, with what is there already, so that its place is seen at once. */

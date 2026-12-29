@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { whenLine } from '../app/src/core/when.ts';
+import { startAt, whenLine } from '../app/src/core/when.ts';
 
 const TODAY = '2026-12-29'; // A Tuesday
 const input = { date: TODAY as string | null, startTime: '17:00' as string | null, endTime: '17:30' as string | null, allDay: false, repeatDays: [], repeatUntil: null };
@@ -24,4 +24,12 @@ test.each([
   [{ date: '2027-01-05', repeatDays: ['mon'] as const }, 'Every Monday from Jan 11, 5 to 5:30 PM'],
 ])('%j reads as "%s"', (change, line) => {
   expect(whenLine({ ...input, ...change, repeatDays: [...(('repeatDays' in change && change.repeatDays) || [])] }, TODAY)).toBe(line);
+});
+
+test('another start keeps the length, also over midnight', () => {
+  const at = (startTime: string | null, endTime: string | null, next: string, usual?: number) => startAt({ startTime, endTime, allDay: false }, next, usual).endTime;
+  expect(at('17:00', '17:30', '23:45')).toBe('00:15');
+  expect(at('23:00', '01:00', '20:00')).toBe('22:00');
+  expect(at('17:00', null, '18:00')).toBeNull();
+  expect(at(null, null, '18:00', 30)).toBe('18:30');
 });

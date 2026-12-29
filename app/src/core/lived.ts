@@ -1,7 +1,7 @@
 import type { Db, Statement } from '../platform/db.ts';
 import { needsSupport } from './care.ts';
 import { localDate, type Clock } from './dates.ts';
-import { DAY, minutesOf, type DayPlan, type Occurrence } from './schedule.ts';
+import { DAY, minutesOf, timeOf, type DayPlan, type Occurrence } from './schedule.ts';
 
 /** What became of something planned. "Slipped" is a fact like the others. */
 export type LivedState = 'kept' | 'moved' | 'slipped';
@@ -17,7 +17,6 @@ interface Row {
   state: LivedState;
   start_time: string | null;
 }
-const timeOf = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 
 export class Lived {
   private readonly db: Db;

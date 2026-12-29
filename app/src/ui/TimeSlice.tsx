@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
-import { DAY, minutesOf, type Occurrence } from '../core/schedule.ts';
+import { DAY, minutesOf, timeOf, type Occurrence } from '../core/schedule.ts';
 import { timeWords } from '../core/when.ts';
 import { formatSpan, shortTime } from '../core/words.ts';
 import { tapHand } from '../platform/device.ts';
@@ -28,7 +28,6 @@ interface Props extends Times {
   onChange: (next: Times) => void;
 }
 
-const timeOf = (minutes: number) => [Math.floor(minutes / 60) % 24, minutes % 60].map((part) => String(part).padStart(2, '0')).join(':');
 const at = (minutes: number) => `${(minutes / DAY) * 100}%`;
 const limit = (value: number, least: number, most: number) => Math.max(least, Math.min(most, value));
 

@@ -3,14 +3,13 @@ import { needsSupport } from '../core/care.ts';
 import { addDays, formatDate } from '../core/dates.ts';
 import type { LifeItem } from '../core/life.ts';
 import { countAnswers, countLine, movedStart, passed, type Answer, type LivedState } from '../core/lived.ts';
-import { dayPlan, type Occurrence } from '../core/schedule.ts';
+import { dayPlan, timeOf, type Occurrence } from '../core/schedule.ts';
 import { suggest, type Suggestion } from '../core/suggest.ts';
 import { formatBlock, formatTime } from '../core/words.ts';
 import { PageBar } from '../ui/PageBar.tsx';
 import { showsSupport } from './CheckInCard.tsx';
 
 const STATES: Record<LivedState, string> = { kept: 'Happened', moved: 'Moved', slipped: 'Didn’t happen' };
-const time = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 
 /** A day looked back on: what became of everything that was planned. */
 export function RingPage({ date }: { date: string }) {
@@ -70,7 +69,7 @@ export function RingPage({ date }: { date: string }) {
     run(async () => {
       const ids = await events.add([
         {
-          title: item.title, kind: 'life', date: to, startTime: time(start), endTime: time(end), allDay: false, repeatDays: [], repeatUntil: null,
+          title: item.title, kind: 'life', date: to, startTime: timeOf(start), endTime: timeOf(end), allDay: false, repeatDays: [], repeatUntil: null,
           sourceText: null, lifeItemId: item.id || null,
         },
       ]);

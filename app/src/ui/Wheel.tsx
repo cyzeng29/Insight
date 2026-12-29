@@ -5,9 +5,9 @@ import type { Measure, Rating } from '../core/ratings.ts';
 import {
   cellUnder, grown, levelOf, mondayOf, opened, SEASON, SEASON_ZOOM, seasonEdges, seasonOf, WEEK, WEEK_ZOOM, weekOf, type DayMemory, type Level,
 } from '../core/record.ts';
-import { snap, timeOf } from '../core/carry.ts';
+import { snap } from '../core/carry.ts';
 import { fitNear, freeParts, partsIn, slotAt } from '../core/rail.ts';
-import { DAY, dayPlan, sumOf, weekdayOf, type DayPlan, type Occurrence, type Span } from '../core/schedule.ts';
+import { DAY, dayPlan, sumOf, timeOf, weekdayOf, type DayPlan, type Occurrence, type Span } from '../core/schedule.ts';
 import { isHard } from '../core/story.ts';
 import { energyFirst, stripsOf, type Strip } from '../core/strips.ts';
 import { formatSpan, formatTime, shortTime, splitLine } from '../core/words.ts';

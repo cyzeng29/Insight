@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { useAction, useApp, useDate, useLoad, useNav } from '../app.ts';
-import { movedInput, placeOf, STEP, timeOf } from '../core/carry.ts';
+import { movedInput, placeOf, STEP } from '../core/carry.ts';
 import { daysBetween, formatDate } from '../core/dates.ts';
 import type { LifeItem } from '../core/life.ts';
 import { fitNear, hoursLine, LENGTHS, longestOf, ordersFor, partsIn } from '../core/rail.ts';
-import { DAY, type Occurrence, type Span } from '../core/schedule.ts';
+import { DAY, timeOf, type Occurrence, type Span } from '../core/schedule.ts';
 import { shortTime } from '../core/words.ts';
 import { inDay } from '../core/wheel.ts';
 import { tapHand } from '../platform/device.ts';

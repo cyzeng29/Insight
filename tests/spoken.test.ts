@@ -159,7 +159,40 @@ test('an hour that has passed is the next one', () => {
   expect(read('haircut at 3', 16 * 60).map(brief)).toEqual(['Haircut | 12-29~ | 15:00']);
   expect(read('run today at 7', 5 * 60).map(brief)).toEqual(['Run | 12-28 | 07:00~']);
   expect(read('run today at 7', 12 * 60).map(brief)).toEqual(['Run | 12-28 | 19:00']);
-  expect(read('call Ana in half an hour', 23 * 60 + 50)[0]!.input.startTime).toBe('23:55');
+  expect(read('call Ana in half an hour', 23 * 60 + 50).map(brief)).toEqual(['Call Ana | 12-29 | 00:20~']);
+});
+
+test.each([
+  // Midnight and the hours after it belong to the night that comes.
+  ['party tonight at midnight', 12, ['Party | 12-29 | 00:00']],
+  ['concert tonight at 12', 12, ['Concert | 12-29 | 00:00']],
+  ['go to bed at 1 am tonight', 12, ['Go to bed | 12-29 | 01:00']],
+  ['go to bed at 1 am tonight', 0.5, ['Go to bed | 12-28 | 01:00']],
+  ['movie tonight at 9', 0.5, ['Movie | 12-28 | 21:00']],
+  ['party from 8 to midnight tonight', 12, ['Party | 12-28 | 20:00-00:00']],
+  ['party tonight 11 to 1', 12, ['Party | 12-28 | 23:00-01:00']],
+  ['study until midnight', 20, ['Study | work | 12-28~ | any time~']],
+  ['study tonight', 23.5, ['Study | work | 12-28 | any time~']],
+  ['run right now', 23 + 58 / 60, ['Run | 12-29 | 00:00~']],
+  ['run in 2 hours', 23.5, ['Run | 12-29 | 01:30~']],
+  // Its own weekday, said on that day: today, unless that is over.
+  ['dentist Monday at 3', 10, ['Dentist | 12-28 | 15:00']],
+  ['dentist Monday at 3', 16, ['Dentist | 01-04~ | 15:00']],
+  ['work Monday from 9 to 5', 12, ['Work | work | 12-28 | 09:00-17:00']],
+  ['work Monday from 9 to 5', 18, ['Work | work | 01-04~ | 09:00-17:00']],
+  ['pay rent before Monday', 10, ['Pay rent | 01-03 | any time']],
+  // Without commas
+  ['gym monday wednesday and friday at 6 pm', 12, ['Gym | 12-28 | 18:00', 'Gym | 12-30 | 18:00', 'Gym | 01-01 | 18:00']],
+  ['gym every monday wednesday and friday at 6 pm', 12, ['Gym | mon+wed+fri | 18:00']],
+  ['class Wednesday to Friday at 9', 12, ['Class | work | 12-30 | 09:00', 'Class | work | 12-31 | 09:00', 'Class | work | 01-01 | 09:00']],
+  ['meeting 9 to 5 tomorrow', 12, ['Meeting | work | 12-29 | 09:00-17:00']],
+  ['read chapters 3 to 5 tomorrow', 12, ['Read chapters 3 to 5 | 12-29 | any time~']],
+  // No plans
+  ["I can't make it to yoga on Friday", 12, []],
+  ['No plans today', 12, []],
+  ['Yesterday I ran at 5', 12, []],
+] as [string, number, string[]][])('%s, at %d', (said, hour, plans) => {
+  expect(read(said, Math.round(hour * 60)).map(brief)).toEqual(plans);
 });
 
 test('tidy takes out sounds and repeats, and leaves what means something', () => {

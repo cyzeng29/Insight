@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAction, useApp, useDate, useLoad, useNav, useNow, useOnReturn } from '../app.ts';
 import { hoursByDay } from '../core/balance.ts';
-import { hoursOf, movedInput, movedLine, movedSeries, placeOf, samePlace, timeOf, withMoved, type Place } from '../core/carry.ts';
+import { hoursOf, movedInput, movedLine, movedSeries, placeOf, samePlace, withMoved, type Place } from '../core/carry.ts';
 import { addDays, daysBetween, formatDate } from '../core/dates.ts';
 import { hasPast } from '../core/firstDay.ts';
 import { mayClose } from '../core/lived.ts';
-import { dayPlan, totalsOf, weekDates, weekStart, type Occurrence } from '../core/schedule.ts';
+import { dayPlan, timeOf, totalsOf, weekDates, weekStart, type Occurrence } from '../core/schedule.ts';
 import { DEFAULT_LIFE_GOAL } from '../core/settings.ts';
 import { hasStory } from '../core/story.ts';
 import { DayTimeline } from '../ui/DayTimeline.tsx';

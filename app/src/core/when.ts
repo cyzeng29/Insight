@@ -1,7 +1,7 @@
 import { WEEKDAYS, type Weekday } from '../../../shared/contracts.ts';
 import { addDays, daysBetween, formatDate } from './dates.ts';
 import { firstDate } from './events.ts';
-import { minutesOf, type EventInput } from './schedule.ts';
+import { DAY, minutesOf, timeOf, type EventInput } from './schedule.ts';
 import { shortTime } from './words.ts';
 
 /** The day and time of an event as one short line: "Tomorrow, 5 to 5:30 PM". */
@@ -45,11 +45,21 @@ type When = Pick<EventInput, 'startTime' | 'endTime' | 'allDay' | 'repeatDays' |
 /** All of it. What is missing is said. */
 export function whenLine({ date, startTime, endTime, allDay, repeatDays, repeatUntil }: When, today: string): string {
   const time = allDay ? 'all day' : startTime ? timeWords(startTime, endTime) : 'no time yet';
-  if (!date) return `No day yet, ${time}`;
-  if (repeatDays.length === 0) return `${dayWords(date, today)}, ${time}`;
+  return `${date ? daysWords({ date, repeatDays, repeatUntil }, today) : 'No day yet'}, ${time}`;
+}
+
+/** "Tomorrow", or "Weekdays until Feb 28". */
+export function daysWords({ date, repeatDays, repeatUntil }: Pick<EventInput, 'date' | 'repeatDays' | 'repeatUntil'>, today: string): string {
+  if (repeatDays.length === 0) return dayWords(date, today);
   const first = firstDate({ date, repeatDays });
   const short = (day: string) => formatDate(day, { month: 'short', day: 'numeric' });
   // It starts with the next one, or it already did: then nothing needs to be said.
   const later = first > addDays(today, 6) ? ` from ${short(first)}` : '';
-  return `${repeatWords(repeatDays)}${later}${repeatUntil ? ` until ${short(repeatUntil)}` : ''}, ${time}`;
+  return `${repeatWords(repeatDays)}${later}${repeatUntil ? ` until ${short(repeatUntil)}` : ''}`;
+}
+
+/** Another start, with the same length. `usual` is the length in minutes if there is no end yet. */
+export function startAt<T extends Pick<EventInput, 'startTime' | 'endTime' | 'allDay'>>(input: T, startTime: string, usual?: number | null): T {
+  const length = input.startTime && input.endTime ? (minutesOf(input.endTime) - minutesOf(input.startTime) + DAY) % DAY : usual;
+  return { ...input, startTime, endTime: length ? timeOf(minutesOf(startTime) + length) : null, allDay: false };
 }

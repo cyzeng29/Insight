@@ -38,7 +38,7 @@ test('a sentence becomes a week, after the missing answers are given', async ({ 
   expect(server.planned[0]).toMatchObject({ text: message, today: '2026-12-27' });
 
   await expect(page.getByRole('region', { name: 'CS midterm' })).toContainText(/Thursday\s*2 PM\s*Work/);
-  await expect(page.getByRole('region', { name: 'Standup' })).toContainText(/Every weekday\s*9 to 9:15 AM/);
+  await expect(page.getByRole('region', { name: 'Standup' })).toContainText(/Weekdays\s*9 to 9:15 AM/);
   // Dinner has no day of its own, so it goes to the day before it, at the usual time, and says so.
   const dinner = page.getByRole('region', { name: 'Dinner with Sam' });
   await expect(dinner).toContainText(/Thursday\s*7 PM/);

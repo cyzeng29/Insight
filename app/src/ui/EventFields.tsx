@@ -5,7 +5,7 @@ import { addDays, formatDate, localDate } from '../core/dates.ts';
 import { firstDate, isTime } from '../core/events.ts';
 import type { Draft } from '../core/plan.ts';
 import { dayPlan, minutesOf, overlapping, weekdayOf, type Kind, type Occurrence } from '../core/schedule.ts';
-import { repeatWords, whenLine } from '../core/when.ts';
+import { repeatWords, startAt, whenLine } from '../core/when.ts';
 import { dayName, shortTime } from '../core/words.ts';
 import { DAYS, DayStrip } from './DayStrip.tsx';
 import { Picker, TitleField } from './Rows.tsx';
@@ -49,6 +49,12 @@ export function EventFields({ value, onChange, repeat = true, itself, fresh }: P
     const moves = repeatDays.length === 1 && !repeatDays.includes(weekdayOf(next));
     set({ date: next, ...(moves && { repeatDays: [weekdayOf(next)] }) });
   }
+  /** A start behind the end takes the end along. Otherwise it would last until the next day. */
+  function pickStart(startTime: string | null) {
+    const passes = startTime && value.startTime && value.endTime && value.startTime < value.endTime && startTime >= value.endTime;
+    if (passes) onChange(startAt(value, startTime));
+    else set({ startTime });
+  }
   const label = repeatDays.length > 0 ? 'Starting' : 'Day';
 
   return (
@@ -86,7 +92,7 @@ export function EventFields({ value, onChange, repeat = true, itself, fresh }: P
         {!value.allDay && (
           <div className="form-row">
             <span className="form-times">
-              <Picker type="time" label="From" empty="Start" value={value.startTime} onChange={(startTime) => set({ startTime })} />
+              <Picker type="time" label="From" empty="Start" value={value.startTime} onChange={pickStart} />
               <span aria-hidden="true">to</span>
               <Picker type="time" label="To (optional)" empty="End" value={value.endTime} onChange={(endTime) => set({ endTime })} />
             </span>

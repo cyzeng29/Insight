@@ -2,7 +2,7 @@ import { needsSupport } from './care.ts';
 import type { Entry } from './journal.ts';
 import { mayShow } from './patterns.ts';
 import { byDay, TOP, type Measure, type Rating } from './ratings.ts';
-import { DAY, dayPlan, type EventInput, type Occurrence } from './schedule.ts';
+import { dayPlan, timeOf, type EventInput, type Occurrence } from './schedule.ts';
 
 /** Borrowing a day: what was done for life on a good past day, laid over a coming one. */
 
@@ -73,7 +73,6 @@ export function daysFor(days: GoodDay[], planned: Occurrence[], date: string): G
   return days.filter((day) => fits(day) > 0).sort((a, b) => fits(b) - fits(a)).slice(0, MOST);
 }
 
-const timeOf = (minutes: number) => `${String(Math.floor((minutes % DAY) / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 
 /** The same thing, once, on the coming day. `lifeItemId` is kept only for what can be done again. */
 export const borrowed = (one: Occurrence, date: string, again: Set<string>): EventInput => ({
