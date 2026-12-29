@@ -99,6 +99,16 @@ Speech becomes text in the first of these ways that works: on the iPhone itself;
 | Saved, and seen | After adding, changing or planning | Something for today from Today comes down on its clock, a wish shows on Life, and everything else shows in Week at its time. The message says what and when: “Added: Dentist, tomorrow 6:15 PM”. Undo also brings back what was changed or deleted. The message moves to where no button is below it |
 | Typing a time | The form, with a mouse | “515p”, “17:15” or “5:15” is understood at once, the arrows go on in steps of 15 minutes, and a small list has every quarter. A phone keeps its own wheel |
 
+## Round 8: an answer comes back
+
+| Experiment | Where | What it does |
+| --- | --- | --- |
+| Still true? | Journal, below the question | A few weeks later, one answer comes back beside its question, in the user’s own words. “Still true” keeps a quiet mark with the date. “Not anymore” opens a page beside the old words, and the entry then shows Then and Now. “Not now” leaves nothing behind. The marks are on the entry and in Past questions, and the old entry never changes |
+
+At most one a week, and only for three days. It must be three to ten weeks old, the only answer to its question, and say in one or two whole sentences what its writer wishes, likes or decided. It is refused when it only reports a day, points at something else on the page, or is about death, illness, a break-up, a partner, faith, the body, or hard words about oneself. Nothing comes back within two weeks after a hard page or the support card, right after a heavy day, or from before a loss. When in doubt, nothing does. English only, and all of it on the phone.
+
+It is easy to take out: one line in `JournalScreen.tsx` shows the card.
+
 ## Shared pieces
 
 | Piece | File |
@@ -128,6 +138,9 @@ Speech becomes text in the first of these ways that works: on the iPhone itself;
 | The strip of a resolution | `app/src/ui/GoalStrip.tsx` |
 | Whether a sentence says that something was done, and whether it is only a thought | `app/src/core/told.ts`, `app/src/core/verbs.ts` |
 | The question after a ticket | `app/src/core/afterTicket.ts`, plugged in through `Questions` in `app/src/app.ts` |
+| Whether a page says something lasting about its writer, and pages to leave alone | `app/src/core/stance.ts` |
+| Which answer comes back, how rarely, and the marks (table `still_true`) | `app/src/core/stillTrue.ts`, `app/src/screens/StillTrueCard.tsx`, `app/src/ui/lab/still-true.css` |
+| A card that goes, and what is below glides up | `app/src/ui/closeGap.ts` |
 | Stamps | `app/src/core/stamps.ts`, `app/src/ui/Stamp.tsx` |
 | A ticket, and choosing a free time | `app/src/core/ticket.ts`, `app/src/ui/Ticket.tsx`, `app/src/ui/useTear.ts` |
 | Good days, and laying one over another | `app/src/core/borrow.ts`, `app/src/ui/BorrowDial.tsx` |

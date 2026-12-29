@@ -32,7 +32,7 @@ export function StillTrueCard({ offer, onDone }: { offer: Offer; onDone: () => P
       <button className="then" onClick={() => nav.open({ name: 'entry', entryId: entry.id })}>
         <span className="muted small">{question}</span>
         <q className="serif">{quote}</q>
-        <span className="eyebrow">You, {formatDate(entry.date, { month: 'long', day: 'numeric' })}</span>
+        <span className="eyebrow">You wrote this on {formatDate(entry.date, { month: 'long', day: 'numeric' })}</span>
       </button>
       <div className="still-answers">
         <button className="button quiet" onClick={() => run(keep)}>

@@ -42,8 +42,15 @@
   flex-direction: column;
   gap: 0.25rem;
 }
+.written:has(+ .still-marks) {
+  min-height: 0;
+  padding-bottom: 0;
+}
 .written + .still-marks {
-  margin-top: 0.875rem;
+  margin: 0.75rem 0 1rem;
+}
+.this-answer:first-child {
+  margin-top: 0.75rem;
 }
 .still-mark {
   display: flex;
