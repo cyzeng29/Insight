@@ -7,7 +7,7 @@ import { goalName, lifeProblem } from '../core/life.ts';
 import { place as placeDrafts } from '../core/place.ts';
 import { assume, checkPlan, lengthSaid, markWords, openQuestions, timeIdeas, type Assumed, type Draft } from '../core/plan.ts';
 import { minutesOf, occurrences, overlapping, type Occurrence } from '../core/schedule.ts';
-import { daysWords, dayWords, startAt, timeWords } from '../core/when.ts';
+import { daysWords, dayWords, savedLine, startAt, timeWords } from '../core/when.ts';
 import { shortTime } from '../core/words.ts';
 import { ApiError, type ApiErrorCode } from '../platform/api.ts';
 import { EventFields } from '../ui/EventFields.tsx';
@@ -180,12 +180,10 @@ function Heard({ text, drafts, onChange }: HeardProps) {
       // The sentence comes back too, unless a new one was started.
       if (!(await journal.draft(DRAFT))) await journal.saveDraft(DRAFT, text);
     };
-    // Whoever planned something for today from Today sees it land on the clock. Anything else is easier to see in Week.
     const first = events.map(firstDate).sort()[0];
-    if (nav.from() === 'today' && first === today) nav.tab('today', undefined, added);
-    else if (first) nav.tab('week', first, added);
+    if (first) nav.show(first, added);
     else nav.tab('life');
-    nav.say(drafts.length === 1 ? 'Added' : `${drafts.length} added`, undo);
+    nav.say(savedLine('Added', drafts.map(({ input, resolution, placed }) => (placed ? input : { ...input, title: resolution?.title ?? input.title, date: null })), today), undo);
   }
 
   /** A plan that was understood wrongly goes with one tap, and comes back with one. */
@@ -332,14 +330,15 @@ function Card({ draft, planned, onChange, onRemove }: CardProps) {
           <span className="from-to">
             <Picker type="time" label="From" empty="Start" value={input.startTime} onChange={(startTime) => set(startTime ? startAt(input, startTime, lengthSaid(input)) : { ...input, startTime, endTime: null, allDay: true }, 'startTime')} />
             <span aria-hidden="true">to</span>
-            <Picker type="time" label="To (optional)" empty="End" value={input.endTime} onChange={(endTime) => set({ ...input, endTime }, 'startTime')} />
+            <Picker type="time" label="To (optional)" empty="End" after={input.startTime} value={input.endTime} onChange={(endTime) => set({ ...input, endTime }, 'startTime')} />
           </span>
           <Pick on={input.allDay} onPick={() => set({ ...input, allDay: true, startTime: null, endTime: null }, 'startTime')}>
             Any time
           </Pick>
         </div>
       )}
-      {event && !input.allDay && (!onRemove || names.length > 0) && <Slice event={event} planned={planned} />}
+      {/* The details have the whole day to move it on. */}
+      {event && open !== 'all' && !input.allDay && (!onRemove || names.length > 0) && <Slice event={event} planned={planned} />}
       {names.length > 0 && <p className="muted small">At the same time as {names.join(', ')}.</p>}
       {guess && <p className="muted small">{guess}</p>}
       {resolution && <p className="muted small">{placed ? 'Also in' : 'In'} Life: {goalName(resolution.title, { count: resolution.targetCount, period: resolution.targetPeriod })}</p>}

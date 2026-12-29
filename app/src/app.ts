@@ -113,6 +113,11 @@ export type Page =
 export interface Nav {
   /** Shows a tab. Week can open on a chosen date. Week and Today point out events that were just planned. */
   tab(tab: Tab, date?: string, newEvents?: string[]): void;
+  /**
+   * Leads to where something that was just saved can be seen, and lets it land there: on the clock of Today for
+   * something today that began on Today, or else in Week. `changed` is for something that was there already.
+   */
+  show(date: string, ids: string[], changed?: boolean): void;
   /** The tab below the pages. */
   from(): Tab;
   open(page: Page): void;

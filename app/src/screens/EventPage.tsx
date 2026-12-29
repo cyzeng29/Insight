@@ -3,10 +3,11 @@ import { useAction, useApp, useLoad, useNav } from '../app.ts';
 import { needsSupport } from '../core/care.ts';
 import { changedSeries } from '../core/carry.ts';
 import { formatDate, localDate } from '../core/dates.ts';
-import { problemWith, type EventProblem } from '../core/events.ts';
+import { firstDate, problemWith, type EventProblem } from '../core/events.ts';
 import type { LifeItem } from '../core/life.ts';
 import type { Draft } from '../core/plan.ts';
 import { DAY, dayPlan, minutesOf, timeOf, type EventInput, type Kind, type Span } from '../core/schedule.ts';
+import { savedLine, savedTitle } from '../core/when.ts';
 import { Confirm, useConfirm } from '../ui/Confirm.tsx';
 import { Choice, EventFields } from '../ui/EventFields.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
@@ -64,8 +65,8 @@ function NewEvent({ date: day, startTime, endTime, kind, item, blocks }: NewProp
 
   async function save(event: EventInput) {
     const ids = await events.add([event]);
-    nav.back();
-    nav.say('Added', () => events.remove(ids));
+    nav.show(firstDate(event), ids);
+    nav.say(savedLine('Added', [event], localDate(clock())), () => events.remove(ids));
   }
   return (
     <Form title="Add something" input={input} onSave={save}>
@@ -85,7 +86,7 @@ function firstTime(now: Date | null, long: number, blocks: Span[]): string | nul
 const later = (start: string | null, minutes: number) => start && timeOf(minutesOf(start) + minutes);
 
 export function EventPage({ eventId, date }: { eventId: string; date: string }) {
-  const { events } = useApp();
+  const { clock, events } = useApp();
   const nav = useNav();
   const confirm = useConfirm();
   const { run } = useAction();
@@ -102,20 +103,29 @@ export function EventPage({ eventId, date }: { eventId: string; date: string }) 
   const day = formatDate(date, { weekday: 'short', month: 'short', day: 'numeric' });
 
   async function save(next: EventInput) {
-    if (one) await events.changeOne(id, date, next);
-    else {
+    let undo = await events.remember(id);
+    let shown = id;
+    if (one) {
+      shown = await events.changeOne(id, date, next);
+      undo = () => events.putBack(id, date, shown);
+    } else {
       const moved = changedSeries(event!, next);
       await events.change(id, next, moved?.skips, moved?.shift);
     }
-    nav.back();
-    nav.say('Changed');
+    // A repeat is seen on the day it was opened from, if it is still on it.
+    const still = (await events.between(date, date)).some((other) => other.eventId === shown && other.date === date);
+    // Today can stand on another day, and still does.
+    if (still && nav.from() === 'today' && date !== localDate(clock())) nav.back();
+    else nav.show(still ? date : firstDate(next), [shown], true);
+    nav.say(savedLine('Changed', [next], localDate(clock())), undo);
   }
 
   async function remove() {
+    const undo = await events.remember(id);
     if (one) await events.removeOne(id, date);
     else await events.remove([id]);
     nav.back();
-    nav.say('Deleted');
+    nav.say(`Deleted: ${savedTitle(saved.title)}${one ? `, ${day}` : ''}`, undo);
   }
 
   return (
@@ -138,7 +148,7 @@ export function EventPage({ eventId, date }: { eventId: string; date: string }) 
         {one ? `Delete ${day} only` : repeats ? 'Delete all dates' : 'Delete'}
       </button>
       <Confirm control={confirm} title={`Delete “${saved.title}”?`} action="Delete" onConfirm={() => run(remove, 'This could not be deleted. Please try again.')}>
-        {one ? `Only ${day} is removed. The other dates stay.` : repeats ? 'Every date of it is removed.' : 'This cannot be undone.'}
+        {one ? `Only ${day} is removed. The other dates stay.` : repeats ? 'Every date of it is removed.' : 'You can undo this right after.'}
       </Confirm>
     </Form>
   );

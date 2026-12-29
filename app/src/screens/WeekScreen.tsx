@@ -14,6 +14,7 @@ import { EventRow } from '../ui/DayList.tsx';
 import { useLanding } from '../ui/focus.ts';
 import { BackIcon, BalanceIcon, PlusIcon } from '../ui/icons.tsx';
 import { useCarry } from '../ui/useCarry.ts';
+import { letLand } from '../ui/useArrival.ts';
 import { useSwipe } from '../ui/useSwipe.ts';
 import { WeekPanel } from '../ui/WeekPanel.tsx';
 import { BorrowButton } from './BorrowPage.tsx';
@@ -25,6 +26,8 @@ interface Props {
   date?: string;
   /** Ids of events that were just planned from a sentence. */
   newEvents: string[];
+  /** They were there before, and only changed. */
+  changed: boolean;
   /** Another number each time this tab is opened. */
   opened: number;
   onDate: (date: string) => void;
@@ -37,7 +40,7 @@ interface Draft {
   state: 'keys' | 'asking' | 'saving';
 }
 
-export function WeekScreen({ date: chosen, newEvents, opened, onDate }: Props) {
+export function WeekScreen({ date: chosen, newEvents, changed, opened, onDate }: Props) {
   const app = useApp();
   const { agenda, events, journal, ratings, settings } = app;
   const nav = useNav();
@@ -60,6 +63,11 @@ export function WeekScreen({ date: chosen, newEvents, opened, onDate }: Props) {
   useOnReturn(reload);
   const nudge = useNudge(reload);
   useLanding(!!data);
+
+  // What was loaded before something was saved does not know it yet, or has its old time.
+  const arrival = useRef<{ ids: string[]; old: unknown }>({ ids: newEvents, old: undefined });
+  if (arrival.current.ids !== newEvents) arrival.current = { ids: newEvents, old: data };
+  const knows = !!data && data !== arrival.current.old;
 
   const minutes = now.getHours() * 60 + now.getMinutes();
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -97,10 +105,9 @@ export function WeekScreen({ date: chosen, newEvents, opened, onDate }: Props) {
     const before = seen.current;
     seen.current = { day, opened };
     const { blocks } = dayPlan(data.all, day);
-    const planned = blocks.find((one) => newEvents.includes(one.eventId));
-    const isNow = day === today && !planned && minutes >= hours.start && minutes <= hours.end;
-    const minute = isNow ? minutes : (planned ?? blocks[0])?.start;
-    const look = () => minute !== undefined && showMinute(timeline.current!, (minute - hours.start) / (hours.end - hours.start), isNow ? 0.3 : 0.12, before?.opened !== opened);
+    const isNow = day === today && minutes >= hours.start && minutes <= hours.end;
+    const minute = isNow ? minutes : blocks[0]?.start;
+    const look = () => minute !== undefined && lookAt(minute, isNow ? 0.3 : 0.12, before?.opened !== opened);
     // After the page has been put where it was, and still before anything is painted.
     if (before?.opened !== opened) queueMicrotask(look);
     else if (before.day !== day) {
@@ -109,6 +116,20 @@ export function WeekScreen({ date: chosen, newEvents, opened, onDate }: Props) {
       if (!isCarrying() && !draft && !seesEvent(layer.current!)) look();
     }
   }, [!!data, day, opened, monday, wanted]);
+  /** What was just saved: the day goes to its time, and it comes down there. */
+  const planned = knows && monday === wanted && dayPlan(data.all, day).blocks.find((one) => newEvents.includes(one.eventId));
+  const landed = useRef<string[]>(undefined);
+  useLayoutEffect(() => {
+    if (!planned || landed.current === newEvents) return;
+    landed.current = newEvents;
+    queueMicrotask(() => {
+      lookAt(planned.start, 0.24, true);
+      for (const one of layer.current!.querySelectorAll<HTMLElement>('[data-event]')) if (newEvents.includes(one.dataset.event!)) letLand(one);
+    });
+  }, [planned, newEvents]);
+  function lookAt(minute: number, share: number, first: boolean) {
+    if (timeline.current) showMinute(timeline.current, (minute - hours.start) / (hours.end - hours.start), share, first);
+  }
   if (!data) return null;
 
   const { idea, add } = nudge;
@@ -239,7 +260,7 @@ export function WeekScreen({ date: chosen, newEvents, opened, onDate }: Props) {
           now={day === today ? minutes : null}
           free={free}
           idea={idea?.date === day && !draft && !carried ? idea : null}
-          newEvents={newEvents}
+          newEvents={changed ? [] : newEvents}
           timeline={timeline}
           layer={layer}
           onSwipe={onSwipe}

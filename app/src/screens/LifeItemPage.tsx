@@ -3,6 +3,7 @@ import { useAction, useApp, useLoad, useNav } from '../app.ts';
 import { needsSupport } from '../core/care.ts';
 import { localDate } from '../core/dates.ts';
 import { goalName, lifeProblem, pastWeeks, PERIOD_NAMES, type LifeInput, type LifeItem, type Period } from '../core/life.ts';
+import { savedTitle } from '../core/when.ts';
 import { formatSpan } from '../core/words.ts';
 import { Confirm, useConfirm } from '../ui/Confirm.tsx';
 import { inkNext } from '../ui/freshInk.ts';
@@ -54,21 +55,28 @@ function LifeForm({ item, type = 'bucket' }: { item: LifeItem | null; type?: Lif
   const line = input.type === 'bucket' ? 'Someday' : capital(goalName('', target).trim());
 
   /** Saves what is in the fields, and then goes on. */
-  function save(then: () => void | Promise<void>) {
+  function save(then: (id: string) => void | Promise<void>) {
     const next = { ...input, target: input.type === 'resolution' ? target : null };
     const problem = lifeProblem(next);
     if (problem) return nav.say(LIFE_PROBLEMS[problem]);
     void run(async () => {
       if (item) await life.change(item.id, next);
       if (item && counted && count !== item.progress) await life.setCount(item.id, count);
-      if (!item) await life.add(next);
-      await then();
+      const id = item ? item.id : await life.add(next);
+      await then(id);
       if (needsSupport(next.title)) nav.open({ name: 'support' });
     });
   }
   const done = (message: string) => {
     nav.back();
     nav.say(message);
+  };
+
+  /** On Life, it is seen where it is now. */
+  const saved = (id: string) => {
+    if (nav.from() === 'life') nav.tab('life', undefined, [id]);
+    else nav.back();
+    nav.say(`${item ? 'Changed' : input.type === 'bucket' ? 'Added to Someday' : 'Added to Resolutions'}: ${savedTitle(input.title)}`);
   };
 
   /** The stamp comes down once it is saved. Not on a hard day. */
@@ -88,7 +96,7 @@ function LifeForm({ item, type = 'bucket' }: { item: LifeItem | null; type?: Lif
   return (
     <main className="screen plain form" data-tone="life">
       <PageBar label={item ? 'Edit' : input.type === 'bucket' ? 'Add to Someday' : 'Add a resolution'} title close>
-        <button className="button" onClick={() => save(() => done(item ? 'Changed' : 'Added to Life'))}>
+        <button className="button" onClick={() => save(saved)}>
           Save
         </button>
       </PageBar>

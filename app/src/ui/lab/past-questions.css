@@ -193,3 +193,10 @@
     transition: none;
   }
 }
+
+/* In place of the button for another one */
+.no-more {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+}

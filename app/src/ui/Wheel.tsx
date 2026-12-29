@@ -1043,6 +1043,9 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
   const today = useRef(date);
   const before = useRef(now);
   const landed = useRef<string[]>(undefined);
+  /** What was loaded before something was saved elsewhere. It may still have the old time. */
+  const arrival = useRef<{ ids?: string[]; old: unknown }>({ ids: newEvents, old: undefined });
+  if (arrival.current.ids !== newEvents) arrival.current = { ids: newEvents, old: all };
   useLayoutEffect(() => {
     const passed = daysBetween(today.current, date);
     today.current = date;
@@ -1055,7 +1058,8 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
       s.landing.set(s.held.saved, 0.9);
       s.held = undefined;
     }
-    const added = landed.current === newEvents ? [] : content.blocks.filter(({ event }) => newEvents?.includes(event.eventId));
+    const old = !!all && all === arrival.current.old;
+    const added = old || landed.current === newEvents ? [] : content.blocks.filter(({ event }) => newEvents?.includes(event.eventId));
     if (added.length > 0) {
       landed.current = newEvents;
       // Not before the screen has come in.

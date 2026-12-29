@@ -58,6 +58,24 @@ export function daysWords({ date, repeatDays, repeatUntil }: Pick<EventInput, 'd
   return `${repeatWords(repeatDays)}${later}${repeatUntil ? ` until ${short(repeatUntil)}` : ''}`;
 }
 
+/** A name as it fits into a message. */
+export const savedTitle = (title: string) => (title.trim().length > 42 ? `${title.trim().slice(0, 40).trimEnd()}…` : title.trim());
+
+/** What was saved, and when it is: "Added: Dentist, tomorrow 6:15 PM". Without a day it went to Life. */
+export function savedLine(verb: string, all: (When & { title: string })[], today: string): string {
+  const names = all.map(({ title }) => savedTitle(title));
+  if (names.length !== 1) {
+    const more = names.length - 2;
+    return `${verb}: ${more > 0 ? `${names.slice(0, 2).join(', ')} and ${more} more` : names.join(' and ')}`;
+  }
+  const { date, startTime, allDay } = all[0]!;
+  if (!date) return `${verb}: ${names[0]}, in Life`;
+  // Names of days and months keep their capital.
+  const day = daysWords({ ...all[0]!, date }, today).replace(/^(?:Today|Tomorrow|Yesterday|Every|Weekdays|Weekends)\b/, (word) => word.toLowerCase());
+  const time = allDay || !startTime ? '' : `${/\d$/.test(day) ? ',' : ''} ${shortTime(minutesOf(startTime))}`;
+  return `${verb}: ${names[0]}, ${day}${time}`;
+}
+
 /** Another start, with the same length. `usual` is the length in minutes if there is no end yet. */
 export function startAt<T extends Pick<EventInput, 'startTime' | 'endTime' | 'allDay'>>(input: T, startTime: string, usual?: number | null): T {
   const length = input.startTime && input.endTime ? (minutesOf(input.endTime) - minutesOf(input.startTime) + DAY) % DAY : usual;

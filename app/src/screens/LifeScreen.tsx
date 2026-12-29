@@ -9,12 +9,13 @@ import { useLanding } from '../ui/focus.ts';
 import { GoalStrip } from '../ui/GoalStrip.tsx';
 import { BackIcon, PlusIcon } from '../ui/icons.tsx';
 import { Ticket } from '../ui/Ticket.tsx';
+import { useArrival } from '../ui/useArrival.ts';
 import { DidItHappen, useNudge } from './LifeNudge.tsx';
 
 /** How many wishes show before "Show all". */
 const FEW = 4;
 
-export function LifeScreen() {
+export function LifeScreen({ newItems = [] }: { newItems?: string[] }) {
   const { life } = useApp();
   const nav = useNav();
   const today = useDate();
@@ -27,6 +28,8 @@ export function LifeScreen() {
   // Both at once, so that nothing moves when the free times are there.
   const ready = !!items && !!nudge.times;
   useLanding(ready);
+  const fresh = ready ? items.find(({ id }) => newItems.includes(id)) : undefined;
+  useArrival(newItems, fresh && `[data-item="${fresh.id}"]`);
   if (!ready) return null;
   const goals = items.filter((item) => item.type === 'resolution' && item.target);
   const open = items.filter((item) => item.type === 'bucket' && !item.doneOn);
@@ -34,7 +37,7 @@ export function LifeScreen() {
   /** The next idea first, then what has a time, then the others. What is planned comes last. */
   const place = (item: LifeItem) => (item.plannedFor ? `3 ${item.plannedFor}` : item.id === nudge.idea?.item.id ? '0' : `${times.get(item.id)?.[0] ? 1 : 2} ${times.get(item.id)?.[0]?.date ?? ''}`);
   const wishes = [...open].sort((a, b) => place(a).localeCompare(place(b)));
-  const shown = all || wishes.length <= FEW + 1 ? wishes : wishes.slice(0, FEW);
+  const shown = all || wishes.length <= FEW + 1 ? wishes : wishes.filter((item, i) => i < FEW || item === fresh);
   const first = wishes[0] && !wishes[0].plannedFor && times.has(wishes[0].id) ? wishes[0] : undefined;
   const done = doneItems(items).length;
   const edit = (item: LifeItem) => nav.open({ name: 'life-item', itemId: item.id });
@@ -75,7 +78,7 @@ export function LifeScreen() {
         {open.length > 0 && (
           <ul className="tickets">
             {shown.map((item) => (
-              <li key={item.id} data-glide={`${item.id} ${item.plannedFor ? 'planned' : ''}`}>
+              <li key={item.id} data-item={item.id} data-glide={`${item.id} ${item.plannedFor ? 'planned' : ''}`}>
                 {!item.plannedFor && times.has(item.id) ? (
                   <Ticket item={item} times={times.get(item.id)!} find={(minutes) => nudge.free!(item, minutes)} onTake={nudge.add} onOpen={() => edit(item)} first={item === first} />
                 ) : (

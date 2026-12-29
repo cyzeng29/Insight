@@ -105,7 +105,7 @@ export function EventFields({ value, onChange, repeat = true, repeatOpen, itself
             <span className="form-times">
               <Picker type="time" label="From" empty="Start" value={value.startTime} onChange={pickStart} />
               <span aria-hidden="true">to</span>
-              <Picker type="time" label="To (optional)" empty="End" value={value.endTime} onChange={(endTime) => set({ endTime })} />
+              <Picker type="time" label="To (optional)" empty="End" after={value.startTime} value={value.endTime} onChange={(endTime) => set({ endTime })} />
             </span>
           </div>
         )}

@@ -23,7 +23,7 @@ const PROBLEMS: Record<ApiErrorCode, string> = {
 };
 
 function useQuestion() {
-  const { journal, questions } = useApp();
+  const { journal, questions, settings } = useApp();
   const nav = useNav();
   const date = useDate();
   const { run, busy } = useAction();
@@ -34,11 +34,12 @@ function useQuestion() {
     // Another question needs an entry to grow from.
     const canAsk =
       today.state === 'ready' &&
-      today.replacementsLeft > 0 &&
+      (await settings.get('aiConsent')) &&
       (await journal.list()).some((entry) => !needsSupport(entry.text));
+    const left = today.state === 'ready' ? today.replacementsLeft : 0;
     const entries = today.state === 'ready' ? await journal.list() : [];
     const answer = today.state === 'ready' ? entries.find(({ questionId }) => questionId === today.question.id) : undefined;
-    return { date, today, canAsk, answer, past: today.state !== 'support' && (await questions.past()).length > 0 };
+    return { date, today, canAsk: canAsk && left > 0, last: canAsk && left === 0, answer, past: today.state !== 'support' && (await questions.past()).length > 0 };
   }, [date, due ?? '']);
   useOnReturn(reload);
 
@@ -55,6 +56,7 @@ function useQuestion() {
     // Yesterday's question does not stay under today's date.
     today: data?.date === date ? data.today : undefined,
     canAsk: data?.canAsk,
+    last: data?.last,
     /** The newest answer to it. */
     answer: data?.answer,
     past: data?.past,
@@ -144,7 +146,7 @@ export function Sources({ sources }: { sources: Source[] }) {
 /** The question in the journal: a page, ready to be written on. */
 export function QuestionPage() {
   const nav = useNav();
-  const { today, canAsk, answer, past, busy, replace } = useQuestion();
+  const { today, canAsk, last, answer, past, busy, replace } = useQuestion();
   const { way } = useVoice();
   if (!today) {
     return (
@@ -195,6 +197,11 @@ export function QuestionPage() {
       </Notebook>
       {(ready || past) && (
         <div className="under">
+          {ready && last && (
+            <p className="muted small no-more" role="status">
+              No more new questions today
+            </p>
+          )}
           {ready && canAsk && (
             <button className="soft-link" disabled={busy} onClick={replace}>
               {busy ? 'Thinking…' : 'Another question'}

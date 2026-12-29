@@ -75,6 +75,8 @@ function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: bool
   const stack = useRef<Page[]>([]);
   const [weekDate, setWeekDate] = useState<string>();
   const [newEvents, setNewEvents] = useState<string[]>([]);
+  /** They were there already, and only changed. */
+  const [changed, setChanged] = useState(false);
   /** Goes up with every change of tabs, but not when a page closes. */
   const [opened, setOpened] = useState(0);
   const [changes, setChanges] = useState(0);
@@ -100,8 +102,8 @@ function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: bool
     scrolls.current.length = Math.min(scrolls.current.length, next.length + 1);
   }
 
-  const nav = useMemo<Nav>(
-    () => ({
+  const nav = useMemo<Nav>(() => {
+    const nav: Nav = {
       changes,
       refresh: () => setChanges((n) => n + 1),
       tab: (next, date, planned = []) => {
@@ -120,11 +122,20 @@ function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: bool
         scrolls.current = [top];
         setWeekDate(date);
         setNewEvents(planned);
+        setChanged(false);
         if (front.current === 'today' && (!here || planned.length > 0)) setTurns((n) => n + 1);
         setOpened((n) => n + 1);
         front.current = next;
         setTab(next);
         setVisited((all) => (all.includes(next) ? all : [...all, next]));
+      },
+      show: (date, ids, changed = false) => {
+        const below = stack.current.length > 1;
+        // A page of that day is below, and shows it itself.
+        if (changed && below) return nav.back();
+        if (front.current === 'today' && date === localDate(clock())) nav.tab('today', undefined, ids);
+        else nav.tab('week', date, ids);
+        setChanged(changed);
       },
       from: () => front.current,
       open: (next) => {
@@ -137,9 +148,9 @@ function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: bool
       back: () => show(stack.current.slice(0, -1), leaves(stack.current.at(-1))),
       say: (text, undo, high, see) => setMessage({ text, undo, high, see }),
       restart,
-    }),
-    [restart, changes],
-  );
+    };
+    return nav;
+  }, [restart, changes]);
 
   /** Does what a stopped or failed request left undone. Today's question goes first, because it is waited for. */
   const catchUp = () =>
@@ -188,7 +199,7 @@ function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: bool
       {visited.map((one) => (
         <Activity key={one} mode={one === tab && pages.length === 0 ? 'visible' : 'hidden'}>
           <div className="view" data-from={way}>
-            <TabView tab={one} turns={turns} weekDate={weekDate} newEvents={newEvents} opened={opened} onWeekDate={setWeekDate} />
+            <TabView tab={one} turns={turns} weekDate={weekDate} newEvents={newEvents} changed={changed} opened={opened} onWeekDate={setWeekDate} />
           </div>
         </Activity>
       ))}
@@ -230,8 +241,15 @@ function Toast({ text, undo, high, see }: Message) {
       nav.say('This could not be undone. Please try again.', undo);
     }
   }
+  const place = useRef<HTMLParagraphElement>(null);
+  // Again when the screen below has scrolled to what was saved. Until then the message is only coming in.
+  useLayoutEffect(() => {
+    keepClear(place.current!);
+    const timer = setTimeout(() => place.current && keepClear(place.current), 160);
+    return () => clearTimeout(timer);
+  }, [text, undo]);
   return (
-    <p className={high ? 'toast is-high' : 'toast'}>
+    <p ref={place} className={high ? 'toast is-high' : 'toast'}>
       {text}
       {see && (
         <button className="link" onClick={see}>
@@ -247,25 +265,45 @@ function Toast({ text, undo, high, see }: Message) {
   );
 }
 
+/** A message lies where no button is below it: a little higher, or lower for one at the top. */
+function keepClear(toast: HTMLElement): void {
+  toast.style.translate = '';
+  const box = toast.getBoundingClientRect();
+  const down = box.top < innerHeight / 2;
+  const taken = [...document.querySelectorAll('button, a, input, textarea')]
+    // Events of a day and large boxes have room beside the message.
+    .filter((one) => !toast.contains(one) && !one.closest('.event'))
+    .map((one) => one.getBoundingClientRect())
+    .filter(({ width, height, left, right }) => width > 8 && height > 8 && height < 2.2 * box.height && left < box.right && right > box.left);
+  const isClear = (by: number) => taken.every(({ top, bottom }) => bottom + 4 <= box.top + by || top - 4 >= box.bottom + by);
+  for (let step = 0; step < innerHeight * 0.4; step += 4) {
+    const by = down ? step : -step;
+    if (!isClear(by)) continue;
+    if (by) toast.style.translate = `0 ${by}px`;
+    return;
+  }
+}
+
 interface TabViewProps {
   tab: Tab;
   turns: number;
   weekDate?: string;
   newEvents: string[];
+  changed: boolean;
   opened: number;
   onWeekDate: (date: string) => void;
 }
 
-function TabView({ tab, turns, weekDate, newEvents, opened, onWeekDate }: TabViewProps) {
+function TabView({ tab, turns, weekDate, newEvents, changed, opened, onWeekDate }: TabViewProps) {
   switch (tab) {
     case 'today':
       return <TodayScreen turns={turns} newEvents={newEvents} />;
     case 'week':
-      return <WeekScreen date={weekDate} newEvents={newEvents} opened={opened} onDate={onWeekDate} />;
+      return <WeekScreen date={weekDate} newEvents={newEvents} changed={changed} opened={opened} onDate={onWeekDate} />;
     case 'journal':
       return <JournalScreen />;
     case 'life':
-      return <LifeScreen />;
+      return <LifeScreen newItems={newEvents} />;
   }
 }
 

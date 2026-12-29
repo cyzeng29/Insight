@@ -28,14 +28,14 @@
   background: var(--flat);
 }
 .wheel-levels button {
-  min-height: 2.25rem;
-  border-radius: 1.3125rem;
-}
-/* Touches count a little beyond the row. */
-.wheel-levels button::before {
-  content: '';
-  position: absolute;
-  inset: -0.3125rem 0;
+  /* As high as a finger needs, and a little less to the eye. */
+  min-height: 2.75rem;
+  margin: -0.25rem 0;
+  border-width: 0.25rem 0;
+  border-style: solid;
+  border-color: transparent;
+  border-radius: 1.5625rem / 1.625rem;
+  background-clip: padding-box;
 }
 .wheel-levels [aria-pressed='true'] {
   background: var(--lens);

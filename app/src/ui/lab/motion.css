@@ -56,6 +56,11 @@
   }
 }
 
+/* A message comes once it knows its place. */
+.toast {
+  animation: fade-in 0.2s 0.16s backwards;
+}
+
 /* The dock leaves while a page covers its tab. */
 .dock {
   transition:

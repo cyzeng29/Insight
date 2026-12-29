@@ -21,8 +21,7 @@
   align-items: center;
 }
 .life-heading .icon-button {
-  height: 2.25rem;
-  margin-right: -0.625rem;
+  margin: -0.25rem -0.625rem -0.25rem 0;
   color: var(--muted);
 }
 .life-heading p {

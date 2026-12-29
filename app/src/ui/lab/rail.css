@@ -300,7 +300,7 @@
 }
 
 /* Undo must not lie over the tickets. */
-body:has(.rail) .toast.is-high {
+.toast.is-high {
   top: calc(env(safe-area-inset-top) + 0.75rem);
   bottom: auto;
   display: flex;

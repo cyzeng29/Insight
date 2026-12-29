@@ -2,6 +2,7 @@ import type { ChangeEvent, MouseEvent, ReactNode } from 'react';
 import { formatDate } from '../core/dates.ts';
 import { minutesOf } from '../core/schedule.ts';
 import { formatTime } from '../core/words.ts';
+import { TimeField } from './TimeField.tsx';
 
 interface GroupProps {
   title?: string;
@@ -60,13 +61,17 @@ interface PickerProps {
   value: string | null;
   /** What stands there before something is picked. */
   empty: string;
+  /** For an end: when it starts. */
+  after?: string | null;
   /** Instead of the day or time itself. */
   words?: string;
   onChange: (next: string | null) => void;
 }
 
 /** A day or a time as a small button in plain words. The browser's own field lies over it, and opens the picker. */
-export function Picker({ type, label, value, empty, words, onChange }: PickerProps) {
+export function Picker({ type, label, value, empty, words, after, onChange }: PickerProps) {
+  // With a mouse, a time is typed or chosen from a list of our own. A phone keeps its wheel.
+  if (type === 'time' && matchMedia('(pointer: fine)').matches) return <TimeField label={label} value={value} empty={empty} after={after} onChange={onChange} />;
   const plain = !value ? empty : type === 'time' ? formatTime(minutesOf(value)) : formatDate(value, { weekday: 'short', month: 'short', day: 'numeric' });
   function open({ currentTarget }: MouseEvent<HTMLInputElement>) {
     // An iPhone opens it anyway. With a mouse, only a small icon would.
