@@ -56,7 +56,7 @@ Use the made-up weeks. Without them, the pictures of many days appear from the s
 7. **Find similar days.** Open an older entry and swipe the cards below it.
 8. **Move your week.** Week: hold an event until it lifts, then drag it to another time, to the other side, or onto a day at the top. Then tap **Balance**.
 9. **Look back on a day.** Week, a past day > **How it went**: choose Happened, Moved or Didn’t happen. On Sunday and Monday, also try **Your week, in a minute** on Today.
-10. **Tap a resolution.** Life: tap a glass, then its minus, or move the level up and down. Then pull a ticket below it apart.
+10. **Tap a resolution.** Life: tap a strip, then its minus. Then pull a ticket below it apart.
 11. **Borrow a day.** Week, a coming day > **Borrow a day**.
 
 ## Throw it away

@@ -18,7 +18,7 @@ async function addAnHour(page: Page, title: string) {
 /** One of the wishes, as a ticket or planned. */
 const wish = (page: Page, title: string) => page.getByRole('listitem').filter({ hasText: title });
 const planButton = (page: Page, title: string) => page.getByRole('button', { name: new RegExp(`^Plan ${title}, `) });
-const glass = (page: Page, title: string) => page.getByRole('button', { name: new RegExp(`^${title}, \\d+ of`) });
+const strip = (page: Page, title: string) => page.getByRole('button', { name: new RegExp(`^${title}, \\d+ of`) });
 
 test('a wish gets a time, then is asked about, then is done', async ({ page }) => {
   await fakeServer(page);
@@ -82,30 +82,30 @@ test('Today offers an idea. "Not this week" hides it, and Undo brings it back', 
   await expect(page.getByRole('button', { name: /^Museum, 5:30 PM/ })).toHaveCount(1);
 });
 
-test('a tap on the glass of a resolution adds one, and minus takes it off', async ({ page }) => {
+test('a tap on the strip of a resolution adds one, and minus takes it off', async ({ page }) => {
   await fakeServer(page);
   await setUp(page);
   await addToLife(page, 'Run', 'Add a resolution');
-  const [less, more] = ['One less, Run', 'One more, Run'].map((name) => page.getByRole('button', { name }));
-  await expect(glass(page, 'Run')).toHaveAccessibleName('Run, 0 of 2 this week. Add one');
-  await expect(less!).toBeDisabled();
-  await glass(page, 'Run').click();
-  await expect(glass(page, 'Run')).toHaveAccessibleName(/^Run, 1 of 2/);
+  const less = page.getByRole('button', { name: 'One less, Run' });
+  await expect(strip(page, 'Run')).toHaveAccessibleName('Run, 0 of 2 this week. Add one');
+  await expect(less).toBeDisabled();
+  await strip(page, 'Run').click();
+  await expect(strip(page, 'Run')).toHaveAccessibleName(/^Run, 1 of 2/);
   // Quick taps all count.
-  await doubleTap(more!);
-  await expect(glass(page, 'Run')).toHaveAccessibleName(/^Run, 3 of 2/);
-  await less!.click();
-  await less!.click();
-  await expect(glass(page, 'Run')).toHaveAccessibleName(/^Run, 1 of 2/);
+  await doubleTap(strip(page, 'Run'));
+  await expect(strip(page, 'Run')).toHaveAccessibleName(/^Run, 3 of 2/);
+  await less.click();
+  await less.click();
+  await expect(strip(page, 'Run')).toHaveAccessibleName(/^Run, 1 of 2/);
   expect(await ask(page, 'SELECT SUM(amount) FROM life_progress')).toBe(1);
-  await glass(page, 'Run').focus();
+  await strip(page, 'Run').focus();
   await page.keyboard.press('Enter');
-  await expect(glass(page, 'Run')).toHaveAccessibleName(/^Run, 2 of 2/);
+  await expect(strip(page, 'Run')).toHaveAccessibleName(/^Run, 2 of 2/);
   // The number can also be corrected on its page.
   await page.getByRole('button', { name: 'Change Run' }).click();
   await page.getByRole('group', { name: 'Done this week' }).getByRole('button', { name: 'One less' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(glass(page, 'Run')).toHaveAccessibleName(/^Run, 1 of 2/);
+  await expect(strip(page, 'Run')).toHaveAccessibleName(/^Run, 1 of 2/);
 });
 
 test('an answer to "Did it happen?" can be undone', async ({ page }) => {
@@ -119,11 +119,11 @@ test('an answer to "Did it happen?" can be undone', async ({ page }) => {
   await page.getByRole('button', { name: 'Save' }).click();
   const asked = page.getByRole('region', { name: 'Did it happen?' });
   await asked.getByRole('button', { name: 'Yes' }).click();
-  await expect(glass(page, 'Run')).toHaveAccessibleName(/^Run, 1 of 2/);
+  await expect(strip(page, 'Run')).toHaveAccessibleName(/^Run, 1 of 2/);
   // The way back must be for the answer, not for the event that was added before it.
   await expect(page.getByText('Run: counted')).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(glass(page, 'Run')).toHaveAccessibleName(/^Run, 0 of 2/);
+  await expect(strip(page, 'Run')).toHaveAccessibleName(/^Run, 0 of 2/);
   await expect(asked).toBeVisible();
 });
 
@@ -174,10 +174,10 @@ test('"start running again" becomes a resolution, shown before it is saved', asy
   await expect(page.getByText('Give it a name first.')).toBeVisible();
   await page.getByLabel('Resolution', { exact: true }).fill('Jog');
   await page.getByLabel('How many times').fill('3');
-  await page.getByLabel('Every').selectOption('month');
+  await page.getByRole('radio', { name: 'Month' }).check();
   await expect(page.getByText('In Life: Jog three times a month')).toBeVisible();
   await page.getByRole('button', { name: 'Add', exact: true }).click();
-  await expect(glass(page, 'Jog')).toHaveAccessibleName('Jog, 0 of 3 this month. Add one');
+  await expect(strip(page, 'Jog')).toHaveAccessibleName('Jog, 0 of 3 this month. Add one');
 });
 
 for (const width of [375, 440]) {
@@ -268,7 +268,7 @@ test('how long something takes is chosen, and a time for it is as long', async (
   await setUp(page);
   await addToLife(page, 'Museum');
   await page.getByRole('button', { name: 'Museum', exact: true }).click();
-  await page.getByLabel('Time it takes').selectOption('2 h');
+  await page.getByRole('radio', { name: '2 h', exact: true }).check();
   await page.getByRole('button', { name: 'Pick a time' }).click();
   await expect(page.getByLabel('From')).toHaveValue('10:00');
   await expect(page.getByLabel('To (optional)')).toHaveValue('12:00');
@@ -281,7 +281,7 @@ test('how often is a number with two buttons', async ({ page }) => {
   await page.getByRole('button', { name: 'Add a resolution', exact: true }).click();
   await page.getByLabel('What').fill('Swim');
   await page.getByRole('button', { name: 'More' }).click();
-  await page.getByLabel('Every').selectOption('month');
+  await page.getByRole('radio', { name: 'Month' }).check();
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(glass(page, 'Swim')).toHaveAccessibleName(/^Swim, 0 of 3/);
+  await expect(strip(page, 'Swim')).toHaveAccessibleName(/^Swim, 0 of 3/);
 });

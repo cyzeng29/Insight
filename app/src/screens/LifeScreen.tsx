@@ -1,12 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useApp, useDate, useLoad, useNav, useOnReturn } from '../app.ts';
 import { addDays, formatDate, localDate } from '../core/dates.ts';
-import { PERIOD_NAMES, type LifeItem } from '../core/life.ts';
+import type { LifeItem } from '../core/life.ts';
 import type { Occurrence } from '../core/schedule.ts';
 import { doneItems } from '../core/stamps.ts';
 import { aboutSpan, shortTime } from '../core/words.ts';
 import { useLanding } from '../ui/focus.ts';
-import { GoalGlass } from '../ui/GoalGlass.tsx';
+import { GoalStrip } from '../ui/GoalStrip.tsx';
 import { BackIcon, PlusIcon } from '../ui/icons.tsx';
 import { Ticket } from '../ui/Ticket.tsx';
 import { DidItHappen, useNudge } from './LifeNudge.tsx';
@@ -39,10 +39,9 @@ export function LifeScreen() {
   const done = doneItems(items).length;
   const edit = (item: LifeItem) => nav.open({ name: 'life-item', itemId: item.id });
 
-  /** The number itself shows a tap, and the minus takes it back. Only a slide is said, with the way back. */
-  const count = async (item: LifeItem, next: number, slid: boolean) => {
-    const undo = await life.setCount(item.id, next);
-    if (slid) nav.say(`Now ${next} ${PERIOD_NAMES[item.target!.period]}`, undo);
+  /** The number itself shows it, and the minus takes it back. */
+  const count = async (item: LifeItem, next: number) => {
+    await life.setCount(item.id, next);
     await reload();
   };
 
@@ -54,11 +53,11 @@ export function LifeScreen() {
       <h1>Life</h1>
       {nudge.waiting && <DidItHappen waiting={nudge.waiting} told={nudge.told} answer={(one, happened) => nudge.answer(one, happened, true)} />}
       <section className="life-part fits">
-        <Heading title="Resolutions" line="Things to keep doing. Tap a glass to add one." add="Add a resolution" onAdd={() => nav.open({ name: 'life-item', type: 'resolution' })} />
+        <Heading title="Resolutions" line="Things to keep doing. Tap to add one." add="Add a resolution" onAdd={() => nav.open({ name: 'life-item', type: 'resolution' })} />
         {goals.length > 0 ? (
-          <ul className="goals" data-few={goals.length === 1 ? 'one' : goals.length === 2 || goals.length === 4 ? 'two' : undefined}>
-            {goals.map((item, i) => (
-              <GoalGlass key={item.id} item={item} slot={(i % 6) + 1} quiet={!!nudge.hard} onCount={(next, slid) => count(item, next, slid)} onOpen={() => edit(item)} />
+          <ul className="goals glass">
+            {goals.map((item) => (
+              <GoalStrip key={item.id} item={item} onCount={(next) => count(item, next)} onOpen={() => edit(item)} />
             ))}
           </ul>
         ) : (

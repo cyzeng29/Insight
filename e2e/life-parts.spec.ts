@@ -43,7 +43,7 @@ async function finger(page: Page, target: Locator, moves: [number, number][], li
 
 const wish = (page: Page, title: string) => page.getByRole('listitem').filter({ hasText: title });
 const stubOf = (page: Page, title: string) => page.getByRole('button', { name: new RegExp(`^Plan ${title}, `) });
-const glass = (page: Page, title: string) => page.getByRole('button', { name: new RegExp(`^${title}, \\d+ of`) });
+const strip = (page: Page, title: string) => page.getByRole('button', { name: new RegExp(`^${title}, \\d+ of`) });
 const idea = (page: Page) => page.getByRole('region', { name: 'An idea for your free time' });
 const noErrors = (page: Page) => {
   const errors: string[] = [];
@@ -133,8 +133,8 @@ test('nothing is stamped that was not saved', async ({ page }) => {
 test('a hard day offers nothing and has no celebration', async ({ page }) => {
   await start(page, addWish('a', 'Pottery', 1) + addGoal('r', 'Run', 2, 'week') + HARD_DAY);
   await expect(stubOf(page, 'Pottery')).toHaveCount(0);
-  await glass(page, 'Run').click();
-  await expect(glass(page, 'Run')).toHaveAccessibleName(/^Run, 1 of 2/);
+  await strip(page, 'Run').click();
+  await expect(strip(page, 'Run')).toHaveAccessibleName(/^Run, 1 of 2/);
   await wish(page, 'Pottery').getByRole('button', { name: 'Pottery', exact: true }).click();
   await page.getByRole('button', { name: 'I did it' }).click();
   await expect(page.getByRole('heading', { name: 'Life' })).toBeVisible();
@@ -230,76 +230,26 @@ test('a stub that could not be saved goes back to its ticket', async ({ page }) 
   await expect(idea(page)).toHaveCount(0);
 });
 
-test('a hand moves the level of a glass, and Undo sets it back', async ({ page }) => {
+test('a strip fills, stands still again, and goes back when it was not saved', async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 500 });
-  await start(page, addGoal('b', 'Read', 12, 'year') + addGoal('c', 'Call home', 4, 'month') + addGoal('r', 'Run', 9, 'week'));
-  const read = glass(page, 'Read');
-  const slide = async (y: number) => {
-    const box = (await read.boundingBox())!;
-    const at = [box.x + box.width / 2, box.y + box.height / 2] as const;
-    await page.mouse.move(...at);
-    await page.mouse.down();
-    await page.mouse.move(at[0], at[1] + y, { steps: 6 });
-    await page.mouse.up();
-  };
-  await read.scrollIntoViewIfNeeded();
-  const height = (await read.boundingBox())!.height;
-  await slide(-height * (5 / 12));
-  await expect(read).toHaveAccessibleName(/^Read, 5 of 12/);
-  await slide(height * (3 / 12));
-  await expect(read).toHaveAccessibleName(/^Read, 2 of 12/);
-  await expect(page.getByText('Now 2 this year')).toBeVisible();
-  await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(read).toHaveAccessibleName(/^Read, 5 of 12/);
-  // A finger that moves at once scrolls, and counts nothing. One that rests first holds the level.
-  await finger(page, read, [[4, -90]]);
+  await start(page, addGoal('b', 'Read', 24, 'year') + addGoal('c', 'Call home', 4, 'month') + addGoal('r', 'Run', 1, 'week'));
+  const pieces = (title: string) => page.getByRole('listitem').filter({ hasText: title }).locator('.goal-bar i');
+  await expect(pieces('Read')).toHaveCount(1);
+  await expect(pieces('Call home')).toHaveCount(4);
+  // Beside the name, the whole strip is the button.
+  const box = (await page.getByRole('listitem').filter({ hasText: 'Call home' }).boundingBox())!;
+  await page.mouse.click(box.x + 40, box.y + box.height - 8);
+  await expect(strip(page, 'Call home')).toHaveAccessibleName(/^Call home, 1 of 4/);
+  expect(await pieces('Call home').evaluateAll((all) => all.map((one) => (one as HTMLElement).style.getPropertyValue('--part')))).toEqual(['1', '0', '0', '0']);
+  await expect.poll(() => page.evaluate(() => document.getAnimations().filter((one) => one.playState === 'running').length)).toBe(0);
+  // A finger that moves scrolls, and counts nothing.
+  await finger(page, strip(page, 'Read'), [[4, -90]]);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(40);
-  await expect(read).toHaveAccessibleName(/^Read, 5 of 12/);
-  await finger(page, read, [[0, 0], [0, 0], [0, -height * (2 / 12)]]);
-  await expect(read).toHaveAccessibleName(/^Read, 7 of 12/);
+  await expect(strip(page, 'Read')).toHaveAccessibleName(/^Read, 0 of 24/);
   await breakStorage(page);
-  await glass(page, 'Call home').click();
+  await strip(page, 'Run').click();
   await expect(page.getByText('This could not be saved. Please try again.')).toBeVisible();
-  await expect(glass(page, 'Call home')).toHaveAccessibleName(/^Call home, 0 of 4/);
-});
-
-test('the glasses are drawn, and nothing goes on moving', async ({ page }) => {
-  const errors = noErrors(page);
-  await page.addInitScript(() => {
-    const ask = window.requestAnimationFrame.bind(window);
-    Object.assign(window, { frames_: 0 });
-    window.requestAnimationFrame = (run) => ask((time) => ((window as unknown as { frames_: number }).frames_++, run(time)));
-  });
-  await start(page, addGoal('r', 'Run', 2, 'week') + addGoal('c', 'Call home', 4, 'month'));
-  await glass(page, 'Run').click();
-  await expect(page.locator('[data-plain]')).toHaveCount(0);
-  const filled = () => glass(page, 'Run').locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
-    const { data } = canvas.getContext('2d')!.getImageData(canvas.width / 2, canvas.height * 0.8, 1, 1);
-    return data[3]! > 200;
-  });
-  await expect.poll(filled).toBe(true);
-  await page.mouse.move(0, 0);
-  const frames = () => page.evaluate(() => (window as unknown as { frames_: number }).frames_);
-  await expect.poll(async () => {
-    const before = await frames();
-    await page.waitForTimeout(500);
-    return (await frames()) - before;
-  }, { timeout: 15_000 }).toBe(0);
-  expect(await page.evaluate(() => document.getAnimations().filter((one) => one.playState === 'running').length)).toBe(0);
-  expect(errors).toEqual([]);
-});
-
-test('without WebGL there is a plain bar', async ({ page }) => {
-  await page.addInitScript(() => {
-    const get = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
-      return kind === 'webgl' ? null : (get as (...all: unknown[]) => unknown).call(this, kind, ...rest);
-    } as typeof get;
-  });
-  await start(page, addGoal('r', 'Read', 4, 'month'));
-  await glass(page, 'Read').click();
-  await expect(page.locator('.goal-plain')).toBeVisible();
-  await expect(glass(page, 'Read')).toHaveAccessibleName(/^Read, 1 of 4/);
+  await expect(strip(page, 'Run')).toHaveAccessibleName(/^Run, 0 of 1/);
 });
 
 test('of many wishes, a few are shown, and all of them are tickets', async ({ page }) => {

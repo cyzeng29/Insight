@@ -15,6 +15,11 @@ async function readPlans(page: Page, text = message) {
   await expect(page.getByRole('heading', { name: 'Your plans' })).toBeVisible();
 }
 
+/** The days of a repeat are behind one line. */
+async function repeat(page: Page, day: string) {
+  await page.getByRole('button', { name: /^Repeat/ }).click();
+  await page.getByLabel(day, { exact: true }).check();
+}
 async function addByHand(page: Page, title: string, from: string, to: string, change: () => Promise<void> = async () => {}) {
   await page.getByRole('button', { name: 'Add something' }).click();
   await page.getByLabel('What').fill(title);
@@ -309,7 +314,7 @@ test('one date of a repeat can be changed without the others', async ({ page }) 
   await setUp(page);
   await addByHand(page, 'Run', '18:00', '19:00', async () => {
     await page.getByRole('radio', { name: 'Life' }).check();
-    await page.getByLabel('Sun').check();
+    await repeat(page, 'Sun');
   });
   await page.getByRole('button', { name: 'Week', exact: true }).click();
   await expect(page.getByText('1h life', { exact: true })).toBeVisible();
@@ -452,7 +457,7 @@ test('no form is wider than the screen', async ({ page }) => {
   await page.getByRole('button', { name: 'Settings' }).click();
   await fits();
   await page.getByRole('button', { name: 'Back' }).click();
-  await addByHand(page, 'Run', '18:00', '19:00', () => page.getByLabel('Sun').check());
+  await addByHand(page, 'Run', '18:00', '19:00', () => repeat(page, 'Sun'));
   await page.getByRole('button', { name: 'Week', exact: true }).click();
   await page.getByRole('button', { name: 'Run, 6:00 PM' }).click();
   await fits();
