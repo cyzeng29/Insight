@@ -20,11 +20,9 @@ import { tapHand } from '../platform/device.ts';
 import { DayDial, freeLine, VIEW } from './DayDial.tsx';
 import { BackIcon } from './icons.tsx';
 import { moveOne, Rail, type Dial, type Slot } from './Rail.tsx';
-import { ringPainter, type RingPainter } from './ringGl.ts';
 import { Strips } from './Strips.tsx';
 import { useSwipe } from './useSwipe.ts';
 import { onLook } from './colors.ts';
-import { bodyOf, materialOf, type Material } from './wheelBody.ts';
 import { outsideNames, paint, readColors, type Colors, type Fades, type Scene } from './wheelPaint.ts';
 import { freshSoft, seasonTurn, type Season, type Soft } from './wheelRecord.ts';
 
@@ -60,10 +58,6 @@ interface State extends View {
   frame: number;
   last: number;
   colors?: Colors;
-  material?: Material;
-  /** Where the light is, and where it goes: it follows the pointer a little. */
-  light: Finger;
-  aim: Finger;
   /** Pieces that are coming down onto the ring. */
   landing: Map<string, number>;
   /** The piece in the hand. Once it was let go, it waits there until it is saved. */
@@ -75,9 +69,6 @@ interface State extends View {
   /** The hour that was last felt. */
   notch?: number;
   felt: number;
-  /** How long a frame takes while it moves, in milliseconds. After slow ones, the next seconds are drawn more simply. */
-  pace: number;
-  slowUntil: number;
   fades: Fades;
   soft: Soft;
   /** How much lower the time stands on the untouched dial. */
@@ -157,9 +148,6 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
   const nav = useNav();
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  /** The solid ring lies on a canvas of its own, below the words. Null where the browser cannot draw it. */
-  const body = useRef<HTMLCanvasElement>(null);
-  const painter = useRef<RingPainter | null>(undefined);
   const center = useRef<HTMLDivElement>(null);
   /** The rows of the week, and the part of them that a swipe turns. */
   const weekBox = useRef<HTMLDivElement>(null);
@@ -249,7 +237,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
   const latest = useRef({ filling, fills: !!onFill, date, now, weekday, memory, measure, season, ...content, ...written });
   latest.current = { filling, fills: !!onFill, date, now, weekday, memory, measure, season, ...content, ...written };
   const state = useRef<State>({
-    time: now, zoom: 0, home: now, live: 0, awake: false, follows: true, fingers: new Map(), pressedRing: false, frame: 0, last: 0, light: { x: 0, y: 0 }, aim: { x: 0, y: 0 }, landing: new Map(), glow: 0, hover: 0, over: false, felt: 0, pace: 16, slowUntil: 0, fades: new Map(), soft: freshSoft(), lower: 0,
+    time: now, zoom: 0, home: now, live: 0, awake: false, follows: true, fingers: new Map(), pressedRing: false, frame: 0, last: 0, landing: new Map(), glow: 0, hover: 0, over: false, felt: 0, fades: new Map(), soft: freshSoft(), lower: 0,
   });
 
   /* Drawing */
@@ -274,7 +262,6 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
       fills: !!latest.current.fills,
       hover: state.current.hover,
       held: state.current.held,
-      solid: !!painter.current,
       bare: !state.current.awake,
       dayName: (day) => formatDate(addDays(date, day), { weekday: 'short' }),
     };
@@ -287,43 +274,26 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
 
   /** Says if something is still changing. */
   function draw(elapsed: number): boolean {
-    const [face, wheel, ring] = [canvas.current, root.current, body.current];
+    const [face, wheel] = [canvas.current, root.current];
     const s = state.current;
-    if (!face || !wheel || !ring) return false;
+    if (!face || !wheel) return false;
     const { clientWidth: width, clientHeight: height } = face;
     if (!width) return false;
     const sharp = Math.min(devicePixelRatio, 3);
     const unit = wheel.clientWidth / VIEW.width;
-    painter.current ??= ringPainter(ring);
-    if (!painter.current) wheel.dataset.flat = '';
-    const now = { ...scene(), solid: !!painter.current };
+    const now = scene();
     // The ring makes way for the rows of the week, and they for the season.
     const open = opened(now.view.zoom);
     const deep = grown(now.view.zoom);
-    for (const one of [face, ring]) {
-      const own = open === 0 || (one === face && deep > 0);
-      one.style.opacity = own ? '' : String(1 - smooth(open, 0, 0.6));
-      one.style.transform = own ? '' : `scale(${mix(1, 0.86, open)})`;
-    }
+    const whole = open === 0 || deep > 0;
+    face.style.opacity = whole ? '' : String(1 - smooth(open, 0, 0.6));
+    face.style.transform = whole ? '' : `scale(${mix(1, 0.86, open)})`;
     if (weekBox.current) {
       weekBox.current.style.opacity = String(smooth(open, 0.35, 1) * (1 - smooth(deep, 0, 0.5)));
       weekBox.current.style.transform = open === 1 && deep === 0 ? '' : `scale(${mix(1.05, 1, open) - 0.05 * deep})`;
     }
     s.colors ??= readColors(wheel);
     sayHeld();
-    if (painter.current && open < 1) {
-      // Where there is no fast graphics chip, the ring is a little softer while it moves, and sharp again as it stops.
-      const moving = !!(s.motion || s.pinch || s.drag?.moved);
-      const { byHand } = painter.current;
-      const fine = moving && byHand ? 0.75 : moving && s.last < s.slowUntil ? Math.min(sharp, 1.25) : byHand ? Math.min(sharp, 1.5) : sharp;
-      fitTo(ring, width, height, fine);
-      s.material ??= materialOf(s.colors, wheel);
-      // Turned, the ring catches the light a little differently.
-      const turn = (now.view.time - now.now) / MINUTES_PER_RADIAN;
-      const tilt = { x: s.light.x + 0.7 * Math.sin(turn), y: s.light.y + 0.35 * (1 - Math.cos(turn)) };
-      painter.current.draw(bodyOf(now, s.material, tilt), width / unit, height / unit, unit * fine);
-      if (!s.awake) return false;
-    }
     fitTo(face, width, height, sharp);
     const pen = face.getContext('2d')!;
     pen.setTransform(1, 0, 0, 1, 0, 0);
@@ -389,9 +359,6 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     const at = performance.now();
     const elapsed = clamp(at - s.last, 1, 50);
     s.last = at;
-    // The first frame after a rest says nothing about it.
-    if (s.motion || s.drag?.moved) s.pace = mix(s.pace, Math.min(elapsed, 60), 0.15);
-    if (s.pace > 21) s.slowUntil = at + 10_000;
     const settling = settle(elapsed);
     if (!s.awake) {
       draw(elapsed);
@@ -414,11 +381,8 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     if (!s.motion && s.live === 0 && goal === 0) return sleep();
     if (s.motion || fading || settling || s.live !== goal) request();
   }
-  /** The light glides after the pointer. Says if anything has not arrived yet. */
+  /** Glows and landings. Says if anything has not arrived yet. */
   function settle(elapsed: number): boolean {
-    const { light, aim } = state.current;
-    const part = calm() ? 1 : 1 - Math.exp(-elapsed / 140);
-    for (const way of ['x', 'y'] as const) light[way] = Math.abs(aim[way] - light[way]) < 0.004 ? aim[way] : mix(light[way], aim[way], part);
     const s = state.current;
     const step = (from: number, to: number, ms: number) => (calm() ? to : clamp(from + Math.sign(to - from) * (elapsed / ms), Math.min(from, to), Math.max(from, to)));
     const [glow, hover] = [Number(!!latest.current.filling), Number(s.over)];
@@ -427,12 +391,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
       if (high <= 0 || calm()) s.landing.delete(key);
       else s.landing.set(key, high - elapsed / 260);
     }
-    return light.x !== aim.x || light.y !== aim.y || s.glow !== glow || s.hover !== hover || s.landing.size > 0;
-  }
-  /** The light leans to where the pointer or the finger is, and back when it leaves. */
-  function lean(finger?: Finger) {
-    state.current.aim = finger ? { x: clamp(finger.x / 170, -1, 1), y: clamp(finger.y / 150, -1, 1) } : { x: 0, y: 0 };
-    request();
+    return s.glow !== glow || s.hover !== hover || s.landing.size > 0;
   }
   function request() {
     if (state.current.frame || document.hidden) return;
@@ -471,7 +430,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     s.motion = undefined;
     if (!s.awake) {
       const { now } = latest.current;
-      Object.assign(s, { awake: true, follows: true, time: now, home: now, zoom: 0, live: 0, colors: undefined, material: undefined, last: performance.now() });
+      Object.assign(s, { awake: true, follows: true, time: now, home: now, zoom: 0, live: 0, colors: undefined, last: performance.now() });
       s.fades.clear();
       s.soft = { ...freshSoft(), trunk: s.soft.trunk };
       s.lower = 0;
@@ -638,7 +597,6 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     if (s.fingers.size === 2) return startPinch();
     if (s.fingers.size > 2 || !hitsRing(finger)) return;
     s.pressedRing = true;
-    s.pace = 16;
     root.current!.setPointerCapture(event.pointerId);
     // A finger stops a wheel that turns, like a hand on a real one.
     const moving = !!s.motion && s.motion.kind === 'glide';
@@ -761,7 +719,6 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
   function onPointerMove(event: PointerEvent) {
     const s = state.current;
     const finger = place(event);
-    lean(finger);
     if (event.pointerType === 'mouse' && s.fingers.size === 0) point(event, finger);
     if (!s.fingers.has(event.pointerId)) return;
     s.fingers.set(event.pointerId, finger);
@@ -814,12 +771,12 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     const one = (level === 'day' || level === 'hours') && hitsRing(finger);
     const time = one ? timeUnder(finger) : 0;
     const block = one ? blockAt(time) : undefined;
-    s.over = one && !!onFill && !block && latest.current.free.some(({ start, end }) => time >= start && time < end);
+    const over = one && !!onFill && !block && latest.current.free.some(({ start, end }) => time >= start && time < end);
+    if (over !== s.over) (s.over = over), request();
     root.current!.style.cursor = onButton(event) ? '' : block && latest.current.filling && movable(block) ? 'grab' : s.over || block || (one && slotAt(latest.current.blocks, time, latest.current.now)) ? 'pointer' : hitsRing(finger) ? 'grab' : '';
   }
   function onPointerUp(event: PointerEvent) {
     const s = state.current;
-    if (event.pointerType !== 'mouse') lean();
     if (!s.fingers.delete(event.pointerId)) return;
     const lost = event.type === 'pointercancel';
     if (s.pinch) {
@@ -1002,7 +959,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     size.observe(wheel);
     // Back from Settings, the theme may be another one.
     const repaint = () => {
-      s.colors = s.material = undefined;
+      s.colors = undefined;
       request();
     };
     repaint();
@@ -1112,10 +1069,9 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        onPointerLeave={() => ((state.current.over = false), lean())}
+        onPointerLeave={() => ((state.current.over = false), request())}
         onClick={onClick}
       >
-        <canvas ref={body} className="wheel-body" aria-hidden="true" />
         <DayDial plan={plan} now={now} fills={!!onFill && !filling} />
         <canvas ref={canvas} aria-hidden="true" />
         {/* VoiceOver and the keyboard turn the wheel with this. Any change is one step, in that direction. */}

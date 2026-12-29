@@ -8,7 +8,8 @@ const OUTER = 131;
 export const VIEW = { width: 353, height: 300 };
 /** A small gap, in minutes, between the free time and what is beside it. */
 export const FREE_INSET = 10;
-export const NIGHT = { start: 23 * 60, end: 31 * 60 };
+/** How far inside of the ring its hours are written. */
+export const HOURS_IN = 16;
 
 /** A point on the 24-hour face. Midnight is at the top. */
 function point(minutes: number, radius: number): [number, number] {
@@ -108,10 +109,10 @@ export function DayDial({ plan, now, fills }: { plan: DayPlan; now: number; fill
       <svg viewBox={`${-VIEW.width / 2} ${-VIEW.height / 2} ${VIEW.width} ${VIEW.height}`}>
         {Array.from({ length: 24 }, (_, hour) => {
           const [x, y] = point(hour * 60, 95);
-          return <circle key={hour} cx={x} cy={y} r={hour % 6 === 0 ? 2 : 1} fill="var(--muted)" opacity={hour % 6 === 0 ? 0.8 : 0.45} />;
+          return hour % 6 > 0 && <circle key={hour} cx={x} cy={y} r={1} fill="var(--muted)" opacity={0.45} />;
         })}
         {['12a', '6a', '12p', '6p'].map((text, i) => {
-          const [x, y] = point(i * 6 * 60, 79);
+          const [x, y] = point(i * 6 * 60, 105 - HOURS_IN);
           return (
             <text key={text} x={x} y={y} className="dial-hour">
               {text}
