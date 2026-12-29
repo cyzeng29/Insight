@@ -96,7 +96,8 @@ test('words of danger in a plan are in no question, headline or offer', async ({
   await back(page);
   await tab(page, 'Life');
   await page.getByRole('button', { name: /^Hurt myself, 0 of 2/ }).click();
-  await expect(page.getByText(/^Counted/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Hurt myself, 1 of 2/ })).toBeVisible();
+  await expect(page.locator('.toast')).toHaveCount(0);
 });
 
 const MEASURES = [addMeasure('sleep', 'Sleep', 'high', 1), addMeasure('energy', 'Energy', 'high', 2), addMeasure('balance', 'Work-life balance', 'high', 4)];

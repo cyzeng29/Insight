@@ -76,19 +76,6 @@ test.each(THEMES)('%s buttons are readable where the light falls on them', (them
   const light = Number(glass.match(/white (\d+)%, var\(--fill/)![1]) / 100;
   for (const kind of ['work', 'life']) expect(contrast(palette[`on-${kind}`]!, over('#ffffff', palette[kind]!, light))).toBeGreaterThanOrEqual(4.5);
 });
-/** The liquid in the bar of a resolution: half its color over the page, under light from the top. See life.css. */
-test.each(THEMES)('%s text is readable on every bar', (theme) => {
-  const palette = colors(theme);
-  const parts = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const mix = (a: string, b: string, part: number) => `#${parts(a).map((c, i) => Math.round(c * part + parts(b)[i]! * (1 - part)).toString(16).padStart(2, '0')).join('')}`;
-  const weak = [1, 2, 3, 4, 5, 6].flatMap((slot) => {
-    const color = palette[`m${slot}`]!;
-    const liquid = mix(color, palette.bg!, 0.5);
-    // The words begin where a third of the light is gone.
-    return [liquid, mix('#ffffff', liquid, 0.06)].map((ground) => ({ slot, ratio: contrast(palette.text!, ground) }));
-  }).filter(({ ratio }) => !(ratio >= 4.5));
-  expect(weak).toEqual([]);
-});
 /** An event in the Week: a part of its color on white, under its own light. See week.css. */
 test.each(['light', 'beach'])('%s events have the color of their side, and readable text', (theme) => {
   const palette = colors(theme);

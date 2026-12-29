@@ -155,7 +155,8 @@ export function useTear({ ask, timed, onTear, onShort }: Options) {
     },
     // The end of a pull is not a tap.
     onClickCapture: (event: MouseEvent) => {
-      if (busy.current || (dragged.current && event.detail > 0)) event.stopPropagation();
+      const part = (event.target as Element).closest('.ticket-main, .ticket-stub');
+      if (part && (busy.current || (dragged.current && event.detail > 0))) event.stopPropagation();
     },
   };
   return { handlers, onTap: () => void tear(true) };

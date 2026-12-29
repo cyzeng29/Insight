@@ -43,7 +43,7 @@ async function finger(page: Page, target: Locator, moves: [number, number][], li
 
 const wish = (page: Page, title: string) => page.getByRole('listitem').filter({ hasText: title });
 const stubOf = (page: Page, title: string) => page.getByRole('button', { name: new RegExp(`^Plan ${title}, `) });
-const bar = (page: Page, title: string) => page.getByRole('button', { name: new RegExp(`^${title}, \\d+ of`) });
+const glass = (page: Page, title: string) => page.getByRole('button', { name: new RegExp(`^${title}, \\d+ of`) });
 const idea = (page: Page) => page.getByRole('region', { name: 'An idea for your free time' });
 const noErrors = (page: Page) => {
   const errors: string[] = [];
@@ -94,8 +94,8 @@ test('a stamp opens a quiet page with what was written that day, and Edit is a s
 
 test('a torn ticket never comes back', async ({ page }) => {
   await start(page, addWish('a', 'Pottery', 1) + addWish('b', 'Kyoto', 2));
-  const stub = page.locator('.ticket-stub').filter({ visible: true });
-  const name = (await page.locator('.ticket-title').filter({ visible: true }).textContent())!;
+  const stub = page.locator('.ticket-stub').filter({ visible: true }).first();
+  const name = (await page.locator('.ticket-title').filter({ visible: true }).first().textContent())!;
   await page.evaluate((title) => {
     const seen: boolean[] = [];
     Object.assign(window, { seen });
@@ -108,7 +108,7 @@ test('a torn ticket never comes back', async ({ page }) => {
     look();
   }, name);
   await finger(page, stub, [[110, 10]]);
-  await expect(page.locator('.ticket-title').filter({ visible: true })).not.toHaveText(name);
+  await expect(page.locator('.ticket-title').filter({ visible: true })).toHaveCount(1);
   await page.waitForTimeout(1800);
   // Whole, then torn, and never whole again.
   const changes = await page.evaluate(() => (window as unknown as { seen: boolean[] }).seen.filter((one, i, all) => one !== all[i - 1]));
@@ -133,9 +133,9 @@ test('nothing is stamped that was not saved', async ({ page }) => {
 test('a hard day offers nothing and has no celebration', async ({ page }) => {
   await start(page, addWish('a', 'Pottery', 1) + addGoal('r', 'Run', 2, 'week') + HARD_DAY);
   await expect(stubOf(page, 'Pottery')).toHaveCount(0);
-  await bar(page, 'Run').click();
-  await expect(bar(page, 'Run')).toHaveAccessibleName(/^Run, 1 of 2/);
-  await wish(page, 'Pottery').getByRole('button').click();
+  await glass(page, 'Run').click();
+  await expect(glass(page, 'Run')).toHaveAccessibleName(/^Run, 1 of 2/);
+  await wish(page, 'Pottery').getByRole('button', { name: 'Pottery', exact: true }).click();
   await page.getByRole('button', { name: 'I did it' }).click();
   await expect(page.getByRole('heading', { name: 'Life' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Done 1' })).toBeVisible();
@@ -143,34 +143,77 @@ test('a hard day offers nothing and has no celebration', async ({ page }) => {
 
 test('a stub is pulled off its ticket with a finger, once it is pulled far enough', async ({ page }) => {
   const errors = noErrors(page);
-  await page.setViewportSize({ width: 393, height: 500 });
+  await page.setViewportSize({ width: 393, height: 600 });
   await start(page, addWish('a', 'Pottery', 1) + addWish('b', 'Kyoto', 2) + addGoal('r', 'Run', 2, 'week'));
-  // Which of the two is on the ticket depends on the day.
-  const stub = page.locator('.ticket-stub').filter({ visible: true });
+  // Which of the two comes first depends on the day.
+  const stub = page.locator('.ticket-stub').filter({ visible: true }).first();
+  await expect(page.locator('.ticket').filter({ visible: true })).toHaveCount(2);
   await expect(stub).toHaveAttribute('data-hint', '');
-  await finger(page, stub, [[30, 6]]);
+  await finger(page, stub, [[24, 6]]);
   await expect.poll(() => torn(stub)).toBe('');
+  await expect(page.getByText('Pull a little further')).toBeVisible();
   await expect(page.getByText(/^Planned for/)).toHaveCount(0);
   await expect(stub).not.toHaveAttribute('data-hint');
-  // It hangs by the last bits of the perforation.
-  const lift = await finger(page, stub, [[60, 10]], false);
+  // It hangs by the last bits of the perforation, and to the left is as good as to the right.
+  const lift = await finger(page, stub, [[-55, 10]], false);
   expect(await torn(stub)).toBe('partly');
   await lift();
-  await expect(page.getByText('Planned for today at 10 AM')).toBeVisible();
-  await expect(page.getByRole('listitem').filter({ hasText: 'Planned today' })).toHaveCount(1);
+  await expect(page.locator('.toast')).toContainText('Planned for today at 10 AM');
+  await expect(page.getByRole('listitem').filter({ hasText: 'Planned for today at 10 AM' })).toHaveCount(1);
   await expect(stub).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(393);
   // Nobody has to be shown again.
   await expect(stub).not.toHaveAttribute('data-hint');
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(page.getByText('Planned today')).toHaveCount(0);
-  // The page still scrolls when a finger starts on the stub.
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await stub.scrollIntoViewIfNeeded();
-  const before = await page.evaluate(() => window.scrollY);
-  await finger(page, stub, [[2, -110]]);
-  await expect.poll(() => page.evaluate(() => window.scrollY)).not.toBe(before);
+  await expect(page.locator('.torn')).toHaveCount(0);
+  // The page still scrolls when a finger starts on the stub or the ticket.
+  for (const part of ['.ticket-stub', '.ticket-main']) {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const one = page.locator(part).filter({ visible: true }).first();
+    await one.scrollIntoViewIfNeeded();
+    const before = await page.evaluate(() => window.scrollY);
+    await finger(page, one, [[2, -110]]);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).not.toBe(before);
+    await expect.poll(() => torn(one)).toBe('');
+  }
+  await expect(page.locator('.torn')).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+/** Every way to pull with a mouse. The last two are so quick that the first move is already outside. */
+for (const [name, part, x, y, steps] of [
+  ['the stub to the left', '.ticket-stub', -60, 0, 5], ['the stub up', '.ticket-stub', 0, -60, 5], ['the stub down', '.ticket-stub', 0, 60, 5],
+  ['the ticket to the left', '.ticket-main', -60, 0, 5], ['the stub away with a flick', '.ticket-stub', 150, 30, 1], ['the ticket down with a flick', '.ticket-main', 10, 120, 1],
+] as const) {
+  test(`a mouse can pull ${name}`, async ({ page }) => {
+    await start(page, addWish('a', 'Pottery', 1));
+    await stubOf(page, 'Pottery').scrollIntoViewIfNeeded();
+    const box = (await page.locator(part).filter({ visible: true }).boundingBox())!;
+    const [atX, atY] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.move(atX, atY);
+    await page.mouse.down();
+    await page.mouse.move(atX + x, atY + y, { steps });
+    await page.mouse.up();
+    await expect(page.locator('.toast')).toContainText('Planned for today at 10 AM');
+    await expect(page.getByRole('heading', { name: 'Life' })).toBeVisible();
+    await wish(page, 'Pottery').getByRole('button', { name: 'See it, Pottery' }).click();
+    await expect(page.getByRole('button', { name: /^Pottery, 10:00 AM to 11:00 AM/ })).toBeVisible();
+  });
+}
+
+test('a ticket without a time asks when it is pulled, and is whole again after Cancel', async ({ page }) => {
+  await start(page, addWish('a', 'Pottery', 1).replace(', 60,', ', NULL,'));
+  const stub = page.getByRole('button', { name: 'Plan Pottery', exact: true });
+  await finger(page, stub, [[90, 10]]);
+  const sheet = page.getByRole('dialog', { name: 'Pottery' });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole('button', { name: 'Cancel' }).click();
+  await expect.poll(() => torn(stub)).toBe('');
+  await expect(page.locator('.toast')).toHaveCount(0);
+  await finger(page, stub, [[90, 10]]);
+  await sheet.getByRole('radio', { name: /^Tomorrow/ }).check();
+  await sheet.getByRole('button', { name: 'Plan it' }).click();
+  await expect(wish(page, 'Pottery')).toContainText('Planned for tomorrow at 5:30 PM');
 });
 
 test('a stub that could not be saved goes back to its ticket', async ({ page }) => {
@@ -187,34 +230,83 @@ test('a stub that could not be saved goes back to its ticket', async ({ page }) 
   await expect(idea(page)).toHaveCount(0);
 });
 
-test('a finger along a bar sets the number, and Undo sets it back', async ({ page }) => {
+test('a hand moves the level of a glass, and Undo sets it back', async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 500 });
   await start(page, addGoal('b', 'Read', 12, 'year') + addGoal('c', 'Call home', 4, 'month') + addGoal('r', 'Run', 9, 'week'));
-  await finger(page, bar(page, 'Read'), [[150, 4]]);
-  await expect(bar(page, 'Read')).toHaveAccessibleName(/^Read, 5 of 12/);
-  await finger(page, bar(page, 'Read'), [[-90, 0]]);
-  await expect(bar(page, 'Read')).toHaveAccessibleName(/^Read, 2 of 12/);
+  const read = glass(page, 'Read');
+  const slide = async (y: number) => {
+    const box = (await read.boundingBox())!;
+    const at = [box.x + box.width / 2, box.y + box.height / 2] as const;
+    await page.mouse.move(...at);
+    await page.mouse.down();
+    await page.mouse.move(at[0], at[1] + y, { steps: 6 });
+    await page.mouse.up();
+  };
+  await read.scrollIntoViewIfNeeded();
+  const height = (await read.boundingBox())!.height;
+  await slide(-height * (5 / 12));
+  await expect(read).toHaveAccessibleName(/^Read, 5 of 12/);
+  await slide(height * (3 / 12));
+  await expect(read).toHaveAccessibleName(/^Read, 2 of 12/);
+  await expect(page.getByText('Now 2 this year')).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(bar(page, 'Read')).toHaveAccessibleName(/^Read, 5 of 12/);
-  // Up and down is scrolling, and counts nothing.
-  await finger(page, bar(page, 'Read'), [[4, -90]]);
+  await expect(read).toHaveAccessibleName(/^Read, 5 of 12/);
+  // A finger that moves at once scrolls, and counts nothing. One that rests first holds the level.
+  await finger(page, read, [[4, -90]]);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(40);
-  await expect(bar(page, 'Read')).toHaveAccessibleName(/^Read, 5 of 12/);
+  await expect(read).toHaveAccessibleName(/^Read, 5 of 12/);
+  await finger(page, read, [[0, 0], [0, 0], [0, -height * (2 / 12)]]);
+  await expect(read).toHaveAccessibleName(/^Read, 7 of 12/);
   await breakStorage(page);
-  await bar(page, 'Call home').click();
+  await glass(page, 'Call home').click();
   await expect(page.getByText('This could not be saved. Please try again.')).toBeVisible();
-  await expect(bar(page, 'Call home')).toHaveAccessibleName(/^Call home, 0 of 4/);
-  await page.waitForTimeout(1500);
-  // Nothing goes on moving.
-  expect(await page.evaluate(() => document.getAnimations().filter((one) => one.playState === 'running').length)).toBe(0);
+  await expect(glass(page, 'Call home')).toHaveAccessibleName(/^Call home, 0 of 4/);
 });
 
-test('of many wishes, one is a ticket and a few are lines', async ({ page }) => {
+test('the glasses are drawn, and nothing goes on moving', async ({ page }) => {
+  const errors = noErrors(page);
+  await page.addInitScript(() => {
+    const ask = window.requestAnimationFrame.bind(window);
+    Object.assign(window, { frames_: 0 });
+    window.requestAnimationFrame = (run) => ask((time) => ((window as unknown as { frames_: number }).frames_++, run(time)));
+  });
+  await start(page, addGoal('r', 'Run', 2, 'week') + addGoal('c', 'Call home', 4, 'month'));
+  await glass(page, 'Run').click();
+  await expect(page.locator('[data-plain]')).toHaveCount(0);
+  const filled = () => glass(page, 'Run').locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
+    const { data } = canvas.getContext('2d')!.getImageData(canvas.width / 2, canvas.height * 0.8, 1, 1);
+    return data[3]! > 200;
+  });
+  await expect.poll(filled).toBe(true);
+  await page.mouse.move(0, 0);
+  const frames = () => page.evaluate(() => (window as unknown as { frames_: number }).frames_);
+  await expect.poll(async () => {
+    const before = await frames();
+    await page.waitForTimeout(500);
+    return (await frames()) - before;
+  }, { timeout: 15_000 }).toBe(0);
+  expect(await page.evaluate(() => document.getAnimations().filter((one) => one.playState === 'running').length)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('without WebGL there is a plain bar', async ({ page }) => {
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+      return kind === 'webgl' ? null : (get as (...all: unknown[]) => unknown).call(this, kind, ...rest);
+    } as typeof get;
+  });
+  await start(page, addGoal('r', 'Read', 4, 'month'));
+  await glass(page, 'Read').click();
+  await expect(page.locator('.goal-plain')).toBeVisible();
+  await expect(glass(page, 'Read')).toHaveAccessibleName(/^Read, 1 of 4/);
+});
+
+test('of many wishes, a few are shown, and all of them are tickets', async ({ page }) => {
   await start(page, Array.from({ length: 9 }, (_, i) => addWish(`w${i}`, `Wish ${i + 1}`, i)).join(''));
-  await expect(page.locator('.ticket').filter({ visible: true })).toHaveCount(1);
-  await expect(page.locator('.wishes li')).toHaveCount(5);
-  await page.getByRole('button', { name: 'Show all 8' }).click();
-  await expect(page.locator('.wishes li')).toHaveCount(8);
+  await expect(page.locator('.ticket').filter({ visible: true })).toHaveCount(4);
+  await page.getByRole('button', { name: 'Show all 9' }).click();
+  await expect(page.locator('.ticket').filter({ visible: true })).toHaveCount(9);
 });
 
 /** A good Saturday in the past with two things in it, and a Tuesday to come with work. */
@@ -285,7 +377,7 @@ for (const width of [375, 440]) {
     await fits();
     await page.getByRole('button', { name: 'Life', exact: true }).click();
     await fits();
-    await page.locator('.ticket-stub').filter({ visible: true }).filter({ visible: true }).click();
+    await page.locator('.ticket-stub').filter({ visible: true }).first().click();
     await fits();
     await page.getByRole('button', { name: 'Cancel' }).click();
     await page.getByRole('button', { name: 'Done 1' }).click();

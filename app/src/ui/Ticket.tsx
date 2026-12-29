@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type Ref } from 'react';
-import { useApp, useNav, useSetting } from '../app.ts';
+import { useApp, useLoad, useNav } from '../app.ts';
 import { addDays, formatDate, localDate } from '../core/dates.ts';
 import type { LifeItem } from '../core/life.ts';
 import type { Suggestion } from '../core/suggest.ts';
@@ -27,8 +27,9 @@ interface Props {
 
 /** Something from Life. Pulling the ticket and its stub apart plans it, and a tap on the stub asks for the time first. */
 export function Ticket({ item, times, find, onTake, onOpen, first }: Props) {
-  const { clock } = useApp();
-  const [torn, setTorn] = useSetting('ticketTorn');
+  const { clock, settings } = useApp();
+  // Asked again when it becomes the first one: the ticket before it was pulled by then.
+  const [torn] = useLoad(() => settings.get('ticketTorn'), [first]);
   const [short, setShort] = useState(0);
   const idea = times[0];
   const chosen = useRef<Suggestion>(undefined);
@@ -42,7 +43,7 @@ export function Ticket({ item, times, find, onTake, onOpen, first }: Props) {
         sheet.current!.showModal();
       }),
     onTear: (gone) => {
-      if (!torn) void setTorn(true);
+      if (!torn) void settings.set('ticketTorn', true).catch((error) => console.error('A setting was not saved', error));
       const time = chosen.current ?? idea!;
       chosen.current = undefined;
       return onTake(time, gone);

@@ -156,8 +156,11 @@ function Torn({ item, plan, onOpen }: { item: LifeItem; plan?: Occurrence; onOpe
   const nav = useNav();
   const { plannedFor } = item;
   const today = localDate(clock());
-  const near = plannedFor && plannedFor < addDays(today, 7) ? formatDate(plannedFor, { weekday: 'long' }) : null;
-  const when = plannedFor && `Planned for ${plannedFor === today ? 'today' : (near ?? formatDate(plannedFor, { month: 'short', day: 'numeric' }))}${plan && !plan.allDay ? ` at ${shortTime(plan.start)}` : ''}`;
+  const day =
+    plannedFor === today ? 'today'
+    : plannedFor === addDays(today, 1) ? 'tomorrow'
+    : plannedFor && formatDate(plannedFor, plannedFor < addDays(today, 7) ? { weekday: 'long' } : { month: 'short', day: 'numeric' });
+  const when = plannedFor && `Planned for ${day}${plan && !plan.allDay ? ` at ${shortTime(plan.start)}` : ''}`;
   return (
     <div className="torn glass">
       <button className="torn-main" aria-label={item.title} onClick={onOpen}>

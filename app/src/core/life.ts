@@ -60,15 +60,6 @@ const TIMES = ['', 'once', 'twice', 'three times', 'four times', 'five times'];
 /** "Run twice a week" */
 export const goalName = (title: string, { count, period }: Target): string => `${title} ${TIMES[count] ?? `${count} times`} a ${period}`;
 
-/** What is next, without a word about what was not done: "1 more this week". */
-export function nextLine({ progress, target }: LifeItem): string {
-  const { count, period } = target!;
-  if (progress >= count) return `Done for ${PERIOD_NAMES[period]}`;
-  if (progress > 0) return `${count - progress} more ${PERIOD_NAMES[period]}`;
-  const times = TIMES[count] ?? `${count} times`;
-  return `${times[0]!.toUpperCase()}${times.slice(1)} ${PERIOD_NAMES[period]}`;
-}
-
 /** The weeks before this one, oldest first, from the week it was set or first counted. */
 export function pastWeeks({ history, since }: LifeItem, today: string): number[] {
   const past = history.slice(0, -1);

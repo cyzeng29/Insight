@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { doubleTap, fakeServer, planItem, setUp, stored } from './helpers.ts';
-import { addEntry, change } from './saved.ts';
+import { addEntry, ask, change } from './saved.ts';
 
 async function addToLife(page: Page, title: string, type: 'Add to Someday' | 'Add a resolution' = 'Add to Someday') {
   await page.getByRole('button', { name: 'Life', exact: true }).click();
@@ -15,10 +15,10 @@ async function addAnHour(page: Page, title: string) {
   await change(page, "UPDATE life_items SET estimate_minutes = 60 WHERE type = 'bucket';");
   await page.getByRole('button', { name: 'Life', exact: true }).click();
 }
-/** One of the wishes, below the ticket. */
+/** One of the wishes, as a ticket or planned. */
 const wish = (page: Page, title: string) => page.getByRole('listitem').filter({ hasText: title });
 const planButton = (page: Page, title: string) => page.getByRole('button', { name: new RegExp(`^Plan ${title}, `) });
-const bar = (page: Page, title: string) => page.getByRole('button', { name: new RegExp(`^${title}, \\d+ of`) });
+const glass = (page: Page, title: string) => page.getByRole('button', { name: new RegExp(`^${title}, \\d+ of`) });
 
 test('a wish gets a time, then is asked about, then is done', async ({ page }) => {
   await fakeServer(page);
@@ -31,7 +31,7 @@ test('a wish gets a time, then is asked about, then is done', async ({ page }) =
   await sheet.getByRole('radio', { name: /^Tomorrow/ }).check();
   await sheet.getByRole('button', { name: 'Plan it' }).click();
   await expect(page.getByText('Planned for Monday at 5:30 PM')).toBeVisible();
-  await expect(wish(page, 'Pottery class')).toContainText('Planned Dec 28');
+  await expect(wish(page, 'Pottery class')).toContainText('Planned for tomorrow at 5:30 PM');
 
   // On Sunday and Monday, Today tells the story of the week instead.
   await page.clock.setFixedTime(new Date('2026-12-29T11:05:00-05:00'));
@@ -82,32 +82,30 @@ test('Today offers an idea. "Not this week" hides it, and Undo brings it back', 
   await expect(page.getByRole('button', { name: /^Museum, 5:30 PM/ })).toHaveCount(1);
 });
 
-test('a tap on the bar of a resolution adds one, and Undo takes it back', async ({ page }) => {
+test('a tap on the glass of a resolution adds one, and minus takes it off', async ({ page }) => {
   await fakeServer(page);
   await setUp(page);
   await addToLife(page, 'Run', 'Add a resolution');
-  await expect(bar(page, 'Run')).toHaveAccessibleName('Run, 0 of 2 this week. Add one');
-  await expect(bar(page, 'Run')).toContainText('Twice this week');
-  await doubleTap(bar(page, 'Run'));
-  await expect(bar(page, 'Run')).toContainText('1 more this week');
-  await expect(page.getByText('Run: 1 this week')).toBeVisible();
-  await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(bar(page, 'Run')).toHaveAccessibleName(/^Run, 0 of 2/);
-  await bar(page, 'Run').focus();
+  const [less, more] = ['One less, Run', 'One more, Run'].map((name) => page.getByRole('button', { name }));
+  await expect(glass(page, 'Run')).toHaveAccessibleName('Run, 0 of 2 this week. Add one');
+  await expect(less!).toBeDisabled();
+  await glass(page, 'Run').click();
+  await expect(glass(page, 'Run')).toHaveAccessibleName(/^Run, 1 of 2/);
+  // Quick taps all count.
+  await doubleTap(more!);
+  await expect(glass(page, 'Run')).toHaveAccessibleName(/^Run, 3 of 2/);
+  await less!.click();
+  await less!.click();
+  await expect(glass(page, 'Run')).toHaveAccessibleName(/^Run, 1 of 2/);
+  expect(await ask(page, 'SELECT SUM(amount) FROM life_progress')).toBe(1);
+  await glass(page, 'Run').focus();
   await page.keyboard.press('Enter');
-  await expect(bar(page, 'Run')).toHaveAccessibleName(/^Run, 1 of 2/);
-  // A number that is too high is corrected on its page.
+  await expect(glass(page, 'Run')).toHaveAccessibleName(/^Run, 2 of 2/);
+  // The number can also be corrected on its page.
   await page.getByRole('button', { name: 'Change Run' }).click();
-  const done = page.getByRole('group', { name: 'Done this week' });
-  await done.getByRole('button', { name: 'One more' }).click();
-  await done.getByRole('button', { name: 'One more' }).click();
-  await done.getByRole('button', { name: 'One less' }).click();
+  await page.getByRole('group', { name: 'Done this week' }).getByRole('button', { name: 'One less' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(bar(page, 'Run')).toHaveAccessibleName(/^Run, 2 of 2/);
-  await expect(bar(page, 'Run')).toContainText('Done for this week');
-  // More than was meant still counts.
-  await bar(page, 'Run').click();
-  await expect(bar(page, 'Run')).toHaveAccessibleName(/^Run, 3 of 2/);
+  await expect(glass(page, 'Run')).toHaveAccessibleName(/^Run, 1 of 2/);
 });
 
 test('an answer to "Did it happen?" can be undone', async ({ page }) => {
@@ -121,11 +119,11 @@ test('an answer to "Did it happen?" can be undone', async ({ page }) => {
   await page.getByRole('button', { name: 'Save' }).click();
   const asked = page.getByRole('region', { name: 'Did it happen?' });
   await asked.getByRole('button', { name: 'Yes' }).click();
-  await expect(bar(page, 'Run')).toHaveAccessibleName(/^Run, 1 of 2/);
+  await expect(glass(page, 'Run')).toHaveAccessibleName(/^Run, 1 of 2/);
   // The way back must be for the answer, not for the event that was added before it.
   await expect(page.getByText('Run: counted')).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(bar(page, 'Run')).toHaveAccessibleName(/^Run, 0 of 2/);
+  await expect(glass(page, 'Run')).toHaveAccessibleName(/^Run, 0 of 2/);
   await expect(asked).toBeVisible();
 });
 
@@ -154,7 +152,7 @@ test('an item can be changed, planned by hand and deleted', async ({ page }) => 
   await page.getByLabel('Day', { exact: true }).fill('2026-12-29');
   await page.getByLabel('From').fill('13:00');
   await page.getByRole('button', { name: 'Save' }).click();
-  await wish(page, 'Planned Dec 29').getByRole('button').click();
+  await wish(page, 'Planned for Tuesday at 1 PM').getByRole('button', { name: 'Museum', exact: true }).click();
   await page.getByRole('button', { name: 'Delete' }).click();
   await page.getByRole('button', { name: 'Delete', exact: true }).last().click();
   await expect(page.getByRole('button', { name: /^Add the first one/ })).toHaveCount(2);
@@ -179,7 +177,7 @@ test('"start running again" becomes a resolution, shown before it is saved', asy
   await page.getByLabel('Every').selectOption('month');
   await expect(page.getByText('+ added to Life: Jog three times a month')).toBeVisible();
   await page.getByRole('button', { name: 'Add to Life' }).click();
-  await expect(bar(page, 'Jog')).toHaveAccessibleName('Jog, 0 of 3 this month. Add one');
+  await expect(glass(page, 'Jog')).toHaveAccessibleName('Jog, 0 of 3 this month. Add one');
 });
 
 for (const width of [375, 440]) {
@@ -219,7 +217,7 @@ test('a plan is asked about for three days, and then no more', async ({ page }) 
   await addAnHour(page, 'Pottery class');
   await planButton(page, 'Pottery class').click();
   await page.getByRole('button', { name: 'Plan it' }).click();
-  await expect(wish(page, 'Pottery class')).toContainText('Planned today');
+  await expect(wish(page, 'Pottery class')).toContainText('Planned for today');
   await stored(page);
   const asked = page.getByRole('region', { name: 'Did it happen?' });
   await page.clock.setFixedTime(new Date('2026-12-30T11:05:00-05:00'));
@@ -235,14 +233,34 @@ test('a plan is asked about for three days, and then no more', async ({ page }) 
   await expect(asked).toHaveCount(0);
 });
 
-test('something without a length gets no time, and one can be picked', async ({ page }) => {
+test('something without a length is asked how long, and then has times', async ({ page }) => {
   await fakeServer(page);
   await setUp(page);
   await addToLife(page, 'See the northern lights');
-  await expect(page.locator('.ticket')).toHaveCount(0);
   await expect(planButton(page, 'See the northern lights')).toHaveCount(0);
   await page.getByRole('button', { name: 'Plan See the northern lights', exact: true }).click();
-  await expect(page.getByLabel('What')).toHaveValue('See the northern lights');
+  const sheet = page.getByRole('dialog', { name: 'See the northern lights' });
+  await sheet.getByRole('radio', { name: '3 h' }).check();
+  // So much fits only at the weekend.
+  await expect(sheet.getByRole('radio', { name: /^(Today|Tomorrow|Monday|Saturday)/ })).toHaveCount(2);
+  await sheet.getByRole('radio', { name: '30 min' }).check();
+  await sheet.getByRole('radio', { name: /^Today/ }).check();
+  await sheet.getByRole('button', { name: 'Plan it' }).click();
+  await expect(page.getByText('Planned for today at 10 AM').first()).toBeVisible();
+  await page.locator('.toast').getByRole('button', { name: 'See it' }).click();
+  await expect(page.getByRole('button', { name: /^See the northern lights, 10:00 AM to 10:30 AM/ })).toBeVisible();
+});
+
+test('without any free time, a day can be picked', async ({ page }) => {
+  await fakeServer(page);
+  await setUp(page);
+  await addToLife(page, 'Cross the Alps');
+  await change(page, 'UPDATE life_items SET estimate_minutes = 720;');
+  await page.getByRole('button', { name: 'Life', exact: true }).click();
+  await page.getByRole('button', { name: 'Plan Cross the Alps', exact: true }).click();
+  await expect(page.getByText('There is no free time for it in the next seven days.')).toBeVisible();
+  await page.getByRole('button', { name: 'Pick a day' }).click();
+  await expect(page.getByLabel('What')).toHaveValue('Cross the Alps');
 });
 
 test('how long something takes is chosen, and a time for it is as long', async ({ page }) => {
@@ -265,5 +283,5 @@ test('how often is a number with two buttons', async ({ page }) => {
   await page.getByRole('button', { name: 'More' }).click();
   await page.getByLabel('Every').selectOption('month');
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(bar(page, 'Swim')).toHaveAccessibleName(/^Swim, 0 of 3/);
+  await expect(glass(page, 'Swim')).toHaveAccessibleName(/^Swim, 0 of 3/);
 });

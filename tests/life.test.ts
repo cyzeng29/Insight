@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import { exportData, importData } from '../app/src/core/backup.ts';
 import { Events } from '../app/src/core/events.ts';
-import { Life, nextLine, pastWeeks, type LifeInput } from '../app/src/core/life.ts';
+import { Life, pastWeeks, type LifeInput } from '../app/src/core/life.ts';
 import { checkPlan } from '../app/src/core/plan.ts';
 import { readPlans } from '../app/src/core/planWords.ts';
 import { place } from '../app/src/core/place.ts';
@@ -255,13 +255,9 @@ describe('correcting a number', () => {
     expect((await life.get(id))!.progress).toBe(1);
   });
 
-  test('is said plainly', async () => {
+  test('knows the weeks before, from the first one that counts', async () => {
     const id = await life.add(run);
     const item = (await life.get(id))!;
-    const line = (progress: number, count = 2, period: 'week' | 'year' = 'week') => nextLine({ ...item, progress, target: { count, period } });
-    expect([line(0), line(1), line(2), line(3), line(0, 24, 'year'), line(9, 24, 'year')]).toEqual([
-      'Twice this week', '1 more this week', 'Done for this week', 'Done for this week', '24 times this year', '15 more this year',
-    ]);
     expect(pastWeeks({ ...item, history: [0, 0, 0, 0, 0, 0, 0, 1] }, '2026-12-30')).toEqual([]);
     expect(pastWeeks({ ...item, since: '2026-12-14', history: [0, 0, 0, 0, 0, 0, 1, 0] }, '2026-12-30')).toEqual([0, 1]);
     expect(pastWeeks({ ...item, history: [0, 0, 0, 0, 2, 0, 1, 0] }, '2026-12-30')).toEqual([2, 0, 1]);

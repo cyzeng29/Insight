@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LifeItem } from '../app/src/core/life.ts';
 import { doneItems, fitTitle, PLACE, SHAPES, stampDate, stampLook, widthOf } from '../app/src/core/stamps.ts';
-import { comesOff, pull, sinceLine, STEPS } from '../app/src/core/ticket.ts';
+import { comesOff, pull, sinceLine, STEPS, TEAR } from '../app/src/core/ticket.ts';
 
 const item = (over: Partial<LifeItem> = {}): LifeItem => ({
   id: 'a', type: 'bucket', title: 'Pottery', estimateMinutes: null, target: null, since: '2026-03-01', doneOn: null,
@@ -40,20 +40,27 @@ describe('stamps', () => {
 });
 
 describe('a ticket', () => {
-  it('tears from the side that is pulled, bit by bit, and all the way after a while', () => {
-    expect(pull(0, 0, 0.9)).toEqual({ torn: 0, steps: 0, hinge: 'top', turn: 0, gap: 0 });
+  it('comes apart in any direction, bit by bit, and first on the side that is pulled', () => {
+    expect(pull(0, 0, 0.9)).toMatchObject({ torn: 0, steps: 0, hinge: 'top', x: 0, y: 0, turn: 0 });
     expect(pull(40, 0, 0.1).hinge).toBe('bottom');
-    expect(pull(200, 0, 0.5)).toMatchObject({ torn: 1, steps: STEPS });
-    expect(pull(-50, 0, 0.5).torn).toBe(0);
-    let last = 0;
-    for (let x = 0; x < 120; x++) {
-      const { turn } = pull(x, 0, 0.5);
-      expect(turn).toBeGreaterThanOrEqual(last);
-      last = turn;
+    for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.6, -0.8]] as const) {
+      expect(pull(x * TEAR, y * TEAR, 0.5)).toMatchObject({ torn: 1, steps: STEPS });
+      // It gives from the first pixel.
+      const first = pull(x, y, 0.5);
+      expect(Math.hypot(first.x, first.y)).toBeGreaterThan(0.1);
+      let last = 0;
+      for (let far = 0; far < 120; far++) {
+        const { torn } = pull(x * far, y * far, 0.5);
+        expect(torn).toBeGreaterThanOrEqual(last);
+        last = torn;
+      }
     }
+    // The free end turns away, whichever part is pulled.
+    expect(pull(60, 0, 0.9).turn).toBeLessThan(0);
+    expect(pull(-60, 0, 0.9).turn).toBeGreaterThan(0);
     expect(comesOff(pull(20, 0, 0.5), 0)).toBe(false);
-    expect(comesOff(pull(60, 0, 0.5), 0)).toBe(true);
-    expect(comesOff(pull(30, 0, 0.5), 1.2)).toBe(true);
+    expect(comesOff(pull(-50, 0, 0.5), 0)).toBe(true);
+    expect(comesOff(pull(0, 25, 0.5), 1.2)).toBe(true);
   });
 
   it('says how long it was on the list', () => {
