@@ -46,8 +46,8 @@ const says = (page: Page, text: string | RegExp) => expect(wheel(page)).toHaveAt
 /** The untouched dial. It is hidden while the wheel is turned. */
 const dial = (page: Page) => page.getByRole('img', { name: /^Now 9:41 AM/ });
 
-const sees = (page: Page, level: 'hours' | 'day' | 'week' | 'season') => expect(page.locator('.wheel')).toHaveAttribute('data-level', level);
-const level = (page: Page, name: 'Hours' | 'Day' | 'Week' | 'Season') => page.getByRole('group', { name: 'How much to see' }).getByRole('button', { name: name === 'Week' ? 'Week, as rows' : name, exact: true }).click();
+const sees = (page: Page, level: 'hours' | 'day' | 'week') => expect(page.locator('.wheel')).toHaveAttribute('data-level', level);
+const level = (page: Page, name: 'Hours' | 'Day' | 'Week') => page.getByRole('group', { name: 'How much to see' }).getByRole('button', { name: name === 'Week' ? 'Week, as rows' : name, exact: true }).click();
 /** The periods of the day are offered once the wheel is close. */
 async function closer(page: Page, period: string) {
   if ((await page.locator('.wheel').getAttribute('data-level')) !== 'hours') await level(page, 'Hours');
@@ -321,14 +321,14 @@ test('a day in the past shows what it left behind, and now brings the cards of t
   await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible();
   await page.getByRole('button', { name: 'Back', exact: true }).click();
 
-  // With a rating there is a season, and its rings lead back in.
-  await level(page, 'Season');
-  await says(page, 'Yesterday · Dec 27. Sleep: 10. You wrote.');
+  // The week is the farthest out.
+  await level(page, 'Week');
   await wheel(page).focus();
-  await page.keyboard.press('ArrowRight');
-  await says(page, 'Today. Sleep: not rated.');
-  await page.keyboard.press('+');
+  await page.keyboard.press('-');
   await sees(page, 'week');
+  await expect(page.getByRole('group', { name: 'How much to see' }).getByRole('button')).toHaveText(['Hours', 'Day', 'Week']);
+  await page.keyboard.press('ArrowRight');
+  await says(page, /^Today/);
   await level(page, 'Day');
   await expect(slip).toHaveCount(0);
   await expect(question).toBeVisible();

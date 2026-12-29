@@ -9,14 +9,18 @@ import { GoesWith } from '../ui/GoesWith.tsx';
 import { BackIcon, CloseIcon } from '../ui/icons.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
 import { RatingTable } from '../ui/RatingTable.tsx';
+import { Season } from '../ui/Season.tsx';
 import { average, byMeasure, datesBetween, oneDecimal, startOf, type Range } from '../ui/series.ts';
 import { around, Corner, Glass, Shape, Stage, Web } from '../ui/Shape.tsx';
 import { longDay, Strands } from '../ui/Strands.tsx';
+import { showsSupport } from './CheckInCard.tsx';
 
 /** Ratings over time, and what they go with in the journal. */
 export function PatternsPage() {
-  const { journal, ratings } = useApp();
+  const app = useApp();
+  const { journal, ratings } = app;
   const nav = useNav();
+  const today = useDate();
   const [data, reload] = useLoad(async () => {
     const every = await ratings.measures({ hidden: true });
     const measures = every.filter((one) => !one.hidden);
@@ -33,8 +37,10 @@ export function PatternsPage() {
       ratings: rated.filter(({ measureId }) => shown.has(measureId)),
       entries,
       written: new Set(all.map(({ date }) => date)),
+      unsaid: new Set(all.filter((one) => !entries.includes(one)).map(({ date }) => date)),
+      support: await showsSupport(app, today),
     };
-  }, [nav.changes]);
+  }, [nav.changes, today]);
 
   return (
     <main className="screen plain patterns">
@@ -96,9 +102,14 @@ interface PatternsProps {
   entries: Entry[];
   /** Every day with an entry, also one that is kept out of the pictures. */
   written: Set<string>;
+  /** The days of those that are kept out. */
+  unsaid: Set<string>;
+  /** The support card is on Today. */
+  support: boolean;
 }
 
-function Patterns({ measures, ratings, entries, written }: PatternsProps) {
+function Patterns({ measures, ratings, entries, written, unsaid, support }: PatternsProps) {
+  const nav = useNav();
   const today = useDate();
   const [range, setRange] = useState<Range>('month');
   const [table, setTable] = useState(false);
@@ -147,6 +158,7 @@ function Patterns({ measures, ratings, entries, written }: PatternsProps) {
           )}
         </div>
       </section>
+      <Season measures={measures} ratings={ratings} today={today} onOpen={(date) => nav.open({ name: 'day', date })} unsaid={unsaid} quiet={support} />
       <TwoWeeks measures={measures} ratings={ratings} today={today} />
       <GoesWith links={together} entries={entries} />
     </>

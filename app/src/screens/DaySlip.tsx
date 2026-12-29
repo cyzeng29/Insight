@@ -3,11 +3,11 @@ import { useApp, useDate, useLoad, useNav, useOnReturn } from '../app.ts';
 import { needsSupport } from '../core/care.ts';
 import { addDays, formatDate } from '../core/dates.ts';
 import { readAhead } from '../core/patterns.ts';
-import { usualOf, type Measure } from '../core/ratings.ts';
+import { usualOf } from '../core/ratings.ts';
 import { memoryOf } from '../core/record.ts';
 import { dayPlan } from '../core/schedule.ts';
 import { clockTime, formatTime } from '../core/words.ts';
-import { color, Shape } from '../ui/Shape.tsx';
+import { Shape } from '../ui/Shape.tsx';
 import type { Memory } from '../ui/Wheel.tsx';
 import { BorrowButton } from './BorrowPage.tsx';
 
@@ -113,23 +113,6 @@ export function DaySlip({ date, memory, label = 'The day on the wheel' }: { date
           ))}
         </p>
       )}
-    </section>
-  );
-}
-
-/** Which rating the rings of the season show. */
-export function SeasonKey({ measures, chosen, onChoose }: { measures: Measure[]; chosen?: Measure; onChoose: (id: string) => void }) {
-  if (!chosen) return null;
-  return (
-    <section className="season-key" aria-label="Rating in the rings">
-      <div className="season-names">
-        {measures.map((one) => (
-          <button key={one.id} aria-pressed={one.id === chosen.id} onClick={() => onChoose(one.id)}>
-            <i className="spot" style={{ background: color(one) }} />
-            {one.name}
-          </button>
-        ))}
-      </div>
     </section>
   );
 }
