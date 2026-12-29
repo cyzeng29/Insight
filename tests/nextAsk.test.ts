@@ -50,7 +50,7 @@ test('once it is answered the next one comes, and after Undo it is back', () => 
 });
 
 test('each thing can be set aside, and is named in the line, but never an idea', () => {
-  const evening = { ...all, ...MONDAY, hour: 18 };
+  const evening = { ...all, waiting: all.waiting.slice(0, 1), week: '2026-12-21', hour: 18 };
   const order: string[] = [];
   let aside: string[] = [];
   for (let one; (one = pickAsk(asksOf({ ...evening, aside }), [])); ) {

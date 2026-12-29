@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { fakeServer, openWriting, SERVER, setUp, shown, still, stored, write } from './helpers.ts';
+import { askedFor, fakeServer, openWriting, SERVER, setUp, shown, still, stored, write } from './helpers.ts';
 
 test('from first launch to an answered question that survives a restart', async ({ page }) => {
   const server = await fakeServer(page);
@@ -15,7 +15,8 @@ test('from first launch to an answered question that survives a restart', async 
 
   await stored(page);
   await page.reload();
-  await expect(page.getByText('Question number 1?')).toBeVisible();
+  // It is answered, so Today does not ask it again.
+  await expect(page.getByText('That’s all for now.')).toBeVisible();
   await page.getByRole('button', { name: 'Journal', exact: true }).click();
   await page.locator('.slip').getByText('Because I am scared').click();
   await expect(shown(page, 'Question number 1?')).toBeVisible();
@@ -64,6 +65,7 @@ test('an unfinished answer can be found, finished or discarded on a later day', 
   await stored(page);
   await page.clock.setSystemTime(new Date('2026-12-28T08:00:00-05:00'));
   await page.reload();
+  await askedFor(page, 'Question of the day');
   await expect(page.getByText('Question number 2?')).toBeVisible();
   await page.getByRole('button', { name: 'Journal', exact: true }).click();
 
@@ -291,7 +293,9 @@ test('without permission nothing is sent, and journaling works', async ({ page }
   expect(requests).toEqual([]);
 
   await page.getByRole('button', { name: 'Today' }).click();
-  await page.getByRole('button', { name: 'Open Settings' }).click();
+  // A page was written today, so there is nothing more to ask.
+  await expect(page.getByText('Daily questions are off.')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('switch', { name: 'Let AI' }).click();
   await page.getByRole('button', { name: 'Back' }).click();
   await expect(page.getByText('Question number 1?')).toBeVisible();

@@ -6,7 +6,7 @@ const day = (page: Page) => page.getByRole('slider', { name: 'Day' });
 
 /** Rates this many days up to today, and ends on Patterns. */
 async function rateDays(page: Page, count: number) {
-  await page.getByRole('region', { name: 'Check-in' }).getByRole('button').click();
+  await page.getByRole('button', { name: 'Rate today' }).click();
   for (let i = 0; i < count; i++) {
     if (i > 0) await page.getByRole('button', { name: 'Previous day' }).click();
     await slider(page, 'Stress').press(String(i % 10));

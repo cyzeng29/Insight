@@ -39,7 +39,7 @@ export function useQuestion(stays = false) {
     const left = today.state === 'ready' ? today.replacementsLeft : 0;
     const entries = await journal.list();
     const answer = today.state === 'ready' ? entries.find(({ questionId }) => questionId === today.question.id) : undefined;
-    return { date, today, canAsk: canAsk && left > 0, last: canAsk && left === 0, answer, wrote: entries.some((entry) => entry.date === date), past: today.state !== 'support' && (await questions.past()).length > 0 };
+    return { date, today, canAsk: canAsk && left > 0, last: canAsk && left === 0, answer, wrote: entries.length > 1 && entries.some((entry) => entry.date === date), past: today.state !== 'support' && (await questions.past()).length > 0 };
   }, [date, due ?? '']);
   useOnReturn(reload);
 
@@ -59,7 +59,7 @@ export function useQuestion(stays = false) {
     last: data?.last,
     /** The newest answer to it. */
     answer: data?.answer,
-    /** Whether there is a page of today. */
+    /** Whether there is a page of today. The answer from the welcome alone does not count. */
     wrote: data?.wrote,
     past: data?.past,
     busy,

@@ -26,14 +26,13 @@
   text-align: center;
 }
 .asks-beside {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 0 1rem;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
+  text-align: center;
+  text-wrap: balance;
 }
 .asks-beside .soft-link {
+  margin-left: 0.75rem;
   color: var(--text);
+  font-size: inherit;
 }

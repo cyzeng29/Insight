@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useAction, useApp, useDate, useLoad, useNav, useOnReturn } from '../app.ts';
 import { asksOf, besideOf, marksOf, marksOn, pickAsk, type Ask, type Beside, type Moment } from '../core/nextAsk.ts';
 import { CheckInCard, useCheckIn } from './CheckInCard.tsx';
@@ -80,6 +80,9 @@ export function Asks({ turns, onChange }: { turns: number; onChange: () => Promi
     return () => clearTimeout(timer);
   }, [ask?.key, seen]);
 
+  /** Whoever touches it has seen it, so that Undo finds the way back to it. */
+  const touched = () => ask && !seen.includes(ask.key) && setSeen((all) => [...all, ask.key]);
+
   const shows = useRef(false);
   if (!moment || (ask?.kind === 'question' && !question.today && patient && !shows.current)) return null;
   shows.current = true;
@@ -143,16 +146,20 @@ export function Asks({ turns, onChange }: { turns: number; onChange: () => Promi
     ),
     line: beside.length > 0 && (
       <p className="asks-beside">
-        <span>Also today:</span>
+        Also today:
         {beside.map((one) => (
-          <button key={one} className="soft-link" onClick={() => choose(one)}>
-            {NAMES[one]}
-          </button>
+          // The space lets the line break there.
+          <Fragment key={one}>
+            {' '}
+            <button className="soft-link" onClick={() => choose(one)}>
+              {NAMES[one]}
+            </button>
+          </Fragment>
         ))}
       </p>
     ),
   };
-  return <Stage view={view} />;
+  return <Stage view={view} onTouch={touched} />;
 }
 
 /** What names today's question. Null when it is answered. */
@@ -187,7 +194,7 @@ interface View {
 const GLIDE: KeyframeAnimationOptions = { duration: 380, easing: 'cubic-bezier(0.3, 0.9, 0.3, 1)' };
 
 /** Shows one view. When another takes its place, the old one leaves as it was, and what is below moves along. */
-function Stage({ view }: { view: View }) {
+function Stage({ view, onTouch }: { view: View; onTouch: () => void }) {
   const [shown, setShown] = useState(view);
   const latest = useRef(view);
   latest.current = view;
@@ -245,7 +252,7 @@ function Stage({ view }: { view: View }) {
 
   return (
     <div className="asks" ref={place}>
-      <div key={now.key} className="ask" ref={card}>
+      <div key={now.key} className="ask" ref={card} onPointerDownCapture={onTouch} onClickCapture={onTouch}>
         {now.card}
       </div>
       {now.line}
