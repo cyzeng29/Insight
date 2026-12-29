@@ -139,11 +139,13 @@ test('what was left open is answered with one tap, and a wrong plan goes with on
   await expect(run.getByRole('button', { name: '7 PM' }).first()).toBeVisible();
   await expect(run).not.toContainText('guess');
   await expect(page.getByRole('region', { name: 'Learn to bake bread' })).toContainText('Someday');
-  await expect(page.getByRole('region', { name: 'Museum' })).toContainText(/Tuesday\s*Any time/);
+  // A weekly run says nothing about the museum, so that is the one question. No day in mind after all.
+  await page.getByRole('region', { name: 'What day?' }).getByRole('button', { name: 'Someday' }).click();
   await page.getByRole('button', { name: 'Add all 3' }).click();
   await expect(page.getByText('3 added')).toBeVisible();
   await page.getByRole('button', { name: 'Life', exact: true }).click();
   await expect(shown(page, 'Learn to bake bread').first()).toBeVisible();
+  await expect(shown(page, 'Museum').first()).toBeVisible();
 });
 
 test('two plans in one message that overlap are pointed out', async ({ page }) => {
