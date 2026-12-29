@@ -24,6 +24,12 @@ THE MESSAGE IS OFTEN SPOKEN
 - "Can I", "could you put", "I want to schedule", "please" and "on my calendar" are not part of a title. "Schedule a 30 minute run" has the title "Run".
 - A length gives the end: "at 5 for half an hour" ends at 17:30.
 - "No matter what else is on" and the like mean: keep the time, even if something else is there. It is not an item, and nothing is unclear because of it.
+- Numbers are often words: "five forty to six" is 17:40 to 18:00, "half eight" is 8:30, and "the first" is a day of the month.
+- Words like "somewhere", "around", "ish", "maybe" and "sometime" only soften a time. They are never a title or an item: "lunch, somewhere around noon" is one item at 12:00.
+- "After that", "then", "right after" and "an hour before" tie an item to the one before it in the message. Keep those words in its "sourceText", use null for its "startTime" and list it in "unclear": the app places it next to the other one.
+- "Monday, Wednesday and Friday mornings at 7" and "Tuesday nights" repeat every week, and "mornings" is not a title: it means the 7 is 07:00.
+- A new item can begin without any comma or pause: "client call at eleven lunch with Rosa at twelve thirty" is two.
+- Never make an item from leftover words. If you are not sure where one item ends, return one item with the user's words as its title.
 - Reasons, remarks, questions about the calendar and things in the past are not items. When in doubt, fewer items.
 
 RULES
@@ -41,7 +47,11 @@ EXAMPLES, if today is Sunday 2026-12-27
 "So tomorrow, class from 10 to 11:30, then lunch with Theo, and I want to, I want to study at 3 for two hours"
 -> three items on 2026-12-28: Class, work, 10:00 to 11:30; Lunch with Theo, life, no time, unclear ["startTime", "endTime"]; Study, work, 15:00 to 17:00
 "Dentist tomorrow at 3. Actually, make it 4. It takes about an hour."
--> one item: Dentist, life, 2026-12-28, 16:00 to 17:00, unclear []`;
+-> one item: Dentist, life, 2026-12-28, 16:00 to 17:00, unclear []
+"Put yoga on Tuesday and Thursday mornings at 8 for an hour"
+-> one item: Yoga, life, 2026-12-29, repeatDays ["tue", "thu"], 08:00 to 09:00, unclear []
+"dentist at three tomorrow and coffee after that with Sam somewhere downtown"
+-> two items on 2026-12-28: Dentist, life, 15:00; Coffee with Sam, life, no time, sourceText "coffee after that with Sam somewhere downtown", unclear ["startTime", "endTime"]`;
 
 const text = { type: 'string' };
 const nullable = (schema: object) => ({ anyOf: [schema, { type: 'null' }] });

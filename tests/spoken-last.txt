@@ -1,0 +1,51 @@
+# Twenty more, written after that. First run: 11 of 20 (the reader before round 7: 2).
+> okay tomorrow is mostly free but i do need to call the insurance at like ten thirty and then maybe go to the pool in the afternoon
+Call the insurance | tomorrow | 10:30
+Pool/Go to the pool | tomorrow | pm
+> kayla's recital is friday at six thirty we have to be there by six
+Kayla's recital | fri | 18:30
+> sync with the design team wednesdays at eleven thirty for half an hour
+Sync with the design team | wed | 11:30-12:00
+> uh can you put me down for blood drive thursday one fifteen
+Blood drive | thu | 13:15
+> monday morning meeting with the principal then grocery shopping
+Meeting with the principal | mon | am
+Grocery shopping | mon | any
+> i need to mail a package today before the post office closes
+Mail a package/Mail a package before the post office closes | today | any
+> Run club. Saturday, 7 AM. Coffee after.
+Run club | sat | 7:00
+Coffee | sat | 8:00
+> theater rehearsal seven to ten every night this week
+Theater rehearsal | daily | 19:00-22:00
+> tomorrow lunch with aunt carol dinner with uncle joe
+Lunch with Aunt Carol | tomorrow | 12:00
+Dinner with Uncle Joe | tomorrow | 19:00
+> take antibiotics at eight am and eight pm every day
+Take antibiotics | daily | 8:00
+Take antibiotics | daily | 20:00
+> hang out with zoe saturday no plans just hang out
+Hang out with Zoe | sat | any
+> i have two exams on friday one at nine and one at two
+Two exams/Exams/Exam | fri | 9:00
+Two exams/Exams/Exam | fri | 14:00
+> feed the baby at three and then put her down for a nap at four
+Feed the baby | today | 15:00
+Put her down for a nap | today | 16:00
+> Pack for the trip on Thursday night. We leave Friday at 5 AM.
+Pack for the trip | thu | eve
+Leave | fri | 5:00
+> drive to the coast on the fourteenth back on the sixteenth
+Drive to the coast | 2026-03-14 | any
+Back | 2026-03-16 | any
+> i'm working from home tomorrow
+Working from home/Work from home | tomorrow | any
+> physical therapy at ten fifteen for forty five minutes on the thirtieth
+Physical therapy | 2026-03-30 | 10:15-11:00
+> set an alarm for six forty tomorrow morning
+Alarm/Set an alarm | tomorrow | 6:40
+> we're meeting the realtor at noon on saturday at the new house
+Meeting the realtor at the new house/Meet the realtor at the new house | sat | 12:00
+> Quiet evening tonight, maybe read a bit around nine.
+Quiet evening | today | any
+Read a bit | today | 21:00
