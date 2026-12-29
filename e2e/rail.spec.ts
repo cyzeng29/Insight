@@ -154,6 +154,9 @@ test('the rail fits at 375px, also with text twice as large', async ({ page }) =
   await page.setViewportSize({ width: 375, height: 700 });
   await fill(page, item('a', 'Pottery', 60), item('bb', 'Long walk', 90));
   await page.mouse.click(...(await on(page, 18)));
+  await expect(ticket(page, /Pottery/)).toBeVisible();
+  // While a ticket still swings, Playwright scrolls the page to reach it.
+  await still(page);
   await ticket(page, /Pottery/).click();
   await expect(page.getByText('On the clock')).toBeVisible();
   await page.mouse.click(...(await on(page, 18.5)));
