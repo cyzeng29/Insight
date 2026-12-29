@@ -68,12 +68,6 @@
 .days :checked + span {
   background: var(--work);
 }
-.event-row {
-  border: 0;
-  border-radius: 1rem;
-  background: linear-gradient(var(--kind), var(--kind)) 0.625rem 50% / 0.1875rem calc(100% - 1.25rem) no-repeat, var(--flat);
-  padding-left: 1.375rem;
-}
 .licence {
   border-color: var(--line);
 }

@@ -78,7 +78,7 @@ function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: bool
   /** Goes up with every change of tabs, but not when a page closes. */
   const [opened, setOpened] = useState(0);
   const [changes, setChanges] = useState(0);
-  /** How often Today was left for another tab. */
+  /** How often Today was left for another tab, or got something new to show: the wheel is back on now. */
   const [turns, setTurns] = useState(0);
   const [message, setMessage] = useState<Message>();
   /** How far the tab and each page above it were scrolled when they were covered. */
@@ -120,12 +120,13 @@ function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: bool
         scrolls.current = [top];
         setWeekDate(date);
         setNewEvents(planned);
-        if (front.current === 'today' && !here) setTurns((n) => n + 1);
+        if (front.current === 'today' && (!here || planned.length > 0)) setTurns((n) => n + 1);
         setOpened((n) => n + 1);
         front.current = next;
         setTab(next);
         setVisited((all) => (all.includes(next) ? all : [...all, next]));
       },
+      from: () => front.current,
       open: (next) => {
         // A message must not cover what the user came to the next page for.
         setMessage(undefined);
@@ -258,7 +259,7 @@ interface TabViewProps {
 function TabView({ tab, turns, weekDate, newEvents, opened, onWeekDate }: TabViewProps) {
   switch (tab) {
     case 'today':
-      return <TodayScreen turns={turns} />;
+      return <TodayScreen turns={turns} newEvents={newEvents} />;
     case 'week':
       return <WeekScreen date={weekDate} newEvents={newEvents} opened={opened} onDate={onWeekDate} />;
     case 'journal':

@@ -111,8 +111,10 @@ export type Page =
   | { name: 'ring'; date: string };
 
 export interface Nav {
-  /** Shows a tab. Week can open on a chosen date, and point out events that were just planned. */
+  /** Shows a tab. Week can open on a chosen date. Week and Today point out events that were just planned. */
   tab(tab: Tab, date?: string, newEvents?: string[]): void;
+  /** The tab below the pages. */
+  from(): Tab;
   open(page: Page): void;
   /** Shows a page in place of the current one. */
   swap(page: Page): void;

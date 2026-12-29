@@ -50,9 +50,6 @@
   min-height: 2.75rem;
   padding: 0.5rem 1.125rem;
 }
-.life-button {
-  background: var(--life);
-}
 
 /* An empty list */
 
@@ -218,7 +215,7 @@
   min-width: 0;
   padding: 0.75rem 1.125rem;
   border-radius: var(--glass-round) 0 0 var(--glass-round);
-  background: var(--glass);
+  background: var(--flat);
   text-align: left;
   overflow-wrap: anywhere;
   -webkit-mask:
@@ -249,7 +246,7 @@
   justify-content: center;
   padding: 0.625rem 0.5rem;
   border-radius: 0 var(--glass-round) var(--glass-round) 0;
-  background: linear-gradient(165deg, color-mix(in srgb, white 26%, var(--life)), var(--life) 50%);
+  background: var(--life);
   color: var(--on-life);
   -webkit-mask:
     radial-gradient(circle at 0 0, var(--bite)) 0 0 / 100% 51% no-repeat,
@@ -412,6 +409,9 @@
 }
 .plan-sheet .under {
   margin: -0.25rem 0 -0.75rem;
+}
+.plan-sheet .under > :only-child {
+  margin-inline: auto;
 }
 .plan-times {
   min-width: 0;

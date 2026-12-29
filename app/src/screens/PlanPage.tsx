@@ -173,7 +173,10 @@ function Heard({ text, drafts, onChange }: HeardProps) {
       // The sentence comes back too, unless a new one was started.
       if (!(await journal.draft(DRAFT))) await journal.saveDraft(DRAFT, text);
     };
-    if (events.length > 0) nav.tab('week', events.map(firstDate).sort()[0], added);
+    // Whoever planned something for today from Today sees it land on the clock. Anything else is easier to see in Week.
+    const first = events.map(firstDate).sort()[0];
+    if (nav.from() === 'today' && first === today) nav.tab('today', undefined, added);
+    else if (first) nav.tab('week', first, added);
     else nav.tab('life');
     nav.say(drafts.length === 1 ? 'Added' : `${drafts.length} added`, undo);
   }
@@ -225,7 +228,7 @@ function Heard({ text, drafts, onChange }: HeardProps) {
           Change the words
         </button>
       </section>
-      <button className="button place" disabled={dayless.length > 0} onClick={confirm}>
+      <button className={drafts.every((draft) => sideOf(draft) === 'life') ? 'button place life-button' : 'button place'} disabled={dayless.length > 0} onClick={confirm}>
         {many ? `Add all ${drafts.length}` : 'Add'}
       </button>
     </main>
@@ -422,14 +425,14 @@ function Slice({ event, planned }: { event: { date: string; startTime: string | 
   const step = half > 240 ? 180 : 60;
   const hours = Array.from({ length: 24 * 60 / step }, (_, i) => i * step).filter((hour) => hour >= from + 20 && hour <= from + half * 2 - 20);
   return (
-    <div className="slice" aria-hidden="true">
-      <div className="slice-track">
+    <div className="near" aria-hidden="true">
+      <div className="near-track">
         {others.map((one, i) => (
           <i key={i} className={one.kind} style={place(one.start, Math.max(one.end, one.start + 15))} />
         ))}
         <b style={place(start, end)} />
       </div>
-      <div className="slice-hours">
+      <div className="near-hours">
         {hours.map((hour) => (
           <span key={hour} style={{ left: at(hour) }}>
             {shortTime(hour).replace(' ', '\u00a0')}

@@ -114,7 +114,7 @@ export function WordPanel({ panel: { word, dates, week }, stage, part }: Props<'
       const x = dayX(i);
       const lit = dates.includes(date);
       pen.beginPath();
-      pen.arc(x, WORD.row, DISC, 0, 2 * Math.PI);
+      tick(pen, x);
       pen.fillStyle = ink(at('text'), 0.09);
       pen.fill();
       pen.font = `${lit ? 600 : 400} 11px 'DM Sans', sans-serif`;
@@ -148,7 +148,7 @@ export function WordPanel({ panel: { word, dates, week }, stage, part }: Props<'
     for (const date of dates) {
       pen.globalAlpha = smoothstep(0.1, 0.5, now);
       pen.beginPath();
-      pen.arc(dayX(week.indexOf(date)), WORD.row, DISC, 0, 2 * Math.PI);
+      tick(pen, dayX(week.indexOf(date)));
       pen.fill();
     }
     pen.globalAlpha = 1;
@@ -156,7 +156,9 @@ export function WordPanel({ panel: { word, dates, week }, stage, part }: Props<'
   return <canvas ref={canvas} className="story-word" />;
 }
 
-const DISC = 9;
+/** The mark of a day: a short tick, like the needle on the clock. */
+const TICK = { width: 5, height: 22 };
+const tick = (pen: CanvasRenderingContext2D, x: number) => pen.roundRect(x - TICK.width / 2, WORD.row - TICK.height / 2, TICK.width, TICK.height, TICK.width / 2);
 /** The line the word stands on. */
 const MIDDLE = -12;
 const dayX = (i: number) => (i - 3) * 44;
@@ -178,9 +180,8 @@ function dustFor(word: string, lit: number[]): Dust {
   const dust: Dust = { from: new Float32Array(count * 2), to: new Float32Array(count * 2), leave: new Float32Array(count), size };
   for (let i = 0; i < count; i++) {
     const turn = i % lit.length;
-    // Anywhere on the disc of its day.
-    const [way, reach] = [chance(i + 7.9) * 2 * Math.PI, Math.sqrt(chance(i + 9.2)) * DISC];
-    dust.from.set([dayX(lit[turn]!) + Math.cos(way) * reach, WORD.row + Math.sin(way) * reach], i * 2);
+    // Anywhere on the mark of its day.
+    dust.from.set([dayX(lit[turn]!) + (chance(i + 7.9) - 0.5) * TICK.width, WORD.row + (chance(i + 9.2) - 0.5) * TICK.height], i * 2);
     const [tx, ty] = inside[Math.floor(chance(i + 3.7) * inside.length)]!;
     // A few stay around the word.
     const loose = i % 14 === 0 ? 34 : 1;
@@ -203,7 +204,7 @@ export function LinePanel({ panel: { text }, stage, part, children }: Props<'lin
     }
   });
   return (
-    <div className="glass story-line">
+    <div className="glass lead story-line">
       <p ref={words} className="question" aria-hidden="true">
         {text.split(' ').map((word, i) => (
           <span key={i}>{word} </span>

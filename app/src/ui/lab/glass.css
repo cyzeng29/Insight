@@ -129,6 +129,11 @@ dialog {
   backdrop-filter: var(--glass-blur);
   box-shadow: var(--float);
 }
+/* Something to read or decide: what is below shows only as a color. */
+.toast,
+dialog {
+  background: var(--glass), color-mix(in srgb, var(--bg) 92%, transparent);
+}
 dialog {
   border-radius: var(--glass-round);
   color: var(--text);
@@ -142,9 +147,7 @@ dialog::backdrop {
 
 /* Small pieces: only a tint */
 .slot:not(.free, .phone),
-.event-row,
 .choice,
-.heard,
 .field :is(input:not([type='range'], [type='checkbox'], [type='radio']), select, textarea) {
   border-color: transparent;
   background: var(--soft);
@@ -153,6 +156,15 @@ dialog::backdrop {
   border-radius: 1rem;
   background: color-mix(in srgb, var(--kind, var(--text)) 16%, transparent);
   color: var(--text);
+}
+/* Something planned has the color of its side, as in the Week. */
+.event-row {
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--kind) 14%, var(--tint-base));
+}
+.event-row.phone {
+  background: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--muted) 45%, transparent);
 }
 
 /* A page of the journal: clear glass, without lines or a margin */
