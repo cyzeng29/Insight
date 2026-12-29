@@ -84,9 +84,16 @@ export interface Scene {
   spoke?: { title: string; at: number; kind: 'work' | 'life' | 'phone' };
   season?: Season;
   /** The free time that is being filled, and from 0 to 1 how much it glows. */
-  slot?: Span & { glow: number };
-  /** A piece in the hand, on its way to another time. */
-  held?: Span & { key: string; lift: number; fits: boolean };
+  slots: Span[];
+  /** From 0 to 1, how much it glows, and how much the named free time does under a mouse. */
+  glow: number;
+  hover: number;
+  /** Where the next thing would start. */
+  peg?: number;
+  /** The piece that was tapped. */
+  chosen?: string;
+  /** A piece in the hand, or a hint of one. */
+  held?: Span & { key: string; lift: number; alpha: number };
   /** Pieces that are just coming down, and how high they still are, from 0 to 1. */
   landing: Map<string, number>;
   /** The solid ring lies below this drawing. Otherwise this draws a flat one. */
@@ -140,7 +147,7 @@ const OUTER_RING = 142;
 
 /** Draws the wheel, and says if names are still coming or going. The middle of the dial is at 0, 0. */
 export function paint(pen: CanvasRenderingContext2D, scene: Scene, colors: Colors, fades: Fades, soft: Soft, sharp: number, elapsed: number): boolean {
-  const { view, now, live, blocks, free, pages, slot, held, bare } = scene;
+  const { view, now, live, blocks, free, pages, slots, held, bare } = scene;
   // Below 0 the ring opens into the week. What stands around the one ring leaves first.
   const zoom = Math.max(0, view.zoom);
   const open = opened(view.zoom);
@@ -220,7 +227,7 @@ export function paint(pen: CanvasRenderingContext2D, scene: Scene, colors: Color
     for (let day = dayOf(start) - 1; day <= dayOf(end); day++) band(day * DAY + NIGHT.start, day * DAY + NIGHT.end, colors.night);
 
     // Free time.
-    for (const span of slot ? [slot] : free) {
+    for (const span of slots.length > 0 ? slots : free) {
       const [first, last] = [Math.max(span.start + FREE_INSET * (1 - zoom), start), Math.min(span.end - FREE_INSET * (1 - zoom), end)];
       if (last - first < 5 || angle(last) < -half || angle(first) > half) continue;
       outline(first, last, ring.inner, ring.outer, colors.life, colors.free);
@@ -338,7 +345,7 @@ export function paint(pen: CanvasRenderingContext2D, scene: Scene, colors: Color
   // The present. On the whole day it is only a bead. Close up it is also a mark at both edges of the ring, so that a name fits in between.
   if (open === 0 && now >= start && now <= end) {
     for (const [from, to] of [[ring.inner - 4, ring.inner + 9], [ring.outer - 9, ring.outer + 4]] as const) {
-      at(smooth(zoom, 0.3, 0.6), () => across(now, from, to, colors.bg, 4.5));
+      at(smooth(zoom, 0.3, 0.6), () => across(now, from, to, scene.solid ? colors.floor : colors.bg, 4.5));
       at(smooth(zoom, 0.3, 0.6), () => across(now, from, to, colors.text, 1.75));
     }
   }

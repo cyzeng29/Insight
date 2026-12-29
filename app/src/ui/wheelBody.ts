@@ -51,7 +51,7 @@ const ROOM = 0.9;
 
 /** Everything solid in the picture, and where it lies. */
 export function bodyOf(scene: Scene, material: Material, tilt: Body['tilt']): Body {
-  const { view, now, blocks, free, slot, weekday, held } = scene;
+  const { view, now, blocks, free, slots, weekday, held } = scene;
   const zoom = Math.max(0, view.zoom);
   const open = opened(view.zoom);
   const groove = grooveAt(placeInWeek(dayOf(view.time), weekday), open, true);
@@ -77,18 +77,22 @@ export function bodyOf(scene: Scene, material: Material, tilt: Body['tilt']): Bo
 
   for (let day = dayOf(start) - 1; day <= dayOf(end); day++) add('night', { start: day * DAY + NIGHT.start, end: day * DAY + NIGHT.end }, material.night, { inner: ring.inner, outer: ring.outer });
   const inset = FREE_INSET * (1 - zoom);
-  for (const span of free) if (!slot || span.end <= slot.start || span.start >= slot.end) add('pocket', { start: span.start + inset, end: span.end - inset }, material.pocket);
-  if (slot) add('pocket', slot, blend(material.pocket, material.chosen, slot.glow), { inset: ROOM });
+  const lights = blend(material.pocket, material.chosen, scene.glow);
+  if (slots.length === 0) for (const span of free) add('pocket', { start: span.start + inset, end: span.end - inset }, blend(material.pocket, material.chosen, 0.45 * scene.hover));
+  for (const span of slots) add('pocket', span, lights, { inset: ROOM });
+  if (scene.peg !== undefined) add('piece', { start: scene.peg, end: scene.peg }, material.life, { alpha: scene.glow, inner: ring.inner + ring.width * 0.2, outer: ring.outer - ring.width * 0.2 });
   for (const { key, start: from, end: to, lane, lanes, event } of blocks) {
-    if (held?.key === key) continue;
+    const high = scene.landing.get(key) ?? 0;
+    // Its ticket is still on the way.
+    if (held?.key === key || high > 1) continue;
     // Events at the same time lie on top of each other on the whole day, and side by side close up.
     const thick = ring.width / lanes;
     const outer = ring.outer - ROOM - thick * lane * apart;
     const inner = mix(ring.inner + ROOM, ring.outer - thick * (lane + 1) + (lane + 1 < lanes ? 0 : ROOM), apart);
     const color = event.kind === 'phone' ? blend(material.phone, material.close, apart) : material[event.kind];
-    add(event.kind === 'phone' ? 'ribbed' : 'piece', { start: from, end: to }, color, { inset: ROOM * 0.6, inner, outer, lift: scene.landing.get(key) });
+    add(event.kind === 'phone' ? 'ribbed' : 'piece', { start: from, end: to }, color, { inset: ROOM * 0.6, inner, outer, lift: Math.max(high * high, scene.chosen === key ? 0.35 : 0) });
   }
-  if (held) add('piece', held, material.life, { inset: ROOM * 0.6, lift: held.lift, alpha: held.fits ? 1 : 0.45 });
+  if (held) add('piece', held, material.life, { inset: ROOM * 0.6, lift: held.lift, alpha: held.alpha });
 
   const line = smooth(zoom, 0.3, 0.6);
   const spot = pointAt(ring, angle(now), mix(ring.radius, ring.inner - 4, line));

@@ -19,12 +19,17 @@
   --dial-floor: color-mix(in srgb, var(--card) 92%, var(--text));
   --dial-lip: color-mix(in srgb, white 62%, var(--card));
   --dial-night: color-mix(in srgb, var(--text) 13%, var(--card));
-  --dial-pocket: color-mix(in srgb, var(--life) 20%, var(--card));
+  --dial-pocket: color-mix(in srgb, var(--life) 30%, white);
   --dial-chosen: color-mix(in srgb, var(--life) 48%, var(--card));
   --dial-bright: white;
   --dial-shadow: rgb(var(--dusk));
   --dial-shade: 0.42;
   --dial-shine: 0.8;
+}
+/* Its two colors are close to each other here, so free time gets more of its own. */
+[data-theme='fiery'] .wheel {
+  --dial-pocket: color-mix(in srgb, var(--life) 40%, var(--dial-floor));
+  --dial-chosen: color-mix(in srgb, var(--life) 62%, var(--dial-floor));
 }
 .wheel .wheel-body {
   visibility: visible;

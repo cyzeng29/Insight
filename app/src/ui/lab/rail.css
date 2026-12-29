@@ -1,0 +1,330 @@
+/* Tickets for free time: a metal rail below the ring, and what is still open in Life hanging from it. */
+
+.wheel-foot {
+  position: relative;
+}
+.wheel-levels {
+  transition:
+    opacity 0.2s,
+    visibility 0.2s;
+}
+.wheel-levels[inert] {
+  visibility: hidden;
+  opacity: 0;
+}
+/* The cards of the day make room while it is open. */
+.day-cards {
+  transition: opacity 0.25s;
+}
+.screen:has(.rail) .day-cards {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rail {
+  --metal: color-mix(in srgb, var(--muted) 38%, var(--card));
+  position: absolute;
+  z-index: 1;
+  top: 0.875rem;
+  left: calc(-1 * var(--gap));
+  right: calc(-1 * var(--gap));
+  height: 12.5rem;
+  /* The dock lies over the lower end of the screen. */
+  scroll-margin: 1rem 0 calc(env(safe-area-inset-bottom) + 5.25rem);
+  animation: wheel-in 0.2s;
+}
+.rail-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.75rem;
+  padding: 0 var(--gap);
+}
+.rail-pick {
+  display: flex;
+  flex: none;
+  align-items: center;
+  border-radius: 1.375rem;
+  background: var(--glass);
+  box-shadow: var(--glass-edge);
+}
+.rail button {
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+.rail-step,
+.rail-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+.rail-step svg,
+.rail-close svg {
+  width: 0.8125rem;
+}
+.rail-time {
+  min-width: 4.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+.rail-time:focus {
+  outline: 0;
+}
+.rail-until,
+.rail-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--life);
+  font-size: 0.8125rem;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rail-name {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+}
+.rail-off {
+  flex: none;
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border: 0;
+  border-radius: 1.375rem;
+  background: var(--glass);
+  box-shadow: var(--glass-edge);
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.rail-close {
+  margin-right: -0.75rem;
+}
+
+/* A round bar of brushed metal, lit from above like the ring */
+.rail-bar {
+  position: relative;
+  z-index: 1;
+  height: 0.6875rem;
+  margin: 0.5rem 0.75rem 0;
+  border-radius: 0.375rem;
+  background: linear-gradient(
+    color-mix(in srgb, white 30%, var(--metal)),
+    var(--metal) 32%,
+    color-mix(in srgb, black 24%, var(--metal)) 72%,
+    color-mix(in srgb, black 42%, var(--metal))
+  );
+  box-shadow: 0 0.25rem 0.5rem rgb(var(--dusk) / calc(var(--shade) + 0.15));
+  animation: rail-in 0.36s var(--glide) both;
+}
+@keyframes rail-in {
+  from {
+    transform: scaleX(0.3);
+    opacity: 0;
+  }
+}
+.rail-line {
+  display: flex;
+  gap: 0.625rem;
+  height: 9.25rem;
+  margin: -0.375rem 0 0;
+  padding: 0 var(--gap);
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  list-style: none;
+}
+.rail-line::-webkit-scrollbar {
+  display: none;
+}
+.rail-hook {
+  flex: none;
+  width: 6.75rem;
+  transform: rotate(var(--sway, 0deg));
+  transform-origin: 50% 0;
+  animation: hang 0.95s ease-out backwards;
+}
+@keyframes hang {
+  0% {
+    opacity: 0;
+    transform: translateY(-2.5rem) rotate(9deg);
+  }
+  22% {
+    opacity: 1;
+    transform: rotate(-6.5deg);
+  }
+  44% {
+    transform: rotate(4deg);
+  }
+  64% {
+    transform: rotate(-2.1deg);
+  }
+  82% {
+    transform: rotate(0.9deg);
+  }
+}
+
+/* A ticket is the same matte piece that will lie in the ring. It is torn off at its lower end. */
+.order {
+  --cut: 0.1875rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  height: 7.5rem;
+  padding: 1.0625rem 0.75rem 0.8125rem;
+  border: 0;
+  border-radius: 0.1875rem 0.1875rem 0 0;
+  background: linear-gradient(165deg, color-mix(in srgb, white 9%, var(--life)), var(--life) 45%, color-mix(in srgb, black 5%, var(--life)));
+  color: var(--on-life);
+  text-align: left;
+  transform-origin: 50% 0;
+  touch-action: pan-x;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  mask:
+    linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 2 * var(--cut)) no-repeat,
+    radial-gradient(circle at 50% 0, #000 calc(1.4 * var(--cut)), transparent calc(1.4 * var(--cut) + 0.5px)) 50% 100% / calc(3 * var(--cut)) calc(2 * var(--cut)) round no-repeat;
+  mask-repeat: no-repeat, round no-repeat;
+}
+.order[data-gone] {
+  visibility: hidden;
+}
+.order.in-hand {
+  position: absolute;
+  z-index: 3;
+  visibility: visible;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+/* Over the ring, the piece itself is seen. */
+.order.in-hand[data-over] {
+  opacity: 0.18;
+}
+.order-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.order-length {
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.order[aria-disabled] {
+  background: color-mix(in srgb, var(--life) 24%, var(--card));
+  color: var(--text);
+}
+.rail .order[aria-disabled] {
+  cursor: default;
+}
+.order.is-blank {
+  align-items: flex-start;
+  background: color-mix(in srgb, var(--text) 11%, var(--card));
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.is-blank svg {
+  width: 1rem;
+}
+.order.is-asked {
+  padding: 1rem 0 0.375rem;
+}
+.is-asked .order-title {
+  padding: 0 0.625rem;
+  -webkit-line-clamp: 1;
+  font-size: 0.75rem;
+}
+.order-lengths {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.order-lengths button {
+  height: 2.625rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--on-life);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.order-lengths button:disabled {
+  opacity: 0.35;
+}
+.order-lengths button:nth-child(2n) {
+  border-left: 1px solid color-mix(in srgb, var(--on-life) 22%, transparent);
+}
+.order-lengths button {
+  border-top: 1px solid color-mix(in srgb, var(--on-life) 22%, transparent);
+}
+.rail-empty {
+  align-self: center;
+  padding-left: 0.5rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+@media (hover: hover) {
+  .order:not([aria-disabled]):hover {
+    filter: brightness(1.05);
+  }
+}
+
+/* What is in the hand, in the middle of the ring */
+.wheel-held {
+  position: absolute;
+  inset: 26% 27%;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+.wheel-held .dial-now {
+  color: var(--life);
+  font-size: min(1.875rem, 9.2cqw);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.wheel-held .dial-next {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wheel[data-above] .wheel-held {
+  inset: 2% 0 62%;
+}
+.wheel[data-held] .wheel-held {
+  display: flex;
+}
+.wheel[data-held] :is(.dial-center, .wheel-center) {
+  opacity: 0 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail,
+  .rail-bar,
+  .rail-hook {
+    animation: none;
+  }
+}

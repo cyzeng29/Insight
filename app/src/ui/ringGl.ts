@@ -84,7 +84,7 @@ vec3 lamp() { return normalize(LIGHT + vec3(tilt * 0.34, 0.0)); }
 vec3 lit(vec3 base, vec3 normal, float gloss) {
   vec3 light = lamp();
   float straight = dot(normal, light) / light.z;
-  float soft = max(0.0, 1.0 + (straight - 1.0) * (straight > 1.0 ? 0.62 : 0.8));
+  float soft = max(0.0, 1.0 + (straight - 1.0) * (straight > 1.0 ? 0.62 : 0.25 + 0.7 * shade));
   vec3 middle = normalize(light + vec3(0.0, 0.0, 1.0));
   float spark = pow(max(0.0, dot(normal, middle)), 40.0) - pow(middle.z, 40.0);
   return base * soft + bright * max(0.0, spark) * gloss * shine;
@@ -126,7 +126,7 @@ void main() {
     /* What the whole ring throws onto the page: a tight dark line where it stands, and a wide soft one. */
     float down = length(p + from * mix(7.0, 9.0, close)) - outer + 6.0;
     float near = length(p + from * 1.6) - outer;
-    float dark = far > inner ? max(0.62 * exp(-max(down, 0.0) * max(down, 0.0) / 190.0), 0.55 * exp(-max(near, 0.0) / 1.6)) * shade : 0.0;
+    float dark = far > inner ? max(0.62 * exp(-max(down, 0.0) * max(down, 0.0) / 190.0), 0.5 * exp(-max(near, 0.0) / 1.6)) * shade : 0.0;
     dark *= step(outer - 1.0, far);
     if (far < inner + 1.0) {
       /* The face inside lies lower, so the ring shades it at the side of the light. */
@@ -153,10 +153,11 @@ void main() {
         float out_wall = track.y - far;
         float in_wall = far - track.x;
         float depth = mix(5.0, 8.0, close);
+        float dim = 0.45 + 0.7 * shade;
         float hidden = 0.62 * max(0.0, facing) * exp(-out_wall / depth) + 0.62 * max(0.0, -facing) * exp(-in_wall / depth);
-        float seam = 0.55 * (exp(-out_wall / 0.9) + exp(-in_wall / 0.9));
+        float seam = (0.2 + 0.45 * shade) * (exp(-out_wall / 0.9) + exp(-in_wall / 0.9));
         float caught = 0.10 * (max(0.0, -facing) * exp(-out_wall / 2.5) + max(0.0, facing) * exp(-in_wall / 2.5));
-        face = floor_color * (1.0 - hidden) * (1.0 - seam) + bright * caught * shine;
+        face = mix(floor_color, shadow * 0.7, min(1.0, hidden * dim)) * (1.0 - seam) + bright * caught * shine;
       }
       paint = mix(paint, vec4(face, 1.0), body);
     }
@@ -185,7 +186,7 @@ void main() {
     vec2 along = vec2(-away.y, away.x);
     float hidden = max(0.0, facing) * exp(-(piece.z + piece.w - far) / depth) + max(0.0, -facing) * exp(-(far - piece.z + piece.w) / depth)
       + max(0.0, dot(along, from)) * exp(-(piece.y - turn) * far / depth) + max(0.0, -dot(along, from)) * exp(-(piece.y + turn) * far / depth);
-    vec3 face = lit(color, normal, 0.2) * (1.0 - 0.6 * min(1.0, hidden));
+    vec3 face = mix(lit(color, normal, 0.2), shadow * 0.7, (0.25 + 0.42 * shade) * min(1.0, hidden));
     paint = vec4(face, 1.0) * cover(outside);
   } else if (form == 6) {
     /* The bead of the present. */
