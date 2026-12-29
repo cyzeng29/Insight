@@ -19,6 +19,7 @@ import { tapHand } from '../platform/device.ts';
 import { DayDial, freeLine, VIEW } from './DayDial.tsx';
 import { moveOne, Rail, type Dial, type Slot } from './Rail.tsx';
 import { ringPainter, type RingPainter } from './ringGl.ts';
+import { onLook } from './colors.ts';
 import { bodyOf, materialOf, type Material } from './wheelBody.ts';
 import { outsideNames, paint, readColors, type Colors, type Fades, type Scene } from './wheelPaint.ts';
 import { freshSoft, seasonTurn, type Season, type Soft } from './wheelRecord.ts';
@@ -952,9 +953,14 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     document.addEventListener('visibilitychange', onVisible);
     size.observe(wheel);
     // Back from Settings, the theme may be another one.
-    s.colors = s.material = undefined;
-    request();
+    const repaint = () => {
+      s.colors = s.material = undefined;
+      request();
+    };
+    repaint();
+    const offLook = onLook(repaint);
     return () => {
+      offLook();
       hide();
       size.disconnect();
       wheel.removeEventListener('touchstart', keep);

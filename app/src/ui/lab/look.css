@@ -39,7 +39,7 @@
   inset: -0.3125rem 0;
 }
 .wheel-levels [aria-pressed='true'] {
-  background: color-mix(in srgb, var(--sheen) 15%, transparent);
+  background: var(--lens);
   box-shadow: var(--glass-edge);
 }
 .wheel-levels [aria-pressed='true']::after {
@@ -60,7 +60,7 @@
   box-shadow: var(--glass-edge), var(--glass-shadow);
 }
 .season-names [aria-pressed='true']::before {
-  background: var(--glass);
+  background: var(--lens);
   box-shadow: var(--glass-edge);
 }
 
@@ -79,7 +79,7 @@
 }
 .chip {
   border-radius: 0.875rem;
-  background: color-mix(in srgb, var(--kind) 20%, transparent);
+  background: color-mix(in srgb, var(--kind) 20%, var(--tint-base));
   box-shadow: var(--glass-edge);
 }
 .heard .field input,

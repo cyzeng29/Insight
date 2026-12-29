@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { voice } from '../platform/speech.ts';
+import { onLook } from './colors.ts';
 
 const STEP = 45;
 
@@ -16,7 +17,6 @@ export function SoundLines({ shape, unseen }: Props) {
   useEffect(() => {
     const element = canvas.current!;
     const pen = element.getContext('2d')!;
-    const color = getComputedStyle(element).color;
     const still = matchMedia('(prefers-reduced-motion: reduce)');
     const count = shape === 'ring' ? 61 : 48;
     let sounds = new Array<number>(count).fill(0);
@@ -28,7 +28,7 @@ export function SoundLines({ shape, unseen }: Props) {
       element.height = element.clientHeight * scale;
       pen.setTransform(scale, 0, 0, scale, 0, 0);
       pen.lineCap = 'round';
-      pen.strokeStyle = color;
+      pen.strokeStyle = getComputedStyle(element).color;
       draw(0);
     }
     /** `part` is how far the lines are on their way to the next place. */
@@ -93,11 +93,13 @@ export function SoundLines({ shape, unseen }: Props) {
     const watch = new ResizeObserver(size);
     watch.observe(element);
     const off = voice.subscribe(wake);
+    const offLook = onLook(size);
     document.addEventListener('visibilitychange', wake);
     return () => {
       cancelAnimationFrame(frame);
       watch.disconnect();
       off();
+      offLook();
       document.removeEventListener('visibilitychange', wake);
     };
   }, [shape]);

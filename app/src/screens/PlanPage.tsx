@@ -175,7 +175,7 @@ function Heard({ text, drafts, onChange }: HeardProps) {
     <main className="screen plain talk-page">
       <PageBar label="Plan" close onBack={() => onChange(undefined)} />
       <p className="say">
-        {markWords(text.trim(), drafts.map(({ input }) => input)).map(({ text: words, kind }, i) =>
+        {markWords(text.trim(), drafts.map((draft) => ({ ...draft.input, kind: sideOf(draft) }))).map(({ text: words, kind }, i) =>
           kind ? (
             <u key={i} className={kind}>
               {words}
@@ -237,6 +237,9 @@ interface CardProps {
   onRemove: () => void;
 }
 
+/** What goes to Life has the color of life, whatever its words sound like. */
+const sideOf = ({ input, placed }: Draft) => (placed ? input.kind : 'life');
+
 function Card({ draft, planned, changing, onChange, onRemove }: CardProps) {
   const { clock } = useApp();
   const { input, resolution, placed, someday } = draft;
@@ -249,7 +252,7 @@ function Card({ draft, planned, changing, onChange, onRemove }: CardProps) {
   const names = [...new Set(clashes.map((clash) => clash.title))];
 
   return (
-    <section className={`heard ${input.kind}`} aria-label={input.title}>
+    <section className={`heard ${sideOf(draft)}`} aria-label={input.title}>
       <div className="heard-line">
         <div>
           {input.sourceText && <p className="quote">“{input.sourceText}”</p>}

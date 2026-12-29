@@ -54,7 +54,7 @@ export const grainSize = (count: number) => (count > 3500 ? 1.75 : 2);
 const waitForIt = (event: Event) => event.preventDefault();
 
 /** Null if this phone cannot give a WebGL context now. With `glow`, from 0 to 1, grains on top of each other add up to light. */
-export function webglPainter(canvas: HTMLCanvasElement, glow = 0): GrainPainter | null {
+export function webglPainter(canvas: HTMLCanvasElement, glow = () => 0): GrainPainter | null {
   canvas.addEventListener('webglcontextlost', waitForIt);
   const gl = canvas.getContext('webgl', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true });
   if (!gl || gl.isContextLost()) return null;
@@ -93,7 +93,7 @@ export function webglPainter(canvas: HTMLCanvasElement, glow = 0): GrainPainter 
       gl.uniform4f(turn, Math.cos(camera.yaw), Math.sin(camera.yaw), Math.cos(camera.pitch), Math.sin(camera.pitch));
       gl.uniform4f(view, size.width, size.height, size.ratio, grainSize(grains.count));
       gl.uniform2f(origin, size.x, size.y);
-      gl.uniform1f(light, glow);
+      gl.uniform1f(light, glow());
       gl.drawArrays(gl.POINTS, 0, grains.count);
     },
     end() {

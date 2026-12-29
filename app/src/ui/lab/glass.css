@@ -13,7 +13,7 @@
   );
   /* The cut edge: a bright line on top, a faint one all around, a soft glow inside below the top. */
   --glass-edge:
-    inset 0 1px 0 color-mix(in srgb, white var(--shine), transparent), inset 0 0 0 1px color-mix(in srgb, var(--rim) 10%, transparent),
+    inset 0 1px 0 color-mix(in srgb, white var(--shine), transparent), inset 0 0 0 1px color-mix(in srgb, var(--rim) var(--edge), transparent),
     inset 0 1.25rem 1.25rem -1.25rem color-mix(in srgb, white calc(var(--shine) * 0.55), transparent);
   --glass-shadow: 0 0.625rem 1.75rem -0.375rem rgb(var(--dusk) / var(--shade));
   --glass-round: 1.375rem;
@@ -27,6 +27,17 @@
   /* The light on the ring of the wheel, from 0 to 1. */
   --gloss: 0.34;
   --glide: cubic-bezier(0.3, 0.9, 0.3, 1);
+  /* How strong the faint line all around is. */
+  --edge: 10%;
+  /* The chosen one of a few: the piece of glass that lies on it. */
+  --lens: color-mix(in srgb, var(--sheen) 15%, transparent);
+  /* Glass that nothing may show through, such as the head of a table. */
+  --solid: color-mix(in srgb, var(--sheen) var(--low), var(--bg));
+  /* What a soft area of work or life lies on, and the light on it. */
+  --tint-base: transparent;
+  --tint-light: var(--glass);
+  /* Over the page, while a sheet asks something. */
+  --veil: rgb(0 0 0 / 0.6);
 }
 /* In the light, glass is white and frosted, and its shadow has the color of the text. */
 [data-theme='light'],
@@ -38,6 +49,11 @@
   --shine: 100%;
   --shade: 0.12;
   --gloss: 0.8;
+  /* White on white cannot be seen, and on a tinted page a clear color turns grey. */
+  --lens: color-mix(in srgb, var(--text) 10%, transparent);
+  --tint-base: white;
+  --tint-light: linear-gradient(150deg, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.06) 45%, rgb(255 255 255 / 0.14));
+  --veil: rgb(var(--dusk) / 0.34);
 }
 [data-theme='light'] {
   --dusk: 110 50 90;
@@ -101,6 +117,9 @@ dialog {
 }
 .toast {
   color: var(--text);
+}
+dialog::backdrop {
+  background: var(--veil);
 }
 
 /* Small pieces: the same glass, without a shadow */
@@ -173,7 +192,7 @@ dialog {
   inset: 0.3125rem 0.375rem;
   width: calc((100% - 0.75rem) / 5);
   border-radius: 1.875rem;
-  background: color-mix(in srgb, var(--sheen) 13%, transparent);
+  background: var(--lens);
   box-shadow: var(--glass-edge);
   transform: translateX(calc(var(--at) * 100%));
   transition: transform 0.42s var(--glide);
@@ -261,7 +280,7 @@ dialog {
   transform: translateX(1.25rem);
 }
 .choice :checked + span {
-  background: color-mix(in srgb, var(--sheen) 20%, transparent);
+  background: var(--lens);
   color: var(--text);
   box-shadow: var(--glass-edge);
 }

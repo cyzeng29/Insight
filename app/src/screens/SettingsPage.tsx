@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, type ChangeEvent } from 'react';
+import { lazy, Suspense, useState, type ChangeEvent, type CSSProperties } from 'react';
 import { showSavedTheme, showTheme, useAction, useApp, useLoad, useNav, useOnReturn, useSetting } from '../app.ts';
 import { deleteEverything, exportData, importData } from '../core/backup.ts';
 import { localDate } from '../core/dates.ts';
@@ -113,7 +113,7 @@ function GoalSetting() {
     <Group title="Time for life">
       <label className="field">
         <span>{goal > 0 ? `Goal: ${goal}% of planned hours for life` : 'No goal'}</span>
-        <input type="range" min={0} max={80} step={5} value={goal} onChange={(event) => save(Number(event.target.value))} />
+        <input type="range" min={0} max={80} step={5} value={goal} style={{ '--part': goal / 80 } as CSSProperties} onChange={(event) => save(Number(event.target.value))} />
       </label>
     </Group>
   );

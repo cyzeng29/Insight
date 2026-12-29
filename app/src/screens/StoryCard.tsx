@@ -5,6 +5,7 @@ import { hasPast } from '../core/firstDay.ts';
 import { forPictures } from '../core/patterns.ts';
 import { dayPlan, weekDates } from '../core/schedule.ts';
 import { hasStory, weekToTell, type Turn } from '../core/story.ts';
+import { onLook } from '../ui/colors.ts';
 import { paintRecord, penFor, RECORD, recordColors } from '../ui/record.ts';
 import { showsSupport } from './CheckInCard.tsx';
 
@@ -33,7 +34,10 @@ export function StoryCard({ otherwise }: { otherwise?: ReactNode }) {
   }, [today, nav.changes]);
   const picture = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
-    if (turns) paintRecord(penFor(picture.current!, RECORD.size - 44), turns, 7, recordColors(), true);
+    if (!turns) return;
+    const draw = () => paintRecord(penFor(picture.current!, RECORD.size - 44), turns, 7, recordColors(), true);
+    draw();
+    return onLook(draw);
   }, [turns]);
   if (turns === undefined) return null;
   if (!turns || !monday) return otherwise;

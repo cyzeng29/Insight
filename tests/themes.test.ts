@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { THEMES } from '../app/src/core/settings.ts';
 
@@ -81,11 +81,88 @@ test.each(['light', 'beach'])('%s events have the color of their side, and reada
   const palette = colors(theme);
   const week = readFileSync('app/src/ui/lab/week.css', 'utf8');
   const ink = Number(week.match(/--event-ink: (\d+)%/)![1]) / 100;
-  const [low, , high] = [...week.match(/--event-light: .*/)![0].matchAll(/\/ ([\d.]+)\)/g)].map((m) => Number(m[1])).sort();
+  const [low, , high] = [...glass.match(/--tint-light: linear.*/)![0].matchAll(/\/ ([\d.]+)\)/g)].map((m) => Number(m[1])).sort();
   const grounds = ['work', 'life'].map((kind) => over(palette[kind]!, '#ffffff', ink));
   for (const ground of grounds) {
     for (const light of [low!, high!]) expect(contrast(palette.text!, over('#ffffff', ground, light))).toBeGreaterThanOrEqual(4.5);
     // The line below the title, in its own softer color.
     expect(contrast(over(palette.text!, palette.muted!, 0.7), ground)).toBeGreaterThanOrEqual(4.5);
   }
+});
+
+/** Small parts of life or work on a page: an idea in the Week, an open stub, the chip of a plan. */
+test.each(THEMES)('%s text is readable on soft areas of work and life', (theme) => {
+  const palette = colors(theme);
+  const weak = Object.entries(surfaces(theme)).flatMap(([where, page]) => {
+    const base = isLight(theme) ? '#ffffff' : page;
+    return [
+      // An idea lies on the page itself.
+      ...(where.includes('glass') ? [] : [['life', over(palette.life!, base, 0.14)]]),
+      ['text', over(palette.life!, base, 0.2)],
+      ['text', over(palette.work!, base, 0.2)],
+      ['text', over(palette.work!, isLight(theme) ? '#ffffff' : palette.bg!, isLight(theme) ? 0.46 : 0.36)],
+    ].map(([ink, ground]) => ({ ink, where, ratio: Number(contrast(palette[ink!]!, ground!).toFixed(2)) })).filter(({ ratio }) => ratio < 4.5);
+  });
+  expect(weak).toEqual([]);
+});
+
+/** The darkest places that text was measured on in screenshots: in the shade of the ring, and where two lights meet. */
+test.each([['light', '#dacce4'], ['light', '#e4cad7'], ['beach', '#a0cfc2']])('%s text is readable on its darkest page, %s', (theme, page) => {
+  const palette = colors(theme);
+  expect(['text', 'muted', 'work', 'life', 'alert'].filter((ink) => !(contrast(palette[ink]!, page) >= 4.5))).toEqual([]);
+});
+
+test.each(THEMES)('%s has text at 7:1 when the phone asks for more contrast', (theme) => {
+  const palette = colors(theme);
+  const sheen = isLight(theme) ? '#ffffff' : palette.text!;
+  const pages = [palette.bg!, ...['lit', 'dim', 'low'].map((one) => over(sheen, palette.bg!, part(one, theme)))];
+  const weak = ['muted', 'work', 'life', 'alert'].flatMap((ink) => pages.map((page) => ({ ink, page, ratio: contrast(palette[`${ink}-more`]!, page) })).filter(({ ratio }) => !(ratio >= 7)));
+  expect(weak).toEqual([]);
+  for (const kind of ['work', 'life']) expect(contrast(palette[`on-${kind}`]!, palette[`${kind}-more`]!)).toBeGreaterThanOrEqual(7);
+});
+
+/** What is left of red, green and blue light in an eye without one of its cones (Machado and others, 2009). */
+const EYES: Record<string, number[][]> = {
+  'all cones': [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+  'no red': [[0.152, 1.053, -0.205], [0.115, 0.786, 0.099], [-0.004, -0.048, 1.052]],
+  'no green': [[0.367, 0.861, -0.228], [0.28, 0.673, 0.047], [-0.012, 0.043, 0.969]],
+  'no blue': [[1.256, -0.077, -0.179], [-0.078, 0.931, 0.148], [0.005, 0.691, 0.304]],
+};
+const times = (matrix: number[][], [x, y, z]: number[]) => matrix.map(([a, b, c]) => a! * x! + b! * y! + c! * z!);
+/** How different two colors look to that eye, in OKLab. 2 can just be seen side by side. */
+function apart(a: string, b: string, eye: number[][]): number {
+  const [one, two] = [a, b].map((hex) => {
+    const light = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    const seen = times(eye, light).map((c) => Math.min(1, Math.max(0, c)));
+    const cones = times([[0.4122, 0.5363, 0.0514], [0.2119, 0.6807, 0.1074], [0.0883, 0.2817, 0.63]], seen).map(Math.cbrt);
+    return times([[0.2105, 0.7936, -0.0041], [1.978, -2.4286, 0.4506], [0.0259, 0.7828, -0.8087]], cones);
+  });
+  return 100 * Math.hypot(...one!.map((n, i) => n - two![i]!));
+}
+
+test.each(THEMES)('%s work and life can be told apart, also without one kind of cone', (theme) => {
+  const palette = colors(theme);
+  const near = Object.entries(EYES).map(([eye, matrix]) => ({ eye, apart: apart(palette.work!, palette.life!, matrix) })).filter((one) => !(one.apart >= 7.5));
+  expect(near).toEqual([]);
+});
+
+test.each(['light', 'beach'])('%s shows what is chosen, on white glass', (theme) => {
+  const lens = Number(glass.match(/--lens: color-mix\(in srgb, var\(--text\) (\d+)%/)![1]) / 100;
+  expect(contrast(over(colors(theme).text!, '#ffffff', lens), '#ffffff')).toBeGreaterThanOrEqual(1.2);
+});
+
+test('colors live in themes.css', () => {
+  const names = (theme: string) => Object.keys(colors(theme)).filter((name) => name !== 'leaf').sort();
+  for (const theme of THEMES) expect(names(theme)).toEqual(names('dark'));
+  /** Black and white of masks and light, the dark screen of "Face down", and the hollow in the ring of Beach. */
+  const known: Record<string, string[]> = {
+    'voice.css': ['#050505', '#d9d2c5', '#b5ad9f', '#8f8779'],
+    'dial.css': ['#fff6e6', '#bfdcb8', '#8cb98d'],
+  };
+  const stray = readdirSync('app/src/ui/lab').filter((file) => file.endsWith('.css')).flatMap((file) => {
+    const own = readFileSync(`app/src/ui/lab/${file}`, 'utf8').match(/#[0-9a-f]{3,8}\b/gi) ?? [];
+    return own.filter((color) => !/^#0000?$|^#0{6}$/.test(color) && !known[file]?.includes(color)).map((color) => `${file} ${color}`);
+  });
+  const others = [readFileSync('app/src/ui/base.css', 'utf8').match(/#[0-9a-f]{3,8}\b/gi) ?? []].flat();
+  expect([...stray, ...others]).toEqual([]);
 });

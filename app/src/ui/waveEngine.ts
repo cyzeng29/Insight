@@ -1,6 +1,6 @@
 import { chance, makeGrains, makeLoose, project, scatter, smoothstep, type Camera, type Finger } from '../core/grains.ts';
 import { seats, shapeOf, slope, valueAt, type Seat, type Shape, type Wave } from '../core/wave.ts';
-import { isLight, mix, themeColors } from './colors.ts';
+import { isLight, mix, onLook, themeColors } from './colors.ts';
 import { plainPainter, webglPainter, type Frame, type GrainPainter } from './grainPainter.ts';
 
 interface Parts {
@@ -76,6 +76,10 @@ export class WaveEngine {
     engines.set(parts.stage, this);
     this.prepare();
     const { signal } = this.stop;
+    signal.addEventListener('abort', onLook(() => {
+      this.color();
+      this.touch();
+    }));
     // An iPhone can take the graphics away while the app is in the background, and give them back later.
     parts.canvas.addEventListener('webglcontextlost', () => (this.painter = null), { signal });
     parts.canvas.addEventListener('webglcontextrestored', () => {
@@ -106,7 +110,7 @@ export class WaveEngine {
 
   private prepare(): void {
     const { canvas } = this.parts;
-    this.painter = webglPainter(canvas, isLight() ? 0 : 0.55);
+    this.painter = webglPainter(canvas, () => (isLight() ? 0 : 0.55));
     if (this.painter) return;
     const pen = canvas.getContext('2d');
     if (!pen) return;

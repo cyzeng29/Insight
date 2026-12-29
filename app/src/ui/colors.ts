@@ -13,6 +13,17 @@ export function themeColors(): (name: string) => Color {
     return color;
   };
 }
+/** Tells a drawing when it has to be made again: there is another theme, or the phone asks for more contrast. */
+export function onLook(changed: () => void): () => void {
+  const theme = new MutationObserver(changed);
+  theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  const contrast = matchMedia('(prefers-contrast: more)');
+  contrast.addEventListener('change', changed);
+  return () => {
+    theme.disconnect();
+    contrast.removeEventListener('change', changed);
+  };
+}
 export const isLight = () => getComputedStyle(document.documentElement).colorScheme === 'light';
 export const mix = (a: Color, b: Color, part: number) => a.map((n, i) => n + (b[i]! - n) * part) as Color;
 export const ink = ([r, g, b]: Color, alpha: number) => `rgb(${r * 255} ${g * 255} ${b * 255} / ${alpha})`;

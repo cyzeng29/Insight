@@ -4,7 +4,7 @@ import { chance, smoothstep } from '../core/grains.ts';
 import { shapeAt, turned, type Panel } from '../core/story.ts';
 import { paintRecord, penFor, RECORD, recordColors } from './record.ts';
 import { around, Corner, Glass, Shape, Stage, Web } from './Shape.tsx';
-import { ink } from './colors.ts';
+import { ink, onLook } from './colors.ts';
 
 /** Draws a picture as it is after this part of its time, from 0 to 1. So it can be paused, and shown at its end at once. */
 export type Draw = (part: number) => void;
@@ -23,8 +23,10 @@ function useDraw(stage: RefObject<Draw | null>, part: () => number, draw: Draw, 
     draw(part());
     const again = () => draw(part());
     addEventListener('resize', again);
+    const offLook = onLook(again);
     return () => {
       removeEventListener('resize', again);
+      offLook();
       stage.current = null;
     };
   }, [ready]);

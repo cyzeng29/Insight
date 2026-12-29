@@ -64,15 +64,10 @@
   inset: 0 auto 0 0;
   width: calc(100% / 7);
   border-radius: 1rem;
-  background: color-mix(in srgb, var(--sheen) 13%, transparent);
+  background: var(--lens);
   box-shadow: var(--glass-edge);
   transform: translateX(calc(var(--at) * 100%));
   transition: transform 0.38s var(--glide);
-}
-[data-theme='light'] .week-lens,
-[data-theme='beach'] .week-lens {
-  background: color-mix(in srgb, var(--text) 9%, transparent);
-  box-shadow: none;
 }
 .week-panel.is-aimed .week-lens {
   background: color-mix(in srgb, var(--text) 24%, transparent);
@@ -310,7 +305,7 @@
   border-radius: 0.875rem;
   /* A hair of space, so that one after the other reads as two. */
   border-bottom: 1px solid transparent;
-  background: var(--event-light, var(--glass)) padding-box, color-mix(in srgb, var(--kind) var(--event-ink, 30%), var(--event-base, var(--bg))) padding-box;
+  background: var(--tint-light) padding-box, color-mix(in srgb, var(--kind) var(--event-ink, 30%), var(--event-base, var(--bg))) padding-box;
   box-shadow: var(--glass-edge);
   color: var(--text);
   font-size: 0.8125rem;
@@ -325,10 +320,9 @@
 .event.life {
   left: calc(100% - var(--lane) + var(--lane) / var(--of) * var(--at));
 }
-/* The white of the light glass would wash the colors out. Here it only shines at the top. */
+/* On white, a side needs more of its color. */
 [data-theme='light'],
 [data-theme='beach'] {
-  --event-light: linear-gradient(150deg, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.06) 45%, rgb(255 255 255 / 0.14));
   --event-base: white;
   --event-ink: 46%;
   --lane-ink: 9%;
@@ -435,7 +429,7 @@
   top: 0;
   left: 0;
   z-index: 5;
-  background: color-mix(in srgb, var(--work) 42%, var(--bg));
+  background: color-mix(in srgb, var(--work) var(--event-ink, 36%), var(--event-base, var(--bg)));
   box-shadow: var(--glass-edge), 0 1rem 2.25rem rgb(0 0 0 / calc(var(--shade) + 0.16));
   pointer-events: none;
   transform-origin: 50% 1.25rem;
@@ -446,7 +440,7 @@
 .is-float > i {
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--life) 42%, var(--bg));
+  background: color-mix(in srgb, var(--life) var(--event-ink, 36%), var(--event-base, var(--bg)));
   transform: translateX(101%);
   transition: transform 0.32s var(--glide);
 }
@@ -482,7 +476,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.25rem;
-  background: color-mix(in srgb, var(--life) 14%, transparent);
+  background: color-mix(in srgb, var(--life) 14%, var(--tint-base));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--life) 45%, transparent);
   color: var(--life);
 }
@@ -583,7 +577,7 @@
   padding: 0.75rem 1rem;
   border: 0;
   border-radius: 1rem;
-  background: color-mix(in srgb, var(--life) 14%, transparent);
+  background: color-mix(in srgb, var(--life) 14%, var(--tint-base));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--life) 40%, transparent);
   text-align: left;
   cursor: pointer;

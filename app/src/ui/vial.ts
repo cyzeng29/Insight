@@ -1,5 +1,5 @@
 import { flow, makeLiquid, NATURES, nudge, pour, settle, type Inside, type Liquid } from '../core/liquid.ts';
-import { isLight, themeColors, type Color } from './colors.ts';
+import { isLight, onLook, themeColors, type Color } from './colors.ts';
 import { drawVial, insideOf } from './vialPainter.ts';
 
 /** The glasses of the resolutions. They move only while something happens, all in one loop. */
@@ -36,7 +36,7 @@ function onTurn({ beta, gamma }: DeviceOrientationEvent) {
   turned = next;
   for (const vial of vials) wake(vial);
 }
-const themes = new MutationObserver(() => vials.forEach((vial) => vial.paint()));
+let offLook = () => {};
 
 export interface VialParts {
   canvas: HTMLCanvasElement;
@@ -75,7 +75,7 @@ export class Vial {
     this.glow = this.full ? 1 : 0;
     if (vials.size === 0) {
       window.addEventListener('deviceorientation', onTurn);
-      themes.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+      offLook = onLook(() => vials.forEach((vial) => vial.paint()));
     }
     vials.add(this);
     this.sized = new ResizeObserver(() => {
@@ -97,7 +97,7 @@ export class Vial {
     vials.delete(this);
     if (vials.size > 0) return;
     window.removeEventListener('deviceorientation', onTurn);
-    themes.disconnect();
+    offLook();
   }
 
   /** `held` is a hand that moves the surface. `calm` is without drops and bubbles. */
