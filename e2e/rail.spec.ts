@@ -156,6 +156,8 @@ test('the rail fits at 375px, also with text twice as large', async ({ page }) =
   await page.mouse.click(...(await on(page, 18)));
   await ticket(page, /Pottery/).click();
   await expect(page.getByText('On the clock')).toBeVisible();
+  // Two clicks on the ring at once would be a double click, which goes closer.
+  await still(page);
   await page.mouse.click(...(await on(page, 18.5)));
   for (const size of ['100%', '200%']) {
     await page.evaluate((value) => (document.documentElement.style.fontSize = value), size);
