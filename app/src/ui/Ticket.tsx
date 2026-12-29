@@ -1,46 +1,68 @@
 import { useEffect, useId, useRef, useState, type Ref } from 'react';
 import { useApp, useNav, useSetting } from '../app.ts';
 import { addDays, formatDate, localDate } from '../core/dates.ts';
+import type { LifeItem } from '../core/life.ts';
 import type { Suggestion } from '../core/suggest.ts';
 import { sinceLine } from '../core/ticket.ts';
 import { aboutSpan, formatTime, shortTime } from '../core/words.ts';
+import { Choice } from './EventFields.tsx';
 import { useTear } from './useTear.ts';
 
 /** Says whether it was saved. */
 export type Take = (idea: Suggestion, gone?: Promise<void>) => Promise<boolean>;
+/** Free times for something that takes so many minutes, the nearest first. */
+export type Find = (minutes: number) => Suggestion[];
 
 interface Props {
-  /** When it fits, the nearest first. The first one is on the stub. */
-  times: [Suggestion, ...Suggestion[]];
+  item: LifeItem;
+  /** When it fits, the nearest first. The first one is on the stub. Without any, the stub asks. */
+  times: Suggestion[];
+  find?: Find;
   onTake: Take;
   /** What a tap on the ticket itself does. */
   onOpen?: () => void;
+  /** Its stub says what to do. One is enough on a page. */
+  first?: boolean;
 }
 
-/** Something from Life that fits into free time. Pulling the stub off plans it, and a tap asks for the time first. */
-export function Ticket({ times, onTake, onOpen }: Props) {
+/** Something from Life. Pulling the ticket and its stub apart plans it, and a tap on the stub asks for the time first. */
+export function Ticket({ item, times, find, onTake, onOpen, first }: Props) {
   const { clock } = useApp();
   const [torn, setTorn] = useSetting('ticketTorn');
-  const [idea] = times;
-  const { item, date, start } = idea;
-  const chosen = useRef(idea);
+  const [short, setShort] = useState(0);
+  const idea = times[0];
+  const chosen = useRef<Suggestion>(undefined);
+  const answer = useRef<(chosen: boolean) => void>(undefined);
   const sheet = useRef<HTMLDialogElement>(null);
-  const { handlers, tear } = useTear(
-    (gone) => {
+  const { handlers, onTap } = useTear({
+    timed: !!idea,
+    ask: () =>
+      new Promise((done) => {
+        answer.current = done;
+        sheet.current!.showModal();
+      }),
+    onTear: (gone) => {
       if (!torn) void setTorn(true);
-      return onTake(chosen.current, gone);
+      const time = chosen.current ?? idea!;
+      chosen.current = undefined;
+      return onTake(time, gone);
     },
-    () => sheet.current!.showModal(),
-  );
-  const about = item.estimateMinutes ? aboutSpan(item.estimateMinutes).replace('~', 'about ') : null;
+    onShort: () => setShort((n) => n + 1),
+  });
+  useEffect(() => {
+    if (!short) return;
+    const timer = setTimeout(() => setShort(0), 2600);
+    return () => clearTimeout(timer);
+  }, [short]);
+  const about = item.estimateMinutes ? aboutSpan(item.estimateMinutes).replace('~', 'about ') : sinceLine(item.since, clock());
   const words = (
     <>
       <span className="ticket-title">{item.title}</span>
-      <span className="small muted">{about ?? sinceLine(item.since, clock())}</span>
+      {short ? <span className="small ticket-short">Pull a little further</span> : <span className="small muted">{about}</span>}
     </>
   );
   return (
-    <div className="ticket">
+    <div className="ticket" {...handlers}>
       {onOpen ? (
         <button className="ticket-main" aria-label={item.title} onClick={onOpen}>
           {words}
@@ -50,24 +72,31 @@ export function Ticket({ times, onTake, onOpen }: Props) {
       )}
       <button
         className="ticket-stub"
-        data-hint={torn === null ? '' : undefined}
-        aria-label={`Plan ${item.title}, ${formatDate(date, { weekday: 'long' })} at ${shortTime(start)}`}
-        {...handlers}
+        data-hint={first && torn === null ? '' : undefined}
+        data-open={idea ? undefined : ''}
+        aria-label={idea ? `Plan ${item.title}, ${formatDate(idea.date, { weekday: 'long' })} at ${shortTime(idea.start)}` : `Plan ${item.title}`}
+        onClick={onTap}
       >
-        <span className="small">{date === localDate(clock()) ? 'Today' : formatDate(date, { weekday: 'long' })}</span>
-        <span className="ticket-time">{shortTime(start)}</span>
-        <span className="ticket-pull">
-          Pull to plan
-          <i />
-        </span>
+        {idea ? (
+          <>
+            <span className="small">{idea.date === localDate(clock()) ? 'Today' : formatDate(idea.date, { weekday: 'long' })}</span>
+            <span className="ticket-time">{shortTime(idea.start)}</span>
+          </>
+        ) : (
+          <span className="ticket-pick">Pick a time</span>
+        )}
+        {first && <span className="ticket-pull">Pull to plan</span>}
       </button>
       <PlanSheet
         ref={sheet}
+        item={item}
         times={times}
+        find={find}
         onPlan={(time) => {
           chosen.current = time;
-          void tear().then(() => (chosen.current = idea));
+          answer.current?.(true);
         }}
+        onClose={() => answer.current?.(false)}
       />
     </div>
   );
@@ -75,18 +104,25 @@ export function Ticket({ times, onTake, onOpen }: Props) {
 
 interface SheetProps {
   ref: Ref<HTMLDialogElement>;
+  item: LifeItem;
   times: Suggestion[];
+  find?: Find;
   onPlan: (time: Suggestion) => unknown;
+  onClose?: () => void;
 }
 
-/** Asks when, among the times that are free. */
-export function PlanSheet({ ref, times, onPlan }: SheetProps) {
+/** Asks when, among the times that are free. If nobody knows how long it takes, it asks that too. */
+export function PlanSheet({ ref, item, times, find, onPlan, onClose }: SheetProps) {
   const { clock } = useApp();
   const nav = useNav();
   const id = useId();
   const [at, setAt] = useState(0);
-  const chosen = times[Math.min(at, times.length - 1)]!;
-  const { item } = chosen;
+  const [length, setLength] = useState('60');
+  const [opened, setOpened] = useState(false);
+  const asks = !!find && !item.estimateMinutes;
+  // Looking for time is only needed once somebody asks.
+  const free = times.length > 0 || !opened || !find ? times : find(item.estimateMinutes ?? Number(length));
+  const chosen = free[Math.min(at, free.length - 1)];
   const today = localDate(clock());
   const day = (date: string) =>
     date === today ? 'Today' : date === addDays(today, 1) ? 'Tomorrow' : formatDate(date, { weekday: 'long', month: 'short', day: 'numeric' });
@@ -94,6 +130,10 @@ export function PlanSheet({ ref, times, onPlan }: SheetProps) {
   const close = () => box.current?.close();
   // A page that opens above must not lie under the sheet.
   useEffect(() => close, []);
+  const other = () => {
+    close();
+    nav.open({ name: 'new-event', date: chosen?.date, item });
+  };
   return (
     <dialog
       className="plan-sheet"
@@ -103,42 +143,63 @@ export function PlanSheet({ ref, times, onPlan }: SheetProps) {
         if (typeof ref === 'function') ref(element);
         else if (ref) ref.current = element;
       }}
+      onToggle={(event) => event.target === event.currentTarget && setOpened(event.newState === 'open')}
+      onClose={onClose}
       // A tap beside it closes it.
       onClick={(event) => event.target === event.currentTarget && close()}
     >
       <div className="stack">
         <h2 id={id}>{item.title}</h2>
-        <fieldset className="plan-times">
-          <legend className="muted small">You are free</legend>
-          {times.map((time, i) => (
-            <label key={time.date}>
-              <input type="radio" name={id} checked={time === chosen} onChange={() => setAt(i)} />
-              <span>{day(time.date)}</span>
-              <span className="small">
-                {formatTime(time.start).replace(/ .M$/, '')} to {formatTime(time.end)}
-              </span>
-            </label>
-          ))}
-        </fieldset>
-        <button
-          className="button life-button"
-          onClick={() => {
-            close();
-            onPlan(chosen);
-          }}
-        >
-          Plan it
-        </button>
-        <div className="under">
+        {asks && (
+          <Choice
+            label="How long"
+            options={[
+              ['30', '30 min'],
+              ['60', '1 h'],
+              ['120', '2 h'],
+              ['180', '3 h'],
+            ]}
+            value={length}
+            onChange={setLength}
+          />
+        )}
+        {free.length > 0 ? (
+          <fieldset className="plan-times">
+            <legend className="muted small">You are free</legend>
+            {free.map((time, i) => (
+              <label key={time.date}>
+                <input type="radio" name={id} checked={time === chosen} onChange={() => setAt(i)} />
+                <span>{day(time.date)}</span>
+                <span className="small">
+                  {formatTime(time.start).replace(/ .M$/, '')} to {formatTime(time.end)}
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        ) : (
+          <p className="muted">There is no free time for it in the next seven days.</p>
+        )}
+        {chosen ? (
           <button
-            className="soft-link"
+            className="button life-button"
             onClick={() => {
+              onPlan(chosen);
               close();
-              nav.open({ name: 'new-event', date: chosen.date, item });
             }}
           >
-            Another time
+            Plan it
           </button>
+        ) : (
+          <button className="button life-button" onClick={other}>
+            Pick a day
+          </button>
+        )}
+        <div className="under">
+          {chosen && (
+            <button className="soft-link" onClick={other}>
+              Another time
+            </button>
+          )}
           <button className="soft-link" onClick={close}>
             Cancel
           </button>

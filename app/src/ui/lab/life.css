@@ -1,4 +1,4 @@
-/* Life: resolutions as bars of glass, tickets for someday, what is done, and borrowing a day. */
+/* Life: resolutions as glasses that fill, tickets for someday, what is done, and borrowing a day. */
 
 .life-screen {
   /* A stub on its way out must not make the page wider. */
@@ -77,173 +77,248 @@
   font-weight: 400;
 }
 
-/* A resolution: a bar of glass with liquid in it */
+/* A resolution: a glass that fills. vialPainter.ts draws it. */
 
 .goals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.625rem;
+  padding: 0;
+  list-style: none;
+}
+.goals[data-few='two'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.goal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 0.875rem 0.375rem 0.375rem;
+}
+.goal-glass {
+  position: relative;
+  width: 5.25rem;
+  height: 9.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 2.625rem;
+  background: none;
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform 0.3s var(--glide);
+}
+.goal-glass:active {
+  transform: scale(0.97);
+}
+.goal-glass[data-held] {
+  cursor: ns-resize;
+  transform: scale(1.03);
+}
+.goal-glass canvas {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* The shadow it stands in, and the light that comes through the liquid. */
+.goal-glass::before,
+.goal-glass::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.goal-glass::before {
+  inset: auto 8% -0.375rem;
+  height: 0.75rem;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color) 45%, transparent), transparent);
+}
+.goal-glass::after {
+  inset: -12% -30%;
+  z-index: -1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color) 46%, transparent), transparent);
+  opacity: 0;
+  transition: opacity 1.2s;
+}
+.goal-glass[data-full]::after {
+  opacity: 1;
+}
+.goal {
+  /* Keeps that light above the card and below the glass. */
+  isolation: isolate;
+}
+/* Only for a phone that cannot draw the glass */
+.goal-plain {
+  display: none;
+}
+.goal-glass[data-plain] {
+  overflow: hidden;
+  box-shadow: var(--glass-edge);
+}
+[data-plain] .goal-plain {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: var(--color);
+  transform: translateY(calc((1 - var(--part)) * 100%));
+  transition: transform 0.6s var(--glide);
+}
+.goal-count {
+  display: flex;
+  align-items: baseline;
+  margin-top: 0.75rem;
+  font: 400 1.875rem/1 var(--serif);
+}
+.goal-count small {
+  margin-left: 0.0625rem;
+  color: var(--muted);
+  font: 400 0.9375rem/1 'DM Sans', sans-serif;
+}
+/* A counter: every digit is a strip of ten that rolls to its place. */
+.rolling {
+  display: flex;
+  height: 1em;
+  overflow: hidden;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.rolling i {
+  font-style: normal;
+  transform: translateY(calc(var(--digit) * -1em));
+  transition: transform 0.55s var(--glide);
+}
+.rolling i::before {
+  content: '0\a 1\a 2\a 3\a 4\a 5\a 6\a 7\a 8\a 9';
+  line-height: 1;
+  white-space: pre;
+}
+.goal-name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.125rem 0.25rem;
+  border: 0;
+  background: none;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.goal-name b {
+  font: 400 1.0625rem/1.2 var(--serif);
+}
+.goal-name .small {
+  font-size: 0.8125rem;
+}
+.goal-steps {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 7.5rem;
+}
+.goal-steps button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--glass);
+  box-shadow: var(--glass-edge);
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 0.25s var(--glide), opacity 0.2s;
+}
+.goal-steps button:active {
+  transform: scale(0.9);
+}
+.goal-steps button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.goal-steps svg {
+  width: 1.125rem;
+}
+/* One alone lies beside its words. */
+.goals[data-few='one'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.goals[data-few='one'] .goal {
+  display: grid;
+  grid-template: 1fr auto auto 1fr / 7.5rem minmax(0, 1fr);
+  padding: 0.875rem 1.125rem 0.875rem 0.375rem;
+}
+.goals[data-few='one'] .goal-glass {
+  grid-row: 1 / -1;
+  justify-self: center;
+}
+.goals[data-few='one'] :is(.goal-name, .goal-count, .goal-steps) {
+  grid-column: 2;
+  justify-self: start;
+}
+.goals[data-few='one'] .goal-name {
+  grid-row: 1;
+  align-items: flex-start;
+  align-self: end;
+  padding: 0;
+  text-align: left;
+}
+.goals[data-few='one'] .goal-name b {
+  font-size: 1.375rem;
+}
+.goals[data-few='one'] .goal-count {
+  grid-row: 2;
+  margin: 0.375rem 0 0.625rem;
+}
+.goals[data-few='one'] .goal-steps {
+  grid-row: 3;
+  justify-content: flex-start;
+  gap: 0.75rem;
+}
+
+/* Tickets. Pulling one and its stub apart plans it. */
+
+.tickets {
   display: flex;
   flex-direction: column;
   gap: 0.625rem;
   padding: 0;
   list-style: none;
 }
-.goal {
-  position: relative;
-  overflow: hidden;
-  /* Safari needs it to clip what moves inside. */
-  isolation: isolate;
-  transition: transform 0.3s var(--glide);
-}
-.goal:has(> .goal-bar:active) {
-  transform: scale(0.985);
-}
-.goal-bar {
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-height: 5rem;
-  padding: 0.625rem 3rem 0.625rem 1.125rem;
-  border: 0;
-  border-radius: inherit;
-  background: none;
-  text-align: left;
-  cursor: pointer;
-  touch-action: pan-y;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-}
-.goal-bar:focus-visible {
-  outline-offset: -4px;
-}
-.goal-parts {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  gap: 2px;
-}
-.goal-part {
-  position: relative;
-  flex: 1;
-  overflow: hidden;
-}
-/* Each time of the week has its own chamber. */
-.goal-part + .goal-part {
-  box-shadow: -1px 0 0 color-mix(in srgb, var(--sheen) 14%, transparent);
-}
-.goal-fill {
-  position: absolute;
-  inset: 0;
-  opacity: 0.5;
-  transform: translateX(calc((var(--part) - 1) * (100% + 1rem)));
-  transition: transform 0.75s var(--glide);
-}
-.goal-bar[data-held] .goal-fill {
-  transition-duration: 0.1s;
-}
-.goal-fill::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--color);
-}
-/* Light on the glass, over the liquid and its waves */
-.goal-parts::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to bottom, rgb(255 255 255 / 0.1), transparent 45%);
-}
-/* The edge of the liquid. Two waves high, so that it can run past. */
-.goal-fill i {
-  position: absolute;
-  top: 0;
-  left: calc(100% - 1px);
-  width: 0.875rem;
-  height: 200%;
-  background: var(--color);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 88' preserveAspectRatio='none'%3E%3Cpath d='M0 0H7C15 14 15 30 7 44S-1 74 7 88H0z'/%3E%3C/svg%3E") 0 0 / 100% 5.5rem repeat-y;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 88' preserveAspectRatio='none'%3E%3Cpath d='M0 0H7C15 14 15 30 7 44S-1 74 7 88H0z'/%3E%3C/svg%3E") 0 0 / 100% 5.5rem repeat-y;
-  transform: scaleX(0.35);
-  transform-origin: 0 0;
-}
-.goal-fill i.is-rising {
-  animation: wave 1.1s ease-out;
-}
-@keyframes wave {
-  0% { transform: translateY(0) scaleX(0.35); }
-  25% { transform: translateY(-1.4rem) scaleX(1.15); }
-  60% { transform: translateY(-3.6rem) scaleX(0.8); }
-  100% { transform: translateY(-5.5rem) scaleX(0.35); }
-}
-.goal-words {
-  position: relative;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.goal-words b {
-  font: 400 1.25rem/1.25 var(--serif);
-}
-.goal-count {
-  position: relative;
-  margin-left: 0.5rem;
-  font: 400 1.875rem/1 var(--serif);
-}
-.goal-count small {
-  font: 400 0.875rem/1 'DM Sans', sans-serif;
-}
-.goal-past {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  margin-top: 0.25rem;
-  font-size: 0.6875rem;
-}
-.goal-past i {
-  width: 0.4375rem;
-  height: 0.4375rem;
-  border-radius: 50%;
-  background: color-mix(in srgb, currentColor calc(20% + var(--part) * 75%), transparent);
-}
-.goal-past i:first-of-type {
-  margin-left: 0.1875rem;
-}
-.goal-more {
-  position: absolute;
-  top: 50%;
-  right: 0.1875rem;
-  transform: translateY(-50%);
-}
-
-/* A ticket. Pulling its stub plans it. */
-
 .ticket {
   position: relative;
   display: flex;
-  min-height: 8rem;
-  animation: ticket-in 0.4s var(--glide);
-}
-@keyframes ticket-in {
-  from { opacity: 0; transform: translateY(0.5rem); }
+  min-height: 6rem;
 }
 /* Two round bites where the stub comes off, half in the ticket and half in the stub. */
 .ticket-main,
 .ticket-stub {
-  --bite: #0000 0.5rem, #000 0.54rem;
+  --bite: #0000 0.4375rem, #000 0.4775rem;
+  position: relative;
   border: 0;
   box-shadow: var(--glass-edge);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform 0.35s var(--glide);
 }
 .ticket-main {
   display: flex;
   flex: 1;
   flex-direction: column;
   justify-content: center;
-  gap: 0.375rem;
+  gap: 0.1875rem;
   min-width: 0;
-  padding: 1rem 1.125rem;
+  padding: 0.75rem 1.125rem;
   border-radius: var(--glass-round) 0 0 var(--glass-round);
   background: var(--glass);
   text-align: left;
@@ -255,33 +330,29 @@
     radial-gradient(circle at 100% 0, var(--bite)) 0 0 / 100% 51% no-repeat,
     radial-gradient(circle at 100% 100%, var(--bite)) 0 100% / 100% 51% no-repeat;
 }
-button.ticket-main {
-  cursor: pointer;
-}
 .ticket-title {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
-  font: 400 1.375rem/1.22 var(--serif);
+  -webkit-line-clamp: 3;
+  font: 400 1.1875rem/1.22 var(--serif);
+}
+.ticket-short {
+  color: var(--life);
+  font-weight: 600;
+  animation: fade-in 0.2s;
 }
 .ticket-stub {
-  position: relative;
   z-index: 1;
   display: flex;
-  flex: 0 0 8rem;
+  flex: 0 0 7.5rem;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 0.75rem 0.5rem;
+  padding: 0.625rem 0.5rem;
   border-radius: 0 var(--glass-round) var(--glass-round) 0;
   background: linear-gradient(165deg, color-mix(in srgb, white 26%, var(--life)), var(--life) 50%);
   color: var(--on-life);
-  cursor: grab;
-  touch-action: pan-y;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
   -webkit-mask:
     radial-gradient(circle at 0 0, var(--bite)) 0 0 / 100% 51% no-repeat,
     radial-gradient(circle at 0 100%, var(--bite)) 0 100% / 100% 51% no-repeat;
@@ -289,43 +360,49 @@ button.ticket-main {
     radial-gradient(circle at 0 0, var(--bite)) 0 0 / 100% 51% no-repeat,
     radial-gradient(circle at 0 100%, var(--bite)) 0 100% / 100% 51% no-repeat;
 }
+/* Without a time it is glass in the same color. */
+.ticket-stub[data-open] {
+  background: var(--glass), color-mix(in srgb, var(--life) 20%, transparent);
+  color: var(--text);
+}
 /* The perforation: small holes between the bites. */
 .ticket-stub::before {
   content: '';
   position: absolute;
-  top: 0.875rem;
-  bottom: 0.875rem;
+  top: 0.8125rem;
+  bottom: 0.8125rem;
   left: 0;
   width: 0.1875rem;
-  background: radial-gradient(circle at 0 50%, color-mix(in srgb, var(--on-life) 70%, transparent) 0.09rem, #0000 0.11rem) 0 0 / 100% 0.5rem repeat-y;
+  background: radial-gradient(circle at 0 50%, color-mix(in srgb, currentColor 65%, transparent) 0.09rem, #0000 0.11rem) 0 0 / 100% 0.5rem repeat-y;
 }
 .ticket-stub:focus-visible {
-  outline-color: var(--on-life);
+  outline-color: currentColor;
   outline-offset: -5px;
 }
-.ticket-stub[data-torn='off'] {
-  z-index: 3;
+/* A mouse near it lifts the stub a little: it comes off. */
+@media (hover: hover) {
+  .ticket:hover .ticket-stub {
+    transform-origin: 0 0;
+    transform: translateX(4px) rotate(-2deg);
+  }
+}
+.ticket:active :is(.ticket-main, .ticket-stub) {
   cursor: grabbing;
 }
+.ticket [data-torn] {
+  z-index: 3;
+}
 .ticket-time {
-  font: 400 1.375rem/1.3 var(--serif);
+  font: 400 1.25rem/1.3 var(--serif);
   white-space: nowrap;
 }
-.ticket-pull {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  margin-top: 0.375rem;
-  font-size: 0.8125rem;
+.ticket-pick {
   font-weight: 600;
 }
-/* A small arrowhead that points where to pull. */
-.ticket-pull i {
-  width: 0.375rem;
-  height: 0.375rem;
-  border: solid currentColor;
-  border-width: 1.75px 1.75px 0 0;
-  transform: rotate(45deg);
+.ticket-pull {
+  margin-top: 0.125rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 /* Until the first ticket was pulled, the stub shows how. */
 .ticket-stub[data-hint] {
@@ -335,6 +412,36 @@ button.ticket-main {
 @keyframes pull-me {
   0%, 60%, 100% { transform: none; }
   25%, 35% { transform: translateX(6px) rotate(-3.5deg); }
+}
+/* What is left when the stub is off: it is planned. */
+.torn {
+  display: flex;
+  align-items: center;
+  animation: fade-in 0.35s;
+}
+.torn-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 3.75rem;
+  padding: 0.625rem 0 0.625rem 1.125rem;
+  border: 0;
+  background: none;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.torn-main > span {
+  display: block;
+}
+.torn-see {
+  align-self: stretch;
+  min-width: 2.75rem;
+  padding: 0 1.125rem;
+  border: 0;
+  background: none;
+  color: var(--life);
+  font-weight: 600;
+  cursor: pointer;
 }
 /* On Today, "Not this week" stands below it. */
 .nudge {
@@ -350,51 +457,8 @@ button.ticket-main {
   overflow-x: clip;
 }
 
-/* The others, one line each */
+/* The way to what is done */
 
-.wishes {
-  padding: 0.25rem 0;
-  list-style: none;
-}
-.wishes li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 0.75rem;
-  margin: 0 1.125rem;
-}
-.wishes li + li {
-  border-top: 1px solid color-mix(in srgb, var(--text) 9%, transparent);
-}
-.wish-open {
-  display: flex;
-  flex: 1 1 9rem;
-  flex-direction: column;
-  justify-content: center;
-  min-width: 0;
-  min-height: 3.5rem;
-  padding: 0.5rem 0;
-  border: 0;
-  background: none;
-  text-align: left;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-.wish-open .small {
-  font-size: 0.8125rem;
-}
-.wish-time {
-  min-height: 2.75rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--life);
-  font-weight: 600;
-  cursor: pointer;
-}
-.wish-planned {
-  color: var(--muted);
-}
 .done-row {
   display: flex;
   align-items: center;
@@ -679,6 +743,10 @@ button.ticket-main {
 
 /* With very large text, things go below each other. */
 @container (max-width: 16rem) {
+  .goals,
+  .goals[data-few] {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .ticket {
     flex-direction: column;
   }
@@ -699,36 +767,26 @@ button.ticket-main {
   .life-heading h2 {
     font-size: 1.1875rem;
   }
-  .goal-past {
-    flex-wrap: wrap;
-  }
-  .goal-bar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.5rem;
-    padding-right: 1.125rem;
-  }
-  .goal-words b {
-    padding-right: 1.25rem;
-    font-size: 1.125rem;
-  }
-  .goal-count {
-    margin-left: 0;
-  }
-  .goal-more {
-    top: 1.5rem;
+  .goals[data-few='one'] .goal {
+    display: flex;
+    padding: 0.875rem 0.375rem 0.375rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .goal,
-  .goal-fill,
+  .goal-glass,
+  .goal-glass::after,
+  .goal-plain,
+  .goal-steps button,
+  .rolling i,
+  .ticket-main,
+  .ticket-stub,
   .borrow-over path {
     transition: none;
   }
-  .goal-fill i.is-rising,
-  .ticket,
+  .ticket-short,
   .ticket-stub[data-hint],
+  .torn,
   .plan-sheet[open],
   .plan-sheet[open]::backdrop,
   .is-fresh,

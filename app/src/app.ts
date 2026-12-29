@@ -114,8 +114,11 @@ export interface Nav {
   /** Shows a page in place of the current one. */
   swap(page: Page): void;
   back(): void;
-  /** Shows a short message, with a way back if there is one. `high`: at the top, when something happens at the bottom. */
-  say(message: string, undo?: () => Promise<void>, high?: boolean): void;
+  /**
+   * Shows a short message, with a way back if there is one. `high`: at the top, when something happens at the bottom.
+   * `see` goes to where the thing is now.
+   */
+  say(message: string, undo?: () => Promise<void>, high?: boolean, see?: () => void): void;
   /** Goes up when something is undone or imported, so that screens load again. */
   changes: number;
   refresh(): void;

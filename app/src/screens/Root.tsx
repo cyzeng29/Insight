@@ -133,7 +133,7 @@ function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: bool
       },
       swap: (next) => show([...stack.current.slice(0, -1), next], 'fade'),
       back: () => show(stack.current.slice(0, -1), leaves(stack.current.at(-1))),
-      say: (text, undo, high) => setMessage({ text, undo, high }),
+      say: (text, undo, high, see) => setMessage({ text, undo, high, see }),
       restart,
     }),
     [restart, changes],
@@ -212,9 +212,10 @@ interface Message {
   text: string;
   undo?: () => Promise<void>;
   high?: boolean;
+  see?: () => void;
 }
 
-function Toast({ text, undo, high }: Message) {
+function Toast({ text, undo, high, see }: Message) {
   const nav = useNav();
   const { run } = useAction();
   async function takeBack() {
@@ -230,6 +231,11 @@ function Toast({ text, undo, high }: Message) {
   return (
     <p className={high ? 'toast is-high' : 'toast'}>
       {text}
+      {see && (
+        <button className="link" onClick={see}>
+          See it
+        </button>
+      )}
       {undo && (
         <button className="link" onClick={() => run(takeBack)}>
           Undo

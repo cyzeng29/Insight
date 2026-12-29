@@ -2,7 +2,7 @@ import { useAction, useApp, useDate, useLoad, useNav, useNow, useOnReturn } from
 import { needsSupport } from '../core/care.ts';
 import { addDays, formatDate, localDate } from '../core/dates.ts';
 import type { LifeItem, Waiting } from '../core/life.ts';
-import { offers, type Suggestion } from '../core/suggest.ts';
+import { freeTimes, offers, type Suggestion } from '../core/suggest.ts';
 import { shortTime } from '../core/words.ts';
 import { inkNext } from '../ui/freshInk.ts';
 import { Ticket } from '../ui/Ticket.tsx';
@@ -36,6 +36,11 @@ export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type'])
       waiting: (await life.waiting()).find(({ title }) => !needsSupport(title)),
       idea: [...times.values()].find((one) => one.length > 0)?.[0] ?? null,
       times,
+      hard: support,
+      /** What is in the next days, for those that are planned. */
+      planned,
+      /** Every free time for something that takes so long, also on days that something else would take. */
+      free: (item: LifeItem, estimateMinutes = item.estimateMinutes) => freeTimes({ ...item, estimateMinutes }, planned, today, minutes),
       bucket: all.filter((item) => item.type === 'bucket').map(({ id }) => id),
     };
   }, [date, nav.changes]);
@@ -72,7 +77,7 @@ export function useNudge(onChange: () => Promise<void>, type?: LifeItem['type'])
         lifeItemId: item.id,
       },
     ]);
-    nav.say(`Planned for ${dayName(date)} at ${shortTime(start)}`, () => events.remove(ids));
+    nav.say(`Planned for ${dayName(date)} at ${shortTime(start)}`, () => events.remove(ids), false, () => nav.tab('week', date, ids));
     await gone;
     await changed();
   }
@@ -116,7 +121,7 @@ export function LifeNudge({ onChange }: { onChange: () => Promise<void> }) {
   if (!first || !(early || rated)) return null;
   return (
     <section className="nudge" aria-label="An idea for your free time">
-      <Ticket key={`${first.item.id} ${first.date} ${first.start}`} times={[first, ...others]} onTake={nudge.add} />
+      <Ticket key={`${first.item.id} ${first.date} ${first.start}`} item={first.item} times={[first, ...others]} onTake={nudge.add} first />
       <button className="soft-link" onClick={() => nudge.skip(first)}>
         Not this week
       </button>
