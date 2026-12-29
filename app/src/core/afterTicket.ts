@@ -8,7 +8,7 @@ import type { Events } from './events.ts';
 import { PAST, verbOf } from './verbs.ts';
 
 /**
- * Today's question, once a ticket from Life was done today, or its planned time is over: "How did it turn out?"
+ * Today's question, once a ticket from Life was done today, or its planned time is over: "What came of it?"
  * It is made on the phone. Its id names the ticket and the day, so that the answer is found again with the ticket,
  * also in an export, and so that it is asked only once.
  */
@@ -25,7 +25,10 @@ export const answersTo = (itemId: string, entries: Entry[]): Entry[] =>
 
 /** From when on something without a time has had its day. */
 const EVENING = 17 * 60;
-const TURN_OUT = 'How did it turn out?';
+/** After something that was done. */
+const KEEP = 'What do you want to remember about it?';
+/** Nobody knows yet whether it happened, and this fits both. */
+const CAME = 'What came of it?';
 /** Words that only fit where they were written: "before I turn 30", "this summer". */
 const HARD_TO_SAY = /\b(?:i|i['’]\w+|we|before|by|until|someday|this|next|every|again|if|or|today|tomorrow|tonight)\b|[?:;()“”"]/i;
 
@@ -38,12 +41,14 @@ export function askAfter(title: string, done: boolean): string {
     .replace(/\bmyself\b/gi, 'yourself')
     .replace(/\bmy\b/gi, 'your')
     .replace(/\bme\b/gi, 'you');
-  const plain = `${name}, today. ${TURN_OUT}`;
+  // A title with quotes of its own stands without others.
+  const quoted = /[“”"]/.test(name) ? name : `“${name}”`;
+  const plain = done ? `You marked ${quoted} as done today. ${KEEP}` : `${quoted} was planned for today. ${CAME}`;
   if (!verb || HARD_TO_SAY.test(name) || name.length > 70) return plain;
-  if (!done) return `You planned to ${verb}${rest} today. ${TURN_OUT}`;
+  if (!done) return `You planned to ${verb}${rest} today. ${CAME}`;
   // "Cook and eat", "Go see a play" and "Try and call" have a second verb.
   if (/\band\b|,/i.test(name) || (verb === 'go' && PAST.has(rest.trim().split(/\s+/)[0]!.toLowerCase()))) return plain;
-  return `You ${PAST.get(verb)}${rest} today. ${TURN_OUT}`;
+  return `You ${PAST.get(verb)}${rest} today. ${KEEP}`;
 }
 
 export class AfterTicket {

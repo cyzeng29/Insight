@@ -3,7 +3,7 @@ import { AiOff, ApiError, type ApiErrorCode, type InsightApi } from '../platform
 import type { Db, Statement } from '../platform/db.ts';
 import { isAfterTicket, NOT_AFTER_TICKET, type AfterTicket } from './afterTicket.ts';
 import { needsSupport } from './care.ts';
-import { forPictures, mayShow, readAhead } from './patterns.ts';
+import { echoes, forPictures, mayShow, readAhead } from './patterns.ts';
 import { addDays, localDate, type Clock } from './dates.ts';
 import { UNANSWERED, type AiCheck, type Entry, type Journal } from './journal.ts';
 import { seeded } from './seed.ts';
@@ -50,7 +50,7 @@ type Outcome = 'question' | 'support' | 'changed';
 
 export class Questions {
   private readonly db: Db;
-  private readonly api: Pick<InsightApi, 'question'>;
+  private readonly api: Pick<InsightApi, 'question' | 'pages'>;
   private readonly journal: Journal;
   private readonly settings: Settings;
   private readonly clock: Clock;
@@ -67,7 +67,7 @@ export class Questions {
 
   constructor(
     db: Db,
-    api: Pick<InsightApi, 'question'>,
+    api: Pick<InsightApi, 'question' | 'pages'>,
     journal: Journal,
     settings: Settings,
     clock: Clock,
@@ -309,7 +309,10 @@ export class Questions {
   }
 
   private async request(date: string, replace: boolean): Promise<Outcome> {
-    const sources = this.pick((await this.journal.list()).filter(usable), await this.chance(date));
+    const entries = (await this.journal.list()).filter(usable);
+    const wanted = (await this.api.pages?.(entries))?.map((n) => entries[n]!);
+    if (!wanted) await readAhead(entries);
+    const sources = this.pick(entries, await this.chance(date), wanted);
     if (sources.length === 0) return 'changed';
     const earlier = await this.db.all<{ text: string }>(
       // What is on a ticket stays on the phone.
@@ -330,6 +333,9 @@ export class Questions {
     }
     if (!(await this.settings.get('aiConsent'))) return 'changed';
     await this.db.batch(sources.map(settle));
+    // Only the pages it is really about are named below it.
+    const { from } = reply;
+    const about = sources.filter((_, i) => !from || from.includes(i));
     // Danger found while this was on its way: the question no longer fits.
     if ((await this.settings.get('supportDate')) !== supportDate) return 'changed';
 
@@ -352,7 +358,7 @@ export class Questions {
           params: [id, date, reply.text, this.clock().toISOString()],
         },
         // Fails, and saves nothing, if an entry was deleted a moment ago.
-        ...sources.map((entry) => ({ sql: 'INSERT INTO question_sources (question_id, entry_id) VALUES (?, ?)', params: [id, entry.id] })),
+        ...about.map((entry) => ({ sql: 'INSERT INTO question_sources (question_id, entry_id) VALUES (?, ?)', params: [id, entry.id] })),
       ]);
     } catch (error) {
       if (await this.unchanged(sources)) throw error;
@@ -382,10 +388,13 @@ export class Questions {
     return rows.length > 0;
   }
 
-  /** The newest entry, those that still need their check, last written first, and others chosen at random. */
-  private pick(entries: Entry[], random: () => number): Entry[] {
+  /** The newest entry, those that still need their check, last written first, the one most like the newest, and others chosen at random. */
+  private pick(entries: Entry[], random: () => number, wanted?: Entry[]): Entry[] {
     const unread = entries.slice(1).filter(waiting).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     const first = [...entries.slice(0, 1), ...unread].slice(0, MAX_SOURCES);
+    // A question can only see a change or a contradiction between pages that have something in common.
+    const like = wanted ?? (entries[0] ? echoes(entries[0], entries, 3).map(({ entry }) => entry).filter((entry) => !first.includes(entry)).slice(0, 1) : []);
+    for (const entry of like) if (first.length < MAX_SOURCES && !first.includes(entry)) first.push(entry);
     const others = entries.filter((entry) => !first.includes(entry));
     while (first.length < MAX_SOURCES && others.length > 0) {
       first.push(...others.splice(Math.floor(random() * others.length), 1));

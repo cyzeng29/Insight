@@ -88,7 +88,7 @@ Speech becomes text in the first of these ways that works: on the iPhone itself;
 | Experiment | Where | What it does |
 | --- | --- | --- |
 | You wrote it already | The question “Did it happen?” on Today and Life | If an entry of the same day plainly says so, the card shows that sentence and asks “Count Saturday’s run?” It never counts by itself. Plans, wishes, noes, other days and other people leave the ordinary question |
-| How did it turn out? | Today’s question | Once a ticket was done today, or its planned time is over, the question is about it, once. The answer is on its page in Done. It is made on the phone and never sent |
+| What came of it? | Today’s question | Once a ticket was done today, or its planned time is over, the question is about it, once. The answer is on its page in Done. It is made on the phone and never sent |
 
 ## Shared pieces
 

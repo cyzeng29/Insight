@@ -60,7 +60,7 @@ test('no question comes twice, and each belongs to the entries it was made from'
   }
   expect(new Set(seen).size).toBe(3);
   const request = { entries: [{ date: '2026-12-28', text: 'The heron stood in the pond all morning.' }], avoid: [] };
-  expect(await labApi(db).question(request)).toEqual({ kind: 'question', text: 'You wrote: “The heron stood in the pond all morning.” What would you add to that today?' });
+  expect(await labApi(db).question(request)).toMatchObject({ kind: 'question', text: expect.stringContaining('The heron stood in the pond all morning'), from: [0] });
 });
 
 test('the lab reads real plans, also without the made-up weeks', async () => {
@@ -86,7 +86,7 @@ test('the iPhone build holds nothing of the lab', { timeout: 60_000 }, async () 
   const built = await files('production');
   const all = built.map(({ text }) => text).join('\n');
   expect(all.includes('Delete everything')).toBe(true);
-  for (const text of ['Four classes, the standup', 'You said no to one extra shift', 'Kyoto', 'made-up', 'labStart', 'Insight+ Lab', 'insightlab', 'data-frame', 'asm.js']) {
+  for (const text of ['Four classes, the standup', 'no to an extra shift', 'Kyoto', 'made-up', 'labStart', 'Insight+ Lab', 'insightlab', 'data-frame', 'asm.js']) {
     expect(all.includes(text), text).toBe(false);
   }
   expect(built.filter(({ name }) => name.endsWith('.wasm'))).toEqual([]);

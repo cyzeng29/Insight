@@ -11,15 +11,15 @@ import type { QuestionRequest } from '../shared/contracts.ts';
 import { clockAt, freshDb } from './helpers.ts';
 
 test.each([
-  ['Throw a pottery bowl', 'You planned to throw a pottery bowl today. How did it turn out?', 'You threw a pottery bowl today. How did it turn out?'],
-  ['See the northern lights', 'You planned to see the northern lights today. How did it turn out?', 'You saw the northern lights today. How did it turn out?'],
-  ['Call my mom.', 'You planned to call your mom today. How did it turn out?', 'You called your mom today. How did it turn out?'],
-  ['Visit Kyoto', 'You planned to visit Kyoto today. How did it turn out?', 'You visited Kyoto today. How did it turn out?'],
-  ['Bake', 'You planned to bake today. How did it turn out?', 'You baked today. How did it turn out?'],
-  ['Go to a concert', 'You planned to go to a concert today. How did it turn out?', 'You went to a concert today. How did it turn out?'],
+  ['Throw a pottery bowl', 'You planned to throw a pottery bowl today. What came of it?', 'You threw a pottery bowl today. What do you want to remember about it?'],
+  ['See the northern lights', 'You planned to see the northern lights today. What came of it?', 'You saw the northern lights today. What do you want to remember about it?'],
+  ['Call my mom.', 'You planned to call your mom today. What came of it?', 'You called your mom today. What do you want to remember about it?'],
+  ['Visit Kyoto', 'You planned to visit Kyoto today. What came of it?', 'You visited Kyoto today. What do you want to remember about it?'],
+  ['Bake', 'You planned to bake today. What came of it?', 'You baked today. What do you want to remember about it?'],
+  ['Go to a concert', 'You planned to go to a concert today. What came of it?', 'You went to a concert today. What do you want to remember about it?'],
   // Two verbs: only the plan can be said.
-  ['Go see a play', 'You planned to go see a play today. How did it turn out?', 'Go see a play, today. How did it turn out?'],
-  ['Write and sing a song', 'You planned to write and sing a song today. How did it turn out?', 'Write and sing a song, today. How did it turn out?'],
+  ['Go see a play', 'You planned to go see a play today. What came of it?', 'You marked “Go see a play” as done today. What do you want to remember about it?'],
+  ['Write and sing a song', 'You planned to write and sing a song today. What came of it?', 'You marked “Write and sing a song” as done today. What do you want to remember about it?'],
 ])('%s is put into a sentence', (title, planned, done) => {
   expect(askAfter(title, false)).toBe(planned);
   expect(askAfter(title, true)).toBe(done);
@@ -28,8 +28,8 @@ test.each([
 test.each(['Pottery class', 'Dance class', 'Study group', 'Run Club', 'Dinner with Maya', 'Learn to swim before I turn 30', 'Museum', 'Écrire un poème'])(
   '%s only gets its name',
   (title) => {
-    expect(askAfter(title, false)).toBe(`${title}, today. How did it turn out?`);
-    expect(askAfter(title, true)).toBe(`${title}, today. How did it turn out?`);
+    expect(askAfter(title, false)).toBe(`“${title}” was planned for today. What came of it?`);
+    expect(askAfter(title, true)).toBe(`You marked “${title}” as done today. What do you want to remember about it?`);
   },
 );
 
@@ -77,7 +77,7 @@ describe('the question after a ticket', () => {
     const today = await questions.today();
     return today.state === 'ready' ? today.question.text : today.state;
   };
-  const BOWL = 'You planned to throw a pottery bowl today. How did it turn out?';
+  const BOWL = 'You planned to throw a pottery bowl today. What came of it?';
 
   test('comes once the planned time is over, and takes nobody’s turn', async () => {
     await plan(await wish());
@@ -100,7 +100,7 @@ describe('the question after a ticket', () => {
   test('says that it was done only if it was', async () => {
     const id = await wish();
     await life.setDone(id, true);
-    expect(await asked()).toBe('You threw a pottery bowl today. How did it turn out?');
+    expect(await asked()).toBe('You threw a pottery bowl today. What do you want to remember about it?');
   });
 
   test('another question takes its place, and it does not come back', async () => {
@@ -144,7 +144,7 @@ describe('the question after a ticket', () => {
     if (today.state !== 'ready') throw new Error();
     await journal.create({ text: 'Crooked, and mine.', questionId: today.question.id });
     await life.setDone(id, false);
-    expect(await asked()).toBe('You threw a pottery bowl today. How did it turn out?');
+    expect(await asked()).toBe('You threw a pottery bowl today. What do you want to remember about it?');
     const copy = await freshDb();
     await importData(copy, await exportData(db, clock));
     expect(answersTo(id, await new Journal(copy, clock).list()).map(({ text }) => text)).toEqual(['Crooked, and mine.']);

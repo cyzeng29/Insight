@@ -37,6 +37,8 @@ export interface TokenStore {
 
 export interface InsightApi {
   question(request: QuestionRequest): Promise<QuestionReply>;
+  /** Chooses pages for a question, by their place in the list. Only the lab's made-up AI does. The app chooses for a real one. */
+  pages?(entries: QuestionRequest['entries']): Promise<number[] | null>;
   plan(request: PlanRequest): Promise<PlanReply>;
   /** Stops using the server's record of this phone, and deletes it. */
   forget(): Promise<void>;

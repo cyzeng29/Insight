@@ -1,3 +1,4 @@
+import { plainQuestion } from '../../app/src/core/ask.ts';
 import { needsSupport } from '../../app/src/core/care.ts';
 import { PlanRequest, QuestionRequest } from '../../shared/contracts.ts';
 import { Failure } from '../src/errors.ts';
@@ -100,6 +101,9 @@ export async function run(args: string[], key: string | undefined, { fetch: fetc
       for (const test of QUESTION_CASES) {
         const reply = await ask(questionPrompt(QuestionRequest.parse(test)));
         const problems = reply ? scoreQuestion(test, reply) : [BAD_REPLY];
+        // The server helps itself with a plain question. Here that counts as a miss of the AI.
+        const plain = reply?.kind === 'question' && reply.text === plainQuestion(test.entries, test.avoid).text;
+        if (plain) problems.push('made without AI, because no question of the AI kept to the rules');
         if (problems.length === 0) right++;
         print(`${mark(problems)} ${test.id} ${test.about}`);
         for (const entry of test.entries) print(`       ${entry.date}: ${entry.text}`);
