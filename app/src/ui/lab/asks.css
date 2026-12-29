@@ -1,0 +1,39 @@
+/* Below the clock on Today: one thing to do, the way past it, and a quiet line */
+
+.asks,
+.ask {
+  display: flex;
+  flex-direction: column;
+}
+.ask > .soft-link {
+  align-self: center;
+  min-width: 5.5rem;
+}
+/* It is the only one, so it leads. */
+.ask > :is(.day-card, .asked) {
+  background: var(--glass);
+  box-shadow: var(--glass-shadow);
+}
+.ask > .paper.note {
+  min-height: 6rem;
+}
+.ask > :is(section, p)[tabindex='-1']:focus {
+  outline: 0;
+}
+.asks-end {
+  padding: 1rem 0 0.75rem;
+  color: var(--muted);
+  text-align: center;
+}
+.asks-beside {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0 1rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.asks-beside .soft-link {
+  color: var(--text);
+}

@@ -1,4 +1,5 @@
 import type { Db } from '../platform/db.ts';
+import type { Aside } from './nextAsk.ts';
 
 export const THEMES = ['dark', 'ocean', 'forest', 'fiery', 'light', 'beach'] as const;
 export type Theme = (typeof THEMES)[number];
@@ -24,6 +25,8 @@ export interface SettingValues {
   measuresChosen: boolean;
   /** A ticket on Life was pulled off once, so nobody has to be shown how. */
   ticketTorn: boolean;
+  /** What Today does not ask again for now. */
+  aside: Aside;
 }
 export const DEFAULT_LIFE_GOAL = 30;
 
