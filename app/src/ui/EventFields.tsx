@@ -65,7 +65,16 @@ export function EventFields({ value, onChange, repeat = true, repeatOpen, itself
         <TitleField label="What" placeholder="What is it?" autoFocus={fresh && matchMedia('(pointer: fine)').matches} value={value.title} onChange={(title) => set({ title })} />
         <p className="form-line">{whenLine({ ...value, repeatDays }, today)}</p>
       </div>
-      <KindPicker value={value.kind} onChange={(kind) => set({ kind })} />
+      <Choice<Kind>
+        className="sliding"
+        label="Kind"
+        options={[
+          ['work', 'Work'],
+          ['life', 'Life'],
+        ]}
+        value={value.kind}
+        onChange={(kind) => set({ kind })}
+      />
       <div className="form-sheet glass lead">
         <div className="form-row">
           <Picker
