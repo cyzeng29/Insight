@@ -1,0 +1,27 @@
+import '@fontsource/dm-sans/latin-400.css';
+import '@fontsource/dm-sans/latin-500.css';
+import '@fontsource/dm-sans/latin-600.css';
+import '@fontsource/lora/latin-400.css';
+import '@fontsource/lora/latin-400-italic.css';
+import '@fontsource/lora/latin-500.css';
+import './ui/themes.css';
+import './ui/base.css';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { startApp } from './app.ts';
+import { ErrorScreen, Root } from './screens/Root.tsx';
+
+const root = createRoot(document.getElementById('root')!);
+
+startApp().then(
+  (app) =>
+    root.render(
+      <StrictMode>
+        <Root app={app} />
+      </StrictMode>,
+    ),
+  (error: unknown) => {
+    console.error('Start failed', error);
+    root.render(<ErrorScreen />);
+  },
+);

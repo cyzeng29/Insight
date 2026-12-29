@@ -1,0 +1,13 @@
+{
+  "name": "insight-server",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // Request details can include network addresses, so only our own log lines are kept.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+  "d1_databases": [
+    // The id is filled in when the server is first put online. Local runs do not need a real one.
+    { "binding": "DB", "database_name": "insight", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ]
+  // GROQ_API_KEY is a secret: `wrangler secret put GROQ_API_KEY` online, server/.dev.vars locally.
+}

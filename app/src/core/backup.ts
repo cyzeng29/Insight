@@ -1,0 +1,113 @@
+import { z } from 'zod';
+import type { Db, SqlValue, Statement } from '../platform/db.ts';
+import type { Clock } from './dates.ts';
+import { insertOldEntry, OldEntry } from './oldData.ts';
+import { PORTABLE_SETTINGS, type SettingKey } from './settings.ts';
+
+const FORMAT = 1;
+const text = z.string().min(1);
+const when = z.iso.datetime();
+const jsonOf = <T>(schema: z.ZodType<T>) =>
+  z.string().refine((value) => {
+    try {
+      return schema.safeParse(JSON.parse(value)).success;
+    } catch {
+      return false;
+    }
+  });
+
+/** Every exported table, with the shape of its rows. Tables come after the ones they refer to. */
+const TABLES = {
+  questions: z.strictObject({
+    id: text,
+    for_date: z.iso.date(),
+    text,
+    state: z.enum(['active', 'replaced']),
+    created_at: when,
+  }),
+  entries: z.strictObject({
+    id: text,
+    text,
+    created_at: when,
+    updated_at: when,
+    question_id: text.nullable(),
+    tags: jsonOf(z.array(z.string())),
+  }),
+  question_sources: z.strictObject({ question_id: text, entry_id: text }),
+  settings: z.strictObject({ key: z.enum(PORTABLE_SETTINGS as [SettingKey, ...SettingKey[]]), value: jsonOf(z.unknown()) }),
+} satisfies Record<string, z.ZodType<Record<string, SqlValue>>>;
+
+const TABLE_NAMES = Object.keys(TABLES) as (keyof typeof TABLES)[];
+
+const Backup = z.object({
+  app: z.literal('insight'),
+  format: z.literal(FORMAT),
+  tables: z.object({
+    questions: z.array(TABLES.questions),
+    entries: z.array(TABLES.entries),
+    question_sources: z.array(TABLES.question_sources),
+    settings: z.array(TABLES.settings),
+  }),
+});
+
+export async function exportData(db: Db, clock: Clock): Promise<string> {
+  const tables: Record<string, unknown[]> = {};
+  for (const name of TABLE_NAMES) {
+    const rows = await db.all<Record<string, SqlValue>>(`SELECT * FROM ${name}`);
+    tables[name] = name === 'settings' ? rows.filter((row) => PORTABLE_SETTINGS.includes(row.key as SettingKey)) : rows;
+  }
+  return JSON.stringify({ app: 'insight', format: FORMAT, exportedAt: clock().toISOString(), tables }, null, 2);
+}
+
+/** Adds what the file holds and this phone does not. Changes nothing if any part of the file is wrong. */
+export async function importData(db: Db, file: string): Promise<{ added: number }> {
+  const statements = readFile(file);
+  const before = await countEntries(db);
+  try {
+    await db.batch(statements);
+  } catch {
+    throw notABackup();
+  }
+  return { added: (await countEntries(db)) - before };
+}
+
+/** Tables that are never exported are emptied too. */
+export async function deleteEverything(db: Db): Promise<void> {
+  const tables = ['drafts', ...TABLE_NAMES].toReversed();
+  await db.batch(tables.map((name) => ({ sql: `DELETE FROM ${name}` })));
+}
+
+function readFile(file: string): Statement[] {
+  let data: unknown;
+  try {
+    data = JSON.parse(file);
+  } catch {
+    throw notABackup();
+  }
+  if (Array.isArray(data)) {
+    const old = z.array(OldEntry).safeParse(data);
+    if (!old.success) throw notABackup();
+    return old.data.map(insertOldEntry);
+  }
+  const backup = Backup.safeParse(data);
+  if (!backup.success) throw notABackup();
+  return TABLE_NAMES.flatMap((name) => backup.data.tables[name].map((row) => insertRow(name, row)));
+}
+
+function insertRow(table: string, row: Record<string, SqlValue>): Statement {
+  const columns = Object.keys(row);
+  // A date can have one active question. The one already on this phone wins.
+  const values = columns.map((column) =>
+    table === 'questions' && column === 'state'
+      ? "CASE WHEN EXISTS (SELECT 1 FROM questions WHERE for_date = ? AND state = 'active') THEN 'replaced' ELSE ? END"
+      : '?',
+  );
+  const params = columns.flatMap((column) =>
+    table === 'questions' && column === 'state' ? [row.for_date!, row.state!] : [row[column]!],
+  );
+  return { sql: `INSERT OR IGNORE INTO ${table} (${columns.join(', ')}) VALUES (${values.join(', ')})`, params };
+}
+
+const notABackup = () => new Error('This is not an Insight+ export file');
+
+const countEntries = async (db: Db) => (await db.all<{ n: number }>('SELECT COUNT(*) AS n FROM entries'))[0]!.n;

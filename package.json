@@ -1,24 +1,50 @@
 {
   "name": "insight",
-  "version": "1.0.0",
-  "main": "index.js",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "vite",
+    "build": "vite build",
+    "ios": "npm run build && cap sync ios && cap open ios",
+    "server:dev": "wrangler dev --config server/wrangler.jsonc",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "check": "npm run typecheck && npm test && npm run build"
   },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/cyzeng29/Insight.git"
-  },
-  "author": "",
   "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/cyzeng29/Insight/issues"
-  },
-  "homepage": "https://github.com/cyzeng29/Insight#readme",
-  "description": "",
   "dependencies": {
-    "@capacitor/cli": "^8.5.0",
-    "@capacitor/core": "^8.5.0",
-    "@capacitor/ios": "^8.5.0"
+    "@capacitor-community/sqlite": "9.0.0",
+    "@capacitor/app": "^9.0.0",
+    "@capacitor/calendar": "^2.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/ios": "^9.0.0",
+    "@capacitor/share": "^9.0.0",
+    "@fontsource/dm-sans": "6.0.0",
+    "@fontsource/lora": "6.0.0",
+    "capacitor-widget-bridge": "9.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.0.0",
+    "@cloudflare/workers-types": "5.20261223.1",
+    "@playwright/test": "1.63.0",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/sql.js": "1.16.1",
+    "@vitejs/plugin-react": "6.4.0",
+    "sql.js": "1.17.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2",
+    "wrangler": "4.177.0"
   }
 }

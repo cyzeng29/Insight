@@ -1,0 +1,23 @@
+import { expect, test } from 'vitest';
+import { addDays, greeting } from '../app/src/core/dates.ts';
+import { introEntry } from '../app/src/core/intro.ts';
+
+test('the first entry holds only what was answered', () => {
+  expect(introEntry({ name: 'Colin', mind: 'the new job', reflect: 'what I want' })).toBe(
+    'My name is Colin.\n\nOn my mind lately: the new job\n\nI want to reflect more on: what I want',
+  );
+  expect(introEntry({ name: ' ', mind: 'exams', reflect: '' })).toBe('On my mind lately: exams');
+  expect(introEntry({ name: 'Colin', mind: '', reflect: ' ' })).toBeNull();
+});
+
+test('greets by time of day', () => {
+  expect(['04:00', '05:00', '12:00', '18:00', '23:00'].map((t) => greeting(new Date(`2026-12-27T${t}:00`)))).toEqual([
+    'Good evening', 'Good morning', 'Good afternoon', 'Good evening', 'Good evening',
+  ]);
+});
+
+test('adds days across months and clock changes', () => {
+  expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+  expect(addDays('2026-03-07', 2)).toBe('2026-03-09');
+  expect(addDays('2026-11-02', -2)).toBe('2026-10-31');
+});

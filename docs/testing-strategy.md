@@ -1,6 +1,6 @@
 # Insight+ testing
 
-**Status:** approved by Colin at Gate B on December 26, 2026. These tests are proposed; none exist yet.
+**Status:** approved by Colin at Gate B on December 26, 2026. The cloud checks run on every pull request (`.github/workflows/check.yml`).
 
 The most testing goes where a mistake costs the most: losing entries, sending private text, and putting an event on the wrong day.
 
@@ -24,7 +24,7 @@ Real journal entries are never used. The set is run when the prompt or model cha
 
 ## Reporting
 
-Each slice ends with a list of what was run, what passed, what failed and what was not tested. Work tested only in a browser is labeled that way. The cloud workspace cannot build or run the iPhone app.
+Each slice ends with a list of what was run, what passed, what failed and what was not tested. Work tested only in a browser is labeled that way. GitHub's Mac compiles the iPhone app, but only Colin's iPhone runs it.
 
 ## Ready for release (Gate C)
 
