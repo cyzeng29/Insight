@@ -315,7 +315,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
       // Where there is no fast graphics chip, the ring is a little softer while it moves, and sharp again as it stops.
       const moving = !!(s.motion || s.pinch || s.drag?.moved);
       const { byHand } = painter.current;
-      const fine = moving && byHand ? 0.75 : moving && s.last < s.slowUntil ? Math.min(sharp, 1.25) : byHand ? Math.min(sharp, 2) : sharp;
+      const fine = moving && byHand ? 0.75 : moving && s.last < s.slowUntil ? Math.min(sharp, 1.25) : byHand ? Math.min(sharp, 1.5) : sharp;
       fitTo(ring, width, height, fine);
       s.material ??= materialOf(s.colors, wheel);
       // Turned, the ring catches the light a little differently.

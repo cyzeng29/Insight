@@ -14,6 +14,8 @@ export default defineConfig({
     // Chromium at the size of an iPhone 15. Safari's own engine is checked on the real phone.
     defaultBrowserType: 'chromium',
     actionTimeout: 5_000,
+    // Nothing here depends on how sharp the screen is, and a test computer without a graphics chip draws nine times fewer dots.
+    deviceScaleFactor: 1,
     baseURL: `http://localhost:${PORT}`,
     timezoneId: 'America/Detroit',
     locale: 'en-US',
