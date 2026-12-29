@@ -285,7 +285,8 @@ dialog::backdrop {
   box-shadow: var(--glass-edge);
 }
 .choice span {
-  color: var(--muted);
+  /* Glass on glass takes a little more. */
+  color: color-mix(in srgb, var(--text) 30%, var(--muted));
   transition: color 0.2s;
 }
 .theme {

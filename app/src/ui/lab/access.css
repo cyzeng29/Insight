@@ -5,6 +5,8 @@
   :root {
     --glass: linear-gradient(var(--solid) 0 0);
     --glass-blur: none;
+    --tint-base: var(--solid);
+    --tint-light: none;
   }
   .top-edge::before {
     background: var(--bg);

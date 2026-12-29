@@ -1101,7 +1101,7 @@ textarea.say::placeholder {
   line-height: 1.4;
 }
 .chip .eyebrow {
-  color: color-mix(in srgb, var(--kind) 85%, var(--text));
+  color: color-mix(in srgb, var(--kind) 35%, var(--text));
 }
 .heard .field input,
 .heard .field select {

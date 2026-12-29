@@ -24,6 +24,7 @@ export function onLook(changed: () => void): () => void {
     contrast.removeEventListener('change', changed);
   };
 }
-export const isLight = () => getComputedStyle(document.documentElement).colorScheme === 'light';
+/** By the page itself: colors of the system change what color-scheme says. */
+export const isLight = () => themeColors()('bg')[1] > 0.5;
 export const mix = (a: Color, b: Color, part: number) => a.map((n, i) => n + (b[i]! - n) * part) as Color;
 export const ink = ([r, g, b]: Color, alpha: number) => `rgb(${r * 255} ${g * 255} ${b * 255} / ${alpha})`;

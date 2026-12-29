@@ -460,7 +460,7 @@
   width: calc((100% - var(--middle)) / 2);
   border-radius: 0.875rem;
   background: linear-gradient(color-mix(in srgb, var(--life) 3%, transparent), color-mix(in srgb, var(--life) 13%, transparent) 50%, color-mix(in srgb, var(--life) 3%, transparent));
-  color: var(--life);
+  color: color-mix(in srgb, var(--life) 75%, var(--text));
   font-size: 0.75rem;
   pointer-events: none;
 }
