@@ -386,6 +386,25 @@ test('Face down takes over from Talk without losing a word', async ({ page }) =>
   expect(await starts(page)).toBe(1);
 });
 
+test('after Talk went on in the dark, the next Talk still goes to the cursor', async ({ page }) => {
+  await fakeBrowser(page);
+  await fakeServer(page);
+  await setUp(page);
+  await openWriting(page);
+  const field = page.getByLabel('Your entry');
+  await button(page, 'Talk').click();
+  await say(page, 'one three', true);
+  await button(page, 'Face down').click();
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('dialog', { name: 'Face down' })).toBeHidden();
+  await field.click();
+  await field.press('Control+Home');
+  for (let i = 0; i < 3; i++) await field.press('ArrowRight');
+  await button(page, 'Talk').click();
+  await say(page, 'two', true);
+  await expect(field).toHaveValue('One two three');
+});
+
 test('Face down waits for the last words of Talk', async ({ page }) => {
   await fakeBrowser(page);
   await fakeServer(page);

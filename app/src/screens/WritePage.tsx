@@ -8,6 +8,7 @@ import { liftPage } from '../ui/dust.ts';
 import { FaceDown, layDown, type FaceDownStart } from '../ui/FaceDown.tsx';
 import { FaceDownIcon } from '../ui/icons.tsx';
 import { Notebook } from '../ui/Notebook.tsx';
+import { voice } from '../platform/speech.ts';
 import { PageBar } from '../ui/PageBar.tsx';
 import { TalkBar, useTalk } from '../ui/Talk.tsx';
 import { Before } from './ThenAndNow.tsx';
@@ -148,6 +149,8 @@ function Editor({ title, heading, question, sources = [], before, draftKey, draf
           start={faceDown}
           onClose={() => {
             faceDown.tilt.stop();
+            // Closed before the phone was turned over: nothing was said.
+            if (!voice.active) talk.toEnd(false);
             setFaceDown(undefined);
           }}
         />

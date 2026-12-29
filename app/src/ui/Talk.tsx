@@ -37,7 +37,8 @@ export function useTalk(options: TalkOptions) {
   const { on } = useVoice();
   /** Which turn of the microphone `talk` belongs to. */
   const turn = useRef(0);
-  const goToEnd = useRef(false);
+  /** The turn whose words go to the end, wherever the cursor is. */
+  const endTurn = useRef(0);
   /** What was said, the last one at the end, so that it can be taken back. */
   const [said, setSaid] = useState<{ words: string; began: number }[]>([]);
   const [undone, setUndone] = useState<{ from: string; to: string; words: string; began: number }>();
@@ -48,8 +49,7 @@ export function useTalk(options: TalkOptions) {
     if (!talk.current) {
       const { text, gap } = latest.current;
       // After a page was put back, the text on the screen may be newer than the last effect.
-      talk.current = startTalk(text, goToEnd.current ? undefined : (cursor.current ?? undefined), gap);
-      goToEnd.current = false;
+      talk.current = startTalk(text, endTurn.current === voice.turn ? undefined : (cursor.current ?? undefined), gap);
     }
     return talk.current;
   }
@@ -164,8 +164,10 @@ export function useTalk(options: TalkOptions) {
       },
     },
     undo,
-    /** What is said next goes to the end, wherever the cursor is. */
-    toEnd: () => void (goToEnd.current = true),
+    /** The next turn goes to the end, wherever the cursor is. One that is going on stays where it is. False takes it back. */
+    toEnd: (yes = true) => {
+      if (!yes || !voice.active || voice.state.on === 'finishing') endTurn.current = yes ? voice.turn + 1 : 0;
+    },
     /** Before the text is saved for good: nothing may be added or kept as a draft after this. */
     close: () => {
       voice.cut();
