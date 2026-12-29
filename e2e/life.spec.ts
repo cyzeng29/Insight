@@ -174,7 +174,7 @@ test('"start running again" becomes a resolution, shown before it is saved', asy
   await expect(page.getByText('Give it a name first.')).toBeVisible();
   await page.getByLabel('Resolution', { exact: true }).fill('Jog');
   await page.getByLabel('How many times').fill('3');
-  await page.getByLabel('Every').selectOption('month');
+  await page.getByRole('radio', { name: 'Month' }).check();
   await expect(page.getByText('+ added to Life: Jog three times a month')).toBeVisible();
   await page.getByRole('button', { name: 'Add to Life' }).click();
   await expect(strip(page, 'Jog')).toHaveAccessibleName('Jog, 0 of 3 this month. Add one');
@@ -268,7 +268,7 @@ test('how long something takes is chosen, and a time for it is as long', async (
   await setUp(page);
   await addToLife(page, 'Museum');
   await page.getByRole('button', { name: 'Museum', exact: true }).click();
-  await page.getByLabel('Time it takes').selectOption('2 h');
+  await page.getByRole('radio', { name: '2 h', exact: true }).check();
   await page.getByRole('button', { name: 'Pick a time' }).click();
   await expect(page.getByLabel('From')).toHaveValue('10:00');
   await expect(page.getByLabel('To (optional)')).toHaveValue('12:00');
@@ -281,7 +281,7 @@ test('how often is a number with two buttons', async ({ page }) => {
   await page.getByRole('button', { name: 'Add a resolution', exact: true }).click();
   await page.getByLabel('What').fill('Swim');
   await page.getByRole('button', { name: 'More' }).click();
-  await page.getByLabel('Every').selectOption('month');
+  await page.getByRole('radio', { name: 'Month' }).check();
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(strip(page, 'Swim')).toHaveAccessibleName(/^Swim, 0 of 3/);
 });

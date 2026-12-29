@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { useAction, useApp, useLoad, useNav } from '../app.ts';
 import { needsSupport } from '../core/care.ts';
 import { localDate } from '../core/dates.ts';
-import { lifeProblem, pastWeeks, PERIOD_NAMES, type LifeInput, type LifeItem, type Period } from '../core/life.ts';
+import { goalName, lifeProblem, pastWeeks, PERIOD_NAMES, type LifeInput, type LifeItem, type Period } from '../core/life.ts';
 import { formatSpan } from '../core/words.ts';
 import { Confirm, useConfirm } from '../ui/Confirm.tsx';
 import { inkNext } from '../ui/freshInk.ts';
 import { Choice } from '../ui/EventFields.tsx';
+import { StripBar } from '../ui/GoalStrip.tsx';
 import { MinusIcon, PlusIcon } from '../ui/icons.tsx';
-import { PickOne, TitleField } from '../ui/Rows.tsx';
+import { TitleField } from '../ui/Rows.tsx';
 import { TargetFields } from '../ui/TargetFields.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
 
@@ -19,6 +20,13 @@ export const LIFE_PROBLEMS = {
 };
 /** How long something can take, in minutes. */
 const LENGTHS = [15, 30, 45, 60, 90, 120, 180, 240, 360, 480, 720];
+/** The chosen length is in view when the page opens. */
+const showChosen = (sheet: HTMLElement | null) => {
+  const row = sheet?.querySelector('.lengths');
+  const chosen = row?.querySelector(':checked')?.parentElement;
+  if (row && chosen) row.scrollLeft = chosen.offsetLeft - (row.clientWidth - chosen.offsetWidth) / 2;
+};
+const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1);
 const EMPTY: LifeInput = { type: 'bucket', title: '', estimateMinutes: null, target: null };
 
 export function LifeItemPage({ itemId, type }: { itemId?: string; type?: LifeItem['type'] }) {
@@ -42,6 +50,8 @@ function LifeForm({ item, type = 'bucket' }: { item: LifeItem | null; type?: Lif
 
   // One that was typed in an earlier version stays among them.
   const lengths = [...new Set([...LENGTHS, ...(item?.estimateMinutes ? [item.estimateMinutes] : [])])].sort((a, b) => a - b);
+
+  const line = input.type === 'bucket' ? 'Someday' : capital(goalName('', target).trim());
 
   /** Saves what is in the fields, and then goes on. */
   function save(then: () => void | Promise<void>) {
@@ -76,73 +86,83 @@ function LifeForm({ item, type = 'bucket' }: { item: LifeItem | null; type?: Lif
   }
 
   return (
-    <main className="screen plain">
-      <PageBar label={item ? 'Edit' : input.type === 'bucket' ? 'Add to Someday' : 'Add a resolution'} title>
+    <main className="screen plain form" data-tone="life">
+      <PageBar label={item ? 'Edit' : input.type === 'bucket' ? 'Add to Someday' : 'Add a resolution'} title close>
         <button className="button" onClick={() => save(() => done(item ? 'Changed' : 'Added to Life'))}>
           Save
         </button>
       </PageBar>
-      <div className="stack">
-        <div className="rows glass">
-          <TitleField label="What" placeholder="What is it?" value={input.title} onChange={(title) => set({ title })} />
-          {!item && (
-            <Choice
-              label="Type"
-              options={[
-                ['bucket', 'Someday'],
-                ['resolution', 'Resolution'],
-              ]}
-              value={input.type}
-              onChange={(type) => set({ type })}
-            />
-          )}
+      <div className="event-form" data-tone="life">
+        <div className="form-head">
+          <TitleField label="What" placeholder="What is it?" autoFocus={!item && matchMedia('(pointer: fine)').matches} value={input.title} onChange={(title) => set({ title })} />
+          <p className="form-line">{line}</p>
         </div>
-        {input.type === 'resolution' && <TargetFields value={target} onChange={(next) => set({ target: next })} />}
-        <div className="rows glass">
-          {counted && (
-            <div className="row" role="group" aria-label={`Done ${PERIOD_NAMES[target.period]}`}>
-              <span>
-                Done {PERIOD_NAMES[target.period]}
-                {past.length > 0 && <span className="muted small">Weeks before: {past.join(', ')}</span>}
-              </span>
-              <span className="stepper">
-                <button className="icon-button" aria-label="One less" disabled={count === 0} onClick={() => setCount(count - 1)}>
-                  <MinusIcon />
-                </button>
-                <output>{count}</output>
-                <button className="icon-button" aria-label="One more" onClick={() => setCount(count + 1)}>
-                  <PlusIcon />
-                </button>
-              </span>
-            </div>
-          )}
-          <div className="row">
-            <span aria-hidden="true">Time it takes</span>
-            <PickOne
-              label="Time it takes"
-              options={[['', 'Not sure'], ...lengths.map((minutes): [string, string] => [String(minutes), formatSpan(minutes)])]}
-              value={String(input.estimateMinutes ?? '')}
-              onChange={(minutes) => set({ estimateMinutes: minutes ? Number(minutes) : null })}
-            />
+        {!item && (
+          <Choice
+            className="sliding"
+            label="Type"
+            options={[
+              ['bucket', 'Someday'],
+              ['resolution', 'Resolution'],
+            ]}
+            value={input.type}
+            onChange={(type) => set({ type })}
+          />
+        )}
+        {input.type === 'resolution' && (
+          <div className="form-sheet glass">
+            <TargetFields value={target} onChange={(next) => set({ target: next })} />
+            <StripBar value={counted ? count : 0} count={Math.max(1, target.count)} />
+            {counted && (
+              <div className="form-row" role="group" aria-label={`Done ${PERIOD_NAMES[target.period]}`}>
+                <span>
+                  Done {PERIOD_NAMES[target.period]}
+                  {past.length > 0 && <span className="muted small">Weeks before: {past.join(', ')}</span>}
+                </span>
+                <span className="stepper">
+                  <button className="icon-button" aria-label="One less" disabled={count === 0} onClick={() => setCount(count - 1)}>
+                    <MinusIcon />
+                  </button>
+                  <output>{count}</output>
+                  <button className="icon-button" aria-label="One more" onClick={() => setCount(count + 1)}>
+                    <PlusIcon />
+                  </button>
+                </span>
+              </div>
+            )}
           </div>
+        )}
+        <div className="form-sheet glass" ref={showChosen}>
+          <p className="form-row" aria-hidden="true">
+            Time it takes
+          </p>
+          <Choice
+            className="lengths"
+            label="Time it takes"
+            options={[['', 'Not sure'], ...lengths.map((minutes): [string, string] => [String(minutes), formatSpan(minutes)])]}
+            value={String(input.estimateMinutes ?? '')}
+            onChange={(minutes) => set({ estimateMinutes: minutes ? Number(minutes) : null })}
+          />
         </div>
       </div>
       {item && (
-        <div className="rows glass">
+        <div className="form-acts">
           {!item.doneOn && (
-            <button className="row" onClick={() => save(() => nav.swap({ name: 'new-event', item: { ...item, ...input, title: input.title.trim() } }))}>
+            <button className="button quiet" onClick={() => save(() => nav.swap({ name: 'new-event', item: { ...item, ...input, title: input.title.trim() } }))}>
               Pick a time
             </button>
           )}
           {item.type === 'bucket' && (
-            <button className="row" onClick={() => save(() => setDone(item))}>
+            <button className="button quiet" onClick={() => save(() => setDone(item))}>
               {item.doneOn ? 'Not done after all' : 'I did it'}
             </button>
           )}
-          <button className="row alert" onClick={confirm.open}>
-            Delete
-          </button>
         </div>
+      )}
+      {item && (
+        <button className="form-delete" onClick={confirm.open}>
+          Delete
+        </button>
       )}
       <Confirm
         control={confirm}

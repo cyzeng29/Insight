@@ -21,6 +21,7 @@ import './ui/lab/journal.css';
 import './ui/lab/voice.css';
 import './ui/lab/past-questions.css';
 import './ui/lab/forms.css';
+import './ui/lab/event-form.css';
 import './ui/lab/plan.css';
 import './ui/lab/dial.css';
 import './ui/lab/rail.css';

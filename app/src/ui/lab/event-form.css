@@ -1,0 +1,632 @@
+/* Adding and changing something: an event, a wish or a resolution. Work or life colors the whole page. */
+
+@property --tone {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+[data-tone] {
+  --tone: var(--work);
+  --on-tone: var(--on-work);
+  transition: --tone 0.4s;
+}
+[data-tone='life'] {
+  --tone: var(--life);
+  --on-tone: var(--on-life);
+}
+/* A light of that color from above */
+.form::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(172deg, color-mix(in srgb, var(--tone) 17%, var(--bg)) 8%, transparent 62%);
+  pointer-events: none;
+}
+.screen.form {
+  gap: 1rem;
+}
+.form .bar .button {
+  --fill: var(--tone);
+  color: var(--on-tone);
+}
+.form .bar > h1 {
+  color: var(--muted);
+  font-size: min(0.9375rem, 4.4cqw);
+  font-weight: 500;
+}
+/* Once the page is scrolled, the same name stands in the glass at the top. */
+.bar > h1 {
+  transition: opacity 0.2s;
+}
+[data-scrolled='title'] .bar > h1 {
+  opacity: 0;
+}
+/* Small text on the colored light */
+.form,
+.event-form {
+  --muted: color-mix(in srgb, var(--text) 78%, transparent);
+}
+.event-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+/* What it is, as it will be read, and when that is */
+.form-head .title-field {
+  padding: 0.25rem 0 0.125rem;
+  font-size: min(2rem, 12vw);
+  line-height: 1.25;
+}
+.form-line {
+  min-height: 1.5rem;
+  color: color-mix(in srgb, var(--tone) 82%, var(--text));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* One of a few: the color slides to it. */
+.choice.sliding {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  align-self: stretch;
+  padding: 0.1875rem;
+  border-radius: 1.5rem;
+  background: color-mix(in srgb, var(--tone) 13%, transparent);
+  box-shadow: none;
+}
+.choice.sliding::before {
+  content: '';
+  position: absolute;
+  inset: 0.1875rem auto 0.1875rem 0.1875rem;
+  width: calc((100% - 0.375rem) / var(--n));
+  border-radius: 1.3125rem;
+  background: var(--tone);
+  box-shadow: 0 0.25rem 0.75rem -0.25rem color-mix(in srgb, var(--tone) 70%, transparent);
+  transform: translateX(calc(var(--at) * 100%));
+  transition: transform 0.42s var(--glide);
+}
+.choice.sliding span {
+  position: relative;
+  min-height: 2.375rem;
+  padding: 0 0.5rem;
+  color: var(--text);
+  font-weight: 500;
+  text-align: center;
+}
+.choice.sliding input {
+  z-index: 1;
+}
+.choice.sliding :checked + span {
+  background: none;
+  color: var(--on-tone);
+  box-shadow: none;
+}
+
+/* The sheet of glass with the day and the time */
+.form-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.75rem 1rem;
+}
+.form-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  min-height: 2.5rem;
+}
+.form-row:has(> .stepper) {
+  flex-wrap: nowrap;
+}
+.form-row .small {
+  display: block;
+  text-wrap: balance;
+}
+.form-row .value-pill {
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+}
+/* The month opens the calendar, for days further away. */
+.form-row > .value-pill:first-child {
+  margin-left: -0.875rem;
+  background: none;
+  font: 400 1.1875rem/1.2 var(--serif);
+}
+.form-row > .value-pill:first-child:hover {
+  background: color-mix(in srgb, var(--tone) 10%, transparent);
+}
+.form-all {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+.form-all .switch:checked {
+  background: var(--tone);
+}
+.form-times {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.form-times .value-pill {
+  min-height: 2.5rem;
+  padding: 0 1.125rem;
+  border-radius: 1.25rem;
+  font-size: 1.0625rem;
+}
+.form-clash {
+  margin-top: -0.375rem;
+  color: var(--muted);
+  text-align: center;
+}
+.form-clash[data-clash] {
+  color: var(--alert);
+  font-weight: 500;
+}
+
+/* The days, to tap */
+.day-strip {
+  position: relative;
+  display: grid;
+  grid-auto-columns: max((100% - 1.5rem) / 7, 2.625rem);
+  grid-auto-flow: column;
+  gap: 0.25rem;
+  margin: 0 -1rem;
+  padding: 0 1rem;
+  overflow-x: auto;
+  scroll-padding: 0 1rem;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.day-strip button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 0.4375rem 0 0.375rem;
+  border: 0;
+  border-radius: 1rem;
+  background: none;
+  color: var(--text);
+  scroll-snap-align: start;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.day-strip button > span:first-child {
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+.day-strip b {
+  font: 400 1.3125rem/1.25 var(--serif);
+  font-variant-numeric: lining-nums;
+}
+.day-strip [data-again] {
+  background: color-mix(in srgb, var(--tone) 16%, transparent);
+}
+.day-strip [aria-pressed='true'],
+.day-strip [aria-pressed='true'] > span:first-child {
+  background: var(--tone);
+  color: var(--on-tone);
+}
+.day-strip button:focus-visible {
+  outline-color: var(--text);
+  outline-offset: -2px;
+}
+.day-marks {
+  display: flex;
+  gap: 0.1875rem;
+  height: 0.25rem;
+  margin-top: 0.1875rem;
+}
+.day-marks i {
+  width: 0.25rem;
+  border-radius: 50%;
+  background: var(--kind);
+}
+.day-strip [aria-pressed='true'] .day-marks i {
+  background: currentColor;
+}
+
+/* The day from left to right. The piece on it is the time. */
+.slice {
+  position: relative;
+  margin: 0 -1rem;
+}
+.slice-scroll {
+  overflow: auto hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  cursor: pointer;
+}
+.slice-day {
+  position: relative;
+  width: 96rem;
+  height: 7rem;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.slice-hour {
+  position: absolute;
+  top: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.slice-lane {
+  position: absolute;
+  inset: 1.625rem 0 0.375rem;
+  background:
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--text) 12%, transparent) 0 1px, transparent 1px 4rem),
+    color-mix(in srgb, var(--tone) 6%, transparent);
+}
+.slice-past {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.slice-block {
+  position: absolute;
+  top: 0.375rem;
+  bottom: 0.375rem;
+  padding: 0.3125rem 0.5rem;
+  border-radius: 0.625rem;
+  background: color-mix(in srgb, var(--kind) 24%, var(--tint-base));
+  color: var(--text);
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  opacity: 0.94;
+  animation: fade-in 0.25s;
+}
+/* Its name stays in view while the day moves along. */
+.slice-block > span {
+  position: sticky;
+  left: 0.5rem;
+  display: block;
+  width: fit-content;
+  max-width: min(100%, 9rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.slice-block[data-clash] {
+  background: color-mix(in srgb, var(--alert) 26%, var(--tint-base));
+}
+.slice-piece {
+  position: absolute;
+  top: -0.125rem;
+  bottom: -0.125rem;
+  z-index: 1;
+  transition: left 0.18s var(--glide), width 0.18s var(--glide);
+}
+.slice-body {
+  position: absolute;
+  inset: 0 1px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: linear-gradient(170deg, color-mix(in srgb, white 14%, var(--tone)), var(--tone) 60%);
+  box-shadow: 0 0.5rem 1.25rem -0.375rem color-mix(in srgb, var(--tone) 75%, transparent);
+  color: var(--on-tone);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  touch-action: none;
+  cursor: grab;
+  transition: box-shadow 0.25s;
+}
+[data-held] > .slice-body {
+  box-shadow: 0 0.875rem 1.75rem -0.375rem var(--tone);
+  cursor: grabbing;
+}
+/* Nobody said when it ends. */
+[data-open] > .slice-body {
+  -webkit-mask: linear-gradient(90deg, #000 30%, transparent);
+  mask: linear-gradient(90deg, #000 30%, transparent);
+}
+.slice-body:focus-visible,
+.slice-grip:focus-visible {
+  outline-color: var(--text);
+}
+/* Wide enough for a finger, and mostly beside the piece */
+.slice-grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1.875rem;
+  touch-action: none;
+  cursor: ew-resize;
+}
+.slice-grip.start {
+  left: -1.375rem;
+}
+.slice-grip.end {
+  right: -1.375rem;
+}
+.slice-grip::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - 0.5625rem);
+  width: 0.1875rem;
+  height: 1.125rem;
+  border-radius: 0.125rem;
+  background: var(--on-tone);
+  opacity: 0.75;
+}
+.slice-grip.start::before {
+  right: 0.0625rem;
+}
+.slice-grip.end::before {
+  left: 0.0625rem;
+}
+[data-open] > .slice-grip.end::before {
+  background: var(--tone);
+}
+.slice-all,
+.slice-ask {
+  position: absolute;
+  inset: 1.5rem 1rem 0.25rem;
+  display: grid;
+  place-items: center;
+  border-radius: 0.75rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+.slice-all {
+  background: var(--tone);
+  color: var(--on-tone);
+  animation: fade-in 0.25s;
+}
+[data-all-day] .slice-scroll {
+  opacity: 0.35;
+}
+
+/* What is needed less often: one line */
+.form-more {
+  gap: 0;
+  padding-block: 0.25rem;
+}
+.form-more > .form-row {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.form-more > .form-row > .muted {
+  margin-left: auto;
+}
+.chevron {
+  width: 0.75rem;
+  color: var(--muted);
+  transition: transform 0.3s var(--glide);
+}
+[aria-expanded='true'] > .chevron {
+  transform: rotate(180deg);
+}
+.form-more > div:not([hidden]) {
+  padding: 0.25rem 0 0.5rem;
+  animation: fade-in 0.25s;
+}
+.form-more .days {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 0;
+  justify-items: center;
+}
+.form-more .days label {
+  width: 100%;
+}
+.form-more .days span {
+  width: min(2.625rem, 100%);
+  height: 2.75rem;
+  margin: 0 auto;
+  border-radius: 1.375rem;
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  box-shadow: none;
+}
+.form-more .days :checked + span {
+  background: var(--tone);
+  color: var(--on-tone);
+}
+
+/* How often: a large number */
+.target {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.target-count {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+  align-items: center;
+}
+.target-count .icon-button {
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone) 13%, transparent);
+}
+.target-count .icon-button:disabled {
+  opacity: 0.4;
+}
+.target-count label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.target-count input {
+  width: 5.5rem;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  appearance: textfield;
+  background: none;
+  color: var(--text);
+  font: 400 3rem/1.15 var(--serif);
+  font-variant-numeric: lining-nums;
+  text-align: center;
+}
+.target-count input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.target-count input:focus-visible {
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--tone) 10%, transparent);
+}
+.target-count span {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.form-sheet > .goal-bar {
+  margin: 0.375rem 0;
+}
+
+/* How long it takes: a row to tap */
+.choice.lengths {
+  position: relative;
+  flex-wrap: nowrap;
+  align-self: stretch;
+  gap: 0.375rem;
+  margin: -0.5rem -1rem 0;
+  padding: 0.25rem 1rem;
+  overflow-x: auto;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  scrollbar-width: none;
+}
+.choice.lengths span {
+  min-height: 2.5rem;
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  color: var(--text);
+  white-space: nowrap;
+}
+.choice.lengths :checked + span {
+  background: var(--tone);
+  color: var(--on-tone);
+  box-shadow: none;
+}
+
+.form-acts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: 0.75rem;
+}
+.form-source {
+  text-align: center;
+}
+/* Far from Save, and only words */
+.form-delete {
+  align-self: center;
+  min-height: 2.75rem;
+  margin-top: auto;
+  padding: 0 1.25rem;
+  border: 0;
+  background: none;
+  color: var(--alert);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* On the card of a plan there is glass already, and its name and clashes are said above. */
+.heard .form-sheet {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.heard .form-sheet :is(.day-strip, .slice, .choice.lengths) {
+  margin-inline: -1rem;
+}
+.heard .form-clash,
+.heard .form-line {
+  display: none;
+}
+.heard .form-head .title-field {
+  font-size: 1.375rem;
+}
+
+/* With very large text */
+@container (max-width: 16rem) {
+  .form .bar > h1 {
+    visibility: hidden;
+  }
+  .form-row:has(> .stepper) {
+    flex-wrap: wrap;
+  }
+  .target .choice.sliding {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .target .choice.sliding::before {
+    width: calc(100% - 0.375rem);
+    height: calc((100% - 0.375rem) / var(--n));
+    transform: translateY(calc(var(--at) * 100%));
+  }
+  .target-count {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+  .target-count label {
+    grid-area: 1 / 1 / 2 / 3;
+  }
+  .target-count .icon-button {
+    justify-self: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-tone],
+  .choice.sliding::before,
+  .slice-piece,
+  .chevron {
+    transition: none;
+  }
+  .slice-block,
+  .slice-all,
+  .form-more > div:not([hidden]) {
+    animation: none;
+  }
+}
+@media (prefers-contrast: more) {
+  .form::before {
+    content: none;
+  }
+  .slice-block,
+  .day-strip [data-again] {
+    box-shadow: inset 0 0 0 1.5px var(--kind, var(--tone));
+  }
+}
+@media (forced-colors: active) {
+  .slice,
+  .day-strip,
+  .goal-bar,
+  .choice.sliding,
+  .choice.lengths {
+    forced-color-adjust: none;
+  }
+  .slice,
+  .day-strip,
+  .choice.sliding,
+  .choice.lengths {
+    background: var(--bg);
+    color: var(--text);
+  }
+}
