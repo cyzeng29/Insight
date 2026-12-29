@@ -13,6 +13,7 @@ import { Pieces } from '../ui/Similar.tsx';
 import { WavePanel } from '../ui/WavePanel.tsx';
 import { EVENING, showsSupport } from './CheckInCard.tsx';
 import { QuestionPage } from './QuestionCard.tsx';
+import { StillTrueCard } from './StillTrueCard.tsx';
 
 const RECENT = 10;
 /** The wave names what a peak was about, so it knows more themes than Patterns shows. */
@@ -37,6 +38,7 @@ export function JournalScreen() {
         entries,
         // Not on a hard day.
         wave: support ? null : waveOf(pictured, today, measures, rated, themes(pictured, THEMES)),
+        still: support ? null : await app.stillTrue.offer().catch(() => null),
         unfinished: await journal.unfinished(),
         support,
         measures,
@@ -58,6 +60,7 @@ export function JournalScreen() {
       {/* First, or a page that was left would hide below the dock. */}
       {!!data?.unfinished.length && <UnfinishedPages pages={data.unfinished} onChange={reload} />}
       <QuestionPage />
+      {data?.still && <StillTrueCard key={data.still.entry.id} offer={data.still} onDone={reload} />}
       {!!data?.wave?.moments.length && <WavePanel wave={data.wave} onOpen={(entryId) => nav.open({ name: 'entry', entryId })} />}
       <section aria-labelledby="earlier">
         <div className="top">

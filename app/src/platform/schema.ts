@@ -130,6 +130,15 @@ export const VERSIONS: string[][] = [
           ('balance', 'Work-life balance', 'All work', 'Room to live', 'high'),
           ('people', 'People', 'Distant', 'Close', 'high')))`,
   ],
+  [
+    // Lab: what the user said when an old answer came back. `now_id` is the page that says what changed. Without it, it was still true.
+    `CREATE TABLE still_true (
+      entry_id TEXT NOT NULL REFERENCES entries (id) ON DELETE CASCADE,
+      date TEXT NOT NULL,
+      now_id TEXT REFERENCES entries (id) ON DELETE CASCADE,
+      PRIMARY KEY (entry_id, date)
+    )`,
+  ],
 ];
 
 export async function migrate(db: Db, versions: string[][] = VERSIONS): Promise<void> {

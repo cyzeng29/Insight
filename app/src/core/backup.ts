@@ -52,6 +52,9 @@ const TABLES = {
     // Older files do not have the date.
     .transform(({ date, ...row }) => ({ ...row, date: date ?? localDate(new Date(row.created_at)) })),
   question_sources: z.strictObject({ question_id: text, entry_id: text }),
+  still_true: z
+    .strictObject({ entry_id: text, date: z.iso.date(), now_id: text.nullable() })
+    .refine((row) => row.now_id !== row.entry_id),
   life_items: z
     .strictObject({
       id: text,
@@ -116,6 +119,7 @@ const Backup = z.object({
     questions: z.array(TABLES.questions),
     entries: z.array(TABLES.entries),
     question_sources: z.array(TABLES.question_sources),
+    still_true: z.array(TABLES.still_true).default([]),
     life_items: z.array(TABLES.life_items).default([]),
     events: z.array(TABLES.events).default([]),
     event_skips: z.array(TABLES.event_skips).default([]),

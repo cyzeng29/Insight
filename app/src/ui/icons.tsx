@@ -19,3 +19,5 @@ export const BalanceIcon = icon(<path d="M4 9h9M4 15h5M17 9h3M13 15h7" />);
 export const StopIcon = icon(<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" />);
 export const FaceDownIcon = icon(<><rect x="3" y="13.5" width="18" height="4" rx="2" /><path d="M8 9.5a5.5 5.5 0 0 1 8 0" /><path d="M5.5 7a9.5 9.5 0 0 1 13 0" /></>);
 export const MinusIcon = icon(<path d="M5 12h14" />);
+export const CheckIcon = icon(<path d="M5.5 12.5l4.5 4.5 8.5-10" />);
+export const ChangedIcon = icon(<path d="M4 12h15M13 6l6 6-6 6" />);

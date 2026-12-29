@@ -14,7 +14,7 @@ const SHORT = 26;
 const LONG = 125;
 
 /** Every sentence of a text, with its place. */
-function sentences(text: string): { start: number; end: number }[] {
+export function sentences(text: string): { start: number; end: number }[] {
   const found: { start: number; end: number }[] = [];
   const pattern = /[^\s].*?(?:[.!?…]+["”’')]*(?=\s|$)|(?=\n)|$)/gmu;
   for (const match of text.matchAll(pattern)) found.push({ start: match.index, end: match.index + match[0].length });

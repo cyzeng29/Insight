@@ -23,11 +23,13 @@ function checkIn(questions: Questions, nav: Nav, entry: Entry): void {
 
 /** A new entry, with or without a question. */
 export function WritePage({ questionId, about, ask, then }: { questionId?: string; about?: string; ask?: string; then?: Tab }) {
-  const { clock, journal, questions, settings } = useApp();
+  const { clock, journal, questions, settings, stillTrue } = useApp();
   const nav = useNav();
   const draftKey = questionId ? `question:${questionId}` : 'new';
   const [data] = useLoad(async () => ({
     draft: await journal.draft(draftKey),
+    /** The old answer that is not true anymore. */
+    changed: questionId ? await stillTrue.changing(questionId) : null,
     question: questionId ? await questions.get(questionId) : null,
     sources: questionId ? await questions.sources(questionId) : [],
     before: questionId ? ((await questions.past()).find(({ answers }) => answers.some((one) => one.questionId === questionId))?.answers[0] ?? null) : null,
@@ -36,6 +38,8 @@ export function WritePage({ questionId, about, ask, then }: { questionId?: strin
 
   async function save(text: string) {
     const entry = await journal.create({ text, questionId: data?.question?.id, draftKey });
+    // The entry is safe by now. Only the mark would be missing.
+    if (data?.changed) await stillTrue.changed(data.changed, entry).catch((error) => console.error('The mark was not saved', error));
     // Lab: the page turns to dust, which becomes the newest part of the wave. Not on a hard day.
     const crumble = data?.support || data?.before || needsSupport(text) ? null : liftPage(entry.id);
     // Answered before: straight to the page that shows both.
@@ -50,10 +54,11 @@ export function WritePage({ questionId, about, ask, then }: { questionId?: strin
   return data ? (
     <Editor
       title="New entry"
-      heading={data.before ? 'A question from before' : data.question ? questionHeading(data.sources) : about ? `About ${about}` : 'A blank page'}
+      heading={data.changed ? 'What changed?' : data.before ? 'A question from before' : data.question ? questionHeading(data.sources) : about ? `About ${about}` : 'A blank page'}
       question={data.question?.text ?? ask}
       sources={data.sources}
-      before={data.before}
+      before={data.changed ?? data.before}
+      changed={!!data.changed}
       draftKey={draftKey}
       draft={data.draft}
       onSave={save}
@@ -89,6 +94,8 @@ interface EditorProps {
   sources?: Source[];
   /** What was written to the same question before. */
   before?: Entry | null;
+  /** The new page is about what changed since then. */
+  changed?: boolean;
   draftKey: string;
   draft: string;
   /** The text of the entry that is being changed. */
@@ -96,7 +103,7 @@ interface EditorProps {
   onSave: (text: string) => Promise<void>;
 }
 
-function Editor({ title, heading, question, sources = [], before, draftKey, draft, saved = '', onSave }: EditorProps) {
+function Editor({ title, heading, question, sources = [], before, changed, draftKey, draft, saved = '', onSave }: EditorProps) {
   const { journal } = useApp();
   const { run, busy } = useAction();
   const [text, setText] = useState(draft || saved);
@@ -131,7 +138,7 @@ function Editor({ title, heading, question, sources = [], before, draftKey, draf
       </PageBar>
       <h1 className="hidden">{title}</h1>
       <Notebook label={title} heading={heading} question={question}>
-        {before ? <Before entry={before} /> : <Sources sources={sources} />}
+        {before ? <Before entry={before} open={changed} /> : <Sources sources={sources} />}
         <textarea aria-label="Your entry" placeholder="Start writing…" value={text} {...talk.field} />
       </Notebook>
       <TalkBar undo={talk.undo}>

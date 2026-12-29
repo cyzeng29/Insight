@@ -2,8 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import { useApp, useLoad, useNav } from '../app.ts';
 import { formatDate } from '../core/dates.ts';
 import type { PastQuestion } from '../core/questions.ts';
+import type { Mark } from '../core/stillTrue.ts';
 import { BackIcon } from '../ui/icons.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
+import { Marks } from './ThenAndNow.tsx';
 
 /** With more questions than this, there is a field to search. */
 const MANY = 20;
@@ -13,8 +15,9 @@ const day = (date: string) => formatDate(date, { month: 'long', day: 'numeric', 
 
 /** Every question that was once asked, as cards to flip through and answer again. */
 export function PastQuestionsPage() {
-  const { questions } = useApp();
+  const { questions, stillTrue } = useApp();
   const [all] = useLoad(() => questions.past());
+  const [marks = []] = useLoad(() => stillTrue.marks());
   const [search, setSearch] = useState('');
   const words = search.trim().toLowerCase();
   const found = all?.filter(({ text, answers }) => [text, ...answers.map((one) => one.text)].some((one) => one.toLowerCase().includes(words)));
@@ -28,13 +31,13 @@ export function PastQuestionsPage() {
           <input type="search" placeholder="Search" value={search} onChange={(event) => setSearch(event.target.value)} />
         </label>
       )}
-      {found && found.length > 0 && <Cards key={words} all={found} />}
+      {found && found.length > 0 && <Cards key={words} all={found} marks={marks} />}
       {found?.length === 0 && <p className="muted">{words ? 'No question has these words.' : 'There are no past questions yet.'}</p>}
     </main>
   );
 }
 
-function Cards({ all }: { all: PastQuestion[] }) {
+function Cards({ all, marks }: { all: PastQuestion[]; marks: Mark[] }) {
   const nav = useNav();
   const strip = useRef<HTMLOListElement>(null);
   const [at, setAt] = useState(0);
@@ -80,7 +83,7 @@ function Cards({ all }: { all: PastQuestion[] }) {
       <ol ref={strip} onScroll={({ currentTarget }) => setAt(Math.min(last, Math.max(0, Math.round(currentTarget.scrollLeft / step()))))}>
         {all.map((one, i) => (
           <li key={one.id} className="glass" inert={i !== at} data-on={i === at || undefined}>
-            {Math.abs(i - at) <= NEAR && <Card one={one} onAnswer={() => nav.open({ name: 'write', questionId: one.answers[0]?.questionId ?? one.id })} />}
+            {Math.abs(i - at) <= NEAR && <Card one={one} marks={marks} onAnswer={() => nav.open({ name: 'write', questionId: one.answers[0]?.questionId ?? one.id })} />}
           </li>
         ))}
       </ol>
@@ -101,8 +104,11 @@ function Cards({ all }: { all: PastQuestion[] }) {
   );
 }
 
-function Card({ one: { text, askedOn, answers }, onAnswer }: { one: PastQuestion; onAnswer: () => void }) {
+function Card({ one: { text, askedOn, answers }, marks, onAnswer }: { one: PastQuestion; marks: Mark[]; onAnswer: () => void }) {
   const [newest] = answers;
+  /** The answer that this one took the place of. */
+  const before = marks.find(({ nowId }) => nowId === newest?.id);
+  const old = before && answers.find(({ id }) => id === before.entryId);
   return (
     <>
       <p className="eyebrow">Asked {day(askedOn)}</p>
@@ -113,7 +119,9 @@ function Card({ one: { text, askedOn, answers }, onAnswer }: { one: PastQuestion
             You wrote{newest.date === askedOn ? '' : ` · ${day(newest.date)}`}
             {answers.length > 1 && ` · ${answers.length} answers`}
           </p>
-          <p>{newest.text}</p>
+          <p className="old-text">{newest.text}</p>
+          <Marks marks={marks.filter(({ entryId }) => entryId === newest.id)} />
+          {old && <p className="still-mark">Changed since {day(old.date)}</p>}
         </div>
       ) : (
         <p className="muted small">Not answered yet</p>

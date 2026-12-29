@@ -10,23 +10,25 @@ import { ThatDay } from './ThatDay.tsx';
 import { ThenAndNow } from './ThenAndNow.tsx';
 
 export function EntryPage({ entryId }: { entryId: string }) {
-  const { journal, questions, widget } = useApp();
+  const { journal, questions, stillTrue, widget } = useApp();
   const nav = useNav();
   const confirm = useConfirm();
   const { run } = useAction();
   const [data] = useLoad(async () => {
     const entry = await journal.get(entryId);
     if (!entry) return null;
+    const other = await questions.otherAnswer(entry);
     return {
       entry,
       question: entry.questionId ? await questions.get(entry.questionId) : null,
-      other: await questions.otherAnswer(entry),
+      other,
+      marks: await stillTrue.marks([entry.id, other?.id ?? '']),
     };
   }, [entryId]);
   const similar = useSimilar(data?.entry);
   const [front, setFront] = useState(0);
   if (!data) return null;
-  const { entry, question, other } = data;
+  const { entry, question, other, marks } = data;
 
   async function remove() {
     await journal.remove(entry.id);
@@ -48,7 +50,7 @@ export function EntryPage({ entryId }: { entryId: string }) {
         heading={other ? 'Then and now' : formatDate(entryDate(entry), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
         question={question?.text}
       >
-        <ThenAndNow entry={entry} other={other}>
+        <ThenAndNow entry={entry} other={other} marks={marks}>
           <p className="written">
             <Written entry={entry} lit={similar[front]?.here ?? []} />
           </p>

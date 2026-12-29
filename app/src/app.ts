@@ -11,6 +11,7 @@ import { Questions } from './core/questions.ts';
 import { Ratings } from './core/ratings.ts';
 import type { Kind } from './core/schedule.ts';
 import { Settings, type SettingValues, type Theme } from './core/settings.ts';
+import { StillTrue } from './core/stillTrue.ts';
 import { Widget } from './core/widget.ts';
 import { createApi, type InsightApi } from './platform/api.ts';
 import { phoneCalendar, type CalendarReader } from './platform/calendar.ts';
@@ -26,6 +27,7 @@ export interface App {
   clock: Clock;
   journal: Journal;
   questions: Questions;
+  stillTrue: StillTrue;
   settings: Settings;
   events: Events;
   agenda: Agenda;
@@ -59,12 +61,13 @@ export async function startApp(): Promise<App> {
   const questions = new Questions(db, api, journal, settings, clock, undefined, () => void widget.update(), new AfterTicket(db, events, life, clock));
   const ratings = new Ratings(db, clock);
   const lived = new Lived(db, clock);
+  const stillTrue = new StillTrue(db, journal, questions, ratings, settings, clock);
   const agenda = new Agenda(events, phoneCalendar, settings);
   // Without AI the server needs no record. One may also be left from a "Delete everything" that had no connection.
   void ((await allowed()) ? api.finishForgetting() : api.forget()).catch(() => {});
   void widget.update();
   await showSavedTheme(settings);
-  return { db, api, clock, journal, questions, settings, events, agenda, life, ratings, lived, calendar: phoneCalendar, widget };
+  return { db, api, clock, journal, questions, stillTrue, settings, events, agenda, life, ratings, lived, calendar: phoneCalendar, widget };
 }
 
 export const showTheme = (theme: Theme) => document.documentElement.setAttribute('data-theme', theme);
