@@ -18,6 +18,8 @@ interface Props {
   onChange: (next: Input) => void;
   /** Hidden when only one date of a repeat is being changed. */
   repeat?: boolean;
+  /** Its name is above already. */
+  nameless?: boolean;
   /** A tap on "Every Monday" led here, so the days and the end of the repeat are open at once. */
   repeatOpen?: boolean;
   /** What is being changed. It is not in its own way. */
@@ -27,7 +29,7 @@ interface Props {
 }
 
 /** An event: its name, its day on a strip, its time as a piece of that day. For writing one by hand and for correcting the AI. */
-export function EventFields({ value, onChange, repeat = true, repeatOpen, itself, fresh }: Props) {
+export function EventFields({ value, onChange, repeat = true, nameless, repeatOpen, itself, fresh }: Props) {
   const { agenda, clock } = useApp();
   const now = clock();
   const today = localDate(now);
@@ -61,10 +63,12 @@ export function EventFields({ value, onChange, repeat = true, repeatOpen, itself
 
   return (
     <div className="event-form" data-tone={value.kind}>
-      <div className="form-head">
-        <TitleField label="What" placeholder="What is it?" autoFocus={fresh && matchMedia('(pointer: fine)').matches} value={value.title} onChange={(title) => set({ title })} />
-        <p className="form-line">{whenLine({ ...value, repeatDays }, today)}</p>
-      </div>
+      {!nameless && (
+        <div className="form-head">
+          <TitleField label="What" placeholder="What is it?" autoFocus={fresh && matchMedia('(pointer: fine)').matches} value={value.title} onChange={(title) => set({ title })} />
+          <p className="form-line">{whenLine({ ...value, repeatDays }, today)}</p>
+        </div>
+      )}
       <Choice<Kind>
         className="sliding"
         label="Kind"

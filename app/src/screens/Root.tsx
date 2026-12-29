@@ -245,8 +245,8 @@ function Toast({ text, undo, high, see }: Message) {
   // Again when the screen below has scrolled to what was saved. Until then the message is only coming in.
   useLayoutEffect(() => {
     keepClear(place.current!);
-    const timer = setTimeout(() => place.current && keepClear(place.current), 160);
-    return () => clearTimeout(timer);
+    const timers = [160, 500].map((wait) => setTimeout(() => place.current && keepClear(place.current), wait));
+    return () => timers.forEach(clearTimeout);
   }, [text, undo]);
   return (
     <p ref={place} className={high ? 'toast is-high' : 'toast'}>

@@ -61,7 +61,7 @@ async function add(page: Page, title: string, from: string, to: string, day?: st
   await page.getByLabel('From').fill(from);
   await page.getByLabel('To (optional)').fill(to);
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Added')).toBeVisible();
+  await expect(page.getByText(/^Added: /)).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
 }
 

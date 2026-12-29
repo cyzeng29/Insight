@@ -97,9 +97,13 @@ export function TimeField({ label, value, empty, after = null, onChange }: Props
         placeholder={empty}
         value={typed ?? words}
         onFocus={(event) => event.target.select()}
-        onClick={() => {
+        // All of it is chosen, so that typing takes its place. The browser would put the cursor there.
+        onMouseDown={(event) => {
           show();
-          if (typed === undefined) field.current!.select();
+          if (typed !== undefined) return;
+          event.preventDefault();
+          field.current!.focus();
+          field.current!.select();
         }}
         onChange={(event) => {
           setTyped(event.target.value);
@@ -113,7 +117,7 @@ export function TimeField({ label, value, empty, after = null, onChange }: Props
         }}
       />
       {open && (
-        <ul ref={list} id={id} role="listbox" aria-label={label} className="time-list" data-up={up || undefined}>
+        <ul ref={list} id={id} role="listbox" aria-label="Times" className="time-list" data-up={up || undefined}>
           {options.map((time, i) => (
             <li
               key={time}

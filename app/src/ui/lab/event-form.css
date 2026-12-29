@@ -569,12 +569,8 @@
 .heard .form-sheet :is(.day-strip, .slice, .choice.lengths) {
   margin-inline: -1rem;
 }
-.heard .form-clash,
-.heard .form-line {
+.heard .form-clash {
   display: none;
-}
-.heard .form-head .title-field {
-  font-size: 1.375rem;
 }
 
 /* With very large text */

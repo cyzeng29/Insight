@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { startAt, whenLine } from '../app/src/core/when.ts';
+import { savedLine, startAt, whenLine } from '../app/src/core/when.ts';
 
 const TODAY = '2026-12-29'; // A Tuesday
 const input = { date: TODAY as string | null, startTime: '17:00' as string | null, endTime: '17:30' as string | null, allDay: false, repeatDays: [], repeatUntil: null };
@@ -32,4 +32,19 @@ test('another start keeps the length, also over midnight', () => {
   expect(at('23:00', '01:00', '20:00')).toBe('22:00');
   expect(at('17:00', null, '18:00')).toBeNull();
   expect(at(null, null, '18:00', 30)).toBe('18:30');
+});
+
+test('the message says what was saved and when it is', () => {
+  const line = (change: object) => savedLine('Added', [{ ...input, title: 'Dentist', repeatDays: [], ...change }], TODAY);
+  expect(line({})).toBe('Added: Dentist, today 5 PM');
+  expect(line({ date: '2026-12-30', startTime: '18:15' })).toBe('Added: Dentist, tomorrow 6:15 PM');
+  expect(line({ date: '2027-01-04' })).toBe('Added: Dentist, Monday 5 PM');
+  expect(line({ date: '2027-01-09' })).toBe('Added: Dentist, Sat, Jan 9, 5 PM');
+  expect(line({ allDay: true })).toBe('Added: Dentist, today');
+  expect(line({ repeatDays: ['tue'] })).toBe('Added: Dentist, every Tuesday 5 PM');
+  expect(line({ date: null })).toBe('Added: Dentist, in Life');
+  const all = ['Gym', 'Lunch', 'Run'].map((title) => ({ ...input, repeatDays: [], title }));
+  expect(savedLine('Added', all.slice(0, 2), TODAY)).toBe('Added: Gym and Lunch');
+  expect(savedLine('Added', all, TODAY)).toBe('Added: Gym, Lunch and 1 more');
+  expect(savedLine('Changed', [{ ...all[0]!, title: 'A name that goes on and on and on, much longer than a message' }], TODAY)).toMatch(/^Changed: .{38,41}…, today 5 PM$/);
 });

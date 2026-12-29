@@ -13,7 +13,7 @@ import { ApiError, type ApiErrorCode } from '../platform/api.ts';
 import { EventFields } from '../ui/EventFields.tsx';
 import { CloseIcon } from '../ui/icons.tsx';
 import { PageBar } from '../ui/PageBar.tsx';
-import { Picker } from '../ui/Rows.tsx';
+import { Picker, TitleField } from '../ui/Rows.tsx';
 import { TalkBar, useTalk, useVoice } from '../ui/Talk.tsx';
 import { TargetFields } from '../ui/TargetFields.tsx';
 import { PROBLEMS } from './EventPage.tsx';
@@ -289,7 +289,8 @@ function Card({ draft, planned, onChange, onRemove }: CardProps) {
   return (
     <section className={`heard ${sideOf(draft)}`} aria-label={input.title}>
       <div className="heard-top">
-        <h2>{input.title}</h2>
+        {/* Its name stays where it is, and can be changed there. */}
+        {open === 'all' && (placed || !resolution) ? <TitleField label="What" placeholder="What is it?" value={input.title} onChange={(title) => set({ ...input, title })} /> : <h2>{input.title}</h2>}
         {onRemove && (
           <button className="icon-button heard-remove" aria-label={`Remove ${input.title}`} onClick={onRemove}>
             <CloseIcon />
@@ -343,13 +344,7 @@ function Card({ draft, planned, onChange, onRemove }: CardProps) {
       {guess && <p className="muted small">{guess}</p>}
       {resolution && <p className="muted small">{placed ? 'Also in' : 'In'} Life: {goalName(resolution.title, { count: resolution.targetCount, period: resolution.targetPeriod })}</p>}
       {!placed && !resolution && <p className="muted small">Goes to Someday in Life.</p>}
-      {open === 'all' && placed && <EventFields repeatOpen={repeats} value={input} onChange={(next) => set(next, 'date', 'startTime', 'repeatUntil')} />}
-      {open === 'all' && !placed && !resolution && (
-        <label className="field">
-          <span>What</span>
-          <input maxLength={120} value={input.title} onChange={(event) => set({ ...input, title: event.target.value })} />
-        </label>
-      )}
+      {open === 'all' && placed && <EventFields nameless repeatOpen={repeats} value={input} onChange={(next) => set(next, 'date', 'startTime', 'repeatUntil')} />}
       {open === 'all' && resolution && (
         <fieldset className="plain-set stack">
           <legend className="hidden">The resolution</legend>

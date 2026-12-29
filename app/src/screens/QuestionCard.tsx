@@ -199,7 +199,7 @@ export function QuestionPage() {
         <div className="under">
           {ready && last && (
             <p className="muted small no-more" role="status">
-              No more new questions today
+              No more for today
             </p>
           )}
           {ready && canAsk && (

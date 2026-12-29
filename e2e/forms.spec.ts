@@ -43,7 +43,7 @@ for (const finger of [true, false]) {
     await expect(line(page)).toHaveText('Today, 10 AM to 12 PM');
     await page.getByLabel('What').fill('Lunch');
     await page.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByText('Added')).toBeVisible();
+    await expect(page.getByText(/^Added: /)).toBeVisible();
     expect(await ask(page, "SELECT COUNT(*) FROM events WHERE start_time = '10:00' AND end_time = '12:00'")).toBe(1);
   });
 }
@@ -165,6 +165,6 @@ test('one date of a repeat can move behind the last one', async ({ page }) => {
   await page.getByRole('button', { name: 'Tuesday, December 29' }).click();
   await expect(line(page)).toHaveText('Tuesday, 10 to 11 AM');
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Changed')).toBeVisible();
+  await expect(page.getByText(/^Changed: /)).toBeVisible();
   expect(await ask(page, "SELECT COUNT(*) FROM events WHERE date = '2026-12-29' AND repeat_days = '[]'")).toBe(1);
 });

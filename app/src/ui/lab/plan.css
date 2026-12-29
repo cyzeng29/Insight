@@ -32,13 +32,17 @@
   align-items: flex-start;
   gap: 0.5rem;
 }
-.heard h2 {
+.heard h2,
+.heard-top .title-field {
   flex: 1;
   min-width: 0;
   font: 400 1.75rem/1.2 var(--serif);
   letter-spacing: -0.01em;
 }
-.heard-list > .heard:not(:only-child) h2 {
+.heard-top .title-field {
+  padding: 0;
+}
+.heard-list > .heard:not(:only-child) :is(h2, .title-field) {
   font-size: 1.375rem;
 }
 .heard-remove {

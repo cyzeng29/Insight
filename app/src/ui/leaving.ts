@@ -60,8 +60,10 @@ export function leaveBehind(way: Way): boolean {
   const shadow = veil.attachShadow({ mode: 'closed' });
   shadow.adoptedStyleSheets = [sameStyles()];
   shadow.append(inside);
-  const strips = copy.querySelectorAll('.strip');
-  screen.querySelectorAll('.strip').forEach((strip, i) => (strips[i]!.scrollLeft = strip.scrollLeft));
+  // What was scrolled sideways stays there in the copy too.
+  const rows = '.day-strip, .slice-scroll, .rail-line';
+  const strips = copy.querySelectorAll(rows);
+  screen.querySelectorAll(rows).forEach((strip, i) => (strips[i]!.scrollLeft = strip.scrollLeft));
   const done = () => veil.remove();
   veil.addEventListener('animationend', done);
   setTimeout(done, 600);

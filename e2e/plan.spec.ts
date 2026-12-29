@@ -27,7 +27,7 @@ async function addByHand(page: Page, title: string, from: string, to: string, ch
   await page.getByLabel('To (optional)').fill(to);
   await change();
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Added')).toBeVisible();
+  await expect(page.getByText(/^Added: /)).toBeVisible();
 }
 
 test('a sentence becomes a week, after the missing answers are given', async ({ page }) => {
@@ -148,7 +148,7 @@ test('what was left open is answered with one tap, and a wrong plan goes with on
   // A weekly run says nothing about the museum, so that is the one question. No day in mind after all.
   await page.getByRole('region', { name: 'What day?' }).getByRole('button', { name: 'Someday' }).click();
   await page.getByRole('button', { name: 'Add all 3' }).click();
-  await expect(page.getByText('3 added')).toBeVisible();
+  await expect(page.getByText('Added: CS midterm, Standup and 1 more')).toBeVisible();
   await page.getByRole('button', { name: 'Life', exact: true }).click();
   await expect(shown(page, 'Learn to bake bread').first()).toBeVisible();
   await expect(shown(page, 'Museum').first()).toBeVisible();
@@ -474,7 +474,7 @@ test('what is planned for today from Today lands on the clock there', async ({ p
   await readPlans(page, 'run today at 5');
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByRole('heading', { name: /Colin/ })).toBeVisible();
-  await expect(page.getByText('Added')).toBeVisible();
+  await expect(page.getByText(/^Added: /)).toBeVisible();
   await expect(page.getByRole('region', { name: 'Your day' })).toContainText('Run in 7 h');
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByRole('region', { name: 'Your day' })).not.toContainText('Run');

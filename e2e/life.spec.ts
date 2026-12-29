@@ -7,7 +7,7 @@ async function addToLife(page: Page, title: string, type: 'Add to Someday' | 'Ad
   await page.getByRole('button', { name: type, exact: true }).click();
   await page.getByLabel('What').fill(title);
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Added to Life')).toBeVisible();
+  await expect(page.getByText(/^Added to (Someday|Resolutions): /)).toBeVisible();
 }
 /** A free time is only offered once it is known how long something takes. */
 async function addAnHour(page: Page, title: string) {
