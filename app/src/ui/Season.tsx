@@ -2,6 +2,7 @@ import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 
 import { addDays, formatDate } from '../core/dates.ts';
 import { TOP, type Measure, type Rating } from '../core/ratings.ts';
 import { seasonFact, seasonOf } from '../core/season.ts';
+import { oneDecimal } from './series.ts';
 import { color } from './Shape.tsx';
 import { longDay } from './Strands.tsx';
 
@@ -75,11 +76,14 @@ export function Season({ measures, ratings, today, onOpen, unsaid, quiet }: Prop
                 {formatDate(date, { weekday: 'narrow' })}
               </th>
             ))}
+            <th scope="col" abbr="Average">
+              avg
+            </th>
           </tr>
         </thead>
         {/* Another rating comes in softly. */}
         <tbody key={measure.id}>
-          {weeks.map(({ monday, days }, i) => {
+          {weeks.map(({ monday, days, mean }, i) => {
             const month = formatDate(monday, { month: 'short' });
             return (
               <tr key={monday} data-now={i === weeks.length - 1 || undefined}>
@@ -107,6 +111,7 @@ export function Season({ measures, ratings, today, onOpen, unsaid, quiet }: Prop
                     )}
                   </td>
                 ))}
+                <td>{mean !== undefined && oneDecimal(mean)}</td>
               </tr>
             );
           })}

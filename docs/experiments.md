@@ -32,10 +32,11 @@ The app already has one strong picture: time is a wheel. The experiments keep to
 
 | Experiment | Where | What it does |
 | --- | --- | --- |
-| The wheel remembers | Today | A day in the past shows its pages on the ring and its ratings as a small shape, and lies as a slip below the wheel. Hours, Day, Week and Season zoom from three hours to the seven rows of one week, and to a tree with a ring for each of the last twelve weeks |
+| The wheel remembers | Today | A day in the past shows its pages on the ring and its ratings as a small shape, and lies as a slip below the wheel. Hours, Day and Week zoom from three hours to the seven rows of one week |
 | The story of your week | Today on Sunday and Monday, and Week for past weeks | Up to five moving pictures in under a minute: the week as rows, the ratings, a word, a sentence, and an open question. Only what is true is shown, and a hard week is told more quietly |
 | The week in rows | The story of your week, its card, and Week on Today’s circle | Seven rows, Monday on top, morning on the left and night on the right. Work and life lie in them, free time stays empty, and what is known not to have happened is an outline. One rating stands at the end of each row, energy first, and a tap on its name shows another. A sentence above them only when one day stands out: “Saturday had your most energy, 10 of 10.” A tap on a row opens the day. A swipe or the arrows show another week, and two fingers lead back to the day |
 | Tickets for free time | A tap on free time on the wheel or on its name, also on a coming day | The ring turns and zooms to it, as to an event, and a rail comes in below. What is still open in Life hangs from it, with its length. The pointer says when the next ticket starts, and turning the ring changes that. A tap or a pull puts a ticket there, one after another, and what is too long hangs at the end. A piece can be moved on the ring in steps of 15 minutes, or taken off again. The cross, or a tap beside the ring, leads back out. Everything is saved at once and has Undo. Never on the day of the support card |
+| Week by week | Patterns | Up to twelve weeks as rows, Monday to Sunday, with the number of each day on its color and the average of the week at the end. The color is that of one rating, and a tap on a name shows another. A day that was not rated is an empty place. A sentence only when one week is clearly ahead: “Your best sleep was in the week of Nov 9.” Nothing is said about hard weeks, or on the day of the support card. A tap opens the day. It took the place of the season on the clock, which nobody could read |
 | How was the day? | In the Journal | One line after writing, only until the day is rated |
 
 ## Round 4: the Journal
@@ -106,7 +107,8 @@ Speech becomes text in the first of these ways that works: on the iPhone itself;
 | Ratings and measures | `app/src/core/ratings.ts` |
 | Themes in the words, and what goes with what | `app/src/core/patterns.ts` |
 | The week in rows: what lies on them, the sentence, and each row in words | `app/src/core/strips.ts`, `app/src/ui/Strips.tsx`, `app/src/ui/lab/strips.css` |
-| Rings of the season, and what a day left behind | `app/src/core/record.ts` |
+| The last weeks by day, and the sentence about them | `app/src/core/season.ts`, `app/src/ui/Season.tsx`, `app/src/ui/lab/season.css` |
+| What a day left behind | `app/src/core/record.ts` |
 | The entries that may be in a picture (`forPictures`, `mayShow`). Every picture gets its entries here: flagged pages stay out, and so does danger that was never checked | `app/src/core/patterns.ts` |
 | How a theme reads in a sentence (`phrase`), and where it stands in a text | `app/src/core/patterns.ts` |
 | How light or heavy a text sounds, from a small word list | `app/src/core/feeling.ts` |

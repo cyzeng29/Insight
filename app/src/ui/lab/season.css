@@ -1,6 +1,7 @@
 /* Lab: the last weeks as rows, with one rating for each day */
 
 .season {
+  container-type: inline-size;
   /* What the color of a rating is mixed with. It lets nothing through, so that every number can be read: see tests/season.test.ts. */
   --ground: color-mix(in srgb, var(--text) 8%, var(--bg));
 }
@@ -63,12 +64,19 @@
   padding-bottom: 0.25rem;
 }
 .season tr > :first-child {
-  width: min(3.25rem, 16vw);
+  width: min(3rem, 15vw);
+}
+/* The average of a week is quieter than its days. */
+.season tr > :last-child {
+  width: min(1.875rem, 9vw);
+  color: var(--muted);
+  font-size: min(0.75rem, 3.6vw);
+  text-align: right;
 }
 .season tbody th span {
   display: flex;
   justify-content: space-between;
-  padding-right: 0.625rem;
+  padding-right: 0.5rem;
 }
 .season tbody b {
   font-weight: 400;
@@ -93,7 +101,7 @@
 .season button {
   display: block;
   width: 100%;
-  height: max(2.5rem, 40px);
+  height: clamp(40px, 2.5rem, 48px);
   padding: 1.5px;
   border: 0;
   background: none;
@@ -105,7 +113,7 @@
   display: grid;
   place-items: center;
   height: 100%;
-  border-radius: 0.5rem;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--color) calc(6% + var(--part) * 49%), var(--ground));
   font-size: min(0.8125rem, 4vw);
 }
@@ -141,6 +149,12 @@
   background: linear-gradient(90deg, color-mix(in srgb, var(--color) 6%, var(--ground)), color-mix(in srgb, var(--color) 55%, var(--ground)));
 }
 
+/* With very large text, the days need the room of the average. */
+@container (max-width: 14rem) {
+  .season tr > :last-child {
+    display: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .season tbody {
     animation: none;

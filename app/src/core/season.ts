@@ -6,6 +6,8 @@ import { weekDates, weekStart } from './schedule.ts';
 
 /** As many rows as a phone shows at once. */
 export const MOST_WEEKS = 12;
+/** A week has an average from this many rated days. */
+const RATED = 4;
 
 export interface SeasonDay {
   date: string;
@@ -16,6 +18,8 @@ export interface SeasonWeek {
   monday: string;
   /** All seven, also those still to come. */
   days: SeasonDay[];
+  /** The average of the week, once enough of it is rated to say something. */
+  mean?: number;
 }
 
 /** The weeks from the first one with any rating up to this one, so that every measure has the same rows. */
@@ -27,12 +31,13 @@ export function seasonOf(ratings: Rating[], measureId: string, today: string): S
   const values = new Map(past.filter((one) => one.measureId === measureId).map(({ date, value }) => [date, value]));
   return Array.from({ length: count }, (_, i) => {
     const monday = addDays(last, (i + 1 - count) * 7);
-    return { monday, days: weekDates(monday).map((date) => ({ date, value: values.get(date) })) };
+    const days = weekDates(monday).map((date) => ({ date, value: values.get(date) }));
+    const known = days.flatMap(({ value }) => value ?? []);
+    return { monday, days, mean: known.length < RATED ? undefined : known.reduce((a, b) => a + b, 0) / known.length };
   });
 }
 
-/** A week counts from this many rated days, and is only compared when there are enough others. */
-const RATED = 4;
+/** Weeks are only compared when there are enough of them. */
 const WEEKS = 4;
 /** How far the best week must be ahead of the next one, on average, and how pleasant it must have been. */
 const AHEAD = 0.8;
@@ -43,13 +48,10 @@ const PLEASANT = 6;
  * `unsaid` are dates with a page that was kept out of the pictures: nobody is told that this was a good week.
  */
 export function seasonFact(weeks: SeasonWeek[], { name, better }: Pick<Measure, 'name' | 'better'>, today: string, unsaid: ReadonlySet<string>): string | undefined {
-  const known = weeks.flatMap(({ monday, days }) => {
-    const values = days.flatMap(({ value }) => value ?? []);
-    // This week may still change.
-    if (values.length < RATED || days[6]!.date >= today) return [];
-    const mean = values.reduce((a, b) => a + b, 0) / values.length;
-    return [{ monday, days, pleasant: better === 'high' ? mean : TOP - mean }];
-  });
+  // This week may still change.
+  const known = weeks.flatMap(({ monday, days, mean }) =>
+    mean === undefined || days[6]!.date >= today ? [] : [{ monday, days, pleasant: better === 'high' ? mean : TOP - mean }],
+  );
   if (known.length < WEEKS) return undefined;
   const [best, next] = known.sort((a, b) => b.pleasant - a.pleasant);
   if (best!.pleasant < PLEASANT || best!.pleasant - next!.pleasant < AHEAD || best!.days.some(({ date }) => unsaid.has(date))) return undefined;

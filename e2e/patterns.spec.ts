@@ -78,3 +78,38 @@ test('with everything put away, the history can be brought back', async ({ page 
   await page.getByRole('button', { name: 'Bring it back' }).click();
   await expect(page.getByRole('img', { name: /^Stress: 0 on Sunday/ })).toBeVisible();
 });
+
+test('week by week: every day has its number, another rating can be shown, and a tap opens the day', async ({ page }) => {
+  await rateDays(page, 6);
+  // All of it is one week, which stands below already.
+  await expect(page.getByRole('heading', { name: 'Last 7 days' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Week by week' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Back' }).click();
+  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Previous day' }).click();
+  await slider(page, 'Stress').press('8');
+  await slider(page, 'Sleep').press('4');
+  await page.getByRole('button', { name: 'See patterns' }).click();
+
+  const season = page.getByRole('region', { name: 'Week by week' });
+  await expect(season.getByRole('row')).toHaveCount(3);
+  await expect(season.getByRole('rowheader', { name: 'Week of December 21' })).toBeVisible();
+  await season.getByRole('radio', { name: 'Stress' }).check();
+  await expect(season.getByRole('gridcell').getByRole('button', { name: 'Sunday, December 20. Stress 8 of 10' })).toHaveText('8');
+  await expect(season.getByRole('button', { name: 'Monday, December 21. Stress not rated' })).toHaveText('');
+  // The average of six days, and none for a week with a single one.
+  await expect(season.getByRole('row').nth(2)).toContainText('2.5');
+  await expect(season.getByRole('row').nth(1)).toHaveText(/148$/);
+
+  // One stop for the keyboard, and the arrows go on from there, but not past today.
+  await season.getByRole('radio', { name: 'Stress' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(season.getByRole('button', { name: 'Sunday, December 27. Stress 0 of 10' })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowUp');
+  await expect(season.getByRole('button', { name: /December 20/ })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Sunday', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ratings: Sleep 4, Stress 8' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(season.getByRole('radio', { name: 'Stress' })).toBeChecked();
+});
