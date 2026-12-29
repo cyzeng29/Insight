@@ -66,3 +66,10 @@ export function hoursLine(minutes: number): string {
   return `${hours} ${hours === 1 ? 'hr' : 'hrs'}`;
 }
 export const LENGTHS = [30, 60, 120, 180];
+
+/** Puts parts together that touch. */
+export function joined(all: Span[], next: Span): Span[] {
+  const last = all.at(-1);
+  if (!last || next.start > last.end) return [...all, next];
+  return [...all.slice(0, -1), { start: last.start, end: Math.max(last.end, next.end) }];
+}

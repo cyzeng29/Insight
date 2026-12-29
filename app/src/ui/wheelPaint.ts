@@ -2,7 +2,7 @@ import { grown } from '../core/record.ts';
 import { DAY, type Span } from '../core/schedule.ts';
 import { clockTime, shortSpan } from '../core/words.ts';
 import {
-  angleAt, clamp, clockOf, dayOf, inDay, mix, placeNames, pointAt, pointerAngle, ringAt, smooth, windowStart,
+  angleAt, clamp, clockOf, dayOf, inDay, mix, placeNames, pointAt, pointerAngle, ringAt, sightOf, smooth, windowStart,
   type Block, type PlacedName, type View,
 } from '../core/wheel.ts';
 import { EDGE, fit, HOURS_IN, LINE, shorten, VIEW, widthOf } from './DayDial.tsx';
@@ -177,7 +177,7 @@ export function paint(pen: CanvasRenderingContext2D, scene: Scene, colors: Color
   const start = windowStart(view, now);
   const end = start + DAY;
   /** Half of the ring that can be seen, as an angle. All of it can on the whole day. */
-  const half = ring.radius > EDGE + 20 ? Math.asin((EDGE + 20) / ring.inner) : Infinity;
+  const half = sightOf(ring, EDGE + 20);
   const angle = (time: number) => angleAt(view, time);
   const names = new Map<string, (alpha: number) => void>();
   let moving = false;

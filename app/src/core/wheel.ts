@@ -58,6 +58,9 @@ export function ringAt(zoom: number): Ring {
   return { radius, width, inner: radius - width / 2, outer: radius + width / 2, y };
 }
 
+/** Half of the ring that can be seen between two edges, as an angle. All of it, until its hole is as wide as they are. */
+export const sightOf = ({ inner }: Ring, edge: number): number => (inner > edge ? Math.asin(edge / inner) : Infinity);
+
 /** Turns an angle into the same one between half a turn left and half a turn right. */
 export const wrap = (angle: number) => mod(angle + Math.PI, 2 * Math.PI) - Math.PI;
 

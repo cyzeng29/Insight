@@ -1,5 +1,6 @@
+import { joined } from '../core/rail.ts';
 import { DAY, type Span } from '../core/schedule.ts';
-import { angleAt, dayOf, mix, ringAt, smooth, windowStart } from '../core/wheel.ts';
+import { angleAt, dayOf, mix, ringAt, sightOf, smooth, windowStart } from '../core/wheel.ts';
 import { EDGE, FREE_INSET } from './DayDial.tsx';
 import type { Colors, Scene } from './wheelPaint.ts';
 
@@ -25,7 +26,7 @@ export function paintRing(pen: CanvasRenderingContext2D, scene: Scene, colors: C
   const start = windowStart(view, now);
   const end = start + DAY;
   /** Half of the ring that can be seen, as an angle. */
-  const half = ring.radius > EDGE + 20 ? Math.asin((EDGE + 20) / ring.inner) : Infinity;
+  const half = sightOf(ring, EDGE + 20);
   const apart = smooth(zoom, 0.1, 0.5);
   const size = mix(1, 1.9, zoom);
   const up = (angle: number) => angle - Math.PI / 2;
@@ -70,8 +71,11 @@ export function paintRing(pen: CanvasRenderingContext2D, scene: Scene, colors: C
 
   // Free time is a part of the floor.
   const inset = FREE_INSET * (1 - zoom);
-  for (const span of slots.length > 0 ? slots : free) {
-    const place = slots.length > 0 ? reach(span, GAP) : reach({ start: span.start + inset, end: span.end - inset });
+  const open = slots.length > 0 ? slots : free.map(({ start, end }) => ({ start: start + inset, end: end - inset }));
+  // Below a piece that is still coming down it stays, so that no hole opens there.
+  const coming = blocks.filter(({ key }) => landing.has(key));
+  for (const span of coming.length > 0 ? [...open, ...coming].sort((a, b) => a.start - b.start).reduce<Span[]>(joined, []) : open) {
+    const place = reach(span, slots.length > 0 ? GAP : 0);
     if (!place) continue;
     part(...place, ring.inner, ring.outer, 0);
     for (const [color, strong] of [[colors.pocket, 1], [colors.chosen, Math.max(glow, 0.5 * hover)]] as const) {

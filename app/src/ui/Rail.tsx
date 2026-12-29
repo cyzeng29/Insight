@@ -3,7 +3,7 @@ import { useAction, useApp, useDate, useLoad, useNav } from '../app.ts';
 import { movedInput, placeOf, STEP } from '../core/carry.ts';
 import { daysBetween, formatDate } from '../core/dates.ts';
 import type { LifeItem } from '../core/life.ts';
-import { fitNear, hoursLine, LENGTHS, longestOf, ordersFor, partsIn } from '../core/rail.ts';
+import { fitNear, hoursLine, joined, LENGTHS, longestOf, ordersFor, partsIn } from '../core/rail.ts';
 import { DAY, timeOf, type Occurrence, type Span } from '../core/schedule.ts';
 import { shortTime } from '../core/words.ts';
 import { inDay } from '../core/wheel.ts';
@@ -269,13 +269,6 @@ export function Rail({ date, slot, parts, chosen, dial, onAt, onTurn, onDone, on
       )}
     </section>
   );
-}
-
-/** Puts parts together that touch. */
-function joined(all: Span[], next: Span): Span[] {
-  const last = all.at(-1);
-  if (!last || next.start > last.end) return [...all, next];
-  return [...all.slice(0, -1), { start: last.start, end: Math.max(last.end, next.end) }];
 }
 
 /** Saves another start for something on the ring. It keeps its length. */

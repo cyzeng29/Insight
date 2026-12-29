@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import type { LifeItem } from '../app/src/core/life.ts';
 import { fitNear, freeParts, hoursLine, ordersFor, partsIn, slotAt } from '../app/src/core/rail.ts';
+import { ringAt, sightOf } from '../app/src/core/wheel.ts';
 
 const at = (hours: number, day = 0) => (day * 24 + hours) * 60;
 const span = (from: number, to: number, day = 0) => ({ start: at(from, day), end: at(to, day) });
@@ -50,4 +51,9 @@ test('the rail has what is still open, never what is done, planned, set aside or
 
 test('lengths in words', () => {
   expect([30, 60, 90, 180].map(hoursLine)).toEqual(['30 min', '1 hr', '1.5 hrs', '3 hrs']);
+});
+
+test('the part of the ring that can be seen is known at every zoom, also where its hole is just narrower than the edges', () => {
+  for (let zoom = 0; zoom <= 1; zoom += 0.005) expect(sightOf(ringAt(zoom), 212.5)).toBeGreaterThan(0.2);
+  expect(sightOf(ringAt(0), 212.5)).toBe(Infinity);
 });
