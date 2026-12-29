@@ -76,7 +76,7 @@ export function LifeScreen() {
         {open.length > 0 && (
           <ul className="tickets">
             {shown.map((item) => (
-              <li key={item.id} data-glide={item.id}>
+              <li key={item.id} data-glide={`${item.id} ${item.plannedFor ? 'planned' : ''}`}>
                 {!item.plannedFor && times.has(item.id) ? (
                   <Ticket item={item} times={times.get(item.id)!} find={(minutes) => nudge.free!(item, minutes)} onTake={nudge.add} onOpen={() => edit(item)} first={item === first} />
                 ) : (

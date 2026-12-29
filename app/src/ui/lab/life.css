@@ -443,6 +443,21 @@
   font-weight: 600;
   cursor: pointer;
 }
+/* The message about it has two buttons, which stay beside each other. */
+.toast:has(.link + .link) {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.75rem 0.75rem 0.75rem 1.125rem;
+  font-size: 0.875rem;
+  text-wrap: balance;
+}
+.toast .link + .link,
+.toast:has(.link + .link) .link {
+  flex: none;
+  margin: -0.75rem 0;
+}
+
 /* On Today, "Not this week" stands below it. */
 .nudge {
   display: flex;

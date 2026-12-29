@@ -49,9 +49,11 @@ export function useTear({ ask, timed, onTear, onShort }: Options) {
     const now = pull(dx, dy, one.grip);
     const { style, dataset } = one.part;
     const inner = one.part === mainOf() ? '100%' : '0';
+    // A mouse has already lifted the stub a little, see life.css.
+    const lift = one.mouse && one.part !== mainOf() && now.hinge === 'top' ? 1 - now.torn : 0;
     style.transition = 'none';
     style.transformOrigin = `${inner} ${now.hinge === 'top' ? '0' : '100%'}`;
-    style.transform = `translate(${now.x.toFixed(1)}px, ${now.y.toFixed(1)}px) rotate(${now.turn.toFixed(2)}deg)`;
+    style.transform = `translate(${(now.x + 4 * lift).toFixed(1)}px, ${now.y.toFixed(1)}px) rotate(${(now.turn - 2 * lift).toFixed(2)}deg)`;
     dataset.torn = now.torn >= 1 ? 'off' : 'partly';
     return now;
   }
