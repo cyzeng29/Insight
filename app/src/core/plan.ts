@@ -153,7 +153,7 @@ function nearTime(text: string, title: string, today: boolean, now: number): str
  * shows it, ready to be changed. Only a plan without any hint of a day stays open. `now` is in minutes.
  */
 export function assume(drafts: Draft[], today: string, now: number): Draft[] {
-  const days = drafts.map(({ input }) => input.date);
+  const days = drafts.map(({ input }) => (input.repeatDays.length > 0 ? null : input.date));
   return drafts.map((draft, at) => {
     if (!draft.placed) return draft;
     const input = { ...draft.input };
@@ -185,7 +185,7 @@ export function assume(drafts: Draft[], today: string, now: number): Draft[] {
       }
     }
     if (draft.untilUnclear) assumed.push('repeatUntil');
-    days[at] ??= input.date;
+    if (input.repeatDays.length === 0) days[at] = input.date;
     return { ...draft, input, assumed, untilUnclear: false };
   });
 }
@@ -267,6 +267,7 @@ function findQuote(message: string, quote: string): { start: number; end: number
   const wordsOf = (text: string) => [...text.toLowerCase().matchAll(/[\p{L}\p{N}]+/gu)];
   const [all, wanted] = [wordsOf(message), wordsOf(quote).map(([word]) => word)];
   for (let first = 0; first < all.length; first++) {
+    if (all[first]![0] !== wanted[0]) continue;
     let [at, last] = [0, first];
     // A few other words may stand between two.
     for (let i = first; i < all.length && at < wanted.length && i - last <= 8; i++) if (all[i]![0] === wanted[at]) [at, last] = [at + 1, i];

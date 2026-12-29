@@ -190,7 +190,7 @@ function Heard({ text, drafts, onChange }: HeardProps) {
   return (
     <main className="screen plain talk-page">
       <PageBar label="Plan" close onBack={() => onChange(undefined)} />
-      <h1 className={many ? 'eyebrow' : 'hidden'}>Your plans</h1>
+      <h1 className="hidden">Your plans</h1>
       <div className="stack fits heard-list">
         {drafts.map((draft, at) => (
           <Card
@@ -303,8 +303,8 @@ function Card({ draft, planned, onChange, onRemove }: CardProps) {
       {open === 'day' && (
         <div className="picks" role="group" aria-label="Day">
           {Array.from({ length: 7 }, (_, i) => addDays(today, i)).map((date) => (
-            <Pick key={date} on={input.date === date} onPick={() => set({ ...input, date }, 'date')}>
-              {dayName(date, today)}
+            <Pick key={date} label={dayName(date, today)} on={input.date === date} onPick={() => set({ ...input, date }, 'date')}>
+              {date > addDays(today, 1) ? formatDate(date, { weekday: 'short' }) : dayName(date, today)}
             </Pick>
           ))}
           <Picker type="date" label="Another day" empty="Another day" value={input.date! > addDays(today, 6) ? input.date : null} onChange={(date) => date && set({ ...input, date }, 'date')} />
@@ -327,7 +327,7 @@ function Card({ draft, planned, onChange, onRemove }: CardProps) {
           </Pick>
         </div>
       )}
-      {event && !input.allDay && <Slice event={event} planned={planned} />}
+      {event && !input.allDay && (!onRemove || names.length > 0) && <Slice event={event} planned={planned} />}
       {names.length > 0 && <p className="muted small">At the same time as {names.join(', ')}.</p>}
       {guess && <p className="muted small">{guess}</p>}
       {resolution && <p className="small">Also in Life: {goalName(resolution.title, { count: resolution.targetCount, period: resolution.targetPeriod })}</p>}
@@ -440,8 +440,8 @@ function Slice({ event, planned }: { event: { date: string; startTime: string | 
   );
 }
 
-const Pick = ({ on, onPick, children }: { on?: boolean; onPick: () => void; children: ReactNode }) => (
-  <button aria-pressed={on} onClick={onPick}>
+const Pick = ({ label, on, onPick, children }: { label?: string; on?: boolean; onPick: () => void; children: ReactNode }) => (
+  <button aria-label={label} aria-pressed={on} onClick={onPick}>
     {children}
   </button>
 );
