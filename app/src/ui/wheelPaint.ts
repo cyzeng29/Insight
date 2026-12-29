@@ -1,4 +1,4 @@
-import { grown, opened } from '../core/record.ts';
+import { grown } from '../core/record.ts';
 import { DAY, type Span } from '../core/schedule.ts';
 import { clockTime, shortSpan } from '../core/words.ts';
 import {
@@ -6,7 +6,7 @@ import {
   type Block, type PlacedName, type View,
 } from '../core/wheel.ts';
 import { EDGE, fit, FREE_INSET, LINE, NIGHT, shorten, VIEW, widthOf } from './DayDial.tsx';
-import { barkAt, needleAngle, paintShape, paintSeason, paintWeek, seasonTurn, type Season, type Soft } from './wheelRecord.ts';
+import { barkAt, needleAngle, paintShape, paintSeason, seasonTurn, type Season, type Soft } from './wheelRecord.ts';
 
 /**
  * Draws the turning wheel on a canvas. One full drawing takes well under a millisecond, so the wheel
@@ -26,8 +26,6 @@ const COLOR_NAMES = {
   onWork: 'var(--on-work)',
   onLife: 'var(--on-life)',
   card: 'var(--card)',
-  /** The ring of the day in sight, among those of its week. */
-  lit: 'color-mix(in srgb, var(--text) 17%, var(--card))',
   page: 'var(--page)',
   /* What the ring is made of: see `.wheel` in lab/wheel.css. */
   floor: 'var(--dial-floor)',
@@ -80,8 +78,6 @@ export interface Scene {
   written: number[];
   /** How the day in sight was rated, in the order of the measures. */
   rated: { id: string; value?: number }[];
-  /** What lines up on most days of the week. */
-  spoke?: { title: string; at: number; kind: 'work' | 'life' | 'phone' };
   season?: Season;
   /** The free time that is being filled, and from 0 to 1 how much it glows. */
   slots: Span[];
@@ -144,18 +140,43 @@ export function outsideNames({ view, now, live, blocks, free, pages }: Scene): P
   return placeNames(names, ringAt(view.zoom), EDGE, live, pointerAngle(view), widthOf, fit);
 }
 
-/** Where the pointer stands around the week. */
-const OUTER_RING = 142;
+/** The triangle that points at the ring from outside. */
+function paintPointer(pen: CanvasRenderingContext2D, y: number, angle: number, distance: number, size: number, color: string): void {
+  pen.translate(0, y);
+  pen.rotate(angle);
+  pen.translate(0, -distance);
+  pen.beginPath();
+  pen.moveTo(-size, -4 - size * 1.5);
+  pen.lineTo(size, -4 - size * 1.5);
+  pen.lineTo(0, -4);
+  pen.closePath();
+  pen.fillStyle = color;
+  pen.strokeStyle = color;
+  pen.lineJoin = 'round';
+  pen.lineWidth = 1.5;
+  pen.fill();
+  pen.stroke();
+}
 
 /** Draws the wheel, and says if names are still coming or going. The middle of the dial is at 0, 0. */
 export function paint(pen: CanvasRenderingContext2D, scene: Scene, colors: Colors, fades: Fades, soft: Soft, sharp: number, elapsed: number): boolean {
   const { view, now, live, blocks, free, pages, slots, held, bare } = scene;
-  // Below 0 the ring opens into the week. What stands around the one ring leaves first.
+  const deep = grown(view.zoom);
+  if (deep > 0) {
+    fades.clear();
+    const moving = paintSeason(pen, scene, colors, soft, sharp, elapsed);
+    if (!scene.season) return moving;
+    const needle = needleAngle(view, scene.weekday);
+    pen.save();
+    pen.globalAlpha = live * deep;
+    paintPointer(pen, 0, needle, barkAt(scene.season, needle - seasonTurn(view, scene.weekday)) + 1, 5, colors[scene.accent]);
+    pen.restore();
+    return moving;
+  }
+  // Below 0 the whole ring makes way for the week: see draw() in Wheel.tsx.
   const zoom = Math.max(0, view.zoom);
-  const open = opened(view.zoom);
-  const alone = 1 - smooth(-view.zoom, 0, 0.35);
   const ring = ringAt(zoom);
-  const pointer = needleAngle(view, scene.weekday);
+  const pointer = pointerAngle(view);
   const middle = ring.radius;
   const start = windowStart(view, now);
   const end = start + DAY;
@@ -206,9 +227,8 @@ export function paint(pen: CanvasRenderingContext2D, scene: Scene, colors: Color
   }
   /** Runs a drawing at a lower strength. */
   function at(strength: number, draw: () => void) {
-    const alpha = strength * alone;
-    if (alpha < 0.01) return;
-    pen.globalAlpha = alpha;
+    if (strength < 0.01) return;
+    pen.globalAlpha = strength;
     draw();
     pen.globalAlpha = 1;
   }
@@ -270,40 +290,32 @@ export function paint(pen: CanvasRenderingContext2D, scene: Scene, colors: Color
     }
   }
 
-  if (open > 0) {
-    if (paintWeek(pen, scene, colors, soft, names, elapsed)) moving = true;
-    if (paintSeason(pen, scene, colors, soft, sharp, elapsed)) moving = true;
-  } else {
-    soft.weeks.clear();
-    if (!scene.solid) flat();
-  }
+  if (!scene.solid) flat();
   // Untouched, DayDial has the rest.
   if (bare) return false;
 
   // Where the ring is joined, and midnights.
-  if (open === 0) at(live, () => across(start, ring.inner - 1, ring.outer + 1, colors.bg, 2.5));
-  for (let day = dayOf(start) + 1; open === 0 && day * DAY < end; day++) at(live, () => across(day * DAY, ring.inner - 1, ring.outer + 1, colors.bg, 2.5));
+  at(live, () => across(start, ring.inner - 1, ring.outer + 1, colors.bg, 2.5));
+  for (let day = dayOf(start) + 1; day * DAY < end; day++) at(live, () => across(day * DAY, ring.inner - 1, ring.outer + 1, colors.bg, 2.5));
 
   // What was written: a page, put into the ring at its hour.
-  if (open === 0) {
-    for (const { time } of pages) {
-      if (time <= start || time >= end || Math.abs(angle(time)) > half + 0.1) continue;
-      const [width, over] = [mix(7, 13, zoom), mix(3, 5, zoom)];
-      const page = (grow: number, color: string) => {
-        pen.save();
-        pen.translate(0, ring.y);
-        pen.rotate(angle(time));
-        pen.beginPath();
-        pen.roundRect(-width / 2 - grow, -ring.outer - over - grow, width + 2 * grow, ring.width + 2 * over + 2 * grow, 1.5 + grow);
-        pen.fillStyle = color;
-        pen.fill();
-        pen.restore();
-      };
-      at(live, () => page(1.8, colors.bg));
-      // A page of the day before or after is only hinted at.
-      const away = Math.max(dayOf(time) * DAY - view.time, view.time - (dayOf(time) + 1) * DAY, 0);
-      at(live * mix(1, 0.4, smooth(away, 0, 90)), () => page(0, colors.page));
-    }
+  for (const { time } of pages) {
+    if (time <= start || time >= end || Math.abs(angle(time)) > half + 0.1) continue;
+    const [width, over] = [mix(7, 13, zoom), mix(3, 5, zoom)];
+    const page = (grow: number, color: string) => {
+      pen.save();
+      pen.translate(0, ring.y);
+      pen.rotate(angle(time));
+      pen.beginPath();
+      pen.roundRect(-width / 2 - grow, -ring.outer - over - grow, width + 2 * grow, ring.width + 2 * over + 2 * grow, 1.5 + grow);
+      pen.fillStyle = color;
+      pen.fill();
+      pen.restore();
+    };
+    at(live, () => page(1.8, colors.bg));
+    // A page of the day before or after is only hinted at.
+    const away = Math.max(dayOf(time) * DAY - view.time, view.time - (dayOf(time) + 1) * DAY, 0);
+    at(live * mix(1, 0.4, smooth(away, 0, 90)), () => page(0, colors.page));
   }
 
   // The scale. A dot for each hour grows into a line, and finer lines appear between them.
@@ -345,7 +357,7 @@ export function paint(pen: CanvasRenderingContext2D, scene: Scene, colors: Color
   }
 
   // The present. On the whole day it is only a bead. Close up it is also a mark at both edges of the ring, so that a name fits in between.
-  if (open === 0 && now >= start && now <= end) {
+  if (now >= start && now <= end) {
     for (const [from, to] of [[ring.inner - 4, ring.inner + 9], [ring.outer - 9, ring.outer + 4]] as const) {
       at(smooth(zoom, 0.3, 0.6), () => across(now, from, to, scene.solid ? colors.floor : colors.bg, 4.5));
       at(smooth(zoom, 0.3, 0.6), () => across(now, from, to, colors.text, 1.75));
@@ -353,7 +365,7 @@ export function paint(pen: CanvasRenderingContext2D, scene: Scene, colors: Color
   }
 
   // Free time that can be filled has a plus.
-  if (open === 0 && scene.fills && slots.length === 0) {
+  if (scene.fills && slots.length === 0) {
     for (const span of free) {
       if (span.start < start || span.end > end) continue;
       const { x, y } = pointAt(ring, angle((span.start + span.end) / 2), middle);
@@ -372,7 +384,7 @@ export function paint(pen: CanvasRenderingContext2D, scene: Scene, colors: Color
 
   // Names beside the ring, on the whole day.
   const beside = 1 - smooth(zoom, 0.06, 0.3);
-  if (beside > 0 && alone > 0) {
+  if (beside > 0) {
     for (const { key, text, color, left, width, y } of outsideNames(scene)) {
       names.set(`beside ${key}`, (alpha) => {
         pen.font = "600 11.5px 'DM Sans', sans-serif";
@@ -466,7 +478,7 @@ export function paint(pen: CanvasRenderingContext2D, scene: Scene, colors: Color
     else fades.delete(key);
   }
 
-  if (paintShape(pen, scene, colors, soft, live * alone * (1 - smooth(zoom, 0.05, 0.25)), elapsed)) moving = true;
+  if (paintShape(pen, scene, colors, soft, live * (1 - smooth(zoom, 0.05, 0.25)), elapsed)) moving = true;
 
   // What goes off the bottom fades away.
   if (zoom > 0) {
@@ -482,25 +494,8 @@ export function paint(pen: CanvasRenderingContext2D, scene: Scene, colors: Color
   // The pointer.
   if (live > 0.01) {
     pen.globalAlpha = live;
-    const color = colors[scene.accent];
     pen.save();
-    pen.translate(0, ring.y);
-    pen.rotate(pointer);
-    const { season } = scene;
-    const bark = season && view.zoom < -1 ? barkAt(season, pointer - seasonTurn(view, scene.weekday)) + 1 : OUTER_RING;
-    pen.translate(0, -mix(mix(ring.outer, OUTER_RING, open), bark, grown(view.zoom)));
-    pen.beginPath();
-    const size = mix(5, 6, zoom);
-    pen.moveTo(-size, -4 - size * 1.5);
-    pen.lineTo(size, -4 - size * 1.5);
-    pen.lineTo(0, -4);
-    pen.closePath();
-    pen.fillStyle = color;
-    pen.strokeStyle = color;
-    pen.lineJoin = 'round';
-    pen.lineWidth = 1.5;
-    pen.fill();
-    pen.stroke();
+    paintPointer(pen, ring.y, pointer, ring.outer, mix(5, 6, zoom), colors[scene.accent]);
     at(live, () => {
       pen.beginPath();
       pen.moveTo(0, ring.width + 4);

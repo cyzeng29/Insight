@@ -22,7 +22,7 @@ test('the week plays by itself, and ends with something to write about', async (
   await begin(page);
   await card(page).click();
   await expect(title(page, 'Your week')).toBeVisible();
-  await expect(page.getByText('Pages on 3 days.', { exact: true })).toBeVisible();
+  await expect(page.locator('.strip-row')).toHaveCount(7);
   const wait = () => page.clock.runFor(12_000);
   await wait();
   await expect(title(page, 'How it felt')).toBeVisible();

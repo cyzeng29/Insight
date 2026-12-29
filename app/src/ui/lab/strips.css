@@ -1,0 +1,325 @@
+/* Lab: the week as seven rows, from morning to night */
+
+:root {
+  /* The groove that a day lies in, and the light on the pieces in it. */
+  --groove: color-mix(in srgb, var(--text) 7%, transparent);
+  --groove-edge: inset 0 1px 2px rgb(0 0 0 / 0.5), inset 0 -1px 0 rgb(255 255 255 / 0.05);
+  --piece-light: 16%;
+  --piece-shade: 14%;
+  --piece-edge: inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 -1px 0 rgb(0 0 0 / 0.16), 0 1px 2px rgb(0 0 0 / 0.45);
+}
+[data-theme='light'],
+[data-theme='beach'] {
+  --groove: color-mix(in srgb, var(--text) 9%, transparent);
+  --groove-edge: inset 0 1px 2px rgb(var(--dusk) / 0.24), inset 0 -1px 0 rgb(255 255 255 / 0.7);
+  --piece-light: 20%;
+  --piece-shade: 6%;
+  --piece-edge: inset 0 1px 0 rgb(255 255 255 / 0.36), inset 0 -1px 0 rgb(0 0 0 / 0.12), 0 1px 2px rgb(var(--dusk) / 0.35);
+}
+
+.strips {
+  --day: min(2.75rem, 15vw);
+  --value: min(2.25rem, 12vw);
+  --between: 0.375rem;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  text-align: left;
+}
+.strips-fact {
+  /* As tall as the longest one, so that another rating moves nothing. */
+  display: grid;
+  align-items: end;
+  min-height: 1.35em;
+  font-size: 1rem;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.strips-fact span {
+  grid-area: 1 / 1;
+}
+.strips-fact span[aria-hidden] {
+  visibility: hidden;
+}
+
+.strips-head {
+  position: relative;
+  height: max(44px, 2.75em);
+  margin-left: calc(var(--day) + var(--between));
+  font-size: min(0.75rem, 4vw);
+}
+.strips-hours {
+  position: absolute;
+  inset: auto calc(var(--value) + var(--between)) 0.25em 0;
+  height: 1.3em;
+  color: var(--muted);
+  font-size: min(0.6875rem, 3.4vw);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.strips-hours span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+/* Where the day begins with the first of them. */
+.strips-hours span[style='left: 0%;'] {
+  transform: none;
+}
+.strips-rating {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 0.375em;
+  min-width: 44px;
+  height: 100%;
+  padding: 0.5em 0 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 600 1em/1.4 'DM Sans', sans-serif;
+  white-space: nowrap;
+}
+.strips-rating svg {
+  width: 0.625em;
+  margin-top: 0.25em;
+  color: var(--muted);
+}
+
+.strip-row {
+  display: grid;
+  grid-template-columns: var(--day) minmax(0, 1fr) var(--value);
+  align-items: center;
+  gap: var(--between);
+  width: 100%;
+  min-height: max(44px, var(--row, 0px));
+  padding: 0;
+  border: 0;
+  border-radius: 0.75rem;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.strip-day {
+  color: var(--muted);
+  font-size: min(0.8125rem, 5vw);
+}
+.strip-row[aria-current] .strip-day {
+  color: var(--text);
+  font-weight: 600;
+}
+.strip-track {
+  position: relative;
+  height: var(--track, 1.625rem);
+  max-height: 34px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--groove);
+  box-shadow: var(--groove-edge);
+  transition: background 0.2s;
+}
+.strip-row[data-here] .strip-track,
+.strip-row:active .strip-track {
+  background: color-mix(in srgb, var(--text) 17%, transparent);
+}
+@media (hover: hover) {
+  .strip-row:hover .strip-track {
+    background: color-mix(in srgb, var(--text) 13%, transparent);
+  }
+}
+.strip-hour {
+  position: absolute;
+  inset: 0 auto;
+  width: 1px;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+/* A piece lies in the groove, with a little air around it. What is at the same time shares the height. */
+.strip-piece {
+  position: absolute;
+  top: calc(2px + var(--lane, 0) * (100% - 3px) / var(--lanes, 1));
+  height: calc((100% - 3px) / var(--lanes, 1) - 1px);
+  min-width: 5px;
+  overflow: hidden;
+  border-radius: 6px;
+}
+.strip-piece > i {
+  position: absolute;
+  inset: 0 0.5px;
+  border-radius: inherit;
+  --own: var(--kind, var(--muted));
+  background: linear-gradient(
+    color-mix(in srgb, white var(--piece-light), var(--own)),
+    var(--own) 45%,
+    color-mix(in srgb, black var(--piece-shade), var(--own))
+  );
+  box-shadow: var(--piece-edge);
+}
+.strip-piece:not([style*='--lanes: 1']) {
+  border-radius: 3px;
+}
+.strip-piece.phone > i {
+  opacity: 0.6;
+}
+.strip-piece[data-missed] > i {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--own) 75%, transparent);
+}
+
+.strip-now {
+  position: absolute;
+  inset: 0 auto;
+  left: var(--now);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text);
+  box-shadow: 0 0 0 1.5px var(--bg);
+}
+/* The light that draws a day. */
+.strip-light {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.strip-light::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -2.5rem;
+  width: 2.5rem;
+  border-right: 1.5px solid var(--text);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--text) 22%, transparent));
+}
+
+.strip-value {
+  font-size: min(1.0625rem, 6vw);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.strip-value[data-none] {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.strips-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 1rem;
+  margin: 0.625rem 0 0;
+  padding: 0 0 0 calc(var(--day) + var(--between));
+  color: var(--muted);
+  font-size: 0.75rem;
+  list-style: none;
+}
+.strips-key li {
+  display: flex;
+  align-items: center;
+  gap: 0.4375rem;
+}
+.strips-key i {
+  width: 0.9375rem;
+  height: 0.5rem;
+  border-radius: 0.1875rem;
+  background: var(--kind, var(--muted));
+}
+.strips-key [data-missed] {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--muted);
+}
+
+/* In the story. While it is drawn, a tap goes on to the next picture. Then it opens a day. */
+.story-strips {
+  position: relative;
+  z-index: 2;
+  align-self: stretch;
+  /* A tall phone gives the rows more room. */
+  --row: min(6.4dvh, 3.75rem);
+  --track: clamp(1.5rem, 3.8dvh, 2.125rem);
+  pointer-events: none;
+}
+.story-strips :is(.strip-row, .strips-rating) {
+  pointer-events: auto;
+}
+.story-strips [data-drawing] :is(.strip-row, .strips-rating) {
+  pointer-events: none;
+}
+
+/* On the card of the week */
+.strips-mini {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 6rem;
+}
+.strips-mini .strip-track {
+  height: 0.5625rem;
+  border-radius: 0.1875rem;
+}
+.strips-mini .strip-piece {
+  inset-block: 1px;
+  height: auto;
+  min-width: 3px;
+  border-radius: 0.125rem;
+}
+.strips-mini .strip-piece > i {
+  inset: 0;
+  box-shadow: none;
+}
+.strips-mini [data-missed] > i {
+  box-shadow: inset 0 0 0 1px var(--own);
+}
+
+/* On the wheel: it takes the place of the ring. */
+.wheel-week {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+}
+.wheel[data-level='week'] .wheel-week {
+  position: relative;
+}
+.wheel[data-level='week'] .dial {
+  position: absolute;
+  inset: 0 0 auto;
+}
+.strips-week {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin: -0.875rem 0 0 -0.75rem;
+}
+.wheel-week .strips-head {
+  margin-top: -0.375rem;
+}
+.strips-week h2 {
+  min-width: 6.5em;
+  font: 600 min(0.9375rem, 5vw) / 1.3 'DM Sans', sans-serif;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strip-track {
+    transition: none;
+  }
+}
+@media (prefers-contrast: more) {
+  .strip-track {
+    box-shadow: inset 0 0 0 1.5px var(--line);
+  }
+}
+@media (forced-colors: active) {
+  .strips-rows,
+  .strips-key,
+  .strips-mini {
+    forced-color-adjust: none;
+  }
+  .strips-rows {
+    background: var(--bg);
+  }
+}

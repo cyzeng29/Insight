@@ -1,22 +1,20 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { useApp, useLoad, useNav } from '../app.ts';
-import { addDays, localDate } from '../core/dates.ts';
+import { addDays, formatDate, localDate } from '../core/dates.ts';
 import { readAhead } from '../core/patterns.ts';
-import { dayPlan, weekDates } from '../core/schedule.ts';
 import { tellWeek, type Panel, type Story } from '../core/story.ts';
 import { useLanding } from '../ui/focus.ts';
 import { CloseIcon } from '../ui/icons.tsx';
-import { LinePanel, ShapePanel, WheelPanel, WordPanel, type Draw } from '../ui/StoryPanels.tsx';
+import { LinePanel, ShapePanel, StripsPanel, WordPanel, type Draw } from '../ui/StoryPanels.tsx';
 
 /** The story of a week: a few pictures, one after the other. */
 export function StoryPage({ monday }: { monday: string }) {
-  const { agenda, clock, journal, ratings } = useApp();
+  const { agenda, clock, journal, lived, ratings } = useApp();
   const nav = useNav();
   const [story] = useLoad(async () => {
     const entries = await journal.list();
     await readAhead(entries);
     const now = clock();
-    const all = await agenda.between(monday, addDays(monday, 6));
     return tellWeek({
       monday,
       today: localDate(now),
@@ -24,14 +22,16 @@ export function StoryPage({ monday }: { monday: string }) {
       entries,
       measures: await ratings.measures(),
       ratings: await ratings.between(),
-      plans: new Map(weekDates(monday).map((date) => [date, dayPlan(all, date)])),
+      planned: await agenda.between(monday, addDays(monday, 6)),
+      // From the night before, too.
+      answers: await lived.between(addDays(monday, -1), addDays(monday, 6)),
     });
   }, [monday, nav.changes]);
   // Its pages can be gone by now.
   useEffect(() => {
     if (story?.panels.length === 0) nav.back();
   }, [story]);
-  return story?.panels.length ? <Player story={story} /> : null;
+  return story?.panels.length ? <Player story={story} monday={monday} /> : null;
 }
 
 /** A finger that rests this long holds the picture. */
@@ -39,7 +39,7 @@ const HOLD = 220;
 const FAR = 110;
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-function Player({ story: { panels, quiet } }: { story: Story }) {
+function Player({ story: { panels, quiet }, monday }: { story: Story; monday: string }) {
   const nav = useNav();
   const [at, setAt] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -53,7 +53,7 @@ function Player({ story: { panels, quiet } }: { story: Story }) {
   /** Seconds into this picture. */
   const time = useRef(0);
   const held = useRef(false);
-  /** With the keyboard or VoiceOver, the next picture waits until it is asked for. */
+  /** With the keyboard or VoiceOver, or after choosing another rating, the next picture waits until it is asked for. */
   const byHand = useRef(false);
   const finger = useRef<{ x: number; y: number; at: number; way: '' | 'down' | 'side' } | null>(null);
   const handled = useRef(false);
@@ -132,6 +132,11 @@ function Player({ story: { panels, quiet } }: { story: Story }) {
     if (!pointed) byHand.current = true;
     go(next);
   }
+  /** A finger that held the picture, or pulled it, did not mean the day below it. */
+  function openDay(date: string) {
+    if (handled.current) return void (handled.current = false);
+    nav.open({ name: 'day', date });
+  }
   // The title that had the focus goes with its picture, so the keys are heard everywhere.
   useEffect(() => {
     function key(event: KeyboardEvent) {
@@ -170,9 +175,14 @@ function Player({ story: { panels, quiet } }: { story: Story }) {
         <button className="story-tap back" aria-label="Back" aria-disabled={index === 0} onClick={(event) => tap(index - 1, event.detail > 0)} />
         <button className="story-tap" aria-label="Next" aria-disabled={last} onClick={(event) => tap(index + 1, event.detail > 0)} />
         <section key={index} className="story-panel">
-          {panel.kind !== 'end' && <h1>{panel.title}</h1>}
+          {panel.kind !== 'end' && (
+            <div>
+              <h1>{panel.title}</h1>
+              {panel.kind === 'strips' && <p className="muted small">{weekRange(monday)}</p>}
+            </div>
+          )}
           <div className="story-picture">
-            {panel.kind === 'wheel' && <WheelPanel panel={panel} stage={draw} part={part} />}
+            {panel.kind === 'strips' && <StripsPanel panel={panel} stage={draw} part={part} quiet={quiet} onOpen={openDay} onStay={() => (byHand.current = true)} />}
             {panel.kind === 'shape' && <ShapePanel panel={panel} stage={draw} part={part} />}
             {panel.kind === 'word' && <WordPanel panel={panel} stage={draw} part={part} />}
             {panel.kind === 'line' && (
@@ -196,13 +206,18 @@ function Player({ story: { panels, quiet } }: { story: Story }) {
               Write about it
             </button>
           ) : (
-            <p className="muted story-detail">{panel.detail}</p>
+            panel.kind !== 'strips' && <p className="muted story-detail">{panel.detail}</p>
           )}
         </section>
       </div>
     </main>
   );
 }
+
+const weekRange = (monday: string) => {
+  const sunday = addDays(monday, 6);
+  return `${formatDate(monday, { month: 'short', day: 'numeric' })} – ${formatDate(sunday, { month: monday.slice(5, 7) === sunday.slice(5, 7) ? undefined : 'short', day: 'numeric' })}`;
+};
 
 /** What a picture shows beyond its words, for VoiceOver. */
 function says(panel: Panel): string {

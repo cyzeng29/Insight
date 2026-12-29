@@ -25,6 +25,7 @@ import './ui/lab/plan.css';
 import './ui/lab/dial.css';
 import './ui/lab/rail.css';
 import './ui/lab/told.css';
+import './ui/lab/strips.css';
 import './ui/lab/access.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

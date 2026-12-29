@@ -1,6 +1,5 @@
-import { grooveAt, opened, placeInWeek } from '../core/record.ts';
 import { DAY, type Span } from '../core/schedule.ts';
-import { angleAt, dayOf, mix, pointAt, ringAt, smooth, windowStart, type Ring } from '../core/wheel.ts';
+import { angleAt, dayOf, mix, pointAt, ringAt, smooth, windowStart } from '../core/wheel.ts';
 import { EDGE, FREE_INSET, NIGHT } from './DayDial.tsx';
 import type { Body, Rgb, Solid } from './ringGl.ts';
 import type { Colors, Scene } from './wheelPaint.ts';
@@ -51,11 +50,9 @@ const ROOM = 0.9;
 
 /** Everything solid in the picture, and where it lies. */
 export function bodyOf(scene: Scene, material: Material, tilt: Body['tilt']): Body {
-  const { view, now, blocks, free, slots, weekday, held } = scene;
+  const { view, now, blocks, free, slots, held } = scene;
   const zoom = Math.max(0, view.zoom);
-  const open = opened(view.zoom);
-  const groove = grooveAt(placeInWeek(dayOf(view.time), weekday), open, true);
-  const ring: Ring = open === 0 ? ringAt(zoom) : { radius: groove.radius, width: groove.width, inner: groove.radius - groove.width / 2, outer: groove.radius + groove.width / 2, y: 0 };
+  const ring = ringAt(zoom);
   const start = windowStart(view, now);
   const end = start + DAY;
   const half = ring.radius > EDGE + 20 ? Math.asin((EDGE + 20) / ring.inner) : Infinity;
@@ -102,6 +99,6 @@ export function bodyOf(scene: Scene, material: Material, tilt: Body['tilt']): Bo
     bead: now >= start && now <= end ? { ...spot, size: mix(6.6, 4.6, line), color: material.bead } : undefined,
     close: zoom,
     fade: smooth(zoom, 0, 0.12),
-    alpha: 1 - smooth(open, 0.04, 0.3),
+    alpha: 1,
   };
 }

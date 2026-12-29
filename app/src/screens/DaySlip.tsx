@@ -30,7 +30,7 @@ export function useMemory(): Memory | undefined {
 }
 
 /** The day that the wheel stands on: what was written and rated then, or what is planned. */
-export function DaySlip({ date, memory }: { date: string; memory: Memory }) {
+export function DaySlip({ date, memory, label = 'The day on the wheel' }: { date: string; memory: Memory; label?: string }) {
   const { agenda } = useApp();
   const nav = useNav();
   const today = useDate();
@@ -52,7 +52,7 @@ export function DaySlip({ date, memory }: { date: string; memory: Memory }) {
   if (future) {
     const planned = plan?.date === date ? [...plan.allDay, ...plan.blocks.filter((one) => one.date === date)] : undefined;
     return (
-      <section key={date} className="turned-day is-ahead" data-from={from} aria-label="The day on the wheel">
+      <section key={date} className="turned-day is-ahead" data-from={from} aria-label={label}>
         {heading}
         {planned?.length === 0 && <p className="serif">Nothing planned yet.</p>}
         {planned && planned.length > 0 && (
@@ -84,7 +84,7 @@ export function DaySlip({ date, memory }: { date: string; memory: Memory }) {
   const rated = memory.measures.filter(({ id }) => values.has(id));
   const rate = () => nav.open({ name: 'check-in', date });
   return (
-    <section key={date} className="paper turned-day" data-from={from} data-pages={pages.length} aria-label="The day on the wheel">
+    <section key={date} className="paper turned-day" data-from={from} data-pages={pages.length} aria-label={label}>
       <div className="turned-day-pages">
         {heading}
         {pages.map(({ id, text, at }) => (

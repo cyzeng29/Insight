@@ -12,6 +12,7 @@ export interface Answer {
 }
 
 interface Row {
+  date: string;
   event_id: string;
   state: LivedState;
   start_time: string | null;
@@ -29,15 +30,21 @@ export class Lived {
 
   /** The answers for one date, by event. An answer to "Did it happen?" counts here too. */
   async on(date: string): Promise<Map<string, Answer>> {
-    const happened = await this.db.all<{ event_id: string; amount: number }>(
-      'SELECT event_id, amount FROM life_progress WHERE date = ? AND event_id IS NOT NULL',
-      [date],
+    return (await this.between(date, date)).get(date) ?? new Map();
+  }
+
+  /** The same for each date that has any. */
+  async between(from: string, to: string): Promise<Map<string, Map<string, Answer>>> {
+    const happened = await this.db.all<{ date: string; event_id: string; amount: number }>(
+      'SELECT date, event_id, amount FROM life_progress WHERE date BETWEEN ? AND ? AND event_id IS NOT NULL',
+      [from, to],
     );
-    const rows = await this.db.all<Row>('SELECT event_id, state, start_time FROM lived WHERE date = ?', [date]);
-    return new Map<string, Answer>([
-      ...happened.map(({ event_id, amount }) => [event_id, { state: amount > 0 ? 'kept' : 'slipped', start: null }] as const),
-      ...rows.map(({ event_id, state, start_time }) => [event_id, { state, start: start_time ? minutesOf(start_time) : null }] as const),
-    ]);
+    const rows = await this.db.all<Row>('SELECT date, event_id, state, start_time FROM lived WHERE date BETWEEN ? AND ?', [from, to]);
+    const days = new Map<string, Map<string, Answer>>();
+    const put = (date: string, id: string, answer: Answer) => days.set(date, (days.get(date) ?? new Map<string, Answer>()).set(id, answer));
+    for (const { date, event_id, amount } of happened) put(date, event_id, { state: amount > 0 ? 'kept' : 'slipped', start: null });
+    for (const { date, event_id, state, start_time } of rows) put(date, event_id, { state, start: start_time ? minutesOf(start_time) : null });
+    return days;
   }
 
   /** Null takes an answer back. Something from Life also counts there, or no longer does. */

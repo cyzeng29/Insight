@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { formatDate } from '../core/dates.ts';
 import { chance, smoothstep } from '../core/grains.ts';
-import { shapeAt, turned, type Panel } from '../core/story.ts';
-import { paintRecord, penFor, RECORD, recordColors } from './record.ts';
+import { shapeAt, type Panel } from '../core/story.ts';
+import { pageColors, penFor } from './pen.ts';
 import { around, Corner, Glass, Shape, Stage, Web } from './Shape.tsx';
 import { ink, onLook } from './colors.ts';
+import { Strips } from './Strips.tsx';
 
 /** Draws a picture as it is after this part of its time, from 0 to 1. So it can be paused, and shown at its end at once. */
 export type Draw = (part: number) => void;
@@ -34,41 +35,15 @@ function useDraw(stage: RefObject<Draw | null>, part: () => number, draw: Draw, 
 
 const shortDay = (date: string) => formatDate(date, { weekday: 'short' });
 
-/** The week on the wheel. */
-export function WheelPanel({ panel: { turns }, stage, part }: Props<'wheel'>) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const name = useRef<HTMLParagraphElement>(null);
-  useDraw(stage, part, (now) => {
-    const at = now >= 1 ? 7 : turned(now);
-    paintRecord(penFor(canvas.current!, RECORD.size), turns, at, recordColors());
-    const { date } = turns[Math.min(6, Math.floor(at))]!;
-    const [big, small] = at >= 7 ? ['Week', `${formatDate(turns[0]!.date, { month: 'short', day: 'numeric' })} – ${formatDate(turns[6]!.date, { day: 'numeric' })}`] : [shortDay(date), formatDate(date, { month: 'short', day: 'numeric' })];
-    const [first, second] = name.current!.children;
-    if (first!.textContent !== big) [first!.textContent, second!.textContent] = [big, small];
-  });
-  const kinds = new Set(turns.flatMap(({ blocks }) => blocks.map(({ kind }) => kind)));
+/** The week as seven rows. A tap on one opens that day. */
+export function StripsPanel({ panel: { strips, measures, today, detail }, stage, part, quiet, onOpen, onStay }: Props<'strips'> & { quiet: boolean; onOpen: (date: string) => void; onStay: () => void }) {
+  const show = useRef<Draw>(null);
+  const [chosen, setChosen] = useState<string>();
+  useDraw(stage, part, (now) => show.current?.(now));
   return (
-    <>
-      <div className="story-record">
-        <canvas ref={canvas} />
-        <p ref={name}>
-          <b />
-          <span />
-        </p>
-      </div>
-      <ul className="story-key">
-        {(['work', 'life', 'phone'] as const).filter((kind) => kinds.has(kind)).map((kind) => (
-          <li key={kind}>
-            <i className={kind} /> {{ work: 'Work', life: 'Life', phone: 'Calendar' }[kind]}
-          </li>
-        ))}
-        {turns.some(({ pages }) => pages.length > 0) && (
-          <li>
-            <i className="page" /> Journal
-          </li>
-        )}
-      </ul>
-    </>
+    <div className="story-strips">
+      <Strips strips={strips} measures={measures} chosen={chosen} onChoose={(id) => (onStay(), setChosen(id))} today={today} onOpen={onOpen} quiet={quiet} otherwise={chosen ? undefined : detail || undefined} stage={show} />
+    </div>
   );
 }
 
@@ -133,7 +108,7 @@ export function WordPanel({ panel: { word, dates, week }, stage, part }: Props<'
   }, []);
   useDraw(stage, part, (now) => {
     const pen = penFor(canvas.current!, WORD.width, WORD.height);
-    const { at, page } = recordColors();
+    const { at, page } = pageColors();
     pen.textAlign = 'center';
     week.forEach((date, i) => {
       const x = dayX(i);

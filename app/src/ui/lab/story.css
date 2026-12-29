@@ -1,10 +1,5 @@
 /* Lab: the story of a week */
 
-.story-card canvas {
-  flex: none;
-  width: 6rem;
-  height: 6rem;
-}
 .story-link {
   align-self: flex-start;
   margin: -0.75rem 0 -0.5rem;
@@ -123,74 +118,6 @@
 }
 .story-panel > .button {
   align-self: stretch;
-}
-
-.story-record {
-  position: relative;
-  width: min(100%, 52dvh, 26rem);
-  aspect-ratio: 1;
-}
-.story-record canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.story-record p {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: var(--muted);
-  font-size: 0.75rem;
-}
-.story-record b {
-  color: var(--text);
-  font: 400 1.5rem/1.15 var(--serif);
-}
-.story-key {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.125rem 1.125rem;
-  padding: 0;
-  color: var(--muted);
-  font-size: 0.8125rem;
-  list-style: none;
-}
-.story-key li {
-  display: flex;
-  align-items: center;
-  gap: 0.4375rem;
-}
-.story-key i {
-  width: 0.5625rem;
-  height: 0.5625rem;
-  border-radius: 50%;
-  background: var(--muted);
-}
-.story-key .work,
-.story-key .life,
-.story-key .phone {
-  width: 0.9375rem;
-  height: 0.4375rem;
-  border-radius: 0.125rem;
-}
-.story-key .work {
-  background: var(--work);
-}
-.story-key .life {
-  background: var(--life);
-}
-.story-key .page {
-  background: var(--page);
-}
-.story-key b {
-  min-width: 1.1em;
-  color: var(--text);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }
 
 .story-shape {

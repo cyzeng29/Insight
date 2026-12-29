@@ -11,6 +11,7 @@ import { TopEdge } from '../ui/TopEdge.tsx';
 import { BalancePage } from './BalancePage.tsx';
 import { BorrowPage } from './BorrowPage.tsx';
 import { CheckInPage } from './CheckInPage.tsx';
+import { DayPage } from './DayPage.tsx';
 import { DonePage } from './DonePage.tsx';
 import { EntryPage } from './EntryPage.tsx';
 import { EventPage, NewEventPage } from './EventPage.tsx';
@@ -313,6 +314,8 @@ function PageView({ page }: { page: Page }) {
       return <BorrowPage date={page.date} />;
     case 'balance':
       return <BalancePage monday={page.monday} />;
+    case 'day':
+      return <DayPage date={page.date} />;
     case 'ring':
       return <RingPage date={page.date} />;
   }

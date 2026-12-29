@@ -2,17 +2,10 @@ import { addDays, formatDate } from './dates.ts';
 import type { Entry } from './journal.ts';
 import { mayShow, weekStory, type WeekStory } from './patterns.ts';
 import { TOP, type Measure, type Rating } from './ratings.ts';
-import { weekDates, weekStart, type DayPlan, type Occurrence } from './schedule.ts';
+import { weekDates, weekStart, type Occurrence } from './schedule.ts';
+import { energyFirst, factOf, ratingShown, stripsOf, type Answers, type Strip } from './strips.ts';
 
 /** The story of a week: a few pictures that play one after the other, each only if it has something true to show. */
-
-/** One day on the turning wheel. */
-export interface Turn {
-  date: string;
-  blocks: { start: number; end: number; kind: Occurrence['kind'] }[];
-  /** When something was written, in minutes after midnight. */
-  pages: number[];
-}
 
 /** The ratings of one day, by measure. */
 export interface Shape {
@@ -31,7 +24,7 @@ interface Telling {
 
 export type Panel = Telling &
   (
-    | { kind: 'wheel'; turns: Turn[] }
+    | { kind: 'strips'; strips: Strip[]; measures: Measure[]; today: string }
     | { kind: 'shape'; measures: Measure[]; shapes: Shape[] }
     | { kind: 'word'; word: string; dates: string[]; week: string[] }
     | { kind: 'line'; text: string; entryId: string; date: string }
@@ -53,7 +46,8 @@ export interface Week {
   entries: Entry[];
   measures: Measure[];
   ratings: Rating[];
-  plans: Map<string, DayPlan>;
+  planned: Occurrence[];
+  answers?: Answers;
 }
 
 const inWeek = (date: string, monday: string) => date >= monday && date <= addDays(monday, 6);
@@ -85,7 +79,7 @@ export function isHard(entries: Entry[], measures: Measure[], ratings: Rating[],
 }
 
 export function tellWeek(week: Week): Story {
-  const { monday, today, minutes, measures, plans } = week;
+  const { monday, today, minutes, measures, planned, answers } = week;
   const entries = week.entries.filter(({ date }) => date <= today);
   const ratings = week.ratings.filter(({ date }) => date <= today);
   if (!hasStory(entries, ratings, monday, today)) return { panels: [], quiet: false };
@@ -95,17 +89,14 @@ export function tellWeek(week: Week): Story {
   const own = entries.filter((entry) => inWeek(entry.date, monday) && mayShow(entry));
 
   const panels: Panel[] = [];
-  const turns = dates.map((date): Turn => {
-    const until = date < today ? Infinity : minutes;
-    return {
-      date,
-      blocks: (plans.get(date)?.blocks ?? []).filter(({ start }) => start < until).map(({ start, end, kind }) => ({ start, end: Math.min(end, until), kind })),
-      pages: own.filter((entry) => entry.date === date).map(({ createdAt }) => new Date(createdAt)).map((at) => at.getHours() * 60 + at.getMinutes()),
-    };
+  // What is still to come is not told.
+  const strips = stripsOf(dates, planned, { answers, ratings }).map((strip) => {
+    const until = strip.date < today ? Infinity : minutes;
+    return { ...strip, pieces: strip.pieces.filter(({ start }) => start < until).map((one) => ({ ...one, end: Math.min(one.end, until) })) };
   });
-  if (turns.some(({ blocks, pages }) => blocks.length + pages.length > 0)) panels.push(wheelPanel(turns, quiet));
-
   const shown = measures.filter((one) => !one.hidden && ratings.some(({ date, measureId }) => measureId === one.id && inWeek(date, monday)));
+  const written = new Set(own.map(({ date }) => date)).size;
+  panels.push(stripsPanel(strips, energyFirst(shown), written, today, quiet));
   const shapes = dates
     .map((date) => ({ date, values: new Map(ratings.filter((one) => one.date === date && shown.some(({ id }) => id === one.measureId)).map((one) => [one.measureId, one.value])) }))
     .filter(({ values }) => values.size > 0);
@@ -134,25 +125,14 @@ export function tellWeek(week: Week): Story {
   return { panels: quiet ? panels.map((one) => ({ ...one, seconds: one.seconds * 1.2, moving: one.moving * 1.2 })) : panels, quiet };
 }
 
-/** Whole hours are close enough for a week. */
-const hours = (minutes: number) => (minutes < 60 ? `${minutes} minutes` : minutes < 90 ? 'an hour' : `${Math.round(minutes / 60)} hours`);
-
-function wheelPanel(turns: Turn[], quiet: boolean): Panel {
-  const sum = (kind: string) => turns.flatMap(({ blocks }) => blocks).filter((one) => one.kind === kind).reduce((all, { start, end }) => all + end - start, 0);
-  const [work, life] = [sum('work'), sum('life')];
-  const written = turns.filter(({ pages }) => pages.length > 0).length;
-  const busy = turns
-    .map(({ date, blocks }) => ({ date, minutes: blocks.reduce((all, { start, end }) => all + end - start, 0) }))
-    .sort((a, b) => b.minutes - a.minutes);
-  const fullest = busy[1]!.minutes > 0 && busy[0]!.minutes >= busy[1]!.minutes * 1.2 ? busy[0]!.date : null;
-  const planned = [work > 0 && `${hours(work)} of work`, life > 0 && `${hours(life)} of life`].filter(Boolean).join(' and ');
-  const pages = written > 0 && `${written === 1 ? 'a page on one day' : `pages on ${written} days`}`;
-  const facts = [planned && `${planned} planned`, pages].filter(Boolean).join(', ');
+function stripsPanel(strips: Strip[], measures: Measure[], written: number, today: string, quiet: boolean): Panel {
+  const empty = strips.every(({ pieces, values }) => pieces.length === 0 && values.size === 0);
   return {
-    kind: 'wheel', turns,
+    kind: 'strips', strips, measures, today,
     title: 'Your week',
-    detail: [facts && `${facts[0]!.toUpperCase()}${facts.slice(1)}.`, fullest && !quiet && `${formatDate(fullest, { weekday: 'long' })} was the fullest.`].filter(Boolean).join(' '),
-    seconds: 11, moving: 8.5,
+    detail: empty ? `You wrote on ${written === 1 ? 'one day' : `${written} days`}.` : ((!quiet && factOf(strips, ratingShown(measures, strips), today)) || ''),
+    // The rows are drawn, and then there is time to read them.
+    seconds: 13, moving: 7.6,
   };
 }
 
@@ -172,14 +152,6 @@ const listed = (words: string[]) => (words.length < 2 ? words.join('') : `${word
 
 /** How long a sentence takes to appear, word by word. */
 export const readTime = (text: string): number => Math.min(4, 0.6 + text.split(' ').length * 0.14);
-
-/** How far the wheel has turned after this part of the time, in days. Each day starts and ends gently. */
-export function turned(part: number, days = 7): number {
-  const at = Math.max(0, Math.min(1, part)) * days;
-  const day = Math.min(days - 1, Math.floor(at));
-  const into = at - day;
-  return day + into * 0.45 + 0.55 * into * into * (3 - 2 * into);
-}
 
 /** A shape between two days, for an `at` such as 2.4. A corner without a number closes. */
 export function shapeAt(shapes: Shape[], measureId: string, at: number): number {

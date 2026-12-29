@@ -47,7 +47,7 @@ const says = (page: Page, text: string | RegExp) => expect(wheel(page)).toHaveAt
 const dial = (page: Page) => page.getByRole('img', { name: /^Now 9:41 AM/ });
 
 const sees = (page: Page, level: 'hours' | 'day' | 'week' | 'season') => expect(page.locator('.wheel')).toHaveAttribute('data-level', level);
-const level = (page: Page, name: 'Hours' | 'Day' | 'Week' | 'Season') => page.getByRole('group', { name: 'How much to see' }).getByRole('button', { name: name === 'Week' ? 'Week, as rings' : name, exact: true }).click();
+const level = (page: Page, name: 'Hours' | 'Day' | 'Week' | 'Season') => page.getByRole('group', { name: 'How much to see' }).getByRole('button', { name: name === 'Week' ? 'Week, as rows' : name, exact: true }).click();
 /** The periods of the day are offered once the wheel is close. */
 async function closer(page: Page, period: string) {
   if ((await page.locator('.wheel').getAttribute('data-level')) !== 'hours') await level(page, 'Hours');
@@ -93,16 +93,34 @@ test('dragging the ring turns the day under the finger, and there is a way back 
 });
 
 test('a thrown wheel keeps turning, slows down and stops on a quarter of an hour', async ({ page }) => {
-  await expect(async () => {
-    const back = page.getByRole('button', { name: 'Back to now' });
-    if (await back.isVisible()) await back.click();
-    await expect(dial(page)).toBeVisible();
-    // The finger itself goes two hours, to 11:41 AM. On a slow machine it can seem to rest before it lifts: then it throws again.
-    await (await fingers(page)).drag(along(600, 480), 0);
-    await expect(wheel(page)).toHaveAttribute('aria-valuetext', /^Today, (1[2]|[1-9]):(00|15|30|45) PM/, { timeout: 2500 });
-  }).toPass();
+  const { send } = await fingers(page);
+  // The clock of the page only goes on when the test says so. A slow machine would turn the throw into a slow drag.
+  await page.clock.pauseAt(new Date('2026-12-27T09:41:30-05:00'));
+  // The finger itself goes two hours, to 11:41 AM, and lifts without a rest.
+  const [first, ...path] = along(600, 480);
+  await send('touchStart', [first!]);
+  for (const place of path) {
+    await send('touchMove', [place]);
+    await page.clock.runFor(12);
+  }
+  await send('touchEnd', []);
+  /** Minutes after midnight, as the middle of the wheel shows them. */
+  const time = async () => {
+    const [, hour, minute, half] = (await page.locator('.wheel-center .dial-now').innerText()).match(/(\d+):(\d+)\s*([AP]M)/)!;
+    return (Number(hour) % 12) * 60 + Number(minute) + (half === 'PM' ? 720 : 0);
+  };
+  const seen = [11 * 60 + 41];
+  for (let i = 0; i < 4; i++) {
+    await page.clock.runFor(200);
+    seen.push(await time());
+  }
+  const steps = seen.slice(1).map((one, i) => one - seen[i]!);
+  expect(steps.at(-1), String(seen)).toBeGreaterThan(0);
+  for (let i = 1; i < steps.length; i++) expect(steps[i], String(seen)).toBeLessThan(steps[i - 1]!);
+  await page.clock.runFor(2000);
+  await says(page, /^Today, (1[2]|[1-9]):(00|15|30|45) PM/);
   const text = await wheel(page).getAttribute('aria-valuetext');
-  await page.waitForTimeout(400);
+  await page.clock.runFor(400);
   await says(page, text!);
 });
 
@@ -341,9 +359,9 @@ test('a day to come shows what is planned', async ({ page }) => {
   await expect(dial(page)).toBeVisible();
 });
 
-test('two fingers together open the day into its week, and a ring leads into its day', async ({ page }) => {
+test('two fingers together lead from the day to its week, and a row leads into its day', async ({ page }) => {
   await add(page, 'Study', '15:00', '16:30');
-  const { send, tap, drag } = await fingers(page);
+  const { send } = await fingers(page);
   const squeeze = async (from: number, to: number) => {
     await send('touchStart', [[0, -from], [0, from]]);
     for (let i = 1; i <= 12; i++) {
@@ -356,21 +374,34 @@ test('two fingers together open the day into its week, and a ring leads into its
   await squeeze(110, 40);
   await sees(page, 'week');
   await says(page, 'Today. You wrote. This week: 1 h 30 min work, 0 min life.');
-  await expect(page.locator('.wheel-center')).toContainText('This week2h2 work, 0 life');
-  // The rings go from Monday inside to Sunday outside.
-  await page.waitForTimeout(300);
-  await tap([-93, 0]);
+  const row = (name: RegExp) => page.locator('.wheel-week').getByRole('button', { name });
+  await expect(page.locator('.strip-row')).toHaveCount(7);
+  await expect(row(/^Sunday, December 27\. Study, work, 3:00 PM to 4:30 PM\./)).toBeVisible();
+  await still(page);
+  await row(/^Thursday, December 24/).tap();
   await sees(page, 'day');
   await says(page, /^Thu · Dec 24, 9:41 AM/);
   await expect(page.getByRole('region', { name: 'The day on the wheel' })).toContainText('No page from this day.');
   await level(page, 'Week');
   await says(page, /^Thu · Dec 24\. This week/);
-  // The whole record turns. The message about the new event may have made the page scroll to the button.
+  await expect(row(/^Thursday/)).toHaveAttribute('data-here');
+  await page.getByRole('button', { name: 'Previous week' }).click();
+  await says(page, /^Thu · Dec 17\. Last week/);
+  await expect(row(/^Thursday, December 17/)).toBeVisible();
+  // To the side is the next week, up and down the page scrolls.
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.waitForTimeout(600);
-  await drag(along(600, 1000).concat(along(1000, 1300)));
-  await says(page, /^Wed · Dec 23\. This week/);
-  await squeeze(40, 120);
+  await still(page);
+  await send('touchStart', [[90, 40]]);
+  for (let i = 1; i <= 10; i++) {
+    await send('touchMove', [[90 - i * 14, 40]]);
+    await page.waitForTimeout(12);
+  }
+  await send('touchEnd', []);
+  await says(page, /^Thu · Dec 24\. This week/);
+  await sees(page, 'week');
+  await still(page);
+  // Two fingers on the rows lead back into the day.
+  await squeeze(30, 120);
   await sees(page, 'day');
   await page.getByRole('button', { name: 'Back to now' }).click();
   await expect(dial(page)).toBeVisible();
