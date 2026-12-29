@@ -245,7 +245,7 @@ export class Life {
       .map((one) => ({ eventId: one.eventId, itemId: one.lifeItemId!, title: one.title, date: one.date }));
   }
 
-  /** Whether something was already counted for this date, such as with a tap on its glass. */
+  /** Whether something was already counted for this date, such as with a tap on its strip. */
   async countedOn(itemId: string, date: string): Promise<boolean> {
     return (await this.db.all('SELECT 1 FROM life_progress WHERE item_id = ? AND date = ? AND amount > 0 LIMIT 1', [itemId, date])).length > 0;
   }

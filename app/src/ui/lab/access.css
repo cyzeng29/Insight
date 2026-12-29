@@ -64,7 +64,7 @@
   .strand-mean {
     opacity: 1;
   }
-  :is(.button, .icon-button, .goal-steps button, .rows button.row, .order-lengths button):disabled {
+  :is(.button, .icon-button, .rows button.row, .order-lengths button):disabled {
     opacity: 0.6;
   }
 }
@@ -90,7 +90,6 @@
   .event,
   .ticket-main,
   .ticket-stub,
-  .goal-steps button,
   .icon-button.round::before,
   dialog {
     border: 1px solid ButtonBorder;
@@ -111,7 +110,7 @@
   .wheel,
   .rail,
   .wave-stage,
-  .goal-glass,
+  .goal-bar,
   .shape,
   .shape-small,
   .story-stage,

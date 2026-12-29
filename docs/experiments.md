@@ -54,7 +54,7 @@ The wave says how the writing sounds, never how the person is. Its words come fr
 
 | Experiment | Where | What it does |
 | --- | --- | --- |
-| Resolutions as glasses | Life, first part | Each is a glass that fills with a liquid of its own: water, honey, soda, oil, syrup or tea. A tap or the plus adds one, with a drop and bubbles. The minus takes one off, and drops jump out. Moving the hand up or down sets the level (a finger rests first, so that the page still scrolls), with Undo. The water sways, and stays level when a mouse tips the glass, or the phone is turned where it tells the page. A week has a chamber for each time, a month and a year are one glass with a mark for each. A full one glows quietly. Its name opens its page |
+| Resolutions | Life, first part | One slim strip each. A tap adds one, the minus takes one off, and the name opens it. Up to twelve times have a piece each, more are one fill |
 | Tickets | Life, second part “Someday”, and Today when free time fits something from Life | Every wish is a ticket. The stub has a time if one fits this week: the evening is for short things and the weekend for those over 90 minutes. Pulling the ticket and its stub apart plans it, in any direction and by either part. Let go too early, it is whole again and says “Pull a little further”. The stub flies to Week, and “See it” goes there. A stub with “Pick a time” asks when, and how long if nobody knows. A tap on any stub asks too. What is planned stays below, with its day |
 | Done | From Life | What was done once, each with its stamp and date. A stamp opens that memory, with what was written that day |
 | Borrow a day | Week, a coming day, and Today when the wheel stands on one | A good past day is laid over the coming one on one dial. What fits can be kept, and what is in the way is named. Good is an average of 6.5 or more with nothing rated very low. Never a day with a hard page, and never on the day of the support card |
@@ -110,7 +110,7 @@ Speech becomes text in the first of these ways that works: on the iPhone itself;
 | Colors of measures, `--m1` to `--m6` | `app/src/ui/themes.css` |
 | Speech to text, in three ways | `app/src/platform/speech.ts`, `ios/App/App/DevicePlugin.swift` |
 | Spoken words in a text that is typed in at the same time | `app/src/core/dictation.ts`, `useTalk` in `app/src/ui/Talk.tsx` |
-| The glass of a resolution: what the liquid does, how it is drawn, and the button | `app/src/core/liquid.ts`, `app/src/ui/vialPainter.ts` and `vial.ts`, `app/src/ui/GoalGlass.tsx` |
+| The strip of a resolution | `app/src/ui/GoalStrip.tsx` |
 | Whether a sentence says that something was done, and whether it is only a thought | `app/src/core/told.ts`, `app/src/core/verbs.ts` |
 | The question after a ticket | `app/src/core/afterTicket.ts`, plugged in through `Questions` in `app/src/app.ts` |
 | Stamps | `app/src/core/stamps.ts`, `app/src/ui/Stamp.tsx` |

@@ -1,4 +1,4 @@
-/* Life: resolutions as glasses that fill, tickets for someday, what is done, and borrowing a day. */
+/* Life: resolutions as strips that fill, tickets for someday, what is done, and borrowing a day. */
 
 .life-screen {
   /* A stub on its way out must not make the page wider. */
@@ -77,211 +77,110 @@
   font-weight: 400;
 }
 
-/* A resolution: a glass that fills. vialPainter.ts draws it. */
+/* A resolution: one slim strip that fills */
 
 .goals {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.625rem;
-  padding: 0;
+  padding: 0.375rem 0;
   list-style: none;
 }
-.goals[data-few='two'] {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
 .goal {
   position: relative;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template: 'name count less add' auto 'bar bar bar bar' auto / minmax(0, 1fr) auto 2.5rem 2.75rem;
   align-items: center;
-  min-width: 0;
-  padding: 0.875rem 0.375rem 0.375rem;
+  padding: 0.375rem 0.625rem 0.9375rem 1.125rem;
 }
-.goal-glass {
-  position: relative;
-  width: 5.25rem;
-  height: 9.25rem;
+.goal button {
+  display: grid;
+  align-items: center;
+  min-height: 2.75rem;
   padding: 0;
   border: 0;
-  border-radius: 2.625rem;
   background: none;
   cursor: pointer;
-  touch-action: pan-y;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-  transition: transform 0.3s var(--glide);
 }
-.goal-glass:active {
-  transform: scale(0.97);
-}
-.goal-glass[data-held] {
-  cursor: ns-resize;
-  transform: scale(1.03);
-}
-.goal-glass canvas {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-/* The shadow it stands in, and the light that comes through the liquid. */
-.goal-glass::before,
-.goal-glass::after {
-  content: '';
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-}
-.goal-glass::before {
-  inset: auto 8% -0.375rem;
-  height: 0.75rem;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--color) 45%, transparent), transparent);
-}
-.goal-glass::after {
-  inset: -12% -30%;
-  z-index: -1;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--color) 46%, transparent), transparent);
-  opacity: 0;
-  transition: opacity 1.2s;
-}
-.goal-glass[data-full]::after {
-  opacity: 1;
-}
-.goal {
-  /* Keeps that light above the card and below the glass. */
-  isolation: isolate;
-}
-/* Only for a phone that cannot draw the glass */
-.goal-plain {
-  display: none;
-}
-.goal-glass[data-plain] {
-  overflow: hidden;
-  box-shadow: var(--glass-edge);
-}
-[data-plain] .goal-plain {
-  position: absolute;
-  inset: 0;
-  display: block;
-  background: var(--color);
-  transform: translateY(calc((1 - var(--part)) * 100%));
-  transition: transform 0.6s var(--glide);
+.goal .goal-name {
+  z-index: 1;
+  grid-area: name;
+  justify-self: start;
+  max-width: 100%;
+  padding-right: 0.75rem;
+  font: 400 1.1875rem/1.2 var(--serif);
+  text-align: left;
+  overflow-wrap: anywhere;
 }
 .goal-count {
-  display: flex;
-  align-items: baseline;
-  margin-top: 0.75rem;
-  font: 400 1.875rem/1 var(--serif);
-}
-.goal-count small {
-  margin-left: 0.0625rem;
-  color: var(--muted);
-  font: 400 0.9375rem/1 'DM Sans', sans-serif;
-}
-/* A counter: every digit is a strip of ten that rolls to its place. */
-.rolling {
-  display: flex;
-  height: 1em;
-  overflow: hidden;
+  grid-area: count;
+  margin-right: 0.375rem;
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  text-align: right;
+  white-space: nowrap;
   font-variant-numeric: lining-nums tabular-nums;
 }
-.rolling i {
-  font-style: normal;
-  transform: translateY(calc(var(--digit) * -1em));
-  transition: transform 0.55s var(--glide);
+.goal-count b {
+  display: inline-block;
+  font-weight: 600;
+  animation: fade-in 0.3s;
 }
-.rolling i::before {
-  content: '0\a 1\a 2\a 3\a 4\a 5\a 6\a 7\a 8\a 9';
-  line-height: 1;
-  white-space: pre;
-}
-.goal-name {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  min-height: 2.75rem;
-  padding: 0.375rem 0.125rem 0.25rem;
-  border: 0;
-  background: none;
-  text-align: center;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-.goal-name b {
-  font: 400 1.0625rem/1.2 var(--serif);
-}
-.goal-name .small {
+.goal-count .small {
+  display: block;
   font-size: 0.8125rem;
 }
-.goal-steps {
-  display: flex;
-  justify-content: space-between;
-  width: 100%;
-  max-width: 7.5rem;
+.goal .goal-less,
+.goal .goal-add {
+  justify-items: center;
 }
-.goal-steps button {
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--glass);
-  box-shadow: var(--glass-edge);
-  color: var(--text);
-  cursor: pointer;
-  transition: transform 0.25s var(--glide), opacity 0.2s;
+.goal .goal-less {
+  z-index: 1;
+  grid-area: less;
+  color: var(--muted);
 }
-.goal-steps button:active {
-  transform: scale(0.9);
-}
-.goal-steps button:disabled {
+.goal .goal-less:disabled {
   opacity: 0.35;
   cursor: default;
 }
-.goal-steps svg {
+.goal .goal-add {
+  grid-area: add;
+  color: var(--life);
+}
+.goal-add::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.goal-add:focus-visible {
+  outline-offset: -3px;
+}
+.goal svg {
   width: 1.125rem;
+  transition: transform 0.3s var(--glide);
 }
-/* One alone lies beside its words. */
-.goals[data-few='one'] {
-  grid-template-columns: minmax(0, 1fr);
+.goal button:active svg {
+  transform: scale(0.8);
 }
-.goals[data-few='one'] .goal {
-  display: grid;
-  grid-template: 1fr auto 1fr / 7.5rem minmax(0, 1fr);
-  padding: 0.875rem 1.125rem 0.875rem 0.375rem;
+.goal-bar {
+  grid-area: bar;
+  display: flex;
+  gap: 0.25rem;
+  margin-right: 0.5rem;
 }
-.goals[data-few='one'] .goal-glass {
-  grid-row: 1 / 4;
-  justify-self: center;
+.goal-bar i {
+  position: relative;
+  flex: 1;
+  height: 0.375rem;
+  overflow: hidden;
+  border-radius: 0.1875rem;
+  background: color-mix(in srgb, var(--life) 16%, transparent);
 }
-.goals[data-few='one'] :is(.goal-name, .goal-count, .goal-steps) {
-  grid-column: 2;
-  justify-self: start;
-}
-.goals[data-few='one'] .goal-name {
-  grid-row: 1;
-  align-items: flex-start;
-  align-self: end;
-  padding: 0;
-  text-align: left;
-}
-.goals[data-few='one'] .goal-name b {
-  font-size: 1.375rem;
-}
-.goals[data-few='one'] .goal-count {
-  grid-row: 2;
-  margin: 0.375rem 0 0.625rem;
-}
-.goals[data-few='one'] .goal-steps {
-  grid-row: 3;
-  align-self: start;
-  justify-content: flex-start;
-  gap: 0.75rem;
+.goal-bar i::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--life);
+  transform: translateX(calc((var(--part) - 1) * 101%));
+  transition: transform 0.6s var(--glide);
 }
 
 /* Tickets. Pulling one and its stub apart plans it. */
@@ -779,9 +678,11 @@
 
 /* With very large text, things go below each other. */
 @container (max-width: 16rem) {
-  .goals,
-  .goals[data-few] {
-    grid-template-columns: minmax(0, 1fr);
+  .goal {
+    grid-template: 'name name name' auto 'count less add' auto 'bar bar bar' auto / minmax(0, 1fr) auto auto;
+  }
+  .goal-count {
+    text-align: left;
   }
   .ticket {
     flex-direction: column;
@@ -803,30 +704,17 @@
   .life-heading h2 {
     font-size: 1.1875rem;
   }
-  .goals[data-few='one'] .goal {
-    display: flex;
-    padding: 0.875rem 0.375rem 0.375rem;
-  }
-  .goals[data-few='one'] :is(.goal-name, .goal-count, .goal-steps) {
-    align-self: center;
-  }
-  .goals[data-few='one'] .goal-name {
-    align-items: center;
-    text-align: center;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .goal-glass,
-  .goal-glass::after,
-  .goal-plain,
-  .goal-steps button,
-  .rolling i,
+  .goal svg,
+  .goal-bar i::before,
   .ticket-main,
   .ticket-stub,
   .borrow-over path {
     transition: none;
   }
+  .goal-count b,
   .ticket-short,
   .ticket-stub[data-hint],
   .torn,
