@@ -217,10 +217,11 @@ function Dial({ label, night, measures, values, usual, onRate, active, pull, onC
         <Glass />
         {averages.filter((one) => one !== undefined).length > 2 && <path d={around(averages)} className="shape-usual" />}
       </Stage>
-      {measures.map((measure) => (
+      {measures.map((measure, i) => (
         <div
           key={measure.id}
           className="knob"
+          style={{ '--turn': `${angleOf(i, count)}deg` } as CSSProperties}
           data-active={measure === active || undefined}
           data-empty={numberOf(measure.id) === undefined || undefined}
           data-held={pull?.id === measure.id || undefined}

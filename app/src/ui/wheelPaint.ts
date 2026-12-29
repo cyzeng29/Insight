@@ -148,14 +148,14 @@ function paintPointer(pen: CanvasRenderingContext2D, y: number, angle: number, d
   pen.fillStyle = color;
   pen.strokeStyle = color;
   pen.lineJoin = 'round';
-  pen.lineWidth = 1.5;
+  pen.lineWidth = 2;
   pen.fill();
   pen.stroke();
 }
 
 /** Draws the wheel, and says if names are still coming or going. The middle of the dial is at 0, 0. */
 export function paint(pen: CanvasRenderingContext2D, scene: Scene, colors: Colors, fades: Fades, soft: Soft, sharp: number, elapsed: number): boolean {
-  const { view, now, live, blocks, free, pages, slots, bare } = scene;
+  const { view, now, live, blocks, free, pages, slots, held, bare } = scene;
   const deep = grown(view.zoom);
   if (deep > 0) {
     fades.clear();
@@ -367,7 +367,8 @@ export function paint(pen: CanvasRenderingContext2D, scene: Scene, colors: Color
       const color = event.kind === 'phone' ? colors.text : event.kind === 'work' ? colors.onWork : colors.onLife;
       write(key, { start: from, end: to }, event.title, times, color, colors[event.kind], lane, lanes);
     }
-    for (const span of free) {
+    // A piece in the hand, or a hint of one, lies where the name would be.
+    if (!held) for (const span of free) {
       write(`free ${dayOf(span.start)}`, span, `Free · ${shortSpan(span.end - span.start)}`, `${clockOf(span.start)} to ${clockOf(span.end)}`, scene.glow > 0.5 ? colors.text : colors.life, colors.life);
     }
   }
@@ -399,7 +400,7 @@ export function paint(pen: CanvasRenderingContext2D, scene: Scene, colors: Color
   if (live > 0.01) {
     pen.globalAlpha = live;
     pen.save();
-    paintPointer(pen, ring.y, pointer, ring.outer, mix(5, 6, zoom), colors[scene.accent]);
+    paintPointer(pen, ring.y, pointer, ring.outer, mix(4, 4.75, zoom), colors[scene.accent]);
     pen.restore();
   }
   return moving;

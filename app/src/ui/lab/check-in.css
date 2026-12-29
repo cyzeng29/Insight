@@ -39,7 +39,7 @@
 }
 .shape-edge {
   stroke: color-mix(in srgb, white 22%, var(--work));
-  stroke-width: 2px;
+  stroke-width: 1.25px;
   stroke-linejoin: round;
 }
 [data-theme='light'] .shape-edge,
@@ -55,8 +55,10 @@
   stroke-dasharray: 1 4;
   stroke-linecap: round;
 }
-.shape-dot {
-  fill: var(--work);
+.shape-tick {
+  stroke: var(--text);
+  stroke-width: 9px;
+  stroke-linecap: round;
 }
 .shape-leaf {
   fill: var(--leaf, var(--life));
@@ -161,6 +163,13 @@
   user-select: none;
   cursor: pointer;
 }
+/* The corners are measured from the middle of the web, so the room below it lies outside. */
+.dial:has(> .knob) {
+  margin-bottom: 1rem;
+}
+.dial > .shape:has(~ .knob) {
+  margin-bottom: 0;
+}
 .knob {
   position: absolute;
   top: 50%;
@@ -178,32 +187,32 @@
   content: '';
   position: absolute;
   inset: 0;
-  width: 1.125rem;
-  height: 1.125rem;
+  /* A tick across its line, like the needle on the clock. */
+  width: 1.25rem;
+  height: 0.25rem;
   margin: auto;
-  border-radius: 50%;
-  background: linear-gradient(155deg, white, color-mix(in srgb, white 62%, var(--work)));
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--work) 55%, transparent), 0 2px 6px rgb(0 0 0 / 0.35);
+  border-radius: 0.125rem;
+  background: var(--text);
+  transform: rotate(var(--turn, 0deg));
   transition: transform 0.25s var(--glide);
 }
 .knob[data-active] {
   z-index: 1;
 }
 .knob[data-active]::before {
-  transform: scale(1.2);
+  transform: rotate(var(--turn, 0deg)) scale(1.35, 1.2);
 }
 .knob[data-held]::before {
-  transform: scale(1.6);
+  transform: rotate(var(--turn, 0deg)) scale(1.6, 1.5);
 }
-/* Not rated yet: only a small ring to take hold of. */
+/* Not rated yet: a short, quiet one to take hold of. */
 .knob[data-empty]::before {
-  background: var(--bg);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text) 60%, transparent);
-  transform: scale(0.6);
+  background: color-mix(in srgb, var(--text) 50%, var(--bg));
+  transform: rotate(var(--turn, 0deg)) scaleX(0.6);
 }
 .knob[data-empty][data-active]::before {
-  box-shadow: inset 0 0 0 2px var(--work);
-  transform: scale(0.8);
+  background: var(--text);
+  transform: rotate(var(--turn, 0deg));
 }
 /* The number above the finger */
 .knob output {

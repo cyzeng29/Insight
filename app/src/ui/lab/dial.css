@@ -2,15 +2,15 @@
 
 .wheel {
   /* Its floor, by day and at night */
-  --dial-day: rgb(255 238 210 / 0.17);
+  --dial-day: rgb(255 228 184 / 0.19);
   --dial-night: rgb(214 214 255 / 0.055);
-  --dial-pocket: color-mix(in srgb, var(--life) 27%, var(--bg));
-  --dial-chosen: color-mix(in srgb, var(--life) 42%, var(--bg));
+  --dial-pocket: color-mix(in srgb, var(--life) 34%, var(--bg));
+  --dial-chosen: color-mix(in srgb, var(--life) 50%, var(--bg));
   --dial-phone: color-mix(in srgb, var(--muted) 42%, var(--card));
   /* The walls throw a shadow on it, and so does every piece. */
   --dial-dark: 0 0 0;
   --dial-shade: 0.5;
-  --dial-drop: 0.5;
+  --dial-drop: 0.75;
 }
 [data-theme='ocean'] .wheel,
 [data-theme='forest'] .wheel {
@@ -27,8 +27,8 @@
   --dial-pocket: #c4e3cc;
   --dial-chosen: #a4d3b1;
   --dial-dark: 84 38 92;
-  --dial-shade: 0.22;
-  --dial-drop: 0.3;
+  --dial-shade: 0.27;
+  --dial-drop: 0.42;
 }
 [data-theme='beach'] .wheel {
   --dial-day: rgb(255 255 255 / 0.66);
@@ -36,8 +36,8 @@
   --dial-pocket: #b3dfc4;
   --dial-chosen: #8fcdaa;
   --dial-dark: 18 62 66;
-  --dial-shade: 0.22;
-  --dial-drop: 0.3;
+  --dial-shade: 0.27;
+  --dial-drop: 0.42;
 }
 .wheel canvas {
   visibility: visible;

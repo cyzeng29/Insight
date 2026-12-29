@@ -28,7 +28,7 @@ export function around(values: (number | undefined)[]): string {
 }
 
 /** The web behind a shape. */
-export function Web({ count, rings = [2, 4, 6, 8, 10] }: { count: number; rings?: number[] }) {
+export function Web({ count, rings = [5, 10] }: { count: number; rings?: number[] }) {
   return (
     <g className="web">
       {rings.map((n) => (
@@ -102,7 +102,7 @@ export function Shape({ measures, values, usual }: ShapeProps) {
   const rated = all.filter((value) => value !== undefined).length;
   return (
     <svg className="shape-small" viewBox="-136 -136 272 272" aria-hidden="true">
-      <Web count={count} rings={[5, 10]} />
+      <Web count={count} />
       {rated > 1 && <Glass d={around(all)} />}
       {measures.map((measure, i) => {
         const value = all[i];
@@ -111,7 +111,7 @@ export function Shape({ measures, values, usual }: ShapeProps) {
         return (
           <g key={measure.id} transform={`translate(${cornerOf(i, count, value).join(' ')}) rotate(${angleOf(i, count)})`}>
             <Leaves count={leaves} size={1.9} />
-            {rated < 3 && <circle r="9" className="shape-dot" />}
+            {rated < 3 && <path d="M -20 0 H 20" className="shape-tick" />}
           </g>
         );
       })}

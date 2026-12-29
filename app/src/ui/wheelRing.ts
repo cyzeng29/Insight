@@ -105,7 +105,7 @@ export function paintRing(pen: CanvasRenderingContext2D, scene: Scene, colors: C
       groove();
       pen.clip();
     }
-    part(place[0] - turn, place[1] + turn, inner - grow, outer + grow, 3 * size);
+    part(place[0] - turn, place[1] + turn, inner - grow, outer + grow, 2.4 * size);
     pen.globalAlpha = alpha;
     pen.shadowColor = colors.drop;
     pen.shadowBlur = mix(6, 16, lift) * size * scale;
@@ -136,7 +136,7 @@ function paintMark(pen: CanvasRenderingContext2D, { view }: Scene, time: number,
   const zoom = Math.max(0, view.zoom);
   const ring = ringAt(zoom);
   const close = smooth(zoom, 0.25, 0.6);
-  const width = mix(2.75, 3, close);
+  const width = 3.4;
   const [inner, outer] = [ring.inner - mix(6, 9, close), mix(ring.outer + 3, ring.inner + 11, close)];
   pen.save();
   pen.translate(0, ring.y);

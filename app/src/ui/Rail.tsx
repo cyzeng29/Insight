@@ -186,7 +186,7 @@ export function Rail({ date, slot, parts, chosen, dial, onAt, onTurn, onDone, on
         else onClose();
       }}
     >
-      <header className="rail-head">
+      <header className="rail-head" data-plain={(!chosen && !!part) || undefined}>
         <div className="rail-pick">
           <button className="rail-step" aria-label="Earlier" onClick={() => step(-1)}>
             <Sign />
@@ -203,7 +203,7 @@ export function Rail({ date, slot, parts, chosen, dial, onAt, onTurn, onDone, on
             {chosen.title}
           </button>
         ) : (
-          <p className="rail-until">{part ? `Free until ${shortTime(inDay(part.end))}` : most > 0 ? 'Planned' : 'No free time left'}</p>
+          !part && <p className="rail-until">{most > 0 ? 'Planned' : 'No free time left'}</p>
         )}
         {chosen && (
           <button className="rail-off" onClick={takeOff}>
@@ -394,7 +394,7 @@ function Order({ item, place, fits, most, asked, onTap, onLength, onHint, onLift
     </>
   );
   return (
-    <li className="rail-hook" style={{ animationDelay: `${60 + Math.min(place, 6) * 65}ms` }}>
+    <li className="rail-hook" style={{ animationDelay: `${240 + Math.min(place, 6) * 65}ms` }}>
       {asked ? (
         <div className="order is-asked" data-id={item.id} role="group" aria-label={`How long does ${item.title} take?`}>
           <span className="order-title">{item.title}</span>
