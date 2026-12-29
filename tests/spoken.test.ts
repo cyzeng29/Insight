@@ -134,7 +134,7 @@ const SPOKEN: [said: string, plans: string[]][] = [
   ['I want to schedule a run. Schedule it for today at 5.', ['Run | 12-28 | 17:00']],
   ['Every morning I want to meditate for 10 minutes at 7', ['Meditate | daily | 07:00-07:10']],
   ['Can I get a haircut in at 2 tomorrow and then, um, coffee with Sam at 3:30?', ['Haircut | 12-29 | 14:00', 'Coffee with Sam | 12-29 | 15:30']],
-  ['I have an interview Wednesday at 11 and please don\'t let me forget to call Dad after.', ['Interview | work | 12-30 | 11:00', 'Call Dad | 12-30~ | 12:00~']],
+  ['I have an interview Wednesday at 11 and please don\'t let me forget to call Dad after.', ['Interview | work | 12-30 | 11:00', 'Call Dad | 12-30 | 12:00~']],
   ['On my calendar put a call with the bank at 9 a.m. tomorrow', ['Call with the bank | 12-29 | 09:00']],
   ['Book a flight to Denver tomorrow', ['Book a flight to Denver | 12-29 | any time~']],
   ['Do my taxes this weekend', ['Do my taxes | 01-02~ | any time~']],

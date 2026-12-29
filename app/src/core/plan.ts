@@ -205,12 +205,14 @@ export function assume(drafts: Draft[], today: string, now: number): Draft[] {
       input.date = hint ?? (other?.sure ? other.input.date : null) ?? days.slice(0, at).findLast(Boolean) ?? days.slice(at).find(Boolean) ?? null;
       const time = input.startTime ? minutesOf(input.startTime) : nearTime(text, title, true, now);
       if (!input.date && (input.startTime || input.endTime || hoursSaid(text) || untilSaid(text) || PART.test(text) || BESIDE.some(([words]) => words.test(text)))) input.date = time !== null && time <= now ? addDays(today, 1) : today;
-      if (input.date) assumed.push('date');
+      // "After that" says the day as well.
+      if (input.date && (hint || !other?.sure)) assumed.push('date');
     }
     const place = !input.startTime && !input.allDay && other && other.input.date === input.date ? placeBeside(other, text, title, input.endTime) : null;
     if (place) {
       Object.assign(input, place);
-      assumed.push('startTime');
+      // "Two hours before" is no guess.
+      if (!other!.gap) assumed.push('startTime');
     } else if (input.date && !input.startTime && !input.allDay) {
       const isToday = input.date === today && input.repeatDays.length === 0;
       const length = minutesSaid(text);
