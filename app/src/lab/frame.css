@@ -35,6 +35,10 @@
   scroll-padding-bottom: 8rem;
   scrollbar-width: none;
 }
+/* The arc of the wheel ends at the edge of the phone, as on a real one. */
+[data-frame] .wheel canvas {
+  mask-image: none;
+}
 [data-frame]::after {
   content: attr(data-note);
   position: fixed;
