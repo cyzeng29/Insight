@@ -82,7 +82,8 @@ test('one spoken sentence is one event, added with one tap', async ({ page }) =>
   await expect(run).not.toContainText('guess');
   await expect(shown(page, said)).toBeVisible();
   await button(page, 'Add').click();
-  await expect(page.getByRole('button', { name: /^Run, 5:00 PM/ })).toBeVisible();
+  // Back on Today, where he started.
+  await expect(page.getByRole('region', { name: 'Your day' })).toContainText('Run in 7 h');
 });
 
 test('with AI off the dock does not listen', async ({ page }) => {

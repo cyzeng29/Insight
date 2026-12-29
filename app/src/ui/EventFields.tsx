@@ -18,6 +18,8 @@ interface Props {
   onChange: (next: Input) => void;
   /** Hidden when only one date of a repeat is being changed. */
   repeat?: boolean;
+  /** A tap on "Every Monday" led here, so the days and the end of the repeat are open at once. */
+  repeatOpen?: boolean;
   /** What is being changed. It is not in its own way. */
   itself?: (one: Occurrence) => boolean;
   /** A new one starts with its name, where that does not open a keyboard on the screen. */
@@ -25,7 +27,7 @@ interface Props {
 }
 
 /** An event: its name, its day on a strip, its time as a piece of that day. For writing one by hand and for correcting the AI. */
-export function EventFields({ value, onChange, repeat = true, itself, fresh }: Props) {
+export function EventFields({ value, onChange, repeat = true, repeatOpen, itself, fresh }: Props) {
   const { agenda, clock } = useApp();
   const now = clock();
   const today = localDate(now);
@@ -98,7 +100,7 @@ export function EventFields({ value, onChange, repeat = true, itself, fresh }: P
           </p>
         )}
       </div>
-      {repeat && <Repeat value={value} onChange={set} />}
+      {repeat && <Repeat value={value} onChange={set} opened={repeatOpen} />}
     </div>
   );
 }
@@ -111,8 +113,8 @@ function after({ startTime, endTime }: Input, blocks: Occurrence[]): string {
 }
 
 /** One line, until it is needed. */
-function Repeat({ value, onChange }: { value: Input; onChange: (change: Partial<Input>) => void }) {
-  const [open, setOpen] = useState(false);
+function Repeat({ value, onChange, opened = false }: { value: Input; onChange: (change: Partial<Input>) => void; opened?: boolean }) {
+  const [open, setOpen] = useState(opened);
   const id = useId();
   const toggle = (day: Weekday) => onChange({ repeatDays: WEEKDAYS.filter((one) => (one === day) !== value.repeatDays.includes(one)) });
   return (

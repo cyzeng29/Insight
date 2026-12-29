@@ -335,7 +335,7 @@ function Card({ draft, planned, onChange, onRemove }: CardProps) {
       {guess && <p className="muted small">{guess}</p>}
       {resolution && <p className="muted small">{placed ? 'Also in' : 'In'} Life: {goalName(resolution.title, { count: resolution.targetCount, period: resolution.targetPeriod })}</p>}
       {!placed && !resolution && <p className="muted small">Goes to Someday in Life.</p>}
-      {open === 'all' && placed && <EventFields value={input} onChange={(next) => set(next, 'date', 'startTime', 'repeatUntil')} />}
+      {open === 'all' && placed && <EventFields repeatOpen={repeats} value={input} onChange={(next) => set(next, 'date', 'startTime', 'repeatUntil')} />}
       {open === 'all' && !placed && !resolution && (
         <label className="field">
           <span>What</span>

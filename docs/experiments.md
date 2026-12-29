@@ -10,7 +10,7 @@ The app already has one strong picture: time is a wheel. The experiments keep to
 
 ## Rules for every experiment
 
-1. **It looks like Insight+.** Lora for what is said, DM Sans for labels, boxes of glass (`app/src/ui/lab/glass.css`), short plain titles, quiet motion. No paper, tape, pins or ruled lines. The Figma "Prototype v2" (all three rows) is the reference. No dashboard look, no gradients for decoration, no emoji.
+1. **It looks like Insight+.** Lora for what is said, DM Sans for labels, soft glass without outlines (`app/src/ui/lab/glass.css`: one card leads a screen and is raised, the rest lies flat, and only what floats has a fine edge), short plain titles, no labels in capitals, quiet motion. No paper, tape, pins or ruled lines. The Figma "Prototype v2" (all three rows) is the reference. No dashboard look, no gradients for decoration, no emoji.
 2. **Touch first.** 393 px wide phone. Targets of at least 44 px. Anything dragged can also be done with buttons or keys. Vertical scrolling must still work when a finger starts on a picture.
 3. **It moves for a reason,** at 60 frames a second on a phone, and stops when nothing changes or when the page is hidden. With `prefers-reduced-motion`, show the end state.
 4. **Everybody can use it.** VoiceOver labels say what the picture says. Charts have a list or table view. Color is never the only sign. All six themes work.
@@ -77,7 +77,7 @@ Where an event may go and what is saved is in `app/src/core/carry.ts`, the hours
 | Experiment | Where | What it does |
 | --- | --- | --- |
 | Talk | The microphone in the dock, and below every text field for plans and entries. Also on an answered question in the Journal | One press listens, one press stops. The words appear at the cursor in the middle of a text, or as a new paragraph at its end, and the draft is saved meanwhile. “Undo” takes back what was said last, and “Put back” brings it again |
-| Plans in your own words | The microphone in the dock | After Stop, a message becomes one card for each plan, with its day, its time and the hours around it. False starts, repeats, corrections and remarks are understood. What nobody said is filled in with what is likely, marked as a guess and changed with a tap. Only without any hint of a day there is one question. An overlap is mentioned and never stops anything. The lab reads the message on the phone (`app/src/core/planWords.ts`) |
+| Plans in your own words | The microphone in the dock | After Stop, a message becomes one card for each plan, with its day, its time and the hours around it. False starts, repeats, corrections and remarks are understood. What nobody said is filled in with what is likely, marked as a guess and changed with a tap. Only without any hint of a day there is one question. An overlap is mentioned and never stops anything. What was planned for today from Today comes down onto the clock there; everything else is shown in Week. The lab reads the message on the phone (`app/src/core/planWords.ts`) |
 | Face down | Always next to Talk when writing | A dark screen that listens, in any order with Talk and as often as wanted. While Talk is on, it simply goes on in the dark. The iPhone app starts when the phone is turned on its face. Turning it back, a tap or the space bar ends it, and the words wait on the page to be read and saved |
 | Past questions | Below the question in the Journal and on Today | Every question that was once asked, as cards to flip through. “Answer again” ties a new entry to the old question, and the entry shows both answers, “Then” and “Now” |
 
