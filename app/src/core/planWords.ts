@@ -193,8 +193,9 @@ const TIMES: Rule[] = [
 const isTime = (text: string, start: number, end: number): boolean => {
   const said = text.slice(start, end);
   if (/:|[ap]\.?m\b|clock|noon|midnight/.test(said)) return true;
+  if (/^(?:at|from|between|by) /.test(said)) return true;
   if (COUNTED.test(text.slice(0, start))) return false;
-  return !/^ (?!(?:is|this|class|classes|gym|lunch|breakfast|dinner|plus|across|pilates|physics|drinks|errands|groceries|tennis|dishes|always|as|perhaps|please|sales|series)\b)(?:\w+s|people|more|percent|times?|miles?|km|of)\b/.test(text.slice(end)) || /^(?:at|from|between) /.test(said);
+  return !/^ (?!(?:is|this|class|classes|gym|lunch|breakfast|dinner|plus|across|pilates|physics|drinks|errands|groceries|tennis|dishes|always|as|perhaps|please|sales|series)\b)(?:\w+s|people|more|percent|times?|miles?|km|of)\b/.test(text.slice(end));
 };
 
 // Everything else that says when
@@ -468,7 +469,7 @@ const WANT = `(?:i|we)(?:['’]d| would|['’]m|['’]re| am| are|['’]ll| will
 /** After "I", these tell how somebody is, what was, or what is not. */
 const STATE = "(?:feel|think|thought|guess|know|knew|don['’]t|didn['’]t|can['’]t|cannot|won['’]t|do not|did not|never|love|hate|like|was|were|am|are|is|went|had|did|saw|hope|wish|wonder|slept|ran|ate|woke|felt|got|gave|made|took|said|told|met|came|left|lost|found|bought|wrote|miss|mean|see|agree|remember|forgot|[a-z]+ed)";
 /** Asking for a place in the calendar: "put", "schedule", "block off". A thing to do keeps its verb: "put the trash out". */
-const PUT = "(?:schedul(?:e|ing)|(?:add|adding|put|putting|pencil|penciling|squeeze|fit|block|blocking|reserve|throw|stick|slot|insert|get)(?: me)?(?: (?:in|down|off|out))?(?= (?:an?|some|time|in|for|my|\\d)\\b)|(?:put|add|block|pencil)(?: (?:in|down))?(?! (?:the|her|him|them|it|out|away|on|together|up|down|off)\\b)|(?:set(?: up)?|make|create|plan|book|have)(?= (?:me )?(?:an? )?(?:new )?(?:event|appointment|reminder|time|slot|meeting|call|entry)\\b))(?: me| us)?(?: in)?";
+const PUT = "(?![^.,;!?]* list\\b)(?:schedul(?:e|ing)|(?:add|adding|put|putting|pencil|penciling|squeeze|fit|block|blocking|reserve|throw|stick|slot|insert|get)(?: me)?(?: (?:in|down|off|out))?(?= (?:an?|some|time|in|for|my|\\d)\\b)|(?:put|add|block|pencil)(?: (?:in|down))?(?! (?:the|her|him|them|it|out|away|on|together|up|down|off)\\b)|(?:set(?: up)?|make|create|plan|book|have)(?= (?:me )?(?:an? )?(?:new )?(?:event|appointment|reminder|time|slot|meeting|call|entry)\\b))(?: me| us)?(?: in)?";
 /** What stands before the plan itself. */
 const LEAD = new RegExp(
   `^(?:${[
@@ -478,7 +479,7 @@ const LEAD = new RegExp(
     `(?:i|we)(?:['’]m|['’]re| am| are) ${ADVERBS}(?=(?:\\w+ing|on|at|in|off|back|out|away)\\b)`,
     "(?:i|we)(?:['’]ve| have) (?:also )?got(?: to)?", "(?:i|we)['’]ll", "there(?:['’]s| is| will be)",
     `${WANT}(?:want|like)(?: it| that)?`, '(?:would|could|can|will) you(?: mind)?', "(?:can|could|may|shall|should) (?:i|we)(?: have| get)?", 'do you think (?:i|we|you) (?:can|could)', 'is it possible to', "is there (?:any|a) (?:way|chance)(?: that)?(?: (?:i|we|you) (?:can|could))?", "i (?:promised|told|agreed with) (?:\\w+ )?(?:that )?(?:i would|i['’]d|to)", "(?:i was )?wondering if (?:i|we|you) (?:can|could)",
-    'remind me (?:to|about|that)', "(?:make|be) sure(?: that)?(?: (?:i|we|to))?", '(?:find|give|get) me(?= (?:an?|some|to|\\w+ (?:hours?|minutes?))\\b)', '(?:i|we) (?:was|were) (?:gonna|going to|supposed to|about to)', '(?:gonna|wanna|gotta|going to)', '(?:try|trying)(?: and| to)', 'be(?= \\w+ing\\b)', "(?:don['’]t|do not) (?:let me )?forget(?: to| about)?", '(?:please )?remember to', "let['’]s(?: do| go with| say)?", 'please', PUT,
+    'remind me (?:to|about|that)', "(?:make|be) sure(?: that)?(?: (?:i|we|to))?", '(?:find|give|get) me(?= (?:an?|some|to|\\w+ (?:hours?|minutes?))\\b)', '(?:i|we) (?:was|were) (?:gonna|going to|supposed to|about to)', '(?:gonna|wanna|gotta|going to)', '(?:try|trying)(?: and| to)', 'be(?= \\w+ing\\b)', "(?:don['’]t|do not) (?:let me )?forget(?: to| about)?", '(?:please )?remember to', '(?:what|how) about', 'spend(?:ing)?(?= \\w+ing\\b)', "let['’]?s(?: do| go with| say)?", 'please', PUT,
     "(?:an? )?(?:new )?(?:event|time slot|slot|entry|reminder|some time|a little time|time|block)(?: (?:called|named|titled|to|for|of|about|where i))",
     '(?:go|going) (?:for|on)(?= (?:an? |my )?(?:\\w+ )?(?:run|jog|walk|swim|hike|ride|bike ride|drive)\\b)', '(?:do|doing)(?= an? )', "(?:have|having|get|do)(?= (?:an? )?(?:\\w+ )?(?:lunch|dinner|breakfast|brunch|coffee|drinks|meeting|call|appointment|haircut|class|exam)\\b)",
     `(?:i|we) ${ADVERBS}(?!${STATE}\\b)(?=\\w)`, 'so (?:that )?(?:i|we) can', 'an?', 'the', 'my', 'to', 'for', 'that', 'of', 'like', 'is',
@@ -494,7 +495,7 @@ const NOTHING = /^(?:remind me|find me|make sure|(?:that|it)['’]?s?(?: (?:it|a
 /** Said about a plan or about nothing, and never the name of one. */
 const CHATTER = /^(?:it|its|it['’]s|that|that['’]s|this|these|those|he|she|they|they['’]re|you|you['’]re|i|i['’]m|i['’]ve|i['’]d|we|we['’]re|just|really|so|because|if|when|what|which|who|sorry|well|nothing|whatever|not|too|very|was|were|went|felt|been|has been)\b/i;
 /** "What do I have today?" asks, and "I went for a run" tells. */
-const NO_PLAN = /\blast (?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\balready$|^(?:did|went|had|got|finished)\b|^[\s,]*(?:(?:so|and|okay|ok|hey|well|then)[\s,]+)*(?:(?:yesterday|last night)\b|no plans\b|nothing (?:is )?planned\b|(?:i|we) (?:can['’]?t|cannot|can not|couldn['’]t|won['’]t) (?!forget)|(?:what|when|how|why|who|where|which)(?:['’]s|['’]re)? (?:is|are|do|does|did|am|was|were|time|about|many|much|else|my|on|the|i|have|should)\b|(?:do|did|am|are|is) (?:i|we|there(?! (?:any|a) (?:way|chance)))\b|(?:are|is) my\b|(?:(?:can|could|would) you |please |i (?:want|need|have) to )*(?:move|cancel|reschedule|delete|remove|postpone) (?:my|the|that|this|today|it|all)\b|(?:i|we) (?:went|had|did|ran|saw|felt|woke|slept|ate|(?:was|were)(?! (?:thinking|hoping|wondering|planning|going|gonna|supposed|about))|finished|loved|hated)\b)/i;
+const NO_PLAN = /\blast (?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\balready$|^(?:did|went|had|got|finished)\b|^[\s,]*(?:(?:so|and|okay|ok|hey|well|then)[\s,]+)*(?:(?:yesterday|last night)\b|no plans\b|nothing (?:is )?planned\b|(?:i|we) (?:can['’]?t|cannot|can not|couldn['’]t|won['’]t) (?!forget)|(?:what|when|how|why|who|where|which)(?:['’]s|['’]re)? (?:is|are|do|does|did|am|was|were|time|many|much|else|my|on|the|i|have|should)\b|(?:do|did|am|are|is) (?:i|we|there(?! (?:any|a) (?:way|chance)))\b|(?:are|is) my\b|(?:(?:can|could|would) you |please |i (?:want|need|have) to )*(?:move|cancel|reschedule|delete|remove|postpone) (?:my|the|that|this|today|it|all)\b|(?:i|we) (?:went|had|did|ran|saw|felt|woke|slept|ate|(?:was|were)(?! (?:thinking|hoping|wondering|planning|going|gonna|supposed|about))|finished|loved|hated)\b)/i;
 const DO = '(?:buy|call|clean|cook|email|text|finish|fix|get|pay|pick up|read|send|study|take|wash|water|write|return|order|walk|practice|vacuum|drop off|submit|print)';
 const TWO = new RegExp(raw`(?<=(?:^|[,.;!?\n]|\bto|\band) *${DO} [^,.;!?\n]{2,60}) and (?:then |also )?(?=${DO} \w)`, 'gi');
 const BEGINS = new RegExp(`^ ${DO} \\w`, 'i');
@@ -515,7 +516,7 @@ const blank = (text: string, plan: Plan) => {
 };
 
 function titleOf(text: string, plan: Plan): string {
-  let title = blank(text, plan).replace(/\s+/g, ' ').replace(/ (?=[,.;:!?])/g, '').replace(/,{2,}/g, ',').replace(/[.!?](?= (?:with|at|in|near) )/gi, '');
+  let title = blank(text, plan).replace(/\s+/g, ' ').replace(/ (?=[,.;:!?])/g, '').replace(/,{2,}/g, ',').replace(/[.!?](?= (?:with|at|in|near) )| (?:is|are)(?= (?:at|in) )/gi, '');
   for (let before = ''; before !== title; ) {
     before = title;
     title = title.replace(/^['’]s\b/, '').replace(/^((?:the |my )?(?:concert|show|game|movie|party|class|meeting|practice|lunch|dinner|exam|flight|wedding))['’]s$/i, '$1').replace(/(\ws) one$/i, '$1').replace(/^(?:put|pencil) (.+) down(?: for)?$/i, '$1').replace(JOIN, '').replace(LEAD, '').replace(/^[\s,.:;!?–-]+|[\s,.:;!?–-]+$/g, '');
@@ -673,7 +674,7 @@ function join(text: string, plans: Plan[]): Named[] {
       }
       return;
     }
-    if (before && / with /i.test(` ${before.title} `) && isNames(title) && !(before.plan.tokens.length > 0 && plan.tokens.length > 0)) return extend(before);
+    if (before && / with /i.test(` ${before.title} `) && isNames(blank(text, plan).replace(/\s+/g, ' ')) && !(before.plan.tokens.length > 0 && plan.tokens.length > 0)) return extend(before);
     // "Lunch at Rosie's. With Paul and Kate."
     if (last && !before && last.plan.sentence === sentence - 1 && plan.tokens.length === 0 && /^(?:with|near) /i.test(title)) {
       extend(last);
