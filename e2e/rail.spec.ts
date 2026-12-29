@@ -232,3 +232,12 @@ test('the rail fits at 375px, also with text twice as large', async ({ page }) =
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   }
 });
+
+test('at midnight the tickets go away, so that none lands on the wrong day', async ({ page }) => {
+  await fill(page, item('a', 'Pottery', 60));
+  await page.mouse.click(...(await on(page, 19)));
+  await says(page, /^Today, 7:00 PM/);
+  await expect(rail(page)).toBeVisible();
+  await page.clock.fastForward('15:00:00');
+  await expect(rail(page)).toHaveCount(0);
+});

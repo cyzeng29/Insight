@@ -3,6 +3,7 @@ import { faultsOf, isHeavy, plainQuestion, type Page } from '../app/src/core/ask
 import { Journal } from '../app/src/core/journal.ts';
 import { Questions } from '../app/src/core/questions.ts';
 import { Settings } from '../app/src/core/settings.ts';
+import { choose } from '../app/src/lab/pretendApi.ts';
 import { labApi } from '../app/src/lab/labApi.ts';
 import { fitting, PREPARED } from '../app/src/lab/prepared.ts';
 import { fillSample } from '../app/src/lab/sample.ts';
@@ -148,4 +149,29 @@ describe('the made-up weeks', () => {
     }
     expect(new Set(seen).size).toBe(seen.length);
   }, 60_000);
+});
+
+describe('a page of somebody’s own among the made-up weeks', () => {
+  const pages = async (text: string): Promise<Page[]> => {
+    const db = await freshDb();
+    const clock = clockAt('2026-12-29T10:00:00');
+    await fillSample(db, clock());
+    return [on('2026-12-29', text), ...(await new Journal(db, clock).list()).map(({ date, text }) => on(date, text))];
+  };
+  test('is asked about first, however the plain question was put, and then a prepared one comes', async () => {
+    const all = await pages('Painted the kitchen door green.');
+    expect(choose(all, [])).toBeNull();
+    for (const asked of ['On December 29 you wrote: “Painted the kitchen door green.” What would you add to it now?', '“Painted the kitchen door green,” you wrote on December 29. What would you add to it now?']) {
+      expect(choose(all, [asked])).not.toBeNull();
+    }
+    expect(choose(all, ['On December 2 you wrote: “Called Grandma.” What would you add to it now?'])).toBeNull();
+  });
+  test('and nothing prepared stands beside a hard one', async () => {
+    for (const text of ['Grandma died last night.', 'My dog passed yesterday.', 'Lost the baby.', 'We buried him today.']) {
+      const all = await pages(text);
+      expect(isHeavy(all[0]!), text).toBe(true);
+      expect(choose(all, [plainQuestion(all).text])).toBeNull();
+      expect(plainQuestion(all).from).toEqual([0]);
+    }
+  });
 });

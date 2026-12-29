@@ -121,7 +121,7 @@ const MONTHS = 'January|February|March|April|May|June|July|August|September|Octo
 const DAY = new RegExp(`\\b(?:${MONTHS}) \\d{1,2}\\b`, 'g');
 const monthDay = (date: string, month: 'long' | 'short' = 'long') => formatDate(date, { month, day: 'numeric' });
 
-const HARD = /\b(?:died|dead|death|funeral|grief|griev\w+|passed away|hospital|cancer|diagnos\w+|miscarr\w+|divorc\w+|broke up|break-?up|laid off|fired|cried|crying|sobb\w+|panic\w*|scared|alone|lonely|hopeless|numb|worthless|hate myself)\b/i;
+const HARD = /\b(?:passed (?:yesterday|today|on|this \w+|last \w+|in (?:his|her|their) sleep)|buried (?:him|her|them|my|our)|lost (?:the|my|our) (?:baby|mom|mum|dad|mother|father|grand\w+|brother|sister|son|daughter|wife|husband|dog|cat|job)|had a stroke|relaps\w+|(?:he|she|they) left me|died|dead|death|funeral|grief|griev\w+|passed away|hospital|cancer|diagnos\w+|miscarr\w+|divorc\w+|broke up|break-?up|laid off|fired|cried|crying|sobb\w+|panic\w*|scared|alone|lonely|hopeless|numb|worthless|hate myself)\b/i;
 /** Whether a page sounds like a hard day. Then a question stays quiet and close to the page. */
 export const isHeavy = ({ text }: Page): boolean => HARD.test(text) || (soundOf(text).level < -0.6);
 

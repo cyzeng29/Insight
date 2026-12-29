@@ -692,7 +692,9 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     return true;
   }
   const slotOf = ({ start, end }: Span, at: number): Slot => {
-    const first = Math.ceil(start / 15) * 15;
+    // A short gap between two odd times is used from its very start.
+    const quarter = Math.ceil(start / 15) * 15;
+    const first = end - quarter >= 15 ? quarter : start;
     return { start: first, end, at: Math.max(first, at) };
   };
   /** While tickets hang below, the next one goes to the time at the pointer. What was tapped is let go. */
@@ -1041,6 +1043,8 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
   useLayoutEffect(() => {
     const passed = daysBetween(today.current, date);
     today.current = date;
+    // The times of the tickets would now be those of another day.
+    if (passed) closeRail();
     const s = state.current;
     const then = before.current - passed * DAY;
     before.current = now;
