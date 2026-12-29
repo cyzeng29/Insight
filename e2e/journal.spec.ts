@@ -264,6 +264,7 @@ test('a question can be swapped twice', async ({ page }) => {
   await page.getByRole('button', { name: 'Another question' }).click();
   await expect(page.getByText('Question number 3?')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Another question' })).toHaveCount(0);
+  await expect(page.getByText('No more for today')).toBeVisible();
 });
 
 test('another question is only offered while one can be asked', async ({ page }) => {

@@ -80,7 +80,7 @@ function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: bool
   /** Goes up with every change of tabs, but not when a page closes. */
   const [opened, setOpened] = useState(0);
   const [changes, setChanges] = useState(0);
-  /** How often Today was left for another tab, or got something new to show: the wheel is back on now. */
+  /** How often Today was left for another tab: the wheel is back on now. */
   const [turns, setTurns] = useState(0);
   const [message, setMessage] = useState<Message>();
   /** How far the tab and each page above it were scrolled when they were covered. */
@@ -123,7 +123,7 @@ function Main({ restart, firstLaunch }: { restart: () => void; firstLaunch: bool
         setWeekDate(date);
         setNewEvents(planned);
         setChanged(false);
-        if (front.current === 'today' && (!here || planned.length > 0)) setTurns((n) => n + 1);
+        if (front.current === 'today' && !here) setTurns((n) => n + 1);
         setOpened((n) => n + 1);
         front.current = next;
         setTab(next);
@@ -242,10 +242,10 @@ function Toast({ text, undo, high, see }: Message) {
     }
   }
   const place = useRef<HTMLParagraphElement>(null);
-  // Again when the screen below has scrolled to what was saved. Until then the message is only coming in.
+  // Again when the screen below has loaded, scrolled or put something back. At first the message is only coming in.
   useLayoutEffect(() => {
     keepClear(place.current!);
-    const timers = [160, 500].map((wait) => setTimeout(() => place.current && keepClear(place.current), wait));
+    const timers = [160, 500, 1000].map((wait) => setTimeout(() => place.current && keepClear(place.current), wait));
     return () => timers.forEach(clearTimeout);
   }, [text, undo]);
   return (
@@ -267,20 +267,23 @@ function Toast({ text, undo, high, see }: Message) {
 
 /** A message lies where no button is below it: a little higher, or lower for one at the top. */
 function keepClear(toast: HTMLElement): void {
+  const now = toast.style.translate;
   toast.style.translate = '';
   const box = toast.getBoundingClientRect();
   const down = box.top < innerHeight / 2;
-  const taken = [...document.querySelectorAll('button, a, input, textarea')]
-    // Events of a day and large boxes have room beside the message.
+  const all = [...document.querySelectorAll('button, a, input, textarea')]
+    // The events of a day fill it. They only give way to its plus.
     .filter((one) => !toast.contains(one) && !one.closest('.event'))
     .map((one) => one.getBoundingClientRect())
-    .filter(({ width, height, left, right }) => width > 8 && height > 8 && height < 2.2 * box.height && left < box.right && right > box.left);
-  const isClear = (by: number) => taken.every(({ top, bottom }) => bottom + 4 <= box.top + by || top - 4 >= box.bottom + by);
-  for (let step = 0; step < innerHeight * 0.4; step += 4) {
-    const by = down ? step : -step;
-    if (!isClear(by)) continue;
-    if (by) toast.style.translate = `0 ${by}px`;
-    return;
+    .filter(({ width, height, left, right }) => width > 8 && height > 8 && left < box.right && right > box.left);
+  // It stays where it is while it can. Where everything is a button, a large one has room beside the message.
+  const steps = [parseFloat(now.split(' ')[1] ?? '0'), ...Array.from({ length: Math.floor(innerHeight / 10) }, (_, i) => (down ? 4 : -4) * i)];
+  for (const taken of [all, all.filter(({ height }) => height < 2.2 * box.height)]) {
+    for (const by of steps) {
+      if (!taken.every(({ top, bottom }) => bottom + 4 <= box.top + by || top - 4 >= box.bottom + by)) continue;
+      if (by) toast.style.translate = `0 ${by}px`;
+      return;
+    }
   }
 }
 

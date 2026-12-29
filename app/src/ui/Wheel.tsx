@@ -1064,6 +1064,10 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
       landed.current = newEvents;
       // Not before the screen has come in.
       for (const { key } of added) s.landing.set(key, 2.2);
+      // It must be in sight: close up around the same time, or else on the whole day.
+      const [{ start }, { time, zoom }] = [added[0]!, heading()];
+      const near = zoom >= 0.5 ? Math.abs(start - time) < 100 : zoom === 0 && dayOf(time) === dayOf(start);
+      if (s.awake && !near) goHome();
     }
     if (!s.awake) return void draw(0), request();
     if (passed) {

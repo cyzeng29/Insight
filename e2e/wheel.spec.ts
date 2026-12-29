@@ -62,6 +62,8 @@ async function add(page: Page, title: string, from: string, to: string, day?: st
   await page.getByLabel('To (optional)').fill(to);
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText(/^Added: /)).toBeVisible();
+  // What is for another day is shown in Week.
+  if (day) await page.getByRole('button', { name: 'Today', exact: true }).click();
   await page.evaluate(() => window.scrollTo(0, 0));
 }
 

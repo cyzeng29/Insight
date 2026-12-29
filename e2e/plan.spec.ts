@@ -148,7 +148,7 @@ test('what was left open is answered with one tap, and a wrong plan goes with on
   // A weekly run says nothing about the museum, so that is the one question. No day in mind after all.
   await page.getByRole('region', { name: 'What day?' }).getByRole('button', { name: 'Someday' }).click();
   await page.getByRole('button', { name: 'Add all 3' }).click();
-  await expect(page.getByText('Added: CS midterm, Standup and 1 more')).toBeVisible();
+  await expect(page.getByText('Added: Run, Learn to bake bread and 1 more')).toBeVisible();
   await page.getByRole('button', { name: 'Life', exact: true }).click();
   await expect(shown(page, 'Learn to bake bread').first()).toBeVisible();
   await expect(shown(page, 'Museum').first()).toBeVisible();
@@ -257,7 +257,6 @@ test('a last date that was not understood is said plainly, and can be set', asyn
   await expect(physio).toContainText('The last day was not clear, so it has no end.');
   await expect(page.getByRole('button', { name: 'Add', exact: true })).toBeEnabled();
   await physio.getByRole('button', { name: 'Every Monday' }).click();
-  await physio.getByRole('button', { name: /^Repeat/ }).click();
   await physio.getByLabel('Until (optional)').fill('2027-02-28');
   await expect(physio.getByRole('button', { name: 'Every Monday until Feb 28' })).toBeVisible();
   await expect(physio).not.toContainText('was not clear');
@@ -276,7 +275,7 @@ test('without any hint of a day there is one question for all of them', async ({
   await expect(ask).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Museum' })).toContainText(/Tomorrow\s*Any time/);
   await place.click();
-  await expect(page.getByText('2 added')).toBeVisible();
+  await expect(page.getByText(/^Added: .* and Museum/i)).toBeVisible();
 });
 
 test('today shows the same events as a dial and as a list', async ({ page }) => {

@@ -117,6 +117,8 @@ test('an answer to "Did it happen?" can be undone', async ({ page }) => {
   await page.getByLabel('From').fill('07:00');
   await page.getByLabel('To (optional)').fill('08:00');
   await page.getByRole('button', { name: 'Save' }).click();
+  // Week showed where it is.
+  await page.getByRole('button', { name: 'Life', exact: true }).click();
   const asked = page.getByRole('region', { name: 'Did it happen?' });
   await asked.getByRole('button', { name: 'Yes' }).click();
   await expect(strip(page, 'Run')).toHaveAccessibleName(/^Run, 1 of 2/);
@@ -152,6 +154,8 @@ test('an item can be changed, planned by hand and deleted', async ({ page }) => 
   await page.getByLabel('Day', { exact: true }).fill('2026-12-29');
   await page.getByLabel('From').fill('13:00');
   await page.getByRole('button', { name: 'Save' }).click();
+  // Week showed where it is.
+  await page.getByRole('button', { name: 'Life', exact: true }).click();
   await wish(page, 'Planned for Tuesday at 1 PM').getByRole('button', { name: 'Museum', exact: true }).click();
   await page.getByRole('button', { name: 'Delete' }).click();
   await page.getByRole('button', { name: 'Delete', exact: true }).last().click();

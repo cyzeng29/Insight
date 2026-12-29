@@ -96,6 +96,8 @@ Speech becomes text in the first of these ways that works: on the iPhone itself;
 | Experiment | Where | What it does |
 | --- | --- | --- |
 | One form for everything | Adding or changing an event, a wish or a resolution | A large name to type into, and below it a line that says the result, such as “Tomorrow, 5 to 5:30 PM”. Work or life colors the whole page. The coming days are a strip to tap. The time is a piece on a slice of the day, between what is already planned: move it, or stretch it at its ends, with the arrow keys too. The exact time can still be typed. What is at the same time is said at once. A repeat is behind one line. Two other forms lost: the day from top to bottom, which looks like Week and catches the page while it scrolls, and a sentence with words to tap, where the time is not seen and every change takes more taps |
+| Saved, and seen | After adding, changing or planning | Something for today from Today comes down on its clock, a wish shows on Life, and everything else shows in Week at its time. The message says what and when: “Added: Dentist, tomorrow 6:15 PM”. Undo also brings back what was changed or deleted. The message moves to where no button is below it |
+| Typing a time | The form, with a mouse | “515p”, “17:15” or “5:15” is understood at once, the arrows go on in steps of 15 minutes, and a small list has every quarter. A phone keeps its own wheel |
 
 ## Shared pieces
 
@@ -120,6 +122,8 @@ Speech becomes text in the first of these ways that works: on the iPhone itself;
 | Spoken text without “um” and repeats, for the phone and the server | `shared/spoken.ts` |
 | What was left open in a plan, and what is likely | `assume` in `app/src/core/plan.ts`, `tests/spoken.test.ts` |
 | The form: the strip of days, the slice of a day, and the line about it | `app/src/ui/DayStrip.tsx`, `app/src/ui/TimeSlice.tsx`, `app/src/core/when.ts`, `app/src/ui/lab/event-form.css` |
+| Where something saved is shown, and how it lands | `show` in `Nav`, `app/src/ui/useArrival.ts` |
+| What a typed time means, and its field | `app/src/core/typedTime.ts`, `app/src/ui/TimeField.tsx` |
 | The strip of a resolution | `app/src/ui/GoalStrip.tsx` |
 | Whether a sentence says that something was done, and whether it is only a thought | `app/src/core/told.ts`, `app/src/core/verbs.ts` |
 | The question after a ticket | `app/src/core/afterTicket.ts`, plugged in through `Questions` in `app/src/app.ts` |
