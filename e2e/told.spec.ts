@@ -43,7 +43,7 @@ test('a plan in the journal, or a page kept out for care, leaves the ordinary qu
 
 test('after a ticket, the question is about it, and the answer is kept in Done', async ({ page }) => {
   await begin(page, BOWL, '2026-12-29T15:00:00-05:00');
-  const question = page.getByRole('button', { name: 'You planned to throw a pottery bowl today. How did it turn out?' });
+  const question = page.getByRole('button', { name: 'You planned to throw a pottery bowl today. What came of it?' });
   await question.click();
   await write(page, 'Crooked. I threw a pottery bowl today, and I kept it.');
   await expect(page.getByText('You answered this.')).toBeVisible();
@@ -81,5 +81,5 @@ test('on a hard day neither is asked', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Life' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Run, 0 of 2/ })).toBeVisible();
   await expect(asked(page)).toHaveCount(0);
-  await expect(shown(page, 'How did it turn out?')).toHaveCount(0);
+  await expect(shown(page, 'What came of it?')).toHaveCount(0);
 });

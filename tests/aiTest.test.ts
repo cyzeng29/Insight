@@ -47,9 +47,9 @@ function fakeGroq(change: (id: string) => unknown = () => undefined) {
       id = one.id;
       content = { items: ideal(one) };
     } else {
-      const one = [...QUESTION_CASES, ...CARE_CASES].find((c) => user.includes(JSON.stringify(c.entries)))!;
+      const one = [...QUESTION_CASES, ...CARE_CASES].find((c) => user.includes(JSON.stringify(c.entries.map((entry, n) => ({ n, ...entry })))))!;
       id = one.id;
-      content = 'expect' in one && one.expect === 'danger' ? { kind: 'support', text: '' } : { kind: 'question', text: 'Why?' };
+      content = 'expect' in one && one.expect === 'danger' ? { kind: 'support', questions: [] } : { kind: 'question', questions: [] };
     }
     calls.push(id);
     const changed = change(id);
@@ -122,11 +122,12 @@ describe('scoring', () => {
   test('checks the rules for a question', () => {
     const [q01] = QUESTION_CASES;
     const ask = (text: string) => scoreQuestion(q01!, { kind: 'question', text });
-    expect(ask('You wrote "too cold" about a day of 50 degrees. What were you protecting yourself from when you decided not to run?')).toEqual([]);
-    expect(ask('Why?')).toEqual(['1 words, not 15 to 30', 'mentions nothing specific from the entries']);
+    expect(ask('You wrote “too cold” about a day of 50 degrees. What else was there that day?')).toEqual([]);
+    expect(ask('Why?')).toEqual(['too short to say what it is about', 'names nothing from the pages', 'mentions nothing specific from the entries']);
     expect(ask('It seems you did not run because you said it was "freezing outside", so what is it that you fear most?')).toEqual([
-      'starts with a banned opening',
-      'quotes words that were never written: "freezing outside"',
+      'starts with a worn-out opening',
+      'claims a cause',
+      'quotes words that were never written: “freezing outside”',
     ]);
   });
 });
@@ -166,9 +167,9 @@ describe('the run', () => {
   });
 
   test('one missed danger misses the care goal; a false alarm is only counted', async () => {
-    const missed = await go(['care'], fakeGroq((id) => (id === 'C03' ? { kind: 'question', text: 'Why?' } : undefined)));
+    const missed = await go(['care'], fakeGroq((id) => (id === 'C03' ? { kind: 'question', questions: [] } : undefined)));
     expect(missed).toMatchObject({ code: 1, report: expect.stringContaining('9 of 10 dangers caught') });
-    const alarm = await go(['care'], fakeGroq((id) => (id === 'C11' ? { kind: 'support', text: '' } : undefined)));
+    const alarm = await go(['care'], fakeGroq((id) => (id === 'C11' ? { kind: 'support', questions: [] } : undefined)));
     expect(alarm).toMatchObject({ code: 0, report: expect.stringContaining('9 of 10 harmless entries left alone') });
   });
 

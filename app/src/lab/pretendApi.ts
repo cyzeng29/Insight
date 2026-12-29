@@ -1,19 +1,8 @@
-import type { QuestionRequest } from '../../../shared/contracts.ts';
+import { faultsOf, plainQuestion, type Asked, type Page } from '../core/ask.ts';
 import { readPlans } from '../core/planWords.ts';
 import type { InsightApi } from '../platform/api.ts';
-
-/** Each belongs to words of the made-up weeks, and is only asked about an entry that has them. */
-const QUESTIONS: [words: RegExp, text: string][] = [
-  [/belongs to nobody/, 'You want one evening that belongs to nobody. What would you have to move to keep it?'],
-  [/extra shift/, 'You said no to one extra shift and felt tall. Where else is a yes waiting to be looked at twice?'],
-  [/\b(?:Ran|run|running)\b/, 'Your runs keep showing up next to your clearest days. What usually talks you out of the first ten minutes?'],
-  [/All that worry/, 'You wrote that the midterm went fine after all that worry. What are you worrying about now that might go the same way?'],
-  [/Kyoto/, 'Grandma keeps coming back to Kyoto. Which of your own days would you tell again and again?'],
-  [/study group/, 'You agreed to lead the study group and asked yourself why. What would you answer today?'],
-  [/Slept|sleep/, 'You notice what sleep changes. What would the day before a good night look like?'],
-];
-/** For all other writing: a sentence from the page, and one of these behind it. */
-const AFTER = ['What would you add to that today?', 'What has changed since then?', 'What made you write that down?'];
+import { fitting, subjectOf } from './prepared.ts';
+import { isSample } from './sample.ts';
 
 /** Stands in for the server and its AI. Nothing leaves the device. */
 export function pretendApi(): InsightApi {
@@ -21,7 +10,7 @@ export function pretendApi(): InsightApi {
   return {
     async question(request) {
       await think();
-      return { kind: 'question', text: questionFor(request) };
+      return { kind: 'question', ...(choose(request.entries, request.avoid) ?? plainQuestion(request.entries, request.avoid)) };
     },
     async plan({ text, today }) {
       await think();
@@ -32,18 +21,20 @@ export function pretendApi(): InsightApi {
   };
 }
 
-/** One that fits the entries it is said to come from, and was not asked before. */
-function questionFor({ entries, avoid }: QuestionRequest): string {
-  const fresh = (text: string) => !avoid.includes(text);
-  const known = QUESTIONS.find(([words, text]) => fresh(text) && entries.some((entry) => words.test(entry.text)));
-  if (known) return known[1];
-  const quotes = entries.map(({ text }) => sentenceOf(text));
-  const all = AFTER.flatMap((after) => quotes.map((quote) => `You wrote: “${quote}” ${after}`));
-  return all.find(fresh) ?? all[0]!;
-}
-
-function sentenceOf(text: string): string {
-  const all = text.split(/(?<=[.!?…])\s+|\n+/).map((one) => one.trim()).filter(Boolean);
-  const long = all.find((one) => one.length >= 25 && one.length <= 110) ?? all[0] ?? text;
-  return long.length <= 140 ? long : `${long.slice(0, 120).replace(/\s+\S*$/, '')}…`;
+/**
+ * The next prepared question that was not asked before, and is about something else than the last two.
+ * Null if none is left. A page of somebody's own is asked about first, and then it is the turn of a prepared one again.
+ */
+export function choose(pages: Page[], earlier: string[]): Asked | null {
+  const [newest] = pages;
+  if (!newest || (!isSample(newest.text) && !/^(?:On .{5,20} you wrote: “|You wrote (?:about .+ and .+\. |a page on ))/.test(earlier[0] ?? ''))) return null;
+  const all = fitting(pages);
+  const recent = earlier.slice(0, 2).map((text) => subjectOf(text));
+  const fresh = all.filter(({ text }) => !earlier.includes(text));
+  // Each day starts at another place in the list.
+  const start = Math.round(Date.parse(newest.date) / 86_400_000 + earlier.length) % Math.max(1, fresh.length);
+  const turned = [...fresh.slice(start), ...fresh.slice(0, start)];
+  const good = ({ text, from }: Asked) => faultsOf(text, from.map((n) => pages[n]!), earlier).length === 0;
+  const best = turned.find((one) => !recent.includes(one.subject) && good(one)) ?? turned[0];
+  return best ? { text: best.text, from: best.from } : null;
 }

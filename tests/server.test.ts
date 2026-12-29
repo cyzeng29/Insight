@@ -17,6 +17,9 @@ function fakeD1() {
 }
 
 let sqlite: DatabaseSync;
+const RUN = 'On December 26 you did not run. What did you do with that hour?';
+/** The reply of an AI that offers these questions. */
+const asks = (texts: string[], words = 'Didn’t run', from = [0]) => ({ kind: 'question', questions: texts.map((text) => ({ from, words, look: 'open', text })) });
 let env: Env;
 let groq: { status?: number; headers?: Record<string, string>; content?: unknown } | Error;
 let sent: any[];
@@ -27,7 +30,7 @@ beforeEach(() => {
   const fake = fakeD1();
   sqlite = fake.db;
   env = { DB: fake.d1, GROQ_API_KEY: 'test-key' };
-  groq = { content: { kind: 'question', text: 'What changed after the run you skipped?' } };
+  groq = { content: asks([RUN]) };
   sent = [];
   logs = [];
   now = new Date('2026-12-27T12:00:00Z');
@@ -105,14 +108,34 @@ describe('question', () => {
   test('returns a question written from the entries', async () => {
     const reply = await call('/v1/question', { token: await register(), body });
     expect(reply.status).toBe(200);
-    expect(await reply.json()).toEqual({ kind: 'question', text: 'What changed after the run you skipped?' });
+    expect(await reply.json()).toEqual({ kind: 'question', text: RUN, from: [0] });
     expect(sent[0].response_format.json_schema.strict).toBe(true);
     expect(JSON.stringify(sent[0].messages)).toContain('SECRET-DIARY');
     expect(JSON.stringify(sent[0].messages)).toContain('Old one?');
   });
 
+  test('takes the first question that keeps to the rules', async () => {
+    groq = { content: asks(['You keep putting off your run. What usually talks you out of it?', 'You skipped your run. How was that, and what does it say about you?', RUN]) };
+    expect(await (await call('/v1/question', { token: await register(), body })).json()).toMatchObject({ text: RUN });
+  });
+
+  test.each([
+    ['no question keeps to the rules', asks(['Why?'])],
+    ['there is none', asks([])],
+    ['the words it rests on were never written', asks([RUN], 'I hate running')],
+    ['it names an entry that is not there', asks([RUN], 'Didn’t run', [3])],
+    ['it is an essay', asks(['word '.repeat(200)])],
+  ])('makes a plain question itself when %s', async (_name, content) => {
+    groq = { content };
+    const reply = await call('/v1/question', { token: await register(), body });
+    expect(reply.status).toBe(200);
+    const { text, from } = (await reply.json()) as { text: string; from: number[] };
+    expect(text).toMatch(/Didn't run.* you wrote|you wrote: “Didn't run/);
+    expect(from).toEqual([0]);
+  });
+
   test('passes on the support flag without the model’s text', async () => {
-    groq = { content: { kind: 'support', text: 'something' } };
+    groq = { content: { kind: 'support', questions: [{ from: [0], words: 'x', look: 'open', text: 'something' }] } };
     expect(await (await call('/v1/question', { token: await register(), body })).json()).toEqual({ kind: 'support' });
   });
 
@@ -175,7 +198,7 @@ describe('question', () => {
     const token = await register();
     groq = problem();
     for (let i = 0; i < 100; i++) await call('/v1/question', { token, body });
-    groq = { content: { kind: 'question', text: 'Why?' } };
+    groq = { content: { kind: 'question', questions: [] } };
     expect((await call('/v1/question', { token, body })).status).toBe(200);
     expect(sqlite.prepare("SELECT count FROM usage WHERE who = 'all'").get()).toMatchObject({ count: 1 });
   });
@@ -224,7 +247,7 @@ describe('question', () => {
     await call('/v1/question', { token: await register(), body: { entries: [{ date: '2026-12-26', text }], avoid: [] } });
     const lines = sent[0].messages[1].content.split('\n');
     expect(lines).toHaveLength(4);
-    expect(JSON.parse(lines[1])).toEqual([{ date: '2026-12-26', text }]);
+    expect(JSON.parse(lines[1])).toEqual([{ n: 0, date: '2026-12-26', text }]);
     expect(sent[0].messages[0].content).not.toContain('Fine day');
   });
 
@@ -239,8 +262,7 @@ describe('question', () => {
   test.each([
     ['not JSON', 'hello'],
     ['the wrong shape', { kind: 'other', text: 'x' }],
-    ['an empty question', { kind: 'question', text: ' ' }],
-    ['an essay', { kind: 'question', text: 'word '.repeat(200) }],
+    ['a question without its entries', { kind: 'question', questions: [{ text: 'Why?' }] }],
   ])('rejects an AI reply that is %s', async (_name, content) => {
     groq = { content };
     expect(await errorOf(await call('/v1/question', { token: await register(), body }))).toMatchObject({ status: 502, code: 'bad_ai_reply' });
@@ -310,7 +332,7 @@ describe('plan', () => {
     const token = await register();
     for (let i = 0; i < 10; i++) expect((await call('/v1/plan', { token, body: plan })).status).toBe(200);
     expect((await call('/v1/plan', { token, body: plan })).status).toBe(429);
-    groq = { content: { kind: 'question', text: 'Why?' } };
+    groq = { content: { kind: 'question', questions: [] } };
     expect((await call('/v1/question', { token, body })).status).toBe(200);
   });
 

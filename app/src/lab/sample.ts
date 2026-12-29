@@ -55,17 +55,20 @@ const ENTRIES: [number, number, string, Kind][] = [
   [1, 22, 'Looking at next semester. Before I fill it, I want to put in the runs, the calls with Grandma, and one evening that belongs to nobody.', 'mixed'],
 ];
 
-/** Questions that were asked in those weeks: [days ago, text, days ago of the page that answers it]. */
-const ASKED: [number, string, number?][] = [
-  [62, 'You notice that you say yes before you look at your week. What are you afraid would happen if you looked first?', 62],
-  [45, 'What did you make lately that worked, and who did it help?', 45],
-  [37, 'What does a day look like that you would like to have more often?', 37],
-  [34, 'Which part of what you study would you still do if nobody graded it?', 34],
-  [29, 'What did you worry about that turned out fine?', 29],
-  [18, 'What did you say no to, and how did it feel an hour later?', 18],
-  [9, 'You feel clear after a run and still put it off. What does the voice that says “next week” want for you?'],
-  [5, 'What did someone in your family tell you that you do not want to lose?', 5],
-  [4, 'When did you last feel rested, and what came before it?'],
+/** Whether a page is one of these, word for word. */
+export const isSample = (text: string): boolean => ENTRIES.some((one) => one[2] === text);
+
+/** Questions that were asked in those weeks: [days ago, text, days ago of the pages it came from, and of the page that answers it]. */
+const ASKED: [number, string, number[], number?][] = [
+  [62, '“On paper everything fits,” you wrote about the new schedule. How does it look now that you are in it?', [69], 62],
+  [45, 'You counted twelve hours at the lab in your first week. What does a good day there look like?', [69], 45],
+  [37, 'You slept nine hours and “woke up a person”. What else does a good day off need?', [59], 37],
+  [34, 'Someone using what you built felt better than the grade. What would you still study without a grade?', [45], 34],
+  [29, 'You knew the material, but your body had “not heard the news”. How did the midterm go?', [30], 29],
+  [18, 'You said yes to the slides again before checking your calendar. What would you have said after checking?', [24], 18],
+  [9, 'Eleven people ended up in your kitchen for the dumplings. What made that evening grow?', [20]],
+  [5, 'Grandma told you the whole Kyoto story again. What else would you like to hear from her?', [27], 5],
+  [4, 'On the train home you wrote that you rest better when you are moving. Where else have you felt that?', [6]],
 ];
 
 /** Sleep, stress, energy, balance, people and focus, before a little noise. */
@@ -114,12 +117,16 @@ export async function fillSample(db: Db, now: Date): Promise<void> {
     statements.push(insert('questions', { id: `asked-${i}`, for_date: date, text, state: 'active', created_at: new Date(`${date}T07:00:00`).toISOString() }));
   });
   ENTRIES.forEach(([ago, hour, text], i) => {
-    const answers = ASKED.findIndex(([, , by]) => by === ago);
+    const answers = ASKED.findIndex(([, , , by]) => by === ago);
     const date = addDays(today, -ago);
     const at = new Date(`${date}T${time(hour, (i * 17) % 60)}:00`).toISOString();
     statements.push(
       insert('entries', { id: `sample-${i}`, text, date, created_at: at, updated_at: at, question_id: answers < 0 ? null : `asked-${answers}`, tags: JSON.stringify(tagsFor(text)), ai_check: 'settled' }),
     );
+  });
+
+  ASKED.forEach(([, , from], i) => {
+    for (const ago of from) statements.push(insert('question_sources', { question_id: `asked-${i}`, entry_id: `sample-${ENTRIES.findIndex(([day]) => day === ago)}` }));
   });
 
   const start = new Date(`${addDays(today, -72)}T08:00:00`).toISOString();
