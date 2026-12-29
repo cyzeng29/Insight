@@ -1,34 +1,39 @@
-/* The material of the Lab: boxes of clear glass over a soft light. Loaded last. */
+/*
+ * The material of the Lab: soft light on clear glass, without outlines. Three weights, and no more:
+ * - The one thing that leads a screen (`.paper`, `.lead`) is glass that catches light, and is raised a little.
+ * - Every other box (`.glass`) is only a quiet tint, and lies flat.
+ * - What floats over moving content (the dock, messages, sheets) has blur, a shadow and a fine edge.
+ */
 
 :root {
   /* How much light the glass catches: at the top left, in the middle, and at the bottom right. */
   --lit: 12%;
-  --dim: 5%;
-  --low: 7%;
+  --dim: 8%;
+  --low: 8%;
   --glass: linear-gradient(
     150deg,
     color-mix(in srgb, var(--sheen) var(--lit), transparent),
     color-mix(in srgb, var(--sheen) var(--dim), transparent) 42%,
     color-mix(in srgb, var(--sheen) var(--low), transparent)
   );
-  /* The cut edge: a bright line on top, a faint one all around, a soft glow inside below the top. */
-  --glass-edge:
-    inset 0 1px 0 color-mix(in srgb, white var(--shine), transparent), inset 0 0 0 1px color-mix(in srgb, var(--rim) var(--edge), transparent),
-    inset 0 1.25rem 1.25rem -1.25rem color-mix(in srgb, white calc(var(--shine) * 0.55), transparent);
+  /* A box that does not lead, and what can be pressed or typed in on any of them. */
+  --flat: color-mix(in srgb, var(--sheen) 5%, transparent);
+  --soft: color-mix(in srgb, var(--text) 9%, transparent);
+  /* Only for what floats. */
+  --float: inset 0 0 0 1px color-mix(in srgb, var(--rim) var(--edge), transparent), 0 0.75rem 2rem -0.25rem rgb(var(--dusk) / calc(var(--shade) + 0.1));
   --glass-shadow: 0 0.625rem 1.75rem -0.375rem rgb(var(--dusk) / var(--shade));
   --glass-round: 1.375rem;
   /* Only for what floats over moving content. On a box in the page it costs a lot and shows nothing. */
   --glass-blur: blur(1.25rem) saturate(1.6);
   --sheen: var(--text);
   --rim: var(--text);
-  --shine: 26%;
   --dusk: 0 0 0;
   --shade: 0.3;
   /* The light on the ring of the wheel, from 0 to 1. */
   --gloss: 0.34;
   --glide: cubic-bezier(0.3, 0.9, 0.3, 1);
-  /* How strong the faint line all around is. */
-  --edge: 10%;
+  /* How strong the fine line around a floating thing is. */
+  --edge: 9%;
   /* The chosen one of a few: the piece of glass that lies on it. */
   --lens: color-mix(in srgb, var(--sheen) 15%, transparent);
   /* Glass that nothing may show through, such as the head of a table. */
@@ -46,13 +51,15 @@
   --lit: 74%;
   --dim: 44%;
   --low: 56%;
-  --shine: 100%;
   --shade: 0.12;
+  --edge: 5%;
+  --flat: rgb(255 255 255 / 0.4);
+  --soft: color-mix(in srgb, var(--text) 6%, transparent);
   --gloss: 0.8;
   /* White on white cannot be seen, and on a tinted page a clear color turns grey. */
   --lens: color-mix(in srgb, var(--text) 10%, transparent);
   --tint-base: white;
-  --tint-light: linear-gradient(150deg, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.06) 45%, rgb(255 255 255 / 0.14));
+  --tint-light: linear-gradient(150deg, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.06) 45%, rgb(255 255 255 / 0.1));
   --veil: rgb(var(--dusk) / 0.34);
 }
 [data-theme='light'] {
@@ -88,13 +95,19 @@ body::before {
 .slip,
 .offer,
 .day-card,
-.resolutions,
-dialog {
+.group,
+.is-ahead {
   border: 0;
   border-radius: var(--glass-round);
-  background: var(--glass);
+  background: var(--flat);
   color: var(--text);
-  box-shadow: var(--glass-edge), var(--glass-shadow);
+  box-shadow: none;
+}
+.paper,
+.lead,
+.heard {
+  background: var(--glass);
+  box-shadow: var(--glass-shadow);
 }
 /* What was paper with ink is glass with light on it: whatever is set in ink follows. */
 .paper,
@@ -110,10 +123,15 @@ dialog {
 .dock,
 .toast,
 dialog {
+  border: 0;
   background: var(--glass), color-mix(in srgb, var(--bg) 72%, transparent);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-edge), 0 0.75rem 2rem rgb(var(--dusk) / calc(var(--shade) + 0.1));
+  box-shadow: var(--float);
+}
+dialog {
+  border-radius: var(--glass-round);
+  color: var(--text);
 }
 .toast {
   color: var(--text);
@@ -122,19 +140,18 @@ dialog::backdrop {
   background: var(--veil);
 }
 
-/* Small pieces: the same glass, without a shadow */
+/* Small pieces: only a tint */
 .slot:not(.free, .phone),
 .event-row,
 .choice,
 .heard,
 .field :is(input:not([type='range'], [type='checkbox'], [type='radio']), select, textarea) {
   border-color: transparent;
-  background: var(--glass);
-  box-shadow: var(--glass-edge);
+  background: var(--soft);
 }
 .slot:not(.free, .phone) {
   border-radius: 1rem;
-  background: var(--glass), color-mix(in srgb, var(--kind, var(--text)) 14%, transparent);
+  background: color-mix(in srgb, var(--kind, var(--text)) 16%, transparent);
   color: var(--text);
 }
 
@@ -180,8 +197,8 @@ dialog::backdrop {
   justify-self: center;
   width: 3.25rem;
   height: 3.25rem;
-  background: linear-gradient(160deg, color-mix(in srgb, white 28%, var(--work)), var(--work) 55%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 0.25rem 0.875rem color-mix(in srgb, var(--work) 30%, transparent);
+  background: var(--work);
+  box-shadow: 0 0.25rem 0.875rem color-mix(in srgb, var(--work) 30%, transparent);
 }
 .dock .dock-main svg {
   width: 1.4375rem;
@@ -193,7 +210,6 @@ dialog::backdrop {
   width: calc((100% - 0.75rem) / 5);
   border-radius: 1.875rem;
   background: var(--lens);
-  box-shadow: var(--glass-edge);
   transform: translateX(calc(var(--at) * 100%));
   transition: transform 0.42s var(--glide);
 }
@@ -203,10 +219,10 @@ dialog::backdrop {
   }
 }
 
-/* Buttons: the same light falls on them */
+/* Buttons: one even color, with a little light from above */
 .button:not(.quiet, .danger) {
-  background: linear-gradient(170deg, color-mix(in srgb, white 14%, var(--fill, var(--work))), var(--fill, var(--work)) 60%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 0.375rem 1rem -0.375rem rgb(var(--dusk) / calc(var(--shade) + 0.05));
+  background: linear-gradient(170deg, color-mix(in srgb, white 7%, var(--fill, var(--work))), var(--fill, var(--work)));
+  box-shadow: 0 0.375rem 1rem -0.375rem rgb(var(--dusk) / calc(var(--shade) + 0.05));
 }
 .life-button {
   --fill: var(--life);
@@ -214,8 +230,7 @@ dialog::backdrop {
 .button.quiet,
 .button.danger {
   border: 0;
-  background: var(--glass);
-  box-shadow: var(--glass-edge);
+  background: var(--soft);
 }
 .button,
 .dock button,
@@ -247,17 +262,12 @@ dialog::backdrop {
   inset: 0.1875rem;
   z-index: -1;
   border-radius: 50%;
-  background: var(--glass);
-  box-shadow: var(--glass-edge);
+  background: var(--soft);
 }
 
 /* Settings and forms: each group is one sheet */
 .group {
   padding: 1.125rem 1.25rem;
-  border: 0;
-  border-radius: var(--glass-round);
-  background: var(--glass);
-  box-shadow: var(--glass-edge), var(--glass-shadow);
 }
 .switch {
   border: 0;
@@ -282,7 +292,6 @@ dialog::backdrop {
 .choice :checked + span {
   background: var(--lens);
   color: var(--text);
-  box-shadow: var(--glass-edge);
 }
 .choice span {
   /* Glass on glass takes a little more. */
@@ -295,7 +304,7 @@ dialog::backdrop {
   background:
     radial-gradient(6rem 4rem at 100% 0, color-mix(in srgb, var(--glow-a) 60%, transparent), transparent),
     var(--bg);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), inset 0 0 0 1px color-mix(in srgb, var(--text) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent);
 }
 .theme i {
   height: 0.875rem;

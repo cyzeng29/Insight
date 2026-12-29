@@ -418,8 +418,7 @@ body:has([data-newest]) .toast.is-high {
   margin-top: 0.625rem;
   padding: 0 1rem;
   border-radius: var(--glass-round);
-  background: var(--glass);
-  box-shadow: var(--glass-edge);
+  background: var(--flat);
 }
 
 /* While writing, the question steps back and the words have the page. */

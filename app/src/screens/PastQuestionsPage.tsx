@@ -20,7 +20,7 @@ export function PastQuestionsPage() {
   const found = all?.filter(({ text, answers }) => [text, ...answers.map((one) => one.text)].some((one) => one.toLowerCase().includes(words)));
   return (
     <main className="screen plain past-questions">
-      <PageBar label="Journal" />
+      <PageBar />
       <h1>Past questions</h1>
       {!!all && all.length > MANY && (
         <label className="field">

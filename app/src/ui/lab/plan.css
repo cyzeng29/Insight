@@ -11,10 +11,7 @@
   flex-direction: column;
   gap: 0.75rem;
   padding: 1.125rem 1.25rem 0.5rem;
-  border: 0;
   border-radius: var(--glass-round);
-  background: var(--glass);
-  box-shadow: var(--glass-edge), var(--glass-shadow);
   overflow-wrap: anywhere;
   animation: heard-in 0.42s var(--glide) backwards;
 }

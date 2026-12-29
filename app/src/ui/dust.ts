@@ -356,8 +356,6 @@ function drawPage(pen: CanvasRenderingContext2D, paper: HTMLElement, origin: Poi
   pen.beginPath();
   pen.roundRect(left, top, box.width, box.height, parseFloat(getComputedStyle(paper).borderTopLeftRadius) || 0);
   pen.fill();
-  pen.strokeStyle = css(sheen, 0.13);
-  pen.stroke();
 
   const area = paper.querySelector('textarea')!;
   const style = getComputedStyle(area);

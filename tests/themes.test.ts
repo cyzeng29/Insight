@@ -71,6 +71,14 @@ test.each(THEMES)('%s text is readable on glass, wherever the light falls', (the
   expect(weak).toEqual([]);
 });
 
+/** Quiet buttons and fields: a little of the text's color on any box. */
+test.each(THEMES)('%s quiet buttons and fields are readable', (theme) => {
+  const palette = colors(theme);
+  const [all, light] = [...glass.matchAll(/--soft: color-mix\(in srgb, var\(--text\) (\d+)%/g)].map((m) => Number(m[1]) / 100);
+  const weak = Object.values(surfaces(theme)).filter((ground) => !(contrast(palette.text!, over(palette.text!, ground, isLight(theme) ? light! : all!)) >= 4.5));
+  expect(weak).toEqual([]);
+});
+
 test.each(THEMES)('%s buttons are readable where the light falls on them', (theme) => {
   const palette = colors(theme);
   const light = Number(glass.match(/white (\d+)%, var\(--fill/)![1]) / 100;

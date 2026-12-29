@@ -38,7 +38,7 @@ export function PatternsPage() {
 
   return (
     <main className="screen plain patterns">
-      <PageBar label="Ratings" />
+      <PageBar />
       <h1>Patterns</h1>
       {data && data.ratings.length === 0 && <Nothing measures={data.measures} away={data.away} onBack={reload} />}
       {data && data.ratings.length > 0 && <Patterns {...data} />}

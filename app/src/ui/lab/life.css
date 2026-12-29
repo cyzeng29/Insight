@@ -51,8 +51,7 @@
   padding: 0.5rem 1.125rem;
 }
 .life-button {
-  background: linear-gradient(170deg, color-mix(in srgb, white 24%, var(--life)), var(--life) 55%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35);
+  background: var(--life);
 }
 
 /* An empty list */
@@ -203,7 +202,6 @@
   --bite: #0000 0.4375rem, #000 0.4775rem;
   position: relative;
   border: 0;
-  box-shadow: var(--glass-edge);
   cursor: grab;
   touch-action: pan-y;
   user-select: none;
@@ -581,7 +579,7 @@
 }
 .borrow-days [aria-pressed='true'] {
   background: var(--tint-light), color-mix(in srgb, var(--life) 20%, var(--tint-base));
-  box-shadow: var(--glass-edge), inset 0 0 0 1.5px var(--life);
+  box-shadow: inset 0 0 0 1.5px var(--life);
 }
 .borrow-days [aria-pressed='true'] .small {
   color: var(--text);

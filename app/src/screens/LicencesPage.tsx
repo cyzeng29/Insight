@@ -6,7 +6,7 @@ export function LicencesPage() {
   const [licences] = useLoad(async () => (await import('../licences/index.ts')).LICENCES);
   return (
     <main className="screen plain">
-      <PageBar label="Settings" />
+      <PageBar />
       <h1>Licenses</h1>
       <p className="muted small">Insight+ is built with the work of others. Thank you.</p>
       <div>

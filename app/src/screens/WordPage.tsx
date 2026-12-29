@@ -41,7 +41,7 @@ export function WordPage({ theme: id, measureId }: { theme: string; measureId?: 
 
   return (
     <main className="screen plain word-page">
-      <PageBar label="Journal" />
+      <PageBar />
       <h1>{about[0]!.toUpperCase() + about.slice(1)}</h1>
       <p className="muted">{count ? daysLine(count) : 'Nothing in your journal is about it any more.'}</p>
       <ol>

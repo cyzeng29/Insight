@@ -25,7 +25,7 @@ export function SettingsPage() {
   const nav = useNav();
   return (
     <main className="screen plain">
-      <PageBar label="Insight+" />
+      <PageBar />
       <h1>Settings</h1>
       <NameSetting />
       <ThemeSetting />

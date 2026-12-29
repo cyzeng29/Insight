@@ -163,7 +163,7 @@ export function EntriesPage() {
   });
   return (
     <main className="screen plain">
-      <PageBar label="Journal" />
+      <PageBar />
       <h1>All entries</h1>
       {!!entries?.length && (
         <label className="field search">

@@ -58,7 +58,7 @@ export function EventFields({ value, onChange, repeat = true, itself, fresh }: P
         <p className="form-line">{whenLine({ ...value, repeatDays }, today)}</p>
       </div>
       <KindPicker value={value.kind} onChange={(kind) => set({ kind })} />
-      <div className="form-sheet glass">
+      <div className="form-sheet glass lead">
         <div className="form-row">
           <Picker
             type="date"

@@ -25,7 +25,7 @@
   background: var(--glass), color-mix(in srgb, var(--bg) 62%, transparent);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-edge), var(--glass-shadow);
+  box-shadow: var(--float);
 }
 .talk-glass > button {
   display: flex;
