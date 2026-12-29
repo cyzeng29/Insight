@@ -277,7 +277,7 @@ function keepClear(toast: HTMLElement): void {
       .filter((one) => !toast.contains(one) && !one.closest('.event') && getComputedStyle(one).visibility === 'visible')
       .map((one) => one.getBoundingClientRect())
       .filter(({ width, height, left, right }) => width > 8 && height > 8 && left < box.right && right > box.left);
-  const buttons = under('button, a, input, textarea');
+  const buttons = under('button, a, input, textarea, .ticket, .dial');
   const words = under('h1, h2, h3, p, q');
   // It stays where it is while it can.
   const steps = [parseFloat(now.split(' ')[1] ?? '0'), ...Array.from({ length: Math.ceil(innerHeight / 4) }, (_, i) => (down ? 4 : -4) * i)].filter(
