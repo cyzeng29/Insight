@@ -121,6 +121,18 @@ describe('daily question', () => {
     expect(calls).toHaveLength(3);
   });
 
+  test('names earlier questions about the same pages, also when they are older than five others', async () => {
+    await journal.create({ text: 'one' });
+    for (let day = 27; day <= 31; day++) {
+      clock.set(`2026-12-${day}T09:00:00`);
+      await questions.today();
+    }
+    await db.run("DELETE FROM question_sources WHERE question_id NOT IN (SELECT id FROM questions WHERE text = 'Question 1?')");
+    await questions.replace();
+    await questions.replace();
+    expect(calls.at(-1)!.avoid).toEqual(['Question 6?', 'Question 5?', 'Question 1?', 'Question 4?', 'Question 3?']);
+  });
+
   test('a failed replacement keeps the current question', async () => {
     await journal.create({ text: 'one' });
     await questions.today();

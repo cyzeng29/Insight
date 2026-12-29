@@ -112,6 +112,7 @@ export function faultsOf(question: string, pages: Page[], earlier: string[] = []
 
   const words = strongOf(question);
   if (earlier.some((one) => straight(one) === straight(question))) faults.push('was asked before');
+  else if ([...question.matchAll(QUOTES)].some(([, quote]) => earlier.some((one) => straight(one).includes(straight(quote!).replace(/[.,!?…]+$/, ''))))) faults.push('quotes the same words again');
   else if (earlier.some((one, i) => [...strongOf(one)].filter((word) => words.has(word)).length >= (i < 2 ? 2 : 3))) faults.push('is close to an earlier question');
   return faults;
 }
@@ -137,7 +138,7 @@ const shape = (worth: number, words: RegExp, asks: string[], when: (old: boolean
 });
 const SHAPES: Shape[] = [
   shape(4, /^(?:(?:and|but|so) )?(?:why|what|how|when|where|who|do|did|am|should|is|will|can) .*\bI\b.*\?$/i, ['What would you answer now?']),
-  shape(4, /\bI (?:do not|don't|did not|didn't) know (?:if|whether|what|how|which) I\b|\b(?:whether I|if I should)\b|\bI (?:can't|cannot|can not) decide\b|\bI(?: am|'m) not sure (?:if|whether|what) I\b/i, ['Where do you stand on it now?']),
+  shape(4, /\bI (?:do not|don't|did not|didn't) know (?:if|whether|what|how|which) I\b|\b(?:whether I|if I should|maybe I should)\b|\bI (?:can't|cannot|can not) decide\b|\bI(?: am|'m) not sure (?:if|whether|what) I\b/i, ['Where do you stand on it now?']),
   shape(3, /(?:^|[,;] |\b(?:and|but) )I(?: want to|'d (?:like|love) to| would (?:like|love) to)\b/i, ['What became of that?'], (old) => old),
   shape(2.5, /(?:^|[,;] |\b(?:and|but) )I(?: want to|'d (?:like|love) to| would (?:like|love) to)\b/i, ['What made you think of it?'], (old) => !old),
   shape(3, /(?:^|[,;] )(?:(?:tomorrow|next \w+|on \w+day),? )?I(?:'ll| will|'m going to| am going to) (?!not |never |be |miss )/i, ['What became of that?'], (old) => old),
@@ -145,7 +146,8 @@ const SHAPES: Shape[] = [
   shape(2, /^(?!(?:She|He|They|You|We|It|Nobody|Everybody|Everyone|Somebody|Someone|People|Then|I)\b)\p{Lu}\p{Ll}+ (?:said|told me|asked me|asked if)\b/u, ['What stayed with you from that?']),
 ];
 /** Of these only the choice is said: "On May 3 you said yes to the slides." */
-const CHOICE = /^(?:I )?said (yes|no) to (.+)$/i;
+const CHOICE = /^(?:I )?(said yes|said no|agreed) to (?!(?:something|anything|everything|it|that|this)\b)(.+)$/i;
+const CHOSE: Record<string, string> = { 'said yes': 'say yes', 'said no': 'say no', agreed: 'agree' };
 const GOOD_DAY = /\b(?:good|great|best|perfect|lovely|wonderful) (?:day|evening|night|morning|afternoon|weekend)\b/i;
 const LIGHT = ['What do you remember best about it?'];
 const PLAIN = ['What else do you remember from that day?', 'What would you add to it now?', 'What was the rest of that day like?'];
@@ -195,6 +197,8 @@ export function plainQuestion(pages: Page[], earlier: string[] = []): Asked {
   const found: (Asked & { worth: number })[] = [];
   const add = (worth: number, text: string, from: number[]) => found.push({ worth: worth + random() * 1.2, text, from });
 
+  // Without a new page the older ones get their turn.
+  const named = earlier.slice(0, 2).some((one) => one.includes(monthDay(newest.date)));
   // After a hard day nothing else is brought up.
   const heavy = isHeavy(newest) || pages.some(({ text }) => HARD.test(text));
   pages.forEach((page, i) => {
@@ -208,7 +212,7 @@ export function plainQuestion(pages: Page[], earlier: string[] = []): Asked {
         // Two ways to say it, so that not every question starts with a date.
         const last = random() < 0.5 && /[^?!…]$/.test(quote);
         const start = last ? `“${quote.replace(/\.$/, '')},” you ${verb} on ${day(page.date)}.` : `On ${day(page.date)} you ${verb}: “${quote}”`;
-        add(worth + more + (page === newest ? 0.6 : 0), `${start} ${ask}`, [i]);
+        add(worth + more + (page === newest && !named ? 0.6 : 0) - (quote.endsWith('…') ? 0.8 : 0), `${start} ${ask}`, [i]);
       };
       if (heavy) {
         if (LASTS.test(straight(sentence))) say(0.5, 'How is that now?');
@@ -218,7 +222,7 @@ export function plainQuestion(pages: Page[], earlier: string[] = []): Asked {
       const [, choice, what] = CHOICE.exec(sentence) ?? [];
       if (choice && what && what.split(' ').length <= 9 && !/\b(?:I|we|he|she|they)\b/.test(what)) {
         const said = what.replace(/[.!…]+$/, '').replace(/\bmy\b/g, 'your').replace(/\bme\b/g, 'you').replace(/,? (?:today|tonight|again)$/, '');
-        add(worth + 3.5, `On ${day(page.date)} you said ${choice.toLowerCase()} to ${said}. What made you say ${choice.toLowerCase()}?`, [i]);
+        add(worth + 3.5, `On ${day(page.date)} you ${choice.toLowerCase()} to ${said}. What made you ${CHOSE[choice.toLowerCase()]}?`, [i]);
         continue;
       }
       const known = SHAPES.find(({ fits }) => fits(sentence, old));

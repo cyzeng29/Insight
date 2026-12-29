@@ -314,15 +314,11 @@ export class Questions {
     if (!wanted) await readAhead(entries);
     const sources = this.pick(entries, await this.chance(date), wanted);
     if (sources.length === 0) return 'changed';
-    const earlier = await this.db.all<{ text: string }>(
-      // What is on a ticket stays on the phone.
-      `SELECT text FROM questions WHERE ${NOT_AFTER_TICKET} ORDER BY created_at DESC, rowid DESC LIMIT ?`,
-      [MAX_AVOID],
-    );
+    const avoid = await this.earlier(sources);
     const supportDate = await this.settings.get('supportDate');
     const reply = await this.api.question({
       entries: sources.map((entry) => ({ date: entry.date, text: shorten(entry.text) })),
-      avoid: earlier.map((q) => q.text),
+      avoid,
     });
     if (!(await this.unchanged(sources))) return 'changed';
     if (reply.kind === 'support') {
@@ -366,6 +362,19 @@ export class Questions {
     }
     this.onChange();
     return 'question';
+  }
+
+  /** What not to ask again, the newest first: the last two questions, then those from the same pages, then others. */
+  private async earlier(sources: Entry[]): Promise<string[]> {
+    const rows = await this.db.all<{ text: string; same: number }>(
+      // What is on a ticket stays on the phone.
+      `SELECT text, id IN (SELECT question_id FROM question_sources WHERE entry_id IN (${sources.map(() => '?').join(', ')})) AS same
+       FROM questions WHERE ${NOT_AFTER_TICKET} ORDER BY created_at DESC, rowid DESC`,
+      sources.map(({ id }) => id),
+    );
+    const [last, before] = [rows.slice(0, 2), rows.slice(2)];
+    const all = [...last, ...before.filter(({ same }) => same), ...before.filter(({ same }) => !same)];
+    return [...new Set(all.map(({ text }) => text))].slice(0, MAX_AVOID);
   }
 
   /** Opening the app twice asks about the same entries, also if the first question could not be kept. */
