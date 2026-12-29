@@ -8,7 +8,7 @@
 [data-tone] {
   --tone: var(--work);
   --on-tone: var(--on-work);
-  transition: --tone 0.4s;
+  transition: --tone 0.3s;
 }
 [data-tone='life'] {
   --tone: var(--life);
@@ -210,7 +210,6 @@
   color: var(--text);
   scroll-snap-align: start;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s;
 }
 .day-strip button > span:first-child {
   color: var(--muted);
@@ -224,9 +223,11 @@
 .day-strip [data-again] {
   background: color-mix(in srgb, var(--tone) 16%, transparent);
 }
+.day-strip [aria-pressed='true'] {
+  background: var(--tone);
+}
 .day-strip [aria-pressed='true'],
 .day-strip [aria-pressed='true'] > span:first-child {
-  background: var(--tone);
   color: var(--on-tone);
 }
 .day-strip button:focus-visible {
