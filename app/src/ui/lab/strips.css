@@ -303,16 +303,6 @@
   text-align: center;
 }
 
-/* On a short screen the rows move closer, so that Hours, Day, Week and Season stay above the dock. */
-@media (max-height: 760px) {
-  .wheel-week .strip-row {
-    min-height: 36px;
-  }
-  .wheel-week .strips-key {
-    margin-top: 0.25rem;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .strip-track {
     transition: none;
