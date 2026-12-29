@@ -1,64 +1,191 @@
-/* The plans that were understood: remove one, and answer what is still open with one tap. */
+/* What was understood from speech: each plan as one clear card, and its day and time to tap */
 
-.heard-line {
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
+.say-read[data-live] {
+  visibility: hidden;
+}
+.heard-list {
+  gap: 0.875rem;
+}
+.heard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.125rem 1.25rem 0.5rem;
+  border: 0;
+  border-radius: var(--glass-round);
+  background: var(--glass);
+  box-shadow: var(--glass-edge), var(--glass-shadow);
+  overflow-wrap: anywhere;
+  animation: heard-in 0.42s var(--glide) backwards;
+}
+.heard:nth-child(2) {
+  animation-delay: 0.06s;
+}
+.heard:nth-child(n + 3) {
+  animation-delay: 0.12s;
+}
+@keyframes heard-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+.heard-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.heard h2 {
+  flex: 1;
+  min-width: 0;
+  font: 400 1.75rem/1.2 var(--serif);
+  letter-spacing: -0.01em;
+}
+.heard-list > .heard:not(:only-child) h2 {
+  font-size: 1.375rem;
 }
 .heard-remove {
-  margin: -0.5rem -0.75rem -0.5rem -0.5rem;
+  margin: -0.5rem -0.75rem -0.5rem 0;
   color: var(--muted);
 }
 .heard-remove svg {
   width: 1rem;
 }
-.ask {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-}
-.ideas {
+
+/* The day, the time, and work or life */
+.facts,
+.picks {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
-.ideas button,
-.ideas input {
+.facts button,
+.picks > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   min-height: 2.75rem;
-  padding: 0 0.75rem;
+  max-width: 100%;
+  padding: 0 1rem;
   border: 0;
   border-radius: 1.375rem;
-  background: var(--glass);
-  box-shadow: var(--glass-edge);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
   color: var(--text);
-  font: 500 0.875rem 'DM Sans', sans-serif;
-  -webkit-tap-highlight-color: transparent;
+  font: 500 0.9375rem/1.3 'DM Sans', sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.2s;
 }
-.ideas input {
-  flex: 1 1 6.25rem;
-  min-width: 0;
-  max-width: 100%;
-  appearance: none;
-  -webkit-appearance: none;
+.facts button:nth-child(-n + 2) {
+  background: color-mix(in srgb, var(--kind) 22%, var(--tint-base));
+  font-weight: 600;
 }
-.ideas input[data-empty]:not(:focus) {
+.facts [aria-expanded='true'],
+.picks > [aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1.5px var(--kind, var(--work));
+}
+.facts i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--kind);
+}
+.picks .value-pill {
+  min-height: 2.75rem;
+  border-radius: 1.375rem;
+}
+.picks .from-to {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* The hours around it */
+.slice {
+  padding-top: 0.125rem;
+}
+.slice-track {
+  position: relative;
+  height: 1.75rem;
+  overflow: hidden;
+  border-radius: 0.625rem;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.slice-track > * {
+  position: absolute;
+  top: 0.25rem;
+  bottom: 0.25rem;
+  min-width: 0.375rem;
+  border-radius: 0.375rem;
+}
+.slice-track > i {
+  background: color-mix(in srgb, var(--kind) 34%, transparent);
+}
+.slice-track > b {
+  background: var(--kind);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--kind) 30%, var(--bg));
+  transform-origin: 50% 50%;
+  animation: slice-in 0.5s 0.12s var(--glide) backwards;
+}
+@keyframes slice-in {
+  from {
+    opacity: 0;
+    transform: scaleX(0.2);
+  }
+}
+.slice-hours {
+  position: relative;
+  height: 1.25rem;
+  margin-top: 0.25rem;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  line-height: 1.25rem;
+}
+.slice-hours span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.heard-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  margin-top: -0.375rem;
+}
+
+.which-day h2 {
+  margin-bottom: 0.625rem;
+  font: 400 1.25rem/1.35 var(--serif);
+}
+.you-said {
   color: var(--muted);
 }
-.ideas [aria-pressed='true'] {
-  background: color-mix(in srgb, var(--kind, var(--work)) 34%, transparent);
+.you-said p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  font: italic 400 0.9375rem/1.5 var(--serif);
+  overflow-wrap: anywhere;
 }
-.heard .card-actions {
-  margin: -0.5rem 0;
+.you-said u {
+  color: var(--text);
+  text-decoration-color: var(--kind);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
 }
 @container (max-width: 16rem) {
-  .heard-line {
-    position: relative;
-    grid-template-columns: minmax(0, 1fr);
-    padding-right: 2rem;
+  .slice-hours span:nth-child(even) {
+    display: none;
   }
-  .heard-remove {
-    position: absolute;
-    top: 0;
-    right: 0;
+  .picks .from-to {
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .heard,
+  .slice-track > b {
+    animation: none;
   }
 }

@@ -126,10 +126,6 @@ h2 {
 }
 .paper .eyebrow,
 .slip .eyebrow,
-.chip .eyebrow {
-  font-size: 0.625rem;
-  letter-spacing: 0.14em;
-}
 .eyebrow.work,
 h1 .work,
 u.work {
@@ -1049,78 +1045,6 @@ textarea.say::placeholder {
   text-decoration-thickness: 1.5px;
   text-underline-offset: 0.2em;
 }
-.say + section {
-  margin-top: -0.375rem;
-}
-.talk-page .bar + .say {
-  margin-top: -0.5rem;
-}
-.heard + .heard {
-  margin-top: 0.25rem;
-}
-.talk-page h1.eyebrow {
-  margin-bottom: 0.875rem;
-}
-.heard {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 0.8125rem 0.8125rem 0.8125rem 0.9375rem;
-  border: 1px solid color-mix(in srgb, var(--kind) 24%, transparent);
-  border-radius: 0.875rem;
-  background: color-mix(in srgb, var(--card) 70%, var(--bg));
-  overflow-wrap: anywhere;
-}
-.heard-line {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 0.75rem;
-  align-items: center;
-}
-.heard-line > svg {
-  width: 1rem;
-  color: var(--kind);
-}
-.heard h2 {
-  font: 600 0.9375rem/1.4 'DM Sans', sans-serif;
-}
-.quote {
-  color: var(--muted);
-  font: italic 400 0.8125rem/1.4 var(--serif);
-}
-.chip {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 4.5rem;
-  padding: 0.5rem 0.625rem;
-  border-radius: 0.625rem;
-  background: color-mix(in srgb, var(--kind) 22%, var(--bg));
-  font-size: 0.8125rem;
-  font-weight: 600;
-  line-height: 1.4;
-}
-.chip .eyebrow {
-  color: color-mix(in srgb, var(--kind) 35%, var(--text));
-}
-.heard .field input,
-.heard .field select {
-  background: var(--bg);
-}
-.ask span {
-  color: var(--alert);
-}
-.card-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 1.5rem;
-}
-.heard .small {
-  font-size: 0.75rem;
-}
-.place + .soft-link {
-  margin-top: -1rem;
-}
 .button.place {
   min-height: 3.25rem;
   margin-top: auto;
@@ -1161,11 +1085,5 @@ textarea.say::placeholder {
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
-  }
-  .heard-line > svg {
-    display: none;
-  }
-  .heard-line {
-    grid-template-columns: minmax(0, 1fr);
   }
 }

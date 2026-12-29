@@ -102,7 +102,7 @@ function Editor({ title, heading, question, sources = [], before, draftKey, draf
   const [faceDown, setFaceDown] = useState<FaceDownStart>();
   // Nothing is unfinished once the page is empty or back to what was saved.
   const keep = (next: string) => void (next.trim() && next !== saved ? journal.saveDraft(draftKey, next) : journal.removeDraft(draftKey));
-  const talk = useTalk({ text, onText: setText, onKeep: keep });
+  const talk = useTalk({ text, onText: setText, onKeep: keep, gap: '\n\n' });
   // Writing goes on where it stopped.
   useLayoutEffect(() => {
     const field = talk.field.ref.current;
@@ -133,8 +133,13 @@ function Editor({ title, heading, question, sources = [], before, draftKey, draf
         {before ? <Before entry={before} /> : <Sources sources={sources} />}
         <textarea aria-label="Your entry" placeholder="Start writing…" value={text} {...talk.field} />
       </Notebook>
-      <TalkBar>
-        <button onClick={() => setFaceDown(layDown())}>
+      <TalkBar undo={talk.undo}>
+        <button
+          onClick={() => {
+            talk.toEnd();
+            setFaceDown(layDown());
+          }}
+        >
           <FaceDownIcon /> Face down
         </button>
       </TalkBar>

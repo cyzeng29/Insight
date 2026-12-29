@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ChangeEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, type ReactNode, type RefObject } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { guess, phrase, startTalk, typed, type Talk } from '../core/dictation.ts';
+import { guess, phrase, saidIn, startTalk, takeOut, typed, type Talk } from '../core/dictation.ts';
 import { voice, type Problem, type VoiceState, type Way } from '../platform/speech.ts';
 import { MicIcon, StopIcon } from './icons.tsx';
 import { SoundLines } from './SoundLines.tsx';
@@ -16,6 +16,8 @@ interface TalkOptions {
   onText: (text: string) => void;
   /** Saves it as a draft. */
   onKeep: (text: string) => void;
+  /** Between what is there and what is said next. */
+  gap?: string;
   most?: number;
   onFull?: () => void;
 }
@@ -33,6 +35,33 @@ export function useTalk(options: TalkOptions) {
   const unkept = useRef<string | null>(null);
   const listened = useRef(voice.active);
   const { on } = useVoice();
+  /** Which turn of the microphone `talk` belongs to. */
+  const turn = useRef(0);
+  const goToEnd = useRef(false);
+  /** What was said, the last one at the end, so that it can be taken back. */
+  const [said, setSaid] = useState<{ words: string; began: number }[]>([]);
+  const [undone, setUndone] = useState<{ from: string; to: string; words: string; began: number }>();
+
+  function now(): Talk {
+    if (turn.current !== voice.turn) over();
+    turn.current = voice.turn;
+    if (!talk.current) {
+      const { text, gap } = latest.current;
+      // After a page was put back, the text on the screen may be newer than the last effect.
+      talk.current = startTalk(text, goToEnd.current ? undefined : (cursor.current ?? undefined), gap);
+      goToEnd.current = false;
+    }
+    return talk.current;
+  }
+  /** One turn is over. The next one is a paragraph of its own. */
+  function over(): void {
+    const last = talk.current;
+    talk.current = null;
+    if (!last) return;
+    cursor.current = last.to;
+    const words = saidIn(last);
+    if (words.trim()) setSaid((all) => [...all, { words, began: last.began }]);
+  }
 
   function keep(): void {
     clearTimeout(timer.current);
@@ -59,8 +88,6 @@ export function useTalk(options: TalkOptions) {
   }
 
   useEffect(() => {
-    // After a page was put back, the text on the screen may be newer than this effect.
-    const now = () => (talk.current ??= startTalk(latest.current.text, cursor.current ?? undefined));
     const leave = voice.take({
       guess: (heard) => show(guess(now(), heard), false),
       phrase: (heard) => show(phrase(now(), heard), true),
@@ -85,10 +112,39 @@ export function useTalk(options: TalkOptions) {
   // A page that opened with the microphone gives its field to the keyboard when that did not work.
   useEffect(() => {
     if (on !== 'idle') return void (listened.current = true);
-    if (talk.current) cursor.current = talk.current.to;
-    talk.current = null;
+    over();
     if (listened.current && voice.state.problem) field.current?.focus({ preventScroll: true });
   }, [on]);
+
+  const last = said.at(-1);
+  const without = last && on === 'idle' ? takeOut(options.text, last.words, last.began) : null;
+  function change(text: string): void {
+    cursor.current = null;
+    options.onText(text);
+    unkept.current = text;
+    keep();
+  }
+  /** Takes back what was said last, and brings it again. Missing when there is nothing to take back. */
+  const undo =
+    undone && on === 'idle' && options.text === undone.from
+      ? {
+          name: 'Put back',
+          run: () => {
+            change(undone.to);
+            setSaid((all) => [...all, undone]);
+            setUndone(undefined);
+          },
+        }
+      : last && without !== null
+        ? {
+            name: 'Undo',
+            run: () => {
+              change(without);
+              setSaid((all) => all.slice(0, -1));
+              setUndone({ ...last, from: without, to: options.text });
+            },
+          }
+        : undefined;
 
   const remember = () => (cursor.current = field.current?.selectionEnd ?? null);
   return {
@@ -107,6 +163,9 @@ export function useTalk(options: TalkOptions) {
         keep();
       },
     },
+    undo,
+    /** What is said next goes to the end, wherever the cursor is. */
+    toEnd: () => void (goToEnd.current = true),
     /** Before the text is saved for good: nothing may be added or kept as a draft after this. */
     close: () => {
       voice.cut();
@@ -144,8 +203,8 @@ const Again = () => (
   </button>
 );
 
-/** The microphone below a text field: one press starts, one press stops. `children` stand beside it while it is off. */
-export function TalkBar({ children }: { children?: ReactNode }) {
+/** The microphone below a text field: one press starts, one press stops. `children` stand beside it. */
+export function TalkBar({ undo, children }: { undo?: { name: string; run: () => void }; children?: ReactNode }) {
   const { way, on, problem, asks, late } = useVoice();
   const button = useRef<HTMLButtonElement>(null);
   // A page that opened with the microphone starts with its button, for the keyboard and VoiceOver.
@@ -153,7 +212,8 @@ export function TalkBar({ children }: { children?: ReactNode }) {
     if (voice.active) button.current?.focus({ preventScroll: true });
     return () => voice.forget();
   }, []);
-  const live = on !== 'idle';
+  // While the last words arrive, the next turn can be asked for already.
+  const live = on === 'starting' || on === 'listening';
   const agree = () => {
     voice.allowServer = true;
     voice.start();
@@ -163,11 +223,11 @@ export function TalkBar({ children }: { children?: ReactNode }) {
       {way && (
         <div className={live ? 'talk-glass is-live' : 'talk-glass'}>
           {live && <SoundLines shape="row" />}
-          <button ref={button} disabled={on === 'finishing'} onClick={() => (live ? void voice.stop() : voice.start())}>
+          <button ref={button} onClick={() => (live ? void voice.stop() : voice.start())}>
             {live ? <StopIcon /> : <MicIcon />}
             {live ? 'Stop' : 'Talk'}
           </button>
-          {!live && children}
+          {children}
         </div>
       )}
       <div className="talk-note" role="status">
@@ -193,6 +253,11 @@ export function TalkBar({ children }: { children?: ReactNode }) {
           <>
             {(problem || !way) && <p>{PROBLEMS[problem ?? 'none']}</p>}
             {problem === 'slow' && <Again />}
+            {undo && (
+              <button className="soft-link" onClick={undo.run}>
+                {undo.name}
+              </button>
+            )}
           </>
         )}
       </div>

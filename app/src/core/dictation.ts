@@ -6,16 +6,39 @@ export interface Talk {
   to: number;
   /** How many words of this phrase are settled already, because the text around them was changed by hand. */
   kept: number;
+  /** Where this talk began, so that it can be taken back. */
+  began: number;
+  /** Comes before the first word: the start of a new paragraph. */
+  gap: string;
 }
 
-export const startTalk = (text: string, cursor = text.length): Talk => ({ text, from: cursor, to: cursor, kept: 0 });
+/** Words go to the cursor. At the end of a text they begin a new paragraph, if there is a `gap`. */
+export function startTalk(text: string, cursor = text.length, gap = ''): Talk {
+  const words = text.trimEnd().length;
+  const atEnd = cursor >= words;
+  const at = atEnd && gap ? text.length : cursor;
+  // The part of the gap that is there already
+  const there = /\n*$/.exec(text)![0].length;
+  return { text, from: at, to: at, kept: 0, began: at, gap: atEnd && words > 0 ? gap.slice(there) : '' };
+}
+
+/** What was said since it began. */
+export const saidIn = ({ text, began, to }: Talk): string => text.slice(began, to);
+
+/** Takes `words` out again. They may have moved since. Null if they are not there as they were. */
+export function takeOut(text: string, words: string, began: number): string | null {
+  const at = text.startsWith(words, began) ? began : text.lastIndexOf(words);
+  if (at < 0 || !words.trim()) return null;
+  const [before, after] = [text.slice(0, at), text.slice(at + words.length)];
+  return before + (/(^|\s)$/.test(before) ? after.replace(/^ /, '') : after);
+}
 
 /** Shows what was heard so far. It replaces the last guess. */
 export function guess(talk: Talk, heard: string): Talk {
   const words = heard.trim().split(/\s+/).filter(Boolean).slice(talk.kept).join(' ');
   const before = talk.text.slice(0, talk.from);
   const after = talk.text.slice(talk.to);
-  const piece = words && fit(before, words, after);
+  const piece = words && talk.gap + fit(before + talk.gap, words, after);
   return { ...talk, text: before + piece + after, to: talk.from + piece.length };
 }
 
@@ -24,7 +47,7 @@ export function phrase(talk: Talk, heard: string): Talk {
   const next = guess(talk, heard);
   // Behind the words, but before a space that belongs to what follows.
   const end = next.text.slice(next.from, next.to).endsWith(' ') ? next.to - 1 : next.to;
-  return { text: next.text, from: end, to: end, kept: 0 };
+  return { text: next.text, from: end, to: end, kept: 0, began: talk.began, gap: end > next.from ? '' : talk.gap };
 }
 
 /** The user typed while talking. What was typed stays, wherever it is. */
@@ -36,12 +59,14 @@ export function typed(talk: Talk, text: string): Talk {
   while (tail < Math.min(old.length, text.length) - start && old[old.length - 1 - tail] === text[text.length - 1 - tail]) tail++;
   const end = old.length - tail;
   const more = text.length - old.length;
+  // Nothing was heard yet, and the text goes on: the words come behind it.
+  if (talk.gap && talk.from === talk.to && start >= talk.to) return startTalk(text, text.length, '\n\n'.slice(0, Math.max(1, talk.gap.length)));
   if (start >= talk.to) return { ...talk, text };
-  if (end <= talk.from) return { ...talk, text, from: talk.from + more, to: talk.to + more };
+  if (end <= talk.from) return { ...talk, text, from: talk.from + more, to: talk.to + more, began: end <= talk.began ? talk.began + more : talk.began };
   // The guess itself was changed. It now belongs to the user, and only new words follow it.
   const to = Math.max(start, talk.to + more);
   const words = old.slice(talk.from, talk.to).split(/\s+/).filter(Boolean).length;
-  return { text, from: to, to, kept: talk.kept + words };
+  return { text, from: to, to, kept: talk.kept + words, began: talk.began, gap: '' };
 }
 
 /** Spaces around it, and a capital where a sentence starts. */

@@ -158,10 +158,11 @@ export function QuestionPage() {
 
   const ready = today.state === 'ready' ? today : null;
   const write = () => nav.open({ name: 'write', questionId: ready?.question.id });
+  const more = answer && (() => nav.open({ name: 'edit', entryId: answer.id }));
   const talk = () => {
-    // It has to start inside this tap. The page takes over the words.
+    // It has to start inside this tap. The page takes over the words, behind those that are there.
     voice.start();
-    write();
+    (more ?? write)();
   };
   return (
     <>
@@ -182,15 +183,10 @@ export function QuestionPage() {
           </button>
         )}
         <div className="page-foot">
-          <button className="button" onClick={answer ? () => nav.open({ name: 'edit', entryId: answer.id }) : write}>
+          <button className="button" onClick={more ?? write}>
             {answer ? 'Write more' : 'Write'}
           </button>
-          {answer && canAsk && (
-            <button className="talk" disabled={busy} onClick={replace}>
-              {busy ? 'Thinking…' : 'Another question'}
-            </button>
-          )}
-          {way && !answer && (
+          {way && (
             <button className="talk" onClick={talk}>
               <MicIcon /> Talk
             </button>
@@ -199,7 +195,7 @@ export function QuestionPage() {
       </Notebook>
       {(ready || past) && (
         <div className="under">
-          {ready && canAsk && !answer && (
+          {ready && canAsk && (
             <button className="soft-link" disabled={busy} onClick={replace}>
               {busy ? 'Thinking…' : 'Another question'}
             </button>
