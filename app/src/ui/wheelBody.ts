@@ -80,7 +80,7 @@ export function bodyOf(scene: Scene, material: Material, tilt: Body['tilt']): Bo
   const lights = blend(material.pocket, material.chosen, scene.glow);
   if (slots.length === 0) for (const span of free) add('pocket', { start: span.start + inset, end: span.end - inset }, blend(material.pocket, material.chosen, 0.45 * scene.hover));
   for (const span of slots) add('pocket', span, lights, { inset: ROOM });
-  if (scene.peg !== undefined) add('piece', { start: scene.peg, end: scene.peg }, material.life, { alpha: scene.glow, inner: ring.inner + ring.width * 0.2, outer: ring.outer - ring.width * 0.2 });
+  if (scene.peg !== undefined) add('piece', { start: scene.peg, end: scene.peg + 3 }, material.life, { alpha: scene.glow, inner: ring.inner + ring.width * 0.2, outer: ring.outer - ring.width * 0.2 });
   for (const { key, start: from, end: to, lane, lanes, event } of blocks) {
     const high = scene.landing.get(key) ?? 0;
     // Its ticket is still on the way.

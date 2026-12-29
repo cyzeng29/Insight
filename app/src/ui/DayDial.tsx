@@ -94,7 +94,7 @@ export function freeLine(plan: DayPlan, now: number): Span | null {
 }
 
 /** The words of the untouched dial. The ring itself is drawn by Wheel.tsx, on the canvas below it. */
-export function DayDial({ plan, now }: { plan: DayPlan; now: number }) {
+export function DayDial({ plan, now, fills }: { plan: DayPlan; now: number; fills: boolean }) {
   const next = nextLine(plan, now);
   const [what, when] = splitLine(next.text);
   const free = freeLine(plan, now);
@@ -118,6 +118,8 @@ export function DayDial({ plan, now }: { plan: DayPlan; now: number }) {
             </text>
           );
         })}
+        {/* The hollow of the free time takes something. */}
+        {free && fills && <path className="dial-plus" d="M-4 0h8M0 -4v8" transform={`translate(${point(middle(free), 118).join(' ')})`} />}
         {names.map(({ text, color, x, y, anchor }) => (
           <text key={`${text}${x}`} textAnchor={anchor} fill={color} className="dial-name">
             {text.split('\n').map((line, i, { length }) => (

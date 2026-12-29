@@ -85,6 +85,8 @@ export interface Scene {
   season?: Season;
   /** The free time that is being filled, and from 0 to 1 how much it glows. */
   slots: Span[];
+  /** Free time takes something, and shows a plus. */
+  fills: boolean;
   /** From 0 to 1, how much it glows, and how much the named free time does under a mouse. */
   glow: number;
   hover: number;
@@ -347,6 +349,24 @@ export function paint(pen: CanvasRenderingContext2D, scene: Scene, colors: Color
     for (const [from, to] of [[ring.inner - 4, ring.inner + 9], [ring.outer - 9, ring.outer + 4]] as const) {
       at(smooth(zoom, 0.3, 0.6), () => across(now, from, to, scene.solid ? colors.floor : colors.bg, 4.5));
       at(smooth(zoom, 0.3, 0.6), () => across(now, from, to, colors.text, 1.75));
+    }
+  }
+
+  // Free time that can be filled has a plus.
+  if (open === 0 && scene.fills && slots.length === 0) {
+    for (const span of free) {
+      if (span.start < start || span.end > end) continue;
+      const { x, y } = pointAt(ring, angle((span.start + span.end) / 2), middle);
+      pen.beginPath();
+      pen.moveTo(x - 4, y);
+      pen.lineTo(x + 4, y);
+      pen.moveTo(x, y - 4);
+      pen.lineTo(x, y + 4);
+      pen.lineWidth = 1.5;
+      pen.strokeStyle = colors.life;
+      pen.lineCap = 'round';
+      at(1 - smooth(zoom, 0.05, 0.25), () => pen.stroke());
+      pen.lineCap = 'butt';
     }
   }
 

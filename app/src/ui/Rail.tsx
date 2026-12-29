@@ -136,8 +136,11 @@ export function Rail({ date, slot, parts, chosen, dial, onAt, onDone, onClose, o
     dial.hint(start ?? undefined, minutes);
   };
 
-  /** Every quarter of an hour that is free. */
-  const starts = room.flatMap(({ start, end }) => Array.from({ length: Math.floor((end - start) / STEP) }, (_, i) => start + i * STEP));
+  /** Every quarter of an hour that is free, and where a free part begins. */
+  const starts = room.flatMap(({ start, end }) => {
+    const first = Math.floor(start / STEP) * STEP;
+    return [start, ...Array.from({ length: Math.ceil((end - first) / STEP) - 1 }, (_, i) => first + (i + 1) * STEP)];
+  });
   function step(by: 1 | -1) {
     if (!chosen) {
       const next = by > 0 ? starts.find((time) => time > slot.at) : starts.findLast((time) => time < slot.at);

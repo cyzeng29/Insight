@@ -210,8 +210,8 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
     await onFill?.();
     await reloadAll();
   }
-  const latest = useRef({ filling, date, now, weekday, memory, measure, season, ...content, ...written });
-  latest.current = { filling, date, now, weekday, memory, measure, season, ...content, ...written };
+  const latest = useRef({ filling, fills: !!onFill, date, now, weekday, memory, measure, season, ...content, ...written });
+  latest.current = { filling, fills: !!onFill, date, now, weekday, memory, measure, season, ...content, ...written };
   const state = useRef<State>({
     time: now, zoom: 0, home: now, live: 0, awake: false, follows: true, fingers: new Map(), pressedRing: false, frame: 0, last: 0, light: { x: 0, y: 0 }, aim: { x: 0, y: 0 }, landing: new Map(), glow: 0, hover: 0, over: false, felt: 0, fades: new Map(), soft: freshSoft(), lower: 0,
   });
@@ -231,10 +231,12 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
       rated: memory?.measures.map(({ id }) => ({ id, value: values?.get(id) })) ?? [],
       spoke: weeks.get(weekOf(dayOf(time), weekday))?.spoke,
       landing: state.current.landing,
-      slots: latest.current.filling?.room ?? [],
+      // A piece that is moved leaves its own place free.
+      slots: latest.current.filling ? [...latest.current.filling.room, ...blocks.filter(({ key }) => key === state.current.held?.key)] : [],
       peg: latest.current.filling && !latest.current.filling.chosen && !state.current.held && latest.current.filling.room.length > 0 ? latest.current.filling.slot.at : undefined,
       chosen: latest.current.filling?.chosen?.key,
       glow: state.current.glow,
+      fills: !!latest.current.fills,
       hover: state.current.hover,
       held: state.current.held,
       solid: !!painter.current,
@@ -1039,7 +1041,7 @@ export function Wheel({ date, plan, now, memory, measure, onVisit, onFill, turns
         onClick={onClick}
       >
         <canvas ref={body} className="wheel-body" aria-hidden="true" />
-        <DayDial plan={plan} now={now} />
+        <DayDial plan={plan} now={now} fills={!!onFill && !filling} />
         <canvas ref={canvas} aria-hidden="true" />
         {/* VoiceOver and the keyboard turn the wheel with this. Any change is one step, in that direction. */}
         <input
