@@ -265,6 +265,18 @@ function match(rules: Rule[], text: string, at: number, today: string): { end: n
 
 const APPROX = /(?:(?<![\w'])(?:like|maybe|probably|perhaps|somewhere|sometime|roughly|say|just|or) +)+$/;
 
+/** "Next week I want to see the zoo, maybe Wednesday": the Wednesday of that week. */
+function inThatWeek(text: string, tokens: Token[], today: string): Token[] {
+  let next = false;
+  return tokens.map((one, at) => {
+    const gap = text.slice(tokens[at - 1]?.end ?? 0, one.start);
+    if (/[.!?\n]/.test(gap)) next = false;
+    if (one.vague) next = /\bnext week$/.test(text.slice(one.start, one.end));
+    const [date] = one.dates ?? [];
+    return next && date && one.dates!.length === 1 && date < addDays(weekStart(today), 7) && new RegExp(FULL).test(text.slice(one.start, one.end)) ? { ...one, dates: [addDays(date, 7)] } : one;
+  });
+}
+
 /** The words about when, in their order. `text` is in small letters. */
 function tokensOf(text: string, today: string, given: Token[] = []): Token[] {
   const tokens: Token[] = [];
@@ -321,7 +333,7 @@ function tokensOf(text: string, today: string, given: Token[] = []): Token[] {
     }
     at++;
   }
-  return tokens;
+  return inThatWeek(text, tokens, today);
 }
 
 function timeAt(text: string, at: number, today: string): { end: number; words: Words } | null {
@@ -348,6 +360,7 @@ function barely(text: string, at: number, before: Token | undefined): { end: num
 const blankOut = (text: string, from: number, to: number) => text.slice(0, from) + ' '.repeat(to - from) + text.slice(to);
 
 const STOP = raw`(?=[.,;!?\n]|$| (?:and |but |so )*(?:(?:i|we)(?:'d| would| really| just| still)* (?:want|need|have to|like)\b|(?:can|could|would) (?:i|you|we)\b|please\b|schedule\b|add\b|put\b|at \d|from \d|today\b|tomorrow\b|tonight\b|on ${FULL}|for (?:\d|half|an? )|and\b))`;
+const BUSY = '(?:so |really |pretty |kind of |super |a |my |gonna be |going to be )*(?:crazy|busy|packed|full|insane|hectic|free|open|empty|wide open|long|off|day off)(?: day)?';
 const PURPOSE = raw`(?:so that|so (?:that )?i can)\b[^.,;!?\n]{0,160}?(?=[.,;!?\n]|$| and (?:then )?(?:i|we)\b)`;
 const ASIDES = [
   // "No matter what event there is", "even if something else is on", "I don't care what's there"
@@ -360,17 +373,20 @@ const ASIDES = [
   raw`(?:or something(?: like that)?|or whatever|or so|and stuff|i think|i guess|i suppose|i believe|for me|please|thank you|thanks|as well|if possible|for sure|definitely|basically|probably|kind of|sort of|you know|real quick)`,
   raw`(?:exactly|sharp|on the dot)`,
   // "Game tonight, puck drops at 7"
-  raw`(?:puck drops|doors? opens?|doors? open|(?:kick|tip)-? ?off(?: is)?|curtain(?: is)?|first pitch(?: is)?)(?= (?:is )?(?:at|around)\b)`,
+  raw`(?:puck drops|doors?(?: opens?| are)?|(?:kick|tip)-? ?off(?: is)?|curtain(?: is)?|first pitch(?: is)?)(?= (?:is )?(?:at|around)\b)`,
   raw`(?:let's see|let me (?:see|think)|same (?:thing|as (?:always|usual|last week|every week))|wish me luck|fingers crossed|can't wait|sometime|(?:then |and )*(?:i'm|we're) free|until (?:whenever|late|i'm done)|or whenever)`,
   // "So put that in please", "got moved to Thursday"
   raw`(?:so |and |can you |could you )*(?:put|add|write|pencil|get) (?:that|it|this) (?:in|down|on)(?: there)?`,
   raw`(?:(?:has |was |is |has been |been |got )*(?:moved|pushed|rescheduled|changed|switched)(?: back| up)? to)(?= (?:the |next |this )?(?:\d|today|tomorrow|${ANY}\b))`,
   // "Monday is crazy", "tomorrow is my day off"
-  raw`(?<=\b(?:${FULL}|today|tomorrow|week|weekend) )(?:is|will be|looks) (?:so |really |pretty |kind of |super |a |my |gonna be )*(?:crazy|busy|packed|full|insane|hectic|free|open|empty|wide open|off|day off)(?: day)?`,
+  raw`(?<=\b(?:${FULL}|today|tomorrow|week|weekend) )(?:is|will be|looks) ${BUSY}`,
+  raw`(?<=\b(?:${FULL}|today|tomorrow))'s ${BUSY}`,
+  // "If it doesn't rain"
+  raw`(?:if|unless) (?:it|the|there|nothing)\b[^.,;!?\n]{0,40}?${STOP}`,
   // Remarks about others: "he's in London", "the kids would love that"
   raw`(?:he|she|they)(?:'s|'re|'ll|'d| is| are| was| will| would| has| have| can)(?![^.,;!?\n]*(?:\d|day\b|tomorrow|hour|minute))[^.,;!?\n]{0,60}?${STOP}`,
   raw`(?:the|my|our) \w+ (?:would|will|are gonna|is gonna|are going to|is going to) (?:love|like|hate|enjoy|appreciate|be)(?![^.,;!?\n]*\d)[^.,;!?\n]{0,40}?${STOP}`,
-].map((one) => ({ purpose: one === PURPOSE, pattern: new RegExp(raw`(?<![\w'])(?:${one})(?![\w'])`, 'g') }));
+].map((one) => ({ purpose: one === PURPOSE, pattern: new RegExp(raw`${one.startsWith('(?<=') ? '' : "(?<![\\w'])"}(?:${one})(?![\w'])`, 'g') }));
 
 /** Takes back what was said before it, if the same kind of words follow. */
 const BACK = /[\s,;:.!?–—-]*(?<![\w'])(?:(?:or|and|but|oh|well|yeah) )*(?:no(?! (?:matter|later|more|one)\b)|nope|wait(?! (?:for|in|until|with|on)\b)|sorry|actually|rather|instead|correction|i mean|i meant|make (?:it|that)|change (?:it|that)(?: to)?|let's (?:say|do|make it)|scratch that|never ?mind(?: that)?|forget (?:that|it))(?![\w'])(?:[\s,;:.!?–—-]*(?:(?<![\w'])(?:no(?! matter)|nope|wait(?! (?:for|in|until|with|on)\b)|sorry|actually|rather|instead|i mean|i meant|make (?:it|that)|change (?:it|that)(?: to)?|let's (?:say|do|make it)|scratch that|never ?mind(?: that)?|forget (?:that|it)|it's|to|on second thought)(?![\w'])))*[\s,;:.!?–—-]*/g;
@@ -400,7 +416,7 @@ function clean(message: string, today: string, purpose: boolean): { text: string
       continue;
     }
     const before = tokensOf(small.slice(0, index), today, given).reverse();
-    const hour = new RegExp(raw`${CLOCK}(?= *(?:$|[,.;!?]|and\b|on\b|for\b|with\b|${FULL}|today|tomorrow))`, 'y');
+    const hour = new RegExp(raw`${CLOCK}(?= *(?:$|[,.;!?]|and\b|on\b|for\b|with\b|instead\b|${FULL}|today|tomorrow))`, 'y');
     hour.lastIndex = end;
     const alone = hour.exec(small);
     const next = tokensOf(small.slice(end), today).find(({ start }) => start === 0);
@@ -458,23 +474,23 @@ const LEAD = new RegExp(
     `(?:i|we)(?:['’]m|['’]re| am| are) ${ADVERBS}(?=(?:\\w+ing|on|at|in|off|back|out|away)\\b)`,
     "(?:i|we)(?:['’]ve| have) (?:also )?got(?: to)?", "(?:i|we)['’]ll", "there(?:['’]s| is| will be)",
     `${WANT}(?:want|like)(?: it| that)?`, '(?:would|could|can|will) you(?: mind)?', "(?:can|could|may|shall|should) (?:i|we)(?: have| get)?", 'do you think (?:i|we|you) (?:can|could)', 'is it possible to', "is there (?:any|a) (?:way|chance)(?: that)?(?: (?:i|we|you) (?:can|could))?", "i (?:promised|told|agreed with) (?:\\w+ )?(?:that )?(?:i would|i['’]d|to)", "(?:i was )?wondering if (?:i|we|you) (?:can|could)",
-    'remind me (?:to|about|that)', "(?:don['’]t|do not) (?:let me )?forget(?: to| about)?", '(?:please )?remember to', "let['’]s(?: do| go with| say)?", 'please', PUT,
+    'remind me (?:to|about|that)', "(?:make|be) sure(?: that)?(?: (?:i|we|to))?", '(?:find|give|get) me(?= (?:an?|some|to|\\w+ (?:hours?|minutes?))\\b)', '(?:i|we) (?:was|were) (?:gonna|going to|supposed to|about to)', '(?:gonna|wanna|gotta|going to)', '(?:try|trying)(?: and| to)', 'be(?= \\w+ing\\b)', "(?:don['’]t|do not) (?:let me )?forget(?: to| about)?", '(?:please )?remember to', "let['’]s(?: do| go with| say)?", 'please', PUT,
     "(?:an? )?(?:new )?(?:event|time slot|slot|entry|reminder|some time|a little time|time|block)(?: (?:called|named|titled|to|for|of|about|where i))",
     '(?:go|going) (?:for|on)(?= (?:an? |my )?(?:\\w+ )?(?:run|jog|walk|swim|hike|ride|bike ride|drive)\\b)', '(?:do|doing)(?= an? )', "(?:have|having|get|do)(?= (?:an? )?(?:\\w+ )?(?:lunch|dinner|breakfast|brunch|coffee|drinks|meeting|call|appointment|haircut|class|exam)\\b)",
     `(?:i|we) ${ADVERBS}(?!${STATE}\\b)(?=\\w)`, 'so (?:that )?(?:i|we) can', 'an?', 'the', 'my', 'to', 'for', 'that', 'of', 'like', 'is',
   ].join('|')})(?:(?!\\w)|(?<=\\s))\\s*`,
   'i',
 );
-const HANGING = /[\s,:–-]*(?<!\w)(?:on|at|by|for|from|in|the|a|an|my|and|then|due|starting|starts|this|also|too|or|to|be|with|is|it|around|about|but|so|like|maybe|probably|somewhere|roughly|until|till|before|after|right|leaves|starts?|begins?|again tomorrow)$/i;
-const PHRASAL = /\b(?:sleep|check|stay|move|settle|come|lie) in$/i;
+const HANGING = /[\s,:–-]*(?<!\w)(?:on|at|by|for|from|in|the|a|an|my|and|then|due|starting|starts|this|also|too|or|to|be|with|is|it|around|about|but|so|like|maybe|probably|somewhere|roughly|until|till|before|after|right|leaves|starts?|begins?|instead|again tomorrow)$/i;
+const PHRASAL = /\b(?:sleep|check|stay|move|settle|come|lie) in$|^(?:take|bring|hand|turn|drop) .+ in$/i;
 /** Words that name nothing, however many of them stand together. No plan is ever made of these alone. */
 const HOLLOW = /^(?!do nothing)(?:(?:it|that|this|these|those|the|an?|my|its?|is|are|was|be|been|do|does|have|has|get|go|going|gonna|want|need|can|could|will|would|should|might|may|must|please|ok|okay|yes|yeah|no|not|hey|hi|well|so|like|just|maybe|perhaps|probably|possibly|hopefully|somewhere|sometime|somehow|around|about|roughly|exactly|right|or|and|but|then|also|too|again|i|we|you|me|us|he|she|they|something|anything|nothing|everything|events?|things?|stuff|plans?|plan|time|times|some|any|one|both|all|there|here|sure|fine|good|great|cool|thanks|thank|know|see|think|guess|mean|say|leave|start|arrive|finish|same|else|at|in|on|for|to|of|from|by|with|until|till|really|actually|basically|now|later|early|late|when|if|as|because|since|end|every|each|next|day|week|minutes?|hours?|long|\d+|\W+)(?:['’](?:s|m|d|re|ve|ll))?(?:[\s,.!?-]+|$))+$/i;
 
-const NOTHING = /^(?:(?:that|it)['’]?s?(?: (?:it|all|is|was|will be|would be|should be|starts?|okay|fine|good))?|thanks?(?: you)?|please|hello|hi|hey|yes|yeah|no|ok(?:ay)?|i|we|you|this|the|one|is|was|be|do|have|get|go|want|need|like|which is|there|sometime|some|time|an? ?(?:event|thing|time)?|event|something|anything|things|both|all(?: of (?:it|them|that))?|schedule|add|put|book|plan|start(?:s|ing)?|end(?:s|ing)?|(?:i|we) (?:want|need|can|do|have|think|guess)|can i|can you|today|free)$/i;
+const NOTHING = /^(?:remind me|find me|make sure|(?:that|it)['’]?s?(?: (?:it|all|is|was|will be|would be|should be|starts?|okay|fine|good))?|thanks?(?: you)?|please|hello|hi|hey|yes|yeah|no|ok(?:ay)?|i|we|you|this|the|one|is|was|be|do|have|get|go|want|need|like|which is|there|sometime|some|time|an? ?(?:event|thing|time)?|event|something|anything|things|both|all(?: of (?:it|them|that))?|schedule|add|put|book|plan|start(?:s|ing)?|end(?:s|ing)?|(?:i|we) (?:want|need|can|do|have|think|guess)|can i|can you|today|free)$/i;
 /** Said about a plan or about nothing, and never the name of one. */
 const CHATTER = /^(?:it|its|it['’]s|that|that['’]s|this|these|those|he|she|they|they['’]re|you|you['’]re|i|i['’]m|i['’]ve|i['’]d|we|we['’]re|just|really|so|because|if|when|what|which|who|sorry|well|nothing|whatever|not|too|very|was|were|went|felt|been|has been)\b/i;
 /** "What do I have today?" asks, and "I went for a run" tells. */
-const NO_PLAN = /\blast (?:mon|tues|wednes|thurs|fri|satur|sun)day\b|^[\s,]*(?:(?:so|and|okay|ok|hey|well|then)[\s,]+)*(?:(?:yesterday|last night)\b|no plans\b|nothing (?:is )?planned\b|(?:i|we) (?:can['’]?t|cannot|can not|couldn['’]t|won['’]t) (?!forget)|(?:what|when|how|why|who|where|which)(?:['’]s|['’]re)? (?:is|are|do|does|did|am|was|were|time|about|many|much|else|my|on|the|i|have|should)\b|(?:do|did|am|are|is) (?:i|we|there(?! (?:any|a) (?:way|chance)))\b|(?:are|is) my\b|(?:(?:can|could|would) you |please |i (?:want|need|have) to )*(?:move|cancel|reschedule|delete|remove|postpone) (?:my|the|that|this|today|it|all)\b|(?:i|we) (?:went|had|did|ran|saw|felt|woke|slept|ate|was(?! (?:thinking|hoping|wondering|planning|going))|were(?! (?:thinking|hoping|planning|going))|finished|loved|hated)\b)/i;
+const NO_PLAN = /\blast (?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\balready$|^(?:did|went|had|got|finished)\b|^[\s,]*(?:(?:so|and|okay|ok|hey|well|then)[\s,]+)*(?:(?:yesterday|last night)\b|no plans\b|nothing (?:is )?planned\b|(?:i|we) (?:can['’]?t|cannot|can not|couldn['’]t|won['’]t) (?!forget)|(?:what|when|how|why|who|where|which)(?:['’]s|['’]re)? (?:is|are|do|does|did|am|was|were|time|about|many|much|else|my|on|the|i|have|should)\b|(?:do|did|am|are|is) (?:i|we|there(?! (?:any|a) (?:way|chance)))\b|(?:are|is) my\b|(?:(?:can|could|would) you |please |i (?:want|need|have) to )*(?:move|cancel|reschedule|delete|remove|postpone) (?:my|the|that|this|today|it|all)\b|(?:i|we) (?:went|had|did|ran|saw|felt|woke|slept|ate|(?:was|were)(?! (?:thinking|hoping|wondering|planning|going|gonna|supposed|about))|finished|loved|hated)\b)/i;
 const DO = '(?:buy|call|clean|cook|email|text|finish|fix|get|pay|pick up|read|send|study|take|wash|water|write|return|order|walk|practice|vacuum|drop off|submit|print)';
 const TWO = new RegExp(raw`(?<=(?:^|[,.;!?\n]|\bto|\band) *${DO} [^,.;!?\n]{2,60}) and (?:then |also )?(?=${DO} \w)`, 'gi');
 const BEGINS = new RegExp(`^ ${DO} \\w`, 'i');
@@ -498,7 +514,7 @@ function titleOf(text: string, plan: Plan): string {
   let title = blank(text, plan).replace(/\s+/g, ' ').replace(/ (?=[,.;:!?])/g, '').replace(/,{2,}/g, ',').replace(/[.!?](?= (?:with|at|in|near) )/gi, '');
   for (let before = ''; before !== title; ) {
     before = title;
-    title = title.replace(/^(?:put|pencil) (.+) down(?: for)?$/i, '$1').replace(JOIN, '').replace(LEAD, '').replace(/^[\s,.:;!?–-]+|[\s,.:;!?–-]+$/g, '').replace(PHRASAL.test(title) ? /$^/ : HANGING, '');
+    title = title.replace(/^['’]s\b/, '').replace(/^((?:the |my )?(?:concert|show|game|movie|party|class|meeting|practice|lunch|dinner|exam|flight|wedding))['’]s$/i, '$1').replace(/^(?:put|pencil) (.+) down(?: for)?$/i, '$1').replace(JOIN, '').replace(LEAD, '').replace(/^[\s,.:;!?–-]+|[\s,.:;!?–-]+$/g, '').replace(PHRASAL.test(title) ? /$^/ : HANGING, '');
   }
   if (NOTHING.test(title) || HOLLOW.test(title)) return '';
   return title && title[0]!.toUpperCase() + title.slice(1);

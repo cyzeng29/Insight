@@ -61,6 +61,7 @@ const SAID: [RegExp, (...found: string[]) => string][] = ([
   [`(?<=\\b(?:${MONTHS}) (?:the )?)(${either(TH)})`, (_, day) => `${TH.indexOf(day!) + 1}th`],
   [`(${either(TH)})(?= of (?:${MONTHS})\\b)`, (_, day) => `${TH.indexOf(day!) + 1}th`],
   [`(?<=\\b(?:on|by|until|till|${DAYS}|no) the )(${either(TH)})${ENDS}`, (_, day) => `${TH.indexOf(day!) + 1}th`],
+  [`(?<=\\bthe )(${either(TH)})(?= (?:at|from) (?:\\d|${either(SMALL)}|noon))`, (_, day) => `${TH.indexOf(day!) + 1}th`],
   // "One" is also a word like any other: "one day", "the one with the hat".
   [`(?<=\\b(?:at|to|until|till|by|around|about|before|from|for|like) )one(?! (?:day|on|of|more|thing|last|another)\\b)`, () => '1'],
   [`one(?= (?:hours?|minutes?|o['’]?clock|[ap]\\.? ?m\\b|to|until)\\b)`, () => '1'],

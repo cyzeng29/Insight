@@ -29,7 +29,7 @@ function dates(day: string): string[] {
   const range = /^\+(\d+)(?:\.\.\+(\d+))?$/.exec(day);
   if (range) return Array.from({ length: Number(range[2] ?? range[1]) - Number(range[1]) + 1 }, (_, i) => addDays(TODAY, Number(range[1]) + i));
   if (/^\d/.test(day)) return [day];
-  return [Array.from({ length: 7 }, (_, i) => addDays(TODAY, i + 1)).find((date) => weekdayOf(date) === day)!];
+  return [Array.from({ length: 7 }, (_, i) => addDays(TODAY, i)).find((date) => weekdayOf(date) === day)!];
 }
 const inPart = (time: string | null, part: string) => {
   if (!time) return false;

@@ -1,0 +1,70 @@
+# Thirty more, written after the exam was fixed. First run: 16 of 30 (the reader before round 7: 9).
+> yeah hi so on monday i need to return the library books and also um pick up my prescription at like four
+Return the library books | mon | any
+Pick up my prescription | mon | 16:00
+> brunch sunday eleven to one with the cousins and then we might go to the beach
+Brunch with the cousins | sun | 11:00-13:00
+Beach/Go to the beach | sun | 13:00
+> Remind me. To take the chicken out of the freezer. At three.
+Take the chicken out of the freezer | today | 15:00
+> thursday night poker at mikes starts at eight
+Poker at Mikes | thu | 20:00
+> dentist the twentieth at ten fifteen no ten forty five
+Dentist | 2026-03-20 | 10:45
+> i have practice until six and then dinner with coach
+Practice | today | any-18:00
+Dinner with coach | today | 19:00/18:00
+> tomorrow's gonna be long class at eight lab at ten work from two to nine
+Class | tomorrow | 8:00
+Lab | tomorrow | 10:00
+Work | tomorrow | 14:00-21:00
+> can you find me an hour on friday to call the accountant
+Call the accountant | fri | any 60
+> swim lessons for the twins saturdays at ten
+Swim lessons for the twins | sat | 10:00
+> make sure i take the car in on tuesday first thing
+Take the car in | tue | am
+> two pm haircut tomorrow
+Haircut | tomorrow | 14:00
+> I'm supposed to be meeting Hannah for lunch on Thursday, I think it was 12:15.
+Meeting Hannah for lunch/Meet Hannah for lunch | thu | 12:15
+> we have a wedding on the twenty eighth it starts at three
+Wedding | 2026-03-28 | 15:00
+> study chemistry tonight chapters four through six
+Study chemistry chapters four through six/Study chemistry | today | eve
+> late night gym at eleven
+Gym/Late night gym | today | 23:00
+> early dinner with nana at five then drive home
+Early dinner with nana | today | 17:00
+Drive home | today | 18:00
+> ok next week i wanna go see the dinosaur exhibit maybe wednesday around two
+See the dinosaur exhibit/Go see the dinosaur exhibit | 2026-03-18 | 14:00
+> stop by the store for milk and eggs after work
+Stop by the store for milk and eggs | today | 17:30/17:00
+> Zoom with the New York team. 9 AM tomorrow. Should last about an hour.
+Zoom with the New York team | tomorrow | 9:00-10:00
+> i'll be babysitting tomorrow from four till about eight
+Babysitting | tomorrow | 16:00-20:00
+> play basketball with the guys sunday afternoon at three if it doesn't rain
+Play basketball with the guys | sun | 15:00
+> doctor said come back in two weeks at nine
+Come back/Doctor/Doctor said come back | 2026-03-25 | 9:00
+> do my homework from four to six and don't forget to feed the fish
+Do my homework | today | 16:00-18:00
+Feed the fish | today | any
+> i was gonna go to yoga at six but let's do seven instead
+Go to yoga/Yoga | today | 19:00
+> my mom's visiting this weekend
+Mom's visiting/Mom visiting | sat | any
+> water aerobics at the y monday wednesday friday ten am
+Water aerobics at the Y | mon,wed,fri | 10:00
+> gonna try to get to the office by nine tomorrow
+Get to the office/Try to get to the office | tomorrow | 9:00
+> nap at two for twenty minutes then coffee then back to the thesis until six
+Nap | today | 14:00-14:20
+Coffee | today | 14:20
+Back to the thesis/Thesis | today | any-18:00
+> did the laundry already
+none
+> concert's at nine on friday doors at eight
+Concert | fri | 21:00

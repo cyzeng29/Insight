@@ -24,7 +24,7 @@ Choir | mon | 19:00
 Read a chapter | today | eve
 Lights out | today | 23:00
 > group therapy wednesday next week at five thirty
-Group therapy | wed | 17:30
+Group therapy | 2026-03-18 | 17:30
 > tomorrow i want to paint the fence it'll take the whole morning
 Paint the fence | tomorrow | am
 > quick call with jen at two fifteen like fifteen minutes
