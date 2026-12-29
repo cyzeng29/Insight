@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fakeServer, setUp, shown, still } from './helpers.ts';
+import { askedFor, fakeServer, setUp, shown, still } from './helpers.ts';
 import { addEvent } from './hung.ts';
 import { addEntry, addMeasure, addRating, change } from './saved.ts';
 
@@ -51,6 +51,7 @@ test('a week in rows: each day can be heard, what did not happen is an outline, 
 
 test('the story draws the week, then a row opens its day and the way back leads into the story', async ({ page }) => {
   await begin(page);
+  await askedFor(page, 'Looking back');
   await page.clock.pauseAt(new Date('2026-12-27T09:42:30-05:00'));
   await page.getByRole('button', { name: /^Your week/ }).click();
   await expect(page.getByRole('heading', { name: 'Your week' })).toBeVisible();
@@ -73,6 +74,7 @@ test('the story draws the week, then a row opens its day and the way back leads 
 test('without motion the story shows the whole week at once', async ({ page }) => {
   await begin(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await askedFor(page, 'Looking back');
   await page.getByRole('button', { name: /^Your week/ }).click();
   await expect(fact(page, 'Saturday had your most energy, 10 of 10.')).toHaveCount(1);
   await expect(page.locator('.story [data-drawing]')).toHaveCount(0);

@@ -101,6 +101,19 @@ export const stored = (page: Page) =>
       }),
   );
 
+/** Today asks one thing at a time. This sets things aside until this one is asked. */
+export async function askedFor(page: Page, name: string) {
+  const one = page.locator('.asks').getByRole('region', { name });
+  await expect(page.locator('.asks')).toBeVisible();
+  await expect(async () => {
+    await still(page);
+    if (await one.isVisible()) return;
+    await page.locator('.asks').getByRole('button', { name: /^Not (now|this week)$/ }).click({ timeout: 500 });
+    await expect(one).toBeVisible({ timeout: 700 });
+  }).toPass({ timeout: 8000 });
+  return one;
+}
+
 /** Text on the screen in front. Covered pages stay in the document, out of sight. */
 export const shown = (page: Page, text: string | RegExp) => page.getByText(text).filter({ visible: true });
 

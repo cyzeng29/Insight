@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fakeServer, NOW, setUp, shown } from './helpers.ts';
+import { askedFor, fakeServer, NOW, setUp, shown } from './helpers.ts';
 import { addEntry, addMeasure, addRating, change } from './saved.ts';
 
 const RUN = 'Went for a run along the cold river before the sun was up.';
@@ -20,6 +20,7 @@ const story = (page: Page) => page.locator('.story');
 
 test('the week plays by itself, and ends with something to write about', async ({ page }) => {
   await begin(page);
+  await askedFor(page, 'Looking back');
   await card(page).click();
   await expect(title(page, 'Your week')).toBeVisible();
   await expect(page.locator('.strip-row')).toHaveCount(7);
@@ -50,6 +51,7 @@ test('the week plays by itself, and ends with something to write about', async (
 
 test('taps go both ways, holding stops the time, and a pull down closes', async ({ page }) => {
   await begin(page);
+  await askedFor(page, 'Looking back');
   await card(page).click();
   await expect(title(page, 'Your week')).toBeVisible();
   await page.mouse.click(330, 400);
@@ -78,11 +80,13 @@ test('taps go both ways, holding stops the time, and a pull down closes', async 
   await expect(story(page)).toBeVisible();
   await pull(200);
   await expect(story(page)).toHaveCount(0);
+  // Seen, and still in the quiet line.
   await expect(card(page)).toBeVisible();
 });
 
 test('with the keyboard it waits, and without motion it shows the end of each picture', async ({ page }) => {
   await begin(page);
+  await askedFor(page, 'Looking back');
   await card(page).click();
   await page.keyboard.press('ArrowRight');
   await expect(title(page, 'How it felt')).toBeVisible();
@@ -101,7 +105,7 @@ test('with the keyboard it waits, and without motion it shows the end of each pi
 
 test('it is offered on Sunday and Monday, and for past weeks in Week', async ({ page }) => {
   await begin(page);
-  await expect(card(page)).toBeVisible();
+  await askedFor(page, 'Looking back');
   await page.getByRole('button', { name: 'Week', exact: true }).click();
   await expect(card(page)).toBeVisible();
   await page.getByRole('button', { name: 'Previous week' }).click();
@@ -133,6 +137,7 @@ test('it is not offered while the support card is there, and never shows what wa
 
 test('the page of a sentence can be deleted while the story is open', async ({ page }) => {
   await begin(page);
+  await askedFor(page, 'Looking back');
   await card(page).click();
   for (const next of ['How it felt', 'On your mind', 'You wrote']) {
     await page.keyboard.press('ArrowRight');
@@ -149,6 +154,7 @@ test('the page of a sentence can be deleted while the story is open', async ({ p
 
 test('a hard week is not asked anything, also not on the page after it', async ({ page }) => {
   await begin(page, `DELETE FROM entries; ${addEntry('a', '2026-12-22', 'Tea and snow.')} ${addMeasure('sleep', 'Sleep', 'high', 1)} ${addRating('sleep', '2026-12-22', 1)} ${addRating('sleep', '2026-12-24', 2)}`);
+  await askedFor(page, 'Looking back');
   await card(page).click();
   await page.keyboard.press('ArrowRight');
   await expect(title(page, 'How it felt')).toBeVisible();

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { addEvent } from './hung.ts';
-import { fakeServer, setUp } from './helpers.ts';
+import { askedFor, fakeServer, setUp } from './helpers.ts';
 import { addEntry, change } from './saved.ts';
 
 /** The tests start on a Sunday, when a week can be told. */
@@ -9,7 +9,7 @@ test('on the first day no empty pictures are offered, and the next day they are'
   await setUp(page);
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   const doors = ['Patterns'];
-  await expect(page.locator('.day-card-title')).toBeVisible();
+  await expect(button('Rate today')).toBeVisible();
   await expect(button('Your week, in a minute')).toHaveCount(0);
   await button('Journal').click();
   await expect(page.getByText('This wave grows as you write.')).toBeVisible();
@@ -22,7 +22,7 @@ test('on the first day no empty pictures are offered, and the next day they are'
   for (const name of ['Your week, in a minute', 'Balance', 'Borrow a day']) await expect(button(name)).toHaveCount(0);
 
   await change(page, [addEntry('y', '2026-12-26', 'Walked home the long way.'), addEvent('e', 'Lunch', 'life', '2026-12-26', '12:00', '13:00')].join('\n'));
-  await expect(button('Your week')).toBeVisible();
+  await askedFor(page, 'Looking back');
   await button('Journal').click();
   for (const name of doors) await expect(button(name)).toBeVisible();
   await button('Week').click();

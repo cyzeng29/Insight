@@ -23,6 +23,7 @@ async function twoDaysLater(page: Page, answer = 'I like the building part.') {
 
 test('an old question can be answered again, and the entry shows both answers', async ({ page }) => {
   await twoDaysLater(page);
+  await button(page, 'Journal').click();
   await button(page, 'Past questions').click();
   await expect(page.getByRole('heading', { name: 'Past questions' })).toBeVisible();
   const card = page.locator('li[data-on]');

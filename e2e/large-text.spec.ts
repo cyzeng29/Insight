@@ -40,10 +40,10 @@ test('on the smallest screen with text twice as large, words stay whole and butt
      INSERT INTO questions (id, for_date, text, state, created_at) VALUES ('q', '2026-12-20', 'What did the river sound like?', 'active', '2026-12-20T12:00:00.000Z');`,
   );
   await page.reload();
-  await expect(page.getByRole('region', { name: 'Check-in' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Rate today' })).toBeVisible();
   await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
 
-  await page.getByRole('region', { name: 'Check-in' }).getByRole('button').first().click();
+  await page.getByRole('button', { name: 'Rate today' }).click();
   await expect(page.getByRole('heading', { name: 'Rate today' })).toBeVisible();
   expect.soft(await broken(page), 'Check-in').toEqual([]);
   await tap(page, /^(Back|Close)$/);

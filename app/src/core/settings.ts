@@ -1,5 +1,6 @@
 import type { Db } from '../platform/db.ts';
 import type { Shown } from './stillTrue.ts';
+import type { Aside } from './nextAsk.ts';
 
 export const THEMES = ['dark', 'ocean', 'forest', 'fiery', 'light', 'beach'] as const;
 export type Theme = (typeof THEMES)[number];
@@ -27,6 +28,8 @@ export interface SettingValues {
   ticketTorn: boolean;
   /** What "Still true?" brought back in the last weeks, so that it stays rare. See stillTrue.ts. */
   stillShown: Shown[];
+  /** What Today does not ask again for now. */
+  aside: Aside;
 }
 export const DEFAULT_LIFE_GOAL = 30;
 

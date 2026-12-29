@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { useAction, useApp, useDate, useLoad, useNav, useNow, useOnReturn } from '../app.ts';
 import { needsSupport } from '../core/care.ts';
 import { formatDate } from '../core/dates.ts';
@@ -8,7 +7,6 @@ import { voice } from '../platform/speech.ts';
 import { MicIcon } from '../ui/icons.tsx';
 import { Notebook } from '../ui/Notebook.tsx';
 import { useVoice } from '../ui/Talk.tsx';
-import { SupportCard } from './SupportCard.tsx';
 
 /** What to tell people when a question could not be fetched. */
 const PROBLEMS: Record<ApiErrorCode, string> = {
@@ -22,13 +20,15 @@ const PROBLEMS: Record<ApiErrorCode, string> = {
   invalid_request: 'The question service could not read your entries.',
 };
 
-function useQuestion() {
+/** With `stays`, a question does not make way for another by itself while it is looked at. */
+export function useQuestion(stays = false) {
   const { journal, questions, settings } = useApp();
   const nav = useNav();
   const date = useDate();
   const { run, busy } = useAction();
+  const minute = Math.floor(useNow().getTime() / 60_000);
   // Something from Life can end while the app is open. Nothing to ask about is the same as not known yet.
-  const [due] = useLoad(() => questions.due(), [Math.floor(useNow().getTime() / 60_000), nav.changes]);
+  const [due] = useLoad(() => questions.due(), [stays ? 0 : minute, nav.changes]);
   const [data, reload] = useLoad(async () => {
     const today = await questions.today();
     // Another question needs an entry to grow from.
@@ -37,9 +37,9 @@ function useQuestion() {
       (await settings.get('aiConsent')) &&
       (await journal.list()).some((entry) => !needsSupport(entry.text));
     const left = today.state === 'ready' ? today.replacementsLeft : 0;
-    const entries = today.state === 'ready' ? await journal.list() : [];
+    const entries = await journal.list();
     const answer = today.state === 'ready' ? entries.find(({ questionId }) => questionId === today.question.id) : undefined;
-    return { date, today, canAsk: canAsk && left > 0, last: canAsk && left === 0, answer, past: today.state !== 'support' && (await questions.past()).length > 0 };
+    return { date, today, canAsk: canAsk && left > 0, last: canAsk && left === 0, answer, wrote: entries.length > 1 && entries.some((entry) => entry.date === date), past: today.state !== 'support' && (await questions.past()).length > 0 };
   }, [date, due ?? '']);
   useOnReturn(reload);
 
@@ -59,6 +59,8 @@ function useQuestion() {
     last: data?.last,
     /** The newest answer to it. */
     answer: data?.answer,
+    /** Whether there is a page of today. The answer from the welcome alone does not count. */
+    wrote: data?.wrote,
     past: data?.past,
     busy,
     replace: () => run(replace, 'That did not work. Please try again.'),
@@ -66,15 +68,9 @@ function useQuestion() {
   };
 }
 
-/** The question on Today: below the dial. `onSupport` lets Today put the support card at its top. */
-export function QuestionCard({ onSupport }: { onSupport: () => void }) {
+/** The question on Today. */
+export function QuestionCard({ question: { today, busy, retry } }: { question: ReturnType<typeof useQuestion> }) {
   const nav = useNav();
-  const { today, answer, past, busy, retry } = useQuestion();
-  const support = today?.state === 'support';
-  useEffect(() => {
-    if (support) onSupport();
-  }, [support]);
-  if (support) return <SupportCard />;
   return (
     <section className="paper note" aria-label="Question of the day">
       <p className="eyebrow">{today?.state === 'off' ? 'Today’s page' : 'Today’s question'}</p>
@@ -84,7 +80,7 @@ export function QuestionCard({ onSupport }: { onSupport: () => void }) {
         </p>
       )}
       {today?.state === 'ready' && (
-        <button className="question whole" onClick={() => nav.open(answer ? { name: 'entry', entryId: answer.id } : { name: 'write', questionId: today.question.id })}>
+        <button className="question whole" onClick={() => nav.open({ name: 'write', questionId: today.question.id })}>
           {today.question.text}
         </button>
       )}
@@ -112,12 +108,6 @@ export function QuestionCard({ onSupport }: { onSupport: () => void }) {
             {busy ? 'Trying…' : 'Try again'}
           </button>
         </>
-      )}
-      {answer && <p className="muted small">You answered this.</p>}
-      {today && past && (
-        <button className="soft-link" onClick={() => nav.open({ name: 'past-questions' })}>
-          Past questions
-        </button>
       )}
     </section>
   );

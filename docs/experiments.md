@@ -25,6 +25,7 @@ The app already has one strong picture: time is a wheel. The experiments keep to
 | Experiment | Where | What it does |
 | --- | --- | --- |
 | The wheel turns | Today | A shallow groove in the page, light by day and darker at night, without any lines around it. Events lie in it as even pieces, free time is a green stretch with a plus, and a fine needle is now. Drag to spin the day with momentum and a soft notch at every hour, pinch or tap to zoom from 24 hours to about 3, carry on past midnight into other days |
+| One thing at a time | Today, below the clock | One thing to do, and the next one only when it is answered or set aside with “Not now”. By day what just ended comes first, then the question. From 5 PM the day is rated before the question. On Monday morning the week leads. An idea for free time is last, and there is one a day. Nothing changes by itself while it is looked at, and Undo brings the thing back. What was set aside waits in one line, “Also today”, until the next day, and there a day can also be rated early. In the end it says “That’s all for now.” Only the support card on a hard day |
 | Rate a day | Today, own page | Up to six things from 0 to 10 on one shape, a hexagon at first. Drag a corner, tap, or use the buttons. A dotted line shows the usual of the last two weeks, and small leaves grow where a day is better. The mark on each line is a short tick, like the needle on the wheel. One or two things are bars. A day that is not rated has no shape |
 | Patterns | From the check-in and the Journal | Lines over time, the last 7 days as a shape against the 7 before, and what the words in the journal tend to go with |
 
@@ -79,7 +80,7 @@ Where an event may go and what is saved is in `app/src/core/carry.ts`, the hours
 | Talk | The microphone in the dock, and below every text field for plans and entries. Also on an answered question in the Journal | One press listens, one press stops. The words appear at the cursor in the middle of a text, or as a new paragraph at its end, and the draft is saved meanwhile. “Undo” takes back what was said last, and “Put back” brings it again |
 | Plans in your own words | The microphone in the dock | After Stop, a message becomes one card for each plan, with its day, its time and the hours around it. False starts, repeats, corrections and remarks are understood. What nobody said is filled in with what is likely, marked as a guess and changed with a tap. Only without any hint of a day there is one question. An overlap is mentioned and never stops anything. What was planned for today from Today comes down onto the clock there; everything else is shown in Week. The lab reads the message on the phone (`app/src/core/planWords.ts`) |
 | Face down | Always next to Talk when writing | A dark screen that listens, in any order with Talk and as often as wanted. While Talk is on, it simply goes on in the dark. The iPhone app starts when the phone is turned on its face. Turning it back, a tap or the space bar ends it, and the words wait on the page to be read and saved |
-| Past questions | Below the question in the Journal and on Today | Every question that was once asked, as cards to flip through. “Answer again” ties a new entry to the old question, and the entry shows both answers, “Then” and “Now” |
+| Past questions | Below the question in the Journal | Every question that was once asked, as cards to flip through. “Answer again” ties a new entry to the old question, and the entry shows both answers, “Then” and “Now” |
 
 Speech becomes text in the first of these ways that works: on the iPhone itself; with Claude's dictation in a page on claude.ai; or with the browser's own recognition, which may send the sound to its maker. The page says which one it is. A microphone that does not start says so after eight seconds, and typing always works. If an iPhone cannot do it alone, the app asks before it uses Apple's servers. This is the one exception to rule 5.
 
@@ -141,6 +142,7 @@ It is easy to take out: one line in `JournalScreen.tsx` shows the card.
 | Whether a page says something lasting about its writer, and pages to leave alone | `app/src/core/stance.ts` |
 | Which answer comes back, how rarely, and the marks (table `still_true`) | `app/src/core/stillTrue.ts`, `app/src/screens/StillTrueCard.tsx`, `app/src/ui/lab/still-true.css` |
 | A card that goes, and what is below glides up | `app/src/ui/closeGap.ts` |
+| What Today asks next, and what was set aside | `app/src/core/nextAsk.ts`, `app/src/screens/Asks.tsx`, `app/src/ui/lab/asks.css` |
 | Stamps | `app/src/core/stamps.ts`, `app/src/ui/Stamp.tsx` |
 | A ticket, and choosing a free time | `app/src/core/ticket.ts`, `app/src/ui/Ticket.tsx`, `app/src/ui/useTear.ts` |
 | Good days, and laying one over another | `app/src/core/borrow.ts`, `app/src/ui/BorrowDial.tsx` |
