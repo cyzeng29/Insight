@@ -59,20 +59,20 @@ export function Welcome({ onDone }: { onDone: () => void }) {
 
   return (
     <main className="screen plain">
-      <h1>May AI read your entries to write your question?</h1>
+      <h1>May AI read what you write here?</h1>
       <div className="stack">
         <p>
           To write each question, Insight+ sends up to four journal entries to its own server, which passes them to an AI
-          service called Groq.
+          service called Groq. When you plan by typing a sentence, that sentence goes the same way.
         </p>
         <p>
           The Insight+ server does not keep your words. Groq may keep some requests for up to 30 days to look into faults
           or misuse.
         </p>
-        <p>If you say no, your entries stay on this iPhone and you can still journal. You can change this in Settings.</p>
+        <p>If you say no, your words stay on this iPhone. You can still journal, and plan by hand. You can change this in Settings.</p>
       </div>
       <button className="button" disabled={saving} onClick={() => finish(true)}>
-        Yes, write my questions
+        Yes, use AI
       </button>
       <button className="button quiet" disabled={saving} onClick={() => finish(false)}>
         No, keep AI off

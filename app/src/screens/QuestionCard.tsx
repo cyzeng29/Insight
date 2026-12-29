@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { useApp, useLoad, useNav } from '../app.ts';
+import { useApp, useLoad, useNav, useOnReturn } from '../app.ts';
 import { formatDate } from '../core/dates.ts';
 import type { Today } from '../core/questions.ts';
 import { ApiError, type ApiErrorCode } from '../platform/api.ts';
@@ -29,12 +29,7 @@ export function QuestionCard() {
     setBusy(false);
   }, [loaded]);
 
-  // Coming back to the app on a new day brings the new question.
-  useEffect(() => {
-    const onReturn = () => document.visibilityState === 'visible' && reload();
-    document.addEventListener('visibilitychange', onReturn);
-    return () => document.removeEventListener('visibilitychange', onReturn);
-  }, []);
+  useOnReturn(reload);
 
   async function replace() {
     setBusy(true);

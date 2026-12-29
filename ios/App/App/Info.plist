@@ -22,6 +22,8 @@
     <string>$(CURRENT_PROJECT_VERSION)</string>
     <key>LSRequiresIPhoneOS</key>
     <true/>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>Insight+ shows your calendar events next to your plans and finds free time around them. It only reads them, and they never leave your iPhone.</string>
     <key>UIApplicationSceneManifest</key>
     <dict>
       <key>UIApplicationSupportsMultipleScenes</key>

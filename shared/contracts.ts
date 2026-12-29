@@ -39,3 +39,41 @@ export type ErrorCode = z.infer<typeof ErrorCode>;
 export const ErrorReply = z.object({
   error: z.object({ code: ErrorCode, retryAfter: z.number().optional() }),
 });
+
+/** Monday first. */
+export const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+export const Weekday = z.enum(WEEKDAYS);
+export type Weekday = z.infer<typeof Weekday>;
+
+export const PlanRequest = z.object({
+  text: z.string().trim().min(1).max(1000),
+  today: isoDate,
+  timeZone: z.string().max(60),
+});
+export type PlanRequest = z.infer<typeof PlanRequest>;
+
+/** Dates and times stay loose here. The phone checks them and asks about any that make no sense. */
+export const PlanItem = z.object({
+  title: z.string().trim().min(1).max(120),
+  kind: z.enum(['work', 'life']),
+  sourceText: z.string().max(1000),
+  date: z.string().nullable(),
+  weekday: Weekday.nullable(),
+  startTime: z.string().nullable(),
+  endTime: z.string().nullable(),
+  allDay: z.boolean(),
+  repeatDays: z.array(Weekday).max(7),
+  repeatUntil: z.string().nullable(),
+  resolution: z
+    .object({
+      title: z.string().trim().min(1).max(120),
+      targetCount: z.number().int().min(1).max(1000),
+      targetPeriod: z.enum(['week', 'month', 'year']),
+    })
+    .nullable(),
+  unclear: z.array(z.enum(['date', 'startTime', 'endTime'])),
+});
+export type PlanItem = z.infer<typeof PlanItem>;
+
+export const PlanReply = z.object({ items: z.array(PlanItem).max(12) });
+export type PlanReply = z.infer<typeof PlanReply>;

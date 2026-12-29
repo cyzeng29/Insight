@@ -11,13 +11,20 @@ export interface SettingValues {
   aiConsent: boolean;
   onboarded: boolean;
   oldDataMoved: boolean;
+  dayView: 'dial' | 'list';
+  /** The share of planned hours meant for life, in percent. 0 is off. */
+  lifeGoal: number;
+  /** Ids of the iPhone calendars to show. Missing while this is off. */
+  phoneCalendars: string[] | null;
   /** The date on which the support card replaced the question. */
   supportDate: string;
 }
+export const DEFAULT_LIFE_GOAL = 30;
+
 export type SettingKey = keyof SettingValues;
 
 /** What an export carries. The rest belongs to one phone only. */
-export const PORTABLE_SETTINGS: readonly SettingKey[] = ['name', 'theme'];
+export const PORTABLE_SETTINGS: readonly SettingKey[] = ['name', 'theme', 'dayView', 'lifeGoal'];
 
 export const setSetting = <K extends SettingKey>(key: K, value: SettingValues[K]) => ({
   sql: 'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',

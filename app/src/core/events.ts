@@ -1,0 +1,139 @@
+import type { Weekday } from '../../../shared/contracts.ts';
+import type { Db, SqlValue, Statement } from '../platform/db.ts';
+import { addDays, isDate } from './dates.ts';
+import { occurrences, weekdayOf, type EventInput, type Kind, type Occurrence, type PlannedEvent } from './schedule.ts';
+
+interface EventRow {
+  id: string;
+  title: string;
+  kind: Kind;
+  date: string;
+  start_time: string | null;
+  end_time: string | null;
+  all_day: number;
+  repeat_days: string;
+  repeat_until: string | null;
+  source_text: string | null;
+}
+
+export type EventProblem = 'title' | 'date' | 'start' | 'end' | 'until';
+
+/** What stops this event from being saved, if anything. */
+export function problemWith(input: EventInput): EventProblem | null {
+  if (!input.title.trim()) return 'title';
+  if (!isDate(input.date)) return 'date';
+  if (!input.allDay) {
+    if (!input.startTime || !isTime(input.startTime)) return 'start';
+    if (input.endTime !== null && (!isTime(input.endTime) || input.endTime === input.startTime)) return 'end';
+  }
+  if (input.repeatDays.length > 0 && input.repeatUntil && !(isDate(input.repeatUntil) && input.repeatUntil >= firstDate(input))) {
+    return 'until';
+  }
+  return null;
+}
+
+export const isTime = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+
+/** A repeat can only start on one of its own weekdays. */
+export function firstDate({ date, repeatDays }: Pick<EventInput, 'date' | 'repeatDays'>): string {
+  let first = date;
+  while (repeatDays.length > 0 && !repeatDays.includes(weekdayOf(first))) first = addDays(first, 1);
+  return first;
+}
+
+export class Events {
+  private readonly db: Db;
+
+  constructor(db: Db) {
+    this.db = db;
+  }
+
+  async list(): Promise<PlannedEvent[]> {
+    const rows = await this.db.all<EventRow>('SELECT * FROM events ORDER BY date, start_time');
+    const skips = await this.db.all<{ event_id: string; date: string }>('SELECT * FROM event_skips ORDER BY date');
+    return rows.map((row) => ({
+      id: row.id,
+      title: row.title,
+      kind: row.kind,
+      date: row.date,
+      startTime: row.start_time,
+      endTime: row.end_time,
+      allDay: row.all_day === 1,
+      repeatDays: JSON.parse(row.repeat_days) as Weekday[],
+      repeatUntil: row.repeat_until,
+      sourceText: row.source_text,
+      skips: skips.filter((skip) => skip.event_id === row.id).map((skip) => skip.date),
+    }));
+  }
+
+  async get(id: string): Promise<PlannedEvent | null> {
+    return (await this.list()).find((event) => event.id === id) ?? null;
+  }
+
+  async between(from: string, to: string): Promise<Occurrence[]> {
+    return occurrences(await this.list(), from, to);
+  }
+
+  /** Saves all of these or none. Returns their ids, which `remove` takes to undo it. */
+  async add(inputs: EventInput[]): Promise<string[]> {
+    const added = inputs.map((input) => ({ id: crypto.randomUUID(), input }));
+    await this.db.batch(added.map(({ id, input }) => insert(id, input)));
+    return added.map(({ id }) => id);
+  }
+
+  /** Changes every date of an event. */
+  async change(id: string, input: EventInput): Promise<void> {
+    const columns = columnsOf(input);
+    await this.db.run(
+      `UPDATE events SET ${Object.keys(columns).map((name) => `${name} = ?`).join(', ')} WHERE id = ?`,
+      [...Object.values(columns), id],
+    );
+  }
+
+  /** Changes one date of a repeat, by taking it out and adding a single event in its place. */
+  async changeOne(id: string, date: string, input: EventInput): Promise<void> {
+    await this.db.batch([
+      skip(id, date),
+      insert(crypto.randomUUID(), { ...input, repeatDays: [], repeatUntil: null }),
+    ]);
+  }
+
+  async removeOne(id: string, date: string): Promise<void> {
+    await this.db.batch([skip(id, date)]);
+  }
+
+  async remove(ids: string[]): Promise<void> {
+    await this.db.batch(ids.map((id) => ({ sql: 'DELETE FROM events WHERE id = ?', params: [id] })));
+  }
+}
+
+const skip = (id: string, date: string): Statement => ({
+  sql: 'INSERT OR IGNORE INTO event_skips (event_id, date) VALUES (?, ?)',
+  params: [id, date],
+});
+
+function columnsOf(input: EventInput): Record<string, SqlValue> {
+  const problem = problemWith(input);
+  if (problem) throw new Error(`This event has a problem with its ${problem}`);
+  return {
+    title: input.title.trim(),
+    kind: input.kind,
+    date: firstDate(input),
+    start_time: input.allDay ? null : input.startTime,
+    end_time: input.allDay ? null : input.endTime,
+    time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    all_day: input.allDay ? 1 : 0,
+    repeat_days: JSON.stringify(input.repeatDays),
+    repeat_until: input.repeatDays.length > 0 ? input.repeatUntil : null,
+    source_text: input.sourceText,
+  };
+}
+
+function insert(id: string, input: EventInput): Statement {
+  const columns = { id, ...columnsOf(input) };
+  const names = Object.keys(columns);
+  return {
+    sql: `INSERT INTO events (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`,
+    params: Object.values(columns),
+  };
+}

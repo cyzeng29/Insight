@@ -1,12 +1,15 @@
 import { z } from 'zod';
 import type { Db, SqlValue, Statement } from '../platform/db.ts';
+import { Weekday } from '../../../shared/contracts.ts';
 import type { Clock } from './dates.ts';
+import { isTime } from './events.ts';
 import { insertOldEntry, OldEntry } from './oldData.ts';
 import { PORTABLE_SETTINGS, type SettingKey } from './settings.ts';
 
 const FORMAT = 1;
 const text = z.string().min(1);
 const when = z.iso.datetime();
+const time = z.string().refine(isTime);
 const jsonOf = <T>(schema: z.ZodType<T>) =>
   z.string().refine((value) => {
     try {
@@ -34,11 +37,26 @@ const TABLES = {
     tags: jsonOf(z.array(z.string())),
   }),
   question_sources: z.strictObject({ question_id: text, entry_id: text }),
+  events: z.strictObject({
+    id: text,
+    title: text,
+    kind: z.enum(['work', 'life']),
+    date: z.iso.date(),
+    start_time: time.nullable(),
+    end_time: time.nullable(),
+    time_zone: text,
+    all_day: z.union([z.literal(0), z.literal(1)]),
+    repeat_days: jsonOf(z.array(Weekday)),
+    repeat_until: z.iso.date().nullable(),
+    source_text: z.string().nullable(),
+  }),
+  event_skips: z.strictObject({ event_id: text, date: z.iso.date() }),
   settings: z.strictObject({ key: z.enum(PORTABLE_SETTINGS as [SettingKey, ...SettingKey[]]), value: jsonOf(z.unknown()) }),
 } satisfies Record<string, z.ZodType<Record<string, SqlValue>>>;
 
 const TABLE_NAMES = Object.keys(TABLES) as (keyof typeof TABLES)[];
 
+/** Tables added after the first format may be missing from older files. */
 const Backup = z.object({
   app: z.literal('insight'),
   format: z.literal(FORMAT),
@@ -46,6 +64,8 @@ const Backup = z.object({
     questions: z.array(TABLES.questions),
     entries: z.array(TABLES.entries),
     question_sources: z.array(TABLES.question_sources),
+    events: z.array(TABLES.events).default([]),
+    event_skips: z.array(TABLES.event_skips).default([]),
     settings: z.array(TABLES.settings),
   }),
 });

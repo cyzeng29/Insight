@@ -26,3 +26,6 @@ export function greeting(at: Date): string {
   if (hour >= 5 && hour < 12) return 'Good morning';
   return hour >= 12 && hour < 18 ? 'Good afternoon' : 'Good evening';
 }
+
+/** True for a real date written as YYYY-MM-DD. */
+export const isDate = (value: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(value) && localDate(toDate(value)) === value;

@@ -1,9 +1,9 @@
 import { useEffect, useState, type ChangeEvent } from 'react';
-import { showTheme, useApp, useNav, useSetting } from '../app.ts';
+import { showTheme, useApp, useLoad, useNav, useOnReturn, useSetting } from '../app.ts';
 import { deleteEverything, exportData, importData } from '../core/backup.ts';
 import { localDate } from '../core/dates.ts';
 import { deleteOldData } from '../core/oldData.ts';
-import { THEMES, type Theme } from '../core/settings.ts';
+import { DEFAULT_LIFE_GOAL, THEMES, type Theme } from '../core/settings.ts';
 import { shareFile } from '../platform/device.ts';
 import { Confirm, useConfirm } from '../ui/Confirm.tsx';
 import { BackIcon } from '../ui/icons.tsx';
@@ -30,6 +30,8 @@ export function SettingsPage() {
       <NameSetting />
       <ThemeSetting />
       <AiSetting />
+      <GoalSetting />
+      <CalendarSetting />
       <DataSettings />
     </main>
   );
@@ -82,13 +84,75 @@ function AiSetting() {
     <section className="group">
       <h2>AI</h2>
       <label className="row">
-        <span>Let AI read entries to write my questions</span>
+        <span>Let AI write my questions and read my plans</span>
         <input type="checkbox" role="switch" className="switch" checked={allowed ?? false} onChange={(event) => save(event.target.checked)} />
       </label>
       <p className="muted small">
         When this is on, up to four entries at a time go through the Insight+ server to Groq. When it is off, nothing you
         write leaves this iPhone.
       </p>
+    </section>
+  );
+}
+
+function GoalSetting() {
+  const [saved, save] = useSetting('lifeGoal');
+  if (saved === undefined) return null;
+  const goal = saved ?? DEFAULT_LIFE_GOAL;
+  return (
+    <section className="group">
+      <h2>Room for life</h2>
+      <label className="field">
+        <span>{goal > 0 ? `Goal: ${goal}% of planned hours for life` : 'No goal'}</span>
+        <input type="range" min={0} max={80} step={5} value={goal} onChange={(event) => save(Number(event.target.value))} />
+      </label>
+    </section>
+  );
+}
+
+function CalendarSetting() {
+  const { calendar } = useApp();
+  const [chosen, save] = useSetting('phoneCalendars');
+  const [refused, setRefused] = useState(false);
+  const [found, reload] = useLoad(
+    async () => (chosen && (await calendar.allowed()) ? calendar.calendars() : null),
+    [chosen !== null && chosen !== undefined],
+  );
+  useOnReturn(reload);
+
+  async function toggle(on: boolean) {
+    setRefused(false);
+    if (!on) return save(null);
+    if (!(await calendar.ask())) return setRefused(true);
+    await save((await calendar.calendars()).map((one) => one.id));
+  }
+
+  return (
+    <section className="group">
+      <h2>iPhone calendar</h2>
+      <label className="row">
+        <span>Show events from my iPhone's calendar</span>
+        <input type="checkbox" role="switch" className="switch" checked={!!chosen} onChange={(event) => toggle(event.target.checked)} />
+      </label>
+      <p className="muted small">
+        Insight+ only reads them, to show your day and find free time. They never leave this iPhone, and AI never sees them.
+      </p>
+      {(refused || (chosen && found === null)) && (
+        <p className="alert small">Access is off. Turn it on in the iPhone's Settings, under Apps, insight, Calendars.</p>
+      )}
+      {chosen &&
+        found?.map((one) => (
+          <label key={one.id} className="row">
+            <span>{one.name}</span>
+            <input
+              type="checkbox"
+              role="switch"
+              className="switch"
+              checked={chosen.includes(one.id)}
+              onChange={(event) => save(event.target.checked ? [...chosen, one.id] : chosen.filter((id) => id !== one.id))}
+            />
+          </label>
+        ))}
     </section>
   );
 }
@@ -135,7 +199,7 @@ function DataSettings() {
         Delete everything
       </button>
       <Confirm control={first} title="Delete everything?" action="Continue" onConfirm={second.open}>
-        This removes every entry, question and setting from this iPhone, and the server's record of it.
+        This removes every entry, question, plan and setting from this iPhone, and the server's record of it.
       </Confirm>
       <Confirm control={second} title="Are you sure?" action="Delete everything for good" onConfirm={erase}>
         This cannot be undone. Without an export, nothing can bring your journal back.
