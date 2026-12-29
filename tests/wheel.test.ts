@@ -138,6 +138,13 @@ describe('motion', () => {
     expect(speedOf(samples, 300)).toBe(0);
     expect(speedOf([], 0)).toBe(0);
   });
+  test('a throw is not lost on a busy phone that says rarely where the finger is', () => {
+    const samples = [0, 65, 130, 195].map((at) => ({ at, time: at * 0.5 }));
+    expect(speedOf(samples, 255)).toBeCloseTo(0.5);
+    expect(speedOf(samples, 290)).toBe(0);
+    // A finger that rested, and moved a hair as it lifted, does not throw.
+    expect(speedOf([{ at: 0, time: 100 }, { at: 400, time: 101 }], 410)).toBeLessThan(0.01);
+  });
   test('a pinch zooms both ways and stays within its ends', () => {
     expect(pinchZoom(0, 2)).toBeGreaterThan(0.5);
     expect(pinchZoom(1, 0.5)).toBeLessThan(0.5);

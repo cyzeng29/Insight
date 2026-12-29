@@ -157,11 +157,15 @@ export function glideAt({ from, to, tau }: Glide, elapsed: number): { time: numb
   return { time: to + ((from - to) * (Math.exp(-elapsed / tau) - end)) / (1 - end), done: false };
 }
 
-/** The speed of a finger, from its last moments only: one that stopped before letting go does not throw the wheel. */
+/**
+ * The speed of a finger, from its last moments only: one that stopped before letting go does not throw the wheel.
+ * A busy phone may tell of only one place in that time. Then the one before it counts too, or the throw would be lost.
+ */
 export function speedOf(samples: { at: number; time: number }[], now: number): number {
-  const recent = samples.filter(({ at }) => now - at < 90);
-  const [first, last] = [recent[0], recent.at(-1)];
-  return first && last && last.at - first.at > 8 ? (last.time - first.time) / (last.at - first.at) : 0;
+  const last = samples.at(-1);
+  if (!last || now - last.at >= 90) return 0;
+  const first = samples.find(({ at }, i) => now - at < 90 && i < samples.length - 1) ?? samples.at(-2);
+  return first && last.at - first.at > 8 ? (last.time - first.time) / (last.at - first.at) : 0;
 }
 
 /** Longer turns take longer, but never long. */

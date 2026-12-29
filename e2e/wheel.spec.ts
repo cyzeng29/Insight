@@ -93,16 +93,34 @@ test('dragging the ring turns the day under the finger, and there is a way back 
 });
 
 test('a thrown wheel keeps turning, slows down and stops on a quarter of an hour', async ({ page }) => {
-  await expect(async () => {
-    const back = page.getByRole('button', { name: 'Back to now' });
-    if (await back.isVisible()) await back.click();
-    await expect(dial(page)).toBeVisible();
-    // The finger itself goes two hours, to 11:41 AM. On a slow machine it can seem to rest before it lifts: then it throws again.
-    await (await fingers(page)).drag(along(600, 480), 0);
-    await expect(wheel(page)).toHaveAttribute('aria-valuetext', /^Today, (1[2]|[1-9]):(00|15|30|45) PM/, { timeout: 2500 });
-  }).toPass();
+  const { send } = await fingers(page);
+  // The clock of the page only goes on when the test says so. A slow machine would turn the throw into a slow drag.
+  await page.clock.pauseAt(new Date('2026-12-27T09:41:30-05:00'));
+  // The finger itself goes two hours, to 11:41 AM, and lifts without a rest.
+  const [first, ...path] = along(600, 480);
+  await send('touchStart', [first!]);
+  for (const place of path) {
+    await send('touchMove', [place]);
+    await page.clock.runFor(12);
+  }
+  await send('touchEnd', []);
+  /** Minutes after midnight, as the middle of the wheel shows them. */
+  const time = async () => {
+    const [, hour, minute, half] = (await page.locator('.wheel-center .dial-now').innerText()).match(/(\d+):(\d+)\s*([AP]M)/)!;
+    return (Number(hour) % 12) * 60 + Number(minute) + (half === 'PM' ? 720 : 0);
+  };
+  const seen = [11 * 60 + 41];
+  for (let i = 0; i < 4; i++) {
+    await page.clock.runFor(200);
+    seen.push(await time());
+  }
+  const steps = seen.slice(1).map((one, i) => one - seen[i]!);
+  expect(steps.at(-1), String(seen)).toBeGreaterThan(0);
+  for (let i = 1; i < steps.length; i++) expect(steps[i], String(seen)).toBeLessThan(steps[i - 1]!);
+  await page.clock.runFor(2000);
+  await says(page, /^Today, (1[2]|[1-9]):(00|15|30|45) PM/);
   const text = await wheel(page).getAttribute('aria-valuetext');
-  await page.waitForTimeout(400);
+  await page.clock.runFor(400);
   await says(page, text!);
 });
 
